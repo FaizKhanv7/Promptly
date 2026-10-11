@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
+import Nav from './components/Nav';
+import Tutorial from './components/Tutorial';
+import Home from './pages/Home';
+import ModulesOverview from './pages/ModulesOverview';
+import ModulePage from './pages/ModulePage';
+import Dashboard from './pages/Dashboard';
+import Companion, { CompanionSandbox } from './pages/Companion';
+import NeuralConnections from './pages/NeuralConnections';
+import Leaderboard from './pages/Leaderboard';
+import Reference from './pages/Reference';
+import Glossary from './pages/Glossary';
+import Report from './pages/Report';
+import HallucinationHunt from './pages/HallucinationHunt';
+import EthicsCourtroom from './pages/EthicsCourtroom';
+import BiasDetective from './pages/BiasDetective';
+import TeacherView from './pages/TeacherView';
+import DuelMode from './pages/DuelMode';
+import ConceptMapBuilder from './pages/ConceptMapBuilder';
+import DebugTheAI from './pages/DebugTheAI';
+import EthicsStory from './pages/EthicsStory';
+import ToolCompare from './pages/ToolCompare';
+import AdaptiveQuiz from './pages/AdaptiveQuiz';
+import AccessibilitySettings from './pages/AccessibilitySettings';
+import AccessibilityGuide from './pages/AccessibilityGuide';
+import Blasts from './pages/Blasts';
+import NotFound from './pages/NotFound';
+
+function App() {
+  const [tutorialOpen, setTutorialOpen] = useState(true);
+  const location = useLocation();
+  const isCompanionSandbox = location.pathname === '/companion/sandbox';
+
+  return (
+    // Home keeps the black-to-blue hero gradient; every other page is pure
+    // black so the 3D/particle work on the landing page reads as the
+    // "special" moment rather than the default background everywhere.
+    //
+    // `isolate` matters here, not just cosmetics: without it, this div has
+    // no z-index of its own, so it never becomes a stacking context. That
+    // left CodeBackdrop's -z-10 with nothing to be "-10" relative to except
+    // the real root: which put it behind <body>'s own opaque background
+    // (index.css: `body { background: #000 }`), not just behind the brain.
+    // `isolate` gives this div its own stacking context so -z-10 correctly
+    // means "behind my siblings," and CodeBackdrop actually renders.
+    <div
+      className="relative isolate min-h-screen bg-[#F5EFE6] text-[#241C18] selection:bg-[#DECBB7] selection:text-[#241C18]"
+    >
+      {!isCompanionSandbox && <Nav onOpenTutorial={() => setTutorialOpen(true)} />}
+
+      <main>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/modules" element={<ModulesOverview />} />
+        <Route path="/modules/:moduleId" element={<ModulePage />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/companion" element={<Companion />} />
+        <Route path="/companion/sandbox" element={<CompanionSandbox />} />
+        <Route path="/companion/connections" element={<NeuralConnections />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
+        <Route path="/reference" element={<Reference />} />
+        <Route path="/glossary" element={<Glossary />} />
+        <Route path="/report" element={<Report />} />
+        <Route path="/challenges/hallucination-hunt" element={<HallucinationHunt />} />
+        <Route path="/challenges/ethics-courtroom" element={<EthicsCourtroom />} />
+        <Route path="/challenges/bias-detective" element={<BiasDetective />} />
+        <Route path="/teacher" element={<TeacherView />} />
+        <Route path="/challenges/duel" element={<DuelMode />} />
+        <Route path="/challenges/concept-map" element={<ConceptMapBuilder />} />
+        <Route path="/challenges/debug-the-ai" element={<DebugTheAI />} />
+        <Route path="/challenges/ethics-story" element={<EthicsStory />} />
+        <Route path="/challenges/adaptive" element={<AdaptiveQuiz />} />
+        <Route path="/tools" element={<ToolCompare />} />
+        <Route path="/settings" element={<AccessibilitySettings />} />
+        <Route path="/accessibility-guide" element={<AccessibilityGuide />} />
+        <Route path="/blasts" element={<Blasts />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      </main>
+
+      {!isCompanionSandbox && <Tutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />}
+    </div>
+  );
+}
+
+export default App;

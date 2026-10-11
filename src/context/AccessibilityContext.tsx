@@ -1,0 +1,78 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { translate, type Language, type TranslationKey } from '../lib/i18n';
+
+const STORAGE_KEY = 'neuron-accessibility-v1';
+
+// High Contrast and the dyslexia-friendly font used to be opt-in toggles
+// here. They're now permanent site defaults instead — forced on for every
+// visitor with no setting to turn them back off — because dim low-opacity
+// text and a harder-to-read body font are legibility problems for everyone,
+// not preferences some visitors should have to know to enable. Only
+// Light Mode and Language stay as real per-visitor preferences.
+type Prefs = {
+  lightMode: boolean;
+  language: Language;
+};
+
+const DEFAULT_PREFS: Prefs = {
+  lightMode: true,
+  language: 'en',
+};
+
+function loadPrefs(): Prefs {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_PREFS;
+    const parsed = JSON.parse(raw);
+    const language: Language = ['en', 'es', 'zh', 'hi'].includes(parsed.language) ? parsed.language : 'en';
+    return {
+      lightMode: parsed.lightMode !== undefined ? Boolean(parsed.lightMode) : true,
+      language,
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+type AccessibilityContextValue = Prefs & {
+  readonly highContrast: true;
+  readonly dyslexiaFont: true;
+  setLightMode: (value: boolean) => void;
+  setLanguage: (value: Language) => void;
+  t: (key: TranslationKey) => string;
+};
+
+const AccessibilityContext = createContext<AccessibilityContextValue | null>(null);
+
+export function AccessibilityProvider({ children }: { children: ReactNode }) {
+  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    } catch {
+      // Private browsing / storage disabled: preference just won't persist.
+    }
+    const root = document.documentElement;
+    root.classList.add('dyslexia-font');
+    root.classList.toggle('light-mode', prefs.lightMode);
+    root.lang = prefs.language;
+  }, [prefs]);
+
+  const value: AccessibilityContextValue = {
+    ...prefs,
+    highContrast: true,
+    dyslexiaFont: true,
+    setLightMode: (lightMode) => setPrefs((p) => ({ ...p, lightMode })),
+    setLanguage: (language) => setPrefs((p) => ({ ...p, language })),
+    t: (key) => translate(key, prefs.language),
+  };
+
+  return <AccessibilityContext.Provider value={value}>{children}</AccessibilityContext.Provider>;
+}
+
+export function useAccessibility() {
+  const ctx = useContext(AccessibilityContext);
+  if (!ctx) throw new Error('useAccessibility must be used within AccessibilityProvider');
+  return ctx;
+}
