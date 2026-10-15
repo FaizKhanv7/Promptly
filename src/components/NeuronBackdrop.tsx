@@ -92,8 +92,8 @@ export default function NeuronBackdrop() {
 
     const drawFrame = (now: number) => {
       const bg = ctx.createRadialGradient(width * 0.5, height * 0.4, 0, width * 0.5, height * 0.4, Math.max(width, height) * 0.8);
-      bg.addColorStop(0, '#0b1c40');
-      bg.addColorStop(0.6, '#020817');
+      bg.addColorStop(0, '#0A411F');
+      bg.addColorStop(0.6, '#02160A');
       bg.addColorStop(1, '#000000');
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = bg;
@@ -122,7 +122,7 @@ export default function NeuronBackdrop() {
           const midX = (nodes[i].x + nodes[j].x) / 2 - (dy / dist) * bend;
           const midY = (nodes[i].y + nodes[j].y) / 2 + (dx / dist) * bend;
 
-          ctx.strokeStyle = `rgba(103, 190, 248, ${alpha})`;
+          ctx.strokeStyle = `rgba(112, 239, 161, ${alpha})`;
           ctx.lineWidth = 0.6 + near * 0.7;
           ctx.beginPath();
           ctx.moveTo(nodes[i].x, nodes[i].y);
@@ -136,7 +136,7 @@ export default function NeuronBackdrop() {
       // blowing out to solid white.
       glowCtx.clearRect(0, 0, width, height);
       for (const n of nodes) {
-        glowCtx.fillStyle = `rgba(56, 189, 248, ${0.16 + n.depth * 0.22})`;
+        glowCtx.fillStyle = `rgba(70, 234, 133, ${0.16 + n.depth * 0.22})`;
         glowCtx.beginPath();
         glowCtx.arc(n.x, n.y, n.r * 2.2, 0, Math.PI * 2);
         glowCtx.fill();
@@ -147,7 +147,7 @@ export default function NeuronBackdrop() {
         if (!a || !b) continue;
         const x = a.x + (b.x - a.x) * p.t;
         const y = a.y + (b.y - a.y) * p.t;
-        glowCtx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+        glowCtx.fillStyle = 'rgba(226, 252, 236, 0.55)';
         glowCtx.beginPath();
         glowCtx.arc(x, y, 4, 0, Math.PI * 2);
         glowCtx.fill();
@@ -161,7 +161,7 @@ export default function NeuronBackdrop() {
 
       // Crisp node cores on top, far ones dim and small, near ones bright.
       for (const n of nodes) {
-        ctx.fillStyle = `rgba(224, 242, 254, ${0.5 + n.depth * 0.5})`;
+        ctx.fillStyle = `rgba(226, 252, 236, ${0.5 + n.depth * 0.5})`;
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
         ctx.fill();
@@ -176,7 +176,7 @@ export default function NeuronBackdrop() {
           const trailT = Math.max(0, p.t - k * 0.05);
           const x = a.x + (b.x - a.x) * trailT;
           const y = a.y + (b.y - a.y) * trailT;
-          ctx.fillStyle = `rgba(240, 249, 255, ${0.9 - k * 0.28})`;
+          ctx.fillStyle = `rgba(242, 253, 246, ${0.9 - k * 0.28})`;
           ctx.beginPath();
           ctx.arc(x, y, 2 - k * 0.4, 0, Math.PI * 2);
           ctx.fill();

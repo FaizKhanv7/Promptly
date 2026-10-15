@@ -13,7 +13,7 @@ export type Profile = {
   last_active_date: string | null;
 };
 
-export const AVATAR_COLORS = ['#38bdf8', '#7dd3fc', '#818cf8', '#a78bfa', '#f472b6', '#fb923c', '#34d399', '#facc15'];
+export const AVATAR_COLORS = ['#46EA85', '#87F2B0', '#87F2B0', '#a78bfa', '#f472b6', '#fb923c', '#21E66C', '#facc15'];
 
 type ProfileContextValue = {
   profile: Profile | null;

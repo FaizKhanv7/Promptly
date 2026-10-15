@@ -63,11 +63,6 @@ export default function HeroContent() {
       <section className="min-h-screen flex flex-col justify-center px-6 sm:px-8 md:px-12 pt-28 pb-20">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E2EBDC] border border-[#CADBC1] text-[#3D5C30] text-xs font-medium mb-6">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Interactive AI Literacy for High Schoolers</span>
-            </div>
-
             <h1 className="text-[#241C18] text-4xl sm:text-5xl md:text-6xl font-light leading-[1.12] tracking-tight">
               {t('hero.line1')}
               <br />
@@ -83,29 +78,29 @@ export default function HeroContent() {
             <div className="flex flex-wrap items-center gap-3.5 mt-8">
               <Link
                 to="/modules"
-                className="inline-flex items-center gap-2.5 bg-[#241814] text-[#FAF6F0] text-sm font-medium px-7 py-3.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-sm hover:shadow-md"
+                className="inline-flex items-center gap-2.5 bg-[#241814] text-[#FFFFFF] text-sm font-medium px-7 py-3.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-sm hover:shadow-md"
               >
                 {t('hero.startLearning')}
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-2 bg-white/85 hover:bg-white text-[#241C18] border border-[#DFD4C5] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
+                className="inline-flex items-center gap-2 bg-white/85 hover:bg-white text-[#241C18] border border-[#E5E7EB] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
               >
-                <User className="w-4 h-4 text-[#4E7040]" />
+                <User className="w-4 h-4 text-[#317F4F]" />
                 Go to Dashboard
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 mt-10 pt-6 border-t border-[#E3D7C7]/70 text-xs text-[#75685B]">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#4E7040]">
+            <div className="flex flex-wrap items-center gap-6 mt-10 pt-6 border-t border-[#E5E7EB]/70 text-xs text-[#75685B]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#317F4F]">
                 <CheckCircle2 className="w-4 h-4" /> 100% Free & Open
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#4E7040]" /> No Account Required
+                <CheckCircle2 className="w-4 h-4 text-[#317F4F]" /> No Account Required
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#4E7040]" /> Sourced & Non-profit
+                <CheckCircle2 className="w-4 h-4 text-[#317F4F]" /> Sourced & Non-profit
               </span>
             </div>
           </div>
@@ -133,7 +128,7 @@ export default function HeroContent() {
               specks={15}
               fontFamily=""
               color="#241C18"
-              accentColor="#4E7040"
+              accentColor="#317F4F"
               letterSpacing={-0.02}
               reach={200}
               softness={0.7}
@@ -159,7 +154,7 @@ export default function HeroContent() {
                 <img
                   src="/head.png"
                   alt="AI Learning"
-                  className="w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96 object-cover rounded-3xl shadow-xl border border-[#DFD4C5]/60"
+                  className="w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96 object-cover rounded-3xl shadow-xl border border-[#E5E7EB]/60"
                 />
               </div>
 
@@ -185,9 +180,9 @@ export default function HeroContent() {
       </section>
 
       {/* ── How a unit works ──────────────────────────────────────────── */}
-      <section className="px-4 sm:px-6 md:px-8 py-16 bg-[#F5EFE6]">
+      <section className="px-4 sm:px-6 md:px-8 py-16 bg-[#FFFFFF]">
         <div className="max-w-5xl mx-auto">
-          <p className="text-[#4E7040] text-xs tracking-widest uppercase mb-3 font-semibold">How it works</p>
+          <p className="text-[#317F4F] text-xs tracking-widest uppercase mb-3 font-semibold">How it works</p>
           <h2 className="text-[#241C18] text-2xl sm:text-3xl font-light tracking-tight max-w-lg mb-6">
             Every module is one unit: five steps, in order.
           </h2>
@@ -203,9 +198,9 @@ export default function HeroContent() {
       <WhyItMattersScroll />
 
       {/* ── FAQ ────────────────────────────────────────────────────────── */}
-      <section className="px-6 sm:px-8 md:px-12 py-20 border-t border-[#DFD4C5]">
+      <section className="px-6 sm:px-8 md:px-12 py-20 border-t border-[#E5E7EB]">
         <div className="max-w-3xl mx-auto">
-          <p className="text-[#4E7040] text-xs tracking-widest uppercase mb-3 font-semibold">FAQ</p>
+          <p className="text-[#317F4F] text-xs tracking-widest uppercase mb-3 font-semibold">FAQ</p>
           <h2 className="text-[#241C18] text-2xl sm:text-3xl font-light tracking-tight mb-10">Common questions</h2>
           <FAQ items={FAQ_ITEMS} />
         </div>
@@ -217,15 +212,15 @@ export default function HeroContent() {
           className="absolute inset-0"
           style={{
             background: `
-              radial-gradient(60% 90% at 100% 15%, rgba(142, 168, 120, 0.2), transparent 60%),
+              radial-gradient(60% 90% at 100% 15%, rgba(103, 185, 134, 0.2), transparent 60%),
               radial-gradient(45% 65% at 10% 60%, rgba(206, 187, 166, 0.3), transparent 65%),
-              linear-gradient(to bottom, #F5EFE6 0%, #EBE1D3 40%, #38231C 85%, #261611 100%)
+              linear-gradient(to bottom, #FFFFFF 0%, #E5E7EB 40%, #38231C 85%, #261611 100%)
             `,
           }}
         />
 
         <div className="relative max-w-3xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-[#DFD4C5] text-[#3D5C30] text-xs font-medium mb-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-[#E5E7EB] text-[#23693E] text-xs font-medium mb-6">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Join thousands of students learning AI</span>
           </div>
@@ -236,16 +231,16 @@ export default function HeroContent() {
           <div className="flex flex-wrap items-center justify-center gap-3.5 mt-8">
             <Link
               to="/modules"
-              className="inline-flex items-center gap-2 bg-[#241814] text-[#FAF6F0] text-sm font-medium px-8 py-3.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-md"
+              className="inline-flex items-center gap-2 bg-[#241814] text-[#FFFFFF] text-sm font-medium px-8 py-3.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-md"
             >
               Start Learning
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-2 bg-white text-[#241C18] border border-[#DFD4C5] text-sm font-medium px-7 py-3.5 rounded-full hover:bg-[#FAF6F0] transition-all shadow-xs"
+              className="inline-flex items-center gap-2 bg-white text-[#241C18] border border-[#E5E7EB] text-sm font-medium px-7 py-3.5 rounded-full hover:bg-[#FFFFFF] transition-all shadow-xs"
             >
-              <User className="w-4 h-4 text-[#4E7040]" />
+              <User className="w-4 h-4 text-[#317F4F]" />
               Go to Dashboard
             </Link>
           </div>

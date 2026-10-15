@@ -33,7 +33,7 @@ export default function XpCelebration() {
           aria-live="polite"
           role="status"
         >
-          <div className="relative min-w-[230px] overflow-visible rounded-3xl border-2 border-[#6EA93B] bg-[#EAF8D8] px-7 py-4 text-center shadow-[0_8px_0_#4E8429,0_18px_34px_rgba(58,107,28,0.28)]">
+          <div className="relative min-w-[230px] overflow-visible rounded-3xl border-2 border-[#1FC55F] bg-[#D6FAE4] px-7 py-4 text-center shadow-[0_8px_0_#129B47,0_18px_34px_rgba(13, 122, 55,0.28)]">
             {SPARKLES.map((sparkle, index) => (
               <motion.span
                 key={index}
@@ -45,11 +45,11 @@ export default function XpCelebration() {
                 <Star className="h-5 w-5 fill-current" />
               </motion.span>
             ))}
-            <div className="flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#527E2E]">
+            <div className="flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#199348]">
               <Sparkles className="h-4 w-4" />
               {xpCelebration.label}
             </div>
-            <p className="mt-1 text-3xl font-black tracking-tight text-[#315E1D]">+{xpCelebration.amount} XP</p>
+            <p className="mt-1 text-3xl font-black tracking-tight text-[#0D6E32]">+{xpCelebration.amount} XP</p>
           </div>
         </motion.div>
       )}

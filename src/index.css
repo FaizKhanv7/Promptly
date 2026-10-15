@@ -16,40 +16,40 @@ html {
 
 body {
   font-family: 'Plus Jakarta Sans', 'Lexend', system-ui, -apple-system, sans-serif;
-  background-color: #F5EFE6;
+  background-color: #FFFFFF;
   color: #241C18;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: #DECBB7;
+  background: #DEFBE9;
   color: #241C18;
 }
 
-/* Polished warm scrollbar */
+/* Neutral scrollbar */
 ::-webkit-scrollbar {
   width: 9px;
   height: 9px;
 }
 ::-webkit-scrollbar-track {
-  background: #EFE8DC;
+  background: #F3F4F6;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D3C4B2;
+  background: #D1D5DB;
   border-radius: 9999px;
-  border: 2px solid #EFE8DC;
+  border: 2px solid #F3F4F6;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #B8A692;
+  background: #9CA3AF;
 }
 
-/* Warm frosted glass on tan background */
+/* Frosted glass on a white background */
 .liquid-glass {
   background: rgba(255, 255, 255, 0.84);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(215, 203, 188, 0.85);
+  border: 1px solid rgba(0, 0, 0, 0.1);
   box-shadow: 0 4px 20px -2px rgba(60, 45, 30, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   border-radius: 1rem;
   position: relative;
@@ -121,8 +121,8 @@ html.dyslexia-font body {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Light Tan Theme Design System:
-   Transforms dark utility classes to a clean, user-friendly tan palette,
+   Light Theme Design System:
+   Transforms dark utility classes to a clean white palette,
    while preserving the dark espresso styling inside the footer.
    ────────────────────────────────────────────────────────────────────────── */
 
@@ -155,60 +155,60 @@ html.dyslexia-font body {
   color: #B5A596;
 }
 :is([class^='text-white/20'], [class*=' text-white/20'], [class^='text-white/10'], [class*=' text-white/10']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  color: #C8B9AA;
+  color: #C9CCD1;
 }
 
 /* Borders */
 :is([class*='border-white/']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  border-color: rgba(90, 70, 50, 0.14) !important;
+  border-color: rgba(0, 0, 0, 0.14) !important;
 }
 
 /* Card surfaces */
 :is([class*='bg-white/5'], [class*='bg-white/8'], [class*='bg-white/10']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
   background-color: rgba(255, 255, 255, 0.72) !important;
-  border-color: rgba(90, 70, 50, 0.12);
+  border-color: rgba(0, 0, 0, 0.12);
 }
 :is([class*='bg-white/15'], [class*='bg-white/20']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
   background-color: rgba(255, 255, 255, 0.92) !important;
 }
 :is([class*='bg-black/95'], [class*='bg-black/90'], [class*='bg-black/80']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  background-color: rgba(245, 239, 230, 0.98) !important;
+  background-color: rgba(255, 255, 255, 0.98) !important;
 }
 
 /* Primary buttons with high contrast espresso theme */
 :is(.bg-white.text-black, [class*='bg-white'][class*='text-black']):not(footer):not(footer *):not(.keep-white) {
   background-color: #241814 !important;
-  color: #FAF6F0 !important;
+  color: #FFFFFF !important;
   box-shadow: 0 2px 10px -2px rgba(36, 24, 20, 0.25) !important;
 }
 :is(.bg-white.text-black, [class*='bg-white'][class*='text-black']):not(footer):not(footer *):not(.keep-white):hover {
   background-color: #382721 !important;
-  color: #FAF6F0 !important;
+  color: #FFFFFF !important;
 }
 
 /* Accent colors: sky -> sage / forest */
 :is([class*='text-sky-300'], [class*='text-sky-400']):not(footer):not(footer *) {
-  color: #4E7040 !important;
+  color: #317F4F !important;
 }
 :is([class*='border-sky-400']):not(footer):not(footer *) {
-  border-color: #8EA878 !important;
+  border-color: #67B986 !important;
 }
 :is([class*='bg-sky-400/10']):not(footer):not(footer *) {
-  background-color: rgba(142, 168, 120, 0.15) !important;
+  background-color: rgba(103, 185, 134, 0.15) !important;
 }
 
 /* Inputs and textareas */
 input:not(footer input), textarea:not(footer textarea), select:not(footer select) {
   background-color: #FFFFFF !important;
   color: #241C18 !important;
-  border-color: rgba(90, 70, 50, 0.2) !important;
+  border-color: rgba(0, 0, 0, 0.2) !important;
 }
 input:not(footer input)::placeholder, textarea:not(footer textarea)::placeholder {
   color: #9C8E80 !important;
 }
 input:not(footer input):focus, textarea:not(footer textarea):focus {
-  border-color: #8EA878 !important;
-  box-shadow: 0 0 0 2px rgba(142, 168, 120, 0.25) !important;
+  border-color: #67B986 !important;
+  box-shadow: 0 0 0 2px rgba(103, 185, 134, 0.25) !important;
 }
 
 /* The sandbox composer keeps a soft moving sage highlight so it reads as
@@ -223,12 +223,12 @@ input:not(footer input):focus, textarea:not(footer textarea):focus {
   --sandbox-shimmer-angle: 0deg;
   background: conic-gradient(
     from var(--sandbox-shimmer-angle),
-    #d8cbb9 0deg,
-    #d8cbb9 285deg,
-    #dcebd1 305deg,
-    #8eae7e 325deg,
-    #dcebd1 345deg,
-    #d8cbb9 360deg
+    #D1D5DB 0deg,
+    #D1D5DB 285deg,
+    #CAF2D9 305deg,
+    #6DBF8C 325deg,
+    #CAF2D9 345deg,
+    #D1D5DB 360deg
   );
   animation: sandbox-shimmer-spin 7s linear infinite;
 }
@@ -239,4 +239,126 @@ input:not(footer input):focus, textarea:not(footer textarea):focus {
 
 @media (prefers-reduced-motion: reduce) {
   .sandbox-prompt-shimmer { animation: none; }
+}
+
+/* Glitch Arena overworld */
+@keyframes arena-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.arena-bob {
+  animation: arena-bob 1.8s ease-in-out infinite;
+}
+@keyframes arena-shimmer {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.2; }
+}
+.arena-shimmer {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  animation: arena-shimmer 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-bob,
+  .arena-shimmer {
+    animation: none;
+  }
+}
+
+/* ── Glitch Arena: world & battle animation ───────────────────────────── */
+@keyframes arena-sway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.6deg); }
+}
+.arena-sway { transform-origin: 50% 95%; animation: arena-sway 4.2s ease-in-out infinite; }
+
+@keyframes arena-tuft {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.arena-tuft { transform-origin: 50% 100%; animation: arena-tuft 3.4s ease-in-out infinite; }
+
+
+@keyframes arena-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.025, 0.975); }
+}
+.arena-breathe { transform-origin: 50% 100%; animation: arena-breathe 2.6s ease-in-out infinite; }
+
+@keyframes arena-walk {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-4px) rotate(-3deg); }
+  75% { transform: translateY(-4px) rotate(3deg); }
+}
+.arena-walk { transform-origin: 50% 100%; animation: arena-walk 0.46s ease-in-out infinite; }
+
+@keyframes arena-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+.arena-hop { animation: arena-hop 0.9s ease-in-out infinite; }
+
+@keyframes arena-cloud {
+  from { transform: translateX(-30vw); }
+  to { transform: translateX(130vw); }
+}
+.arena-cloud { animation: arena-cloud linear infinite; }
+
+@keyframes arena-cloudshadow {
+  from { transform: translateX(-40%); }
+  to { transform: translateX(140%); }
+}
+.arena-cloudshadow { animation: arena-cloudshadow linear infinite; }
+
+@keyframes arena-rays {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.5; }
+}
+.arena-rays { animation: arena-rays 7s ease-in-out infinite; }
+
+@keyframes arena-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.12); }
+}
+.arena-pulse { animation: arena-pulse 1.8s ease-in-out infinite; }
+
+@keyframes arena-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+.arena-twinkle { animation: arena-twinkle 2.2s ease-in-out infinite; }
+
+@keyframes arena-smoke {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  20% { opacity: 0.55; }
+  100% { opacity: 0; transform: translate(14px, -46px) scale(1.7); }
+}
+.arena-smoke { animation: arena-smoke 3.6s ease-out infinite; }
+
+@keyframes arena-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.arena-float { animation: arena-float 3.2s ease-in-out infinite; }
+
+@keyframes arena-aura {
+  0%, 100% { opacity: 0.35; transform: scale(0.96); }
+  50% { opacity: 0.75; transform: scale(1.06); }
+}
+.arena-aura { animation: arena-aura 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-sway, .arena-tuft, .arena-breathe, .arena-walk, .arena-hop, .arena-cloud,
+  .arena-cloudshadow, .arena-rays, .arena-pulse, .arena-twinkle, .arena-smoke, .arena-float, .arena-aura {
+    animation: none;
+  }
+}
+
+/* Data stream: one strip of flowing light over the whole river */
+@keyframes arena-flow {
+  from { background-position: 0 0; }
+  to { background-position: 0 64px; }
+}
+.arena-flow { animation: arena-flow 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .arena-flow { animation: none; }
 }

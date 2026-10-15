@@ -27,11 +27,21 @@ import AccessibilitySettings from './pages/AccessibilitySettings';
 import AccessibilityGuide from './pages/AccessibilityGuide';
 import Blasts from './pages/Blasts';
 import NotFound from './pages/NotFound';
+import ArenaShell from './pages/arena/ArenaShell';
+import ArenaHub from './pages/arena/ArenaHub';
+import ArenaBattle from './pages/arena/ArenaBattle';
+import ArenaPets from './pages/arena/ArenaPets';
+import ArenaShop from './pages/arena/ArenaShop';
+import ArenaStats from './pages/arena/ArenaStats';
+import ArenaList from './pages/arena/ArenaList';
 
 function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
   const isCompanionSandbox = location.pathname === '/companion/sandbox';
+  const isArena = location.pathname.startsWith('/arena');
+  // The Arena is a full-screen game with its own HUD, so the site chrome steps aside.
+  const hideChrome = isCompanionSandbox || isArena;
 
   useEffect(() => {
     if (location.pathname !== '/modules') {
@@ -55,9 +65,9 @@ function App() {
     // `isolate` gives this div its own stacking context so -z-10 correctly
     // means "behind my siblings," and CodeBackdrop actually renders.
     <div
-      className="relative isolate min-h-screen bg-[#F5EFE6] text-[#241C18] selection:bg-[#DECBB7] selection:text-[#241C18]"
+      className="relative isolate min-h-screen bg-[#FFFFFF] text-[#241C18] selection:bg-[#DEFBE9] selection:text-[#241C18]"
     >
-      {!isCompanionSandbox && <Nav onOpenTutorial={() => setTutorialOpen(true)} />}
+      {!hideChrome && <Nav onOpenTutorial={() => setTutorialOpen(true)} />}
 
       <main>
       <Routes>
@@ -85,11 +95,19 @@ function App() {
         <Route path="/settings" element={<AccessibilitySettings />} />
         <Route path="/accessibility-guide" element={<AccessibilityGuide />} />
         <Route path="/blasts" element={<Blasts />} />
+        <Route path="/arena" element={<ArenaShell />}>
+          <Route index element={<ArenaHub />} />
+          <Route path="list" element={<ArenaList />} />
+          <Route path="pets" element={<ArenaPets />} />
+          <Route path="shop" element={<ArenaShop />} />
+          <Route path="stats" element={<ArenaStats />} />
+          <Route path="battle/:enemyId" element={<ArenaBattle />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
       </main>
 
-      {!isCompanionSandbox && <Tutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />}
+      {!hideChrome && <Tutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />}
       <XpCelebration />
     </div>
   );

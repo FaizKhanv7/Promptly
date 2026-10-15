@@ -67,7 +67,7 @@ export default function FolderFloat({
                 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-pointer"
                 style={{ zIndex: 30 + index }}
               >
-                <div className="bg-white/95 backdrop-blur-md text-[#241C18] border border-[#DFD4C5] shadow-[0_12px_32px_rgba(0,0,0,0.12)] px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-medium tracking-tight whitespace-nowrap select-none hover:border-[#4E7040] hover:text-[#4E7040] transition-colors">
+                <div className="bg-white/95 backdrop-blur-md text-[#241C18] border border-[#E5E7EB] shadow-[0_12px_32px_rgba(0,0,0,0.12)] px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-medium tracking-tight whitespace-nowrap select-none hover:border-[#317F4F] hover:text-[#317F4F] transition-colors">
                   {item}
                 </div>
               </motion.div>

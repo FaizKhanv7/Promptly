@@ -76,12 +76,12 @@ export default function ConceptMapBuilder() {
                 const to = nodePosition(nodeById(e.to).angleDeg);
                 const stroke =
                   e.kind === 'correct'
-                    ? '#38bdf8'
+                    ? '#46EA85'
                     : e.kind === 'wrong'
                       ? 'rgba(255,255,255,0.3)'
                       : e.kind === 'missed'
                         ? 'rgba(255,255,255,0.15)'
-                        : '#38bdf8';
+                        : '#46EA85';
                 const dashed = e.kind === 'missed';
                 return (
                   <line

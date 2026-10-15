@@ -161,7 +161,7 @@ export default function Brain() {
           of being a hollow wire cage, and lets everything inside show through */}
       <mesh geometry={brainGeometry}>
         <meshStandardMaterial
-          color="#166534"
+          color="#0C6F32"
           transparent
           opacity={SHELL_OPACITY}
           roughness={1}
@@ -173,7 +173,7 @@ export default function Brain() {
 
       <mesh geometry={brainGeometry}>
         <meshBasicMaterial
-          color="#4ade80"
+          color="#3EEA80"
           wireframe
           transparent
           opacity={WIRE_OPACITY}
@@ -184,7 +184,7 @@ export default function Brain() {
 
       <points geometry={brainGeometry}>
         <pointsMaterial
-          color="#86efac"
+          color="#84F1AE"
           size={POINT_SIZE}
           sizeAttenuation
           transparent
@@ -196,7 +196,7 @@ export default function Brain() {
 
       <lineSegments geometry={linkGeometry}>
         <lineBasicMaterial
-          color="#4ade80"
+          color="#3EEA80"
           transparent
           opacity={LINK_OPACITY}
           blending={THREE.AdditiveBlending}
@@ -208,7 +208,7 @@ export default function Brain() {
           visible through the translucent shell */}
       <points geometry={interiorGeometry}>
         <pointsMaterial
-          color="#bbf7d0"
+          color="#BBF7D2"
           size={INTERIOR_SIZE}
           sizeAttenuation
           transparent
@@ -220,7 +220,7 @@ export default function Brain() {
 
       <lineSegments geometry={interiorLinkGeometry}>
         <lineBasicMaterial
-          color="#6ee7b7"
+          color="#67EE9B"
           transparent
           opacity={INTERIOR_LINK_OPACITY}
           blending={THREE.AdditiveBlending}

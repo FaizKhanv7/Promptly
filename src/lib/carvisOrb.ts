@@ -60,7 +60,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
 
   const mat = new THREE.PointsMaterial({
-    color: 0x38bdf8, // sky-400
+    color: 0x46EA85, // sky-400
     size: 0.4,
     transparent: true,
     opacity: 0.6,
@@ -79,7 +79,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   lineGeo.setDrawRange(0, 0);
 
   const lineMat = new THREE.LineBasicMaterial({
-    color: 0x0a1e4d, // "neuron" navy
+    color: 0x094E23, // "neuron" navy
     transparent: true,
     opacity: 0.0,
     blending: THREE.AdditiveBlending,
@@ -96,7 +96,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   electronGeo.setDrawRange(0, 0);
 
   const electronMat = new THREE.PointsMaterial({
-    color: 0xbae6fd, // sky-200: bright icy spark, stays inside the blue family
+    color: 0xBFF8D5, // sky-200: bright icy spark, stays inside the blue family
     size: 0.8,
     transparent: true,
     opacity: 1.0,
@@ -412,14 +412,14 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     const desaturate = (hex: number) => new THREE.Color(hex).lerp(grayTarget, (1 - currentQuality) * 0.55);
 
     if (state === "thinking") {
-      mat.color.lerp(desaturate(0x7dd3fc), 0.015); // sky-300, brighter/alert
-      lineMat.color.lerp(desaturate(0x1d4ed8), 0.015); // blue-700
+      mat.color.lerp(desaturate(0x87F2B0), 0.015); // sky-300, brighter/alert
+      lineMat.color.lerp(desaturate(0x18DC64), 0.015); // blue-700
     } else if (state === "speaking") {
-      mat.color.lerp(desaturate(0x60a5fa), 0.015); // blue-400
-      lineMat.color.lerp(desaturate(0x1d4ed8), 0.015);
+      mat.color.lerp(desaturate(0x6BEF9E), 0.015); // blue-400
+      lineMat.color.lerp(desaturate(0x18DC64), 0.015);
     } else {
-      mat.color.lerp(desaturate(0x38bdf8), 0.015); // sky-400
-      lineMat.color.lerp(desaturate(0x0a1e4d), 0.015); // neuron navy
+      mat.color.lerp(desaturate(0x46EA85), 0.015); // sky-400
+      lineMat.color.lerp(desaturate(0x094E23), 0.015); // neuron navy
     }
 
     camera.position.x = Math.sin(t * 0.02) * 5;

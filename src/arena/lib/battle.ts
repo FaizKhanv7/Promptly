@@ -1,0 +1,344 @@
+// Pure battle logic for Glitch Arena. A reducer with no randomness and no
+// side effects, so every turn is reproducible and easy to reason about.
+// Question selection (which is random) happens outside, in ./pick.ts, and
+// arrives here as part of the `ask` action.
+//
+// Turn flow: pick an action (spell / recharge / align) -> answer one
+// question -> feedback (with explanation) -> back to the menu.
+//   * Right answer: spell lands, streak and pet meter grow.
+//   * Wrong answer: the spell fizzles and the enemy hits back.
+// Enemies only strike after a wrong answer. Knowing the material is the
+// defence, and the pet meter / shield / heal are the safety net.
+
+import { MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../data/enemies';
+import type { ArenaQuestion, Difficulty, Enemy, PetRole, SpellId, TopicId } from '../types';
+
+export type BattlePhase = 'menu' | 'question' | 'feedback' | 'won' | 'lost';
+export type Intent = { kind: 'spell'; spell: SpellId } | { kind: 'recharge' } | { kind: 'align' };
+export type Served = { q: ArenaQuestion; order: number[]; correctDisplay: number };
+
+export type BattleConfig = {
+  enemy: Enemy;
+  petRole: PetRole | null;
+  petTopic: TopicId | null;
+  trainerLevel: number;
+  /** Regular enemy whose pet the player doesn't own yet: it can't be knocked out, only aligned. */
+  rescueLocked: boolean;
+};
+
+export type HistoryEntry = {
+  qid: string;
+  topic: TopicId;
+  prompt: string;
+  correct: boolean;
+  chosenText: string;
+  correctText: string;
+  explanation: string;
+  sourceId?: string;
+};
+
+export type TurnResult = {
+  id: number;
+  correct: boolean;
+  intent: Intent;
+  playerDamage: number;
+  enemyDamage: number;
+  heal: number;
+  blocked: boolean;
+  tokenLoss: number;
+  tokenGain: number;
+  bonuses: string[];
+  assist: string | null;
+  alignStep: number | null;
+  rescued: boolean;
+};
+
+export type BattleState = {
+  cfg: BattleConfig;
+  phase: BattlePhase;
+  outcome: 'continue' | 'won' | 'lost';
+  playerMaxHp: number;
+  playerHp: number;
+  enemyMaxHp: number;
+  enemyHp: number;
+  tokens: number;
+  streak: number;
+  meter: number;
+  shield: boolean;
+  hintAvailable: boolean;
+  freeFifty: boolean;
+  served: Served | null;
+  intent: Intent | null;
+  eliminated: number[];
+  selected: number | null;
+  alignProgress: number;
+  rescued: boolean;
+  turn: TurnResult | null;
+  turnCount: number;
+  asked: string[];
+  history: HistoryEntry[];
+};
+
+export type BattleAction =
+  | { type: 'ask'; intent: Intent; served: Served }
+  | { type: 'answer'; index: number }
+  | { type: 'hint' }
+  | { type: 'next' };
+
+export const ALIGN_STEPS = 2;
+export const METER_MAX = 3;
+
+export const playerMaxHpFor = (trainerLevel: number) => 80 + (trainerLevel - 1) * 10;
+
+export function initBattle(cfg: BattleConfig): BattleState {
+  const max = playerMaxHpFor(cfg.trainerLevel);
+  return {
+    cfg,
+    phase: 'menu',
+    outcome: 'continue',
+    playerMaxHp: max,
+    playerHp: max,
+    enemyMaxHp: cfg.enemy.hp,
+    enemyHp: cfg.enemy.hp,
+    tokens: 5,
+    streak: 0,
+    meter: 0,
+    shield: false,
+    hintAvailable: cfg.petRole === 'hint',
+    freeFifty: cfg.enemy.kind !== 'regular',
+    served: null,
+    intent: null,
+    eliminated: [],
+    selected: null,
+    alignProgress: 0,
+    rescued: false,
+    turn: null,
+    turnCount: 0,
+    asked: [],
+    history: [],
+  };
+}
+
+/** 1 = normal, 2 = below half health, 3 = rage (below 30%). Only bosses and mini-bosses escalate. */
+export function phaseOf(state: Pick<BattleState, 'enemyHp' | 'enemyMaxHp' | 'cfg'>): 1 | 2 | 3 {
+  if (state.cfg.enemy.kind === 'regular') return 1;
+  const ratio = state.enemyHp / state.enemyMaxHp;
+  return ratio <= 0.3 ? 3 : ratio <= 0.5 ? 2 : 1;
+}
+
+const PHASE_ATTACK: Record<1 | 2 | 3, number> = { 1: 1, 2: 1.25, 3: 1.5 };
+const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'medium', 'hard'];
+
+/** Bosses ask one tier harder once they pass half health. */
+export function difficultyFor(intent: Intent, state: BattleState): Difficulty {
+  const base: Difficulty =
+    intent.kind === 'spell'
+      ? (SPELLS.find((s) => s.id === intent.spell)?.difficulty ?? 'easy')
+      : intent.kind === 'recharge'
+        ? 'easy'
+        : 'medium';
+  if (state.cfg.enemy.kind === 'boss' && phaseOf(state) >= 2 && intent.kind === 'spell') {
+    return DIFFICULTY_ORDER[Math.min(DIFFICULTY_ORDER.indexOf(base) + 1, 2)];
+  }
+  return base;
+}
+
+export function canAlign(state: BattleState): boolean {
+  return state.cfg.rescueLocked && !state.rescued && state.enemyHp <= Math.ceil(state.enemyMaxHp * 0.3);
+}
+
+export function canCast(state: BattleState, spell: SpellId): boolean {
+  const def = SPELLS.find((s) => s.id === spell);
+  return !!def && state.tokens >= def.cost;
+}
+
+export function battleReducer(state: BattleState, action: BattleAction): BattleState {
+  switch (action.type) {
+    case 'ask': {
+      if (state.phase !== 'menu') return state;
+      const { intent, served } = action;
+      let tokens = state.tokens;
+      if (intent.kind === 'spell') {
+        const def = SPELLS.find((s) => s.id === intent.spell);
+        if (!def || tokens < def.cost) return state;
+        tokens -= def.cost;
+      }
+      if (intent.kind === 'align' && !canAlign(state)) return state;
+      return {
+        ...state,
+        phase: 'question',
+        intent,
+        served,
+        tokens,
+        eliminated: [],
+        selected: null,
+        turn: null,
+        asked: [...state.asked, served.q.id],
+      };
+    }
+
+    case 'hint': {
+      if (state.phase !== 'question' || !state.served) return state;
+      if (!state.hintAvailable && !state.freeFifty) return state;
+      if (state.eliminated.length > 0) return state;
+      const wrong = state.served.order.map((_, i) => i).filter((i) => i !== state.served!.correctDisplay);
+      const start = state.turnCount % wrong.length;
+      const eliminated = [wrong[start], wrong[(start + 1) % wrong.length]];
+      return state.hintAvailable
+        ? { ...state, eliminated, hintAvailable: false }
+        : { ...state, eliminated, freeFifty: false };
+    }
+
+    case 'answer': {
+      if (state.phase !== 'question' || !state.served || !state.intent) return state;
+      if (state.selected !== null || state.eliminated.includes(action.index)) return state;
+
+      const { cfg, served, intent } = state;
+      const correct = action.index === served.correctDisplay;
+      const q = served.q;
+      const turn: TurnResult = {
+        id: state.turnCount + 1,
+        correct,
+        intent,
+        playerDamage: 0,
+        enemyDamage: 0,
+        heal: 0,
+        blocked: false,
+        tokenLoss: 0,
+        tokenGain: 0,
+        bonuses: [],
+        assist: null,
+        alignStep: null,
+        rescued: false,
+      };
+      const entry: HistoryEntry = {
+        qid: q.id,
+        topic: q.topic,
+        prompt: q.prompt,
+        correct,
+        chosenText: q.choices[served.order[action.index]],
+        correctText: q.choices[q.correctIndex],
+        explanation: q.explanation,
+        sourceId: q.sourceId,
+      };
+
+      let { enemyHp, playerHp, tokens, streak, meter, shield, hintAvailable, alignProgress } = state;
+      let rescued = state.rescued;
+      let outcome: BattleState['outcome'] = 'continue';
+      const phase = phaseOf(state);
+
+      if (correct) {
+        const streakBefore = streak;
+        streak += 1;
+        if (cfg.petRole) meter = Math.min(METER_MAX, meter + 1);
+
+        if (intent.kind === 'spell') {
+          const def = SPELLS.find((s) => s.id === intent.spell)!;
+          let mult = 1 + 0.03 * (cfg.trainerLevel - 1);
+          if (q.topic === cfg.enemy.weakness) {
+            mult *= 1.25;
+            turn.bonuses.push('Weakness hit ×1.25');
+          }
+          if (cfg.petTopic && q.topic === cfg.petTopic) {
+            mult *= 1.2;
+            turn.bonuses.push('Pet affinity ×1.2');
+          }
+          if (streakBefore >= 2) {
+            mult *= 1.5;
+            turn.bonuses.push('Streak ×1.5');
+          }
+          turn.playerDamage = Math.round(def.damage * mult);
+        } else if (intent.kind === 'recharge') {
+          const gained = Math.min(MAX_TOKENS, tokens + RECHARGE_AMOUNT) - tokens;
+          tokens += gained;
+          turn.tokenGain = gained;
+        } else {
+          alignProgress += 1;
+          turn.alignStep = alignProgress;
+          if (alignProgress >= ALIGN_STEPS) {
+            rescued = true;
+            turn.rescued = true;
+            outcome = 'won';
+          }
+        }
+
+        // Pet assist fires when the meter fills.
+        if (cfg.petRole && meter >= METER_MAX) {
+          meter = 0;
+          if (cfg.petRole === 'damage') {
+            turn.playerDamage += 15;
+            turn.assist = 'Pet strike! +15 damage';
+          } else if (cfg.petRole === 'tank') {
+            shield = true;
+            turn.assist = 'Pet shield raised';
+          } else if (cfg.petRole === 'healer') {
+            const healed = Math.min(15, state.playerMaxHp - playerHp);
+            playerHp += healed;
+            turn.heal = healed;
+            turn.assist = 'Pet heal';
+          } else {
+            hintAvailable = true;
+            turn.assist = 'Pet hint ready';
+          }
+        }
+
+        if (turn.playerDamage > 0) {
+          enemyHp -= turn.playerDamage;
+          if (cfg.rescueLocked && !rescued) enemyHp = Math.max(1, enemyHp);
+          if (enemyHp <= 0) {
+            enemyHp = 0;
+            outcome = 'won';
+          }
+        }
+      } else {
+        streak = 0;
+        alignProgress = 0;
+        let dmg = Math.round(cfg.enemy.attack * 1.5 * PHASE_ATTACK[phase]);
+        if (cfg.petRole === 'tank') dmg = Math.round(dmg * 0.75);
+        if (shield) {
+          shield = false;
+          turn.blocked = true;
+        } else {
+          playerHp = Math.max(0, playerHp - dmg);
+          turn.enemyDamage = dmg;
+        }
+        if (cfg.enemy.id === 'token-thief' && tokens > 0) {
+          tokens -= 1;
+          turn.tokenLoss = 1;
+        }
+        if (playerHp <= 0) outcome = 'lost';
+      }
+
+      return {
+        ...state,
+        phase: 'feedback',
+        outcome,
+        selected: action.index,
+        enemyHp,
+        playerHp,
+        tokens,
+        streak,
+        meter,
+        shield,
+        hintAvailable,
+        alignProgress,
+        rescued,
+        turn,
+        turnCount: state.turnCount + 1,
+        history: [...state.history, entry],
+      };
+    }
+
+    case 'next': {
+      if (state.phase !== 'feedback') return state;
+      return {
+        ...state,
+        phase: state.outcome === 'won' ? 'won' : state.outcome === 'lost' ? 'lost' : 'menu',
+        served: null,
+        intent: null,
+        selected: null,
+        eliminated: [],
+      };
+    }
+  }
+}

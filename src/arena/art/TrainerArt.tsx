@@ -1,0 +1,111 @@
+import { DEFAULT_EQUIPPED, ITEM_BY_ID } from '../data/shop';
+import type { Equipped } from '../types';
+
+type Props = { equipped?: Equipped; size?: number; className?: string; casting?: boolean };
+
+const OUT = '#203829';
+const HAIR = '#4A3626';
+
+// The player is a young AI engineer: headgear sits on top of short hair, the
+// "robe" slot is a hoodie or jacket, and the "wand" slot is the glow colour
+// of the handheld tablet used to run programs.
+
+function Hair() {
+  return <path d="M34 44 Q32 22 52 22 Q72 22 70 44 Q64 34 52 33 Q40 34 34 44 Z" fill={HAIR} stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />;
+}
+
+function Headgear({ id, color }: { id: string; color: string }) {
+  switch (id) {
+    case 'hat-crown':
+      return (
+        <g>
+          <Hair />
+          <path d="M33 34 H71 L68 26 L60 31 L52 22 L44 31 L36 26 Z" fill={color} stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />
+          {[36, 52, 68].map((x) => (
+            <circle key={x} cx={x} cy={x === 52 ? 21 : 25} r="2.4" fill="#50EC8B" stroke={OUT} strokeWidth="1.2" />
+          ))}
+        </g>
+      );
+    case 'hat-beanie':
+      return (
+        <g>
+          <path d="M31 40 Q31 16 52 16 Q73 16 73 40 Z" fill={color} stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />
+          <rect x="29" y="36" width="46" height="8" rx="4" fill="#F2C94C" stroke={OUT} strokeWidth="2" />
+          <circle cx="52" cy="14" r="5" fill="#F2C94C" stroke={OUT} strokeWidth="2" />
+        </g>
+      );
+    case 'hat-hood':
+      return (
+        <g>
+          <path d="M28 54 Q24 14 52 12 Q80 14 76 54 Q64 40 52 40 Q40 40 28 54 Z" fill={color} stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />
+          <circle cx="42" cy="26" r="2" fill="#50EC8B" />
+          <circle cx="62" cy="22" r="1.6" fill="#50EC8B" />
+          <circle cx="54" cy="32" r="1.4" fill="#9DF4BE" />
+        </g>
+      );
+    case 'hat-jester':
+      return (
+        <g>
+          <path d="M32 40 Q16 14 18 28 Q20 36 32 40 Z" fill={color} stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M72 40 Q88 14 86 28 Q84 36 72 40 Z" fill="#47BF75" stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M38 40 Q52 6 66 40 Z" fill="#E0A93B" stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />
+          <circle cx="18" cy="26" r="3.5" fill="#F2C94C" stroke={OUT} strokeWidth="1.5" />
+          <circle cx="86" cy="26" r="3.5" fill="#F2C94C" stroke={OUT} strokeWidth="1.5" />
+        </g>
+      );
+    default:
+      // Headset: band over the hair, ear cups and a mic boom.
+      return (
+        <g>
+          <Hair />
+          <path d="M33 52 Q31 20 52 20 Q73 20 71 52" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" />
+          <path d="M33 52 Q31 20 52 20 Q73 20 71 52" fill="none" stroke={OUT} strokeWidth="1.4" strokeLinecap="round" opacity="0.5" />
+          <rect x="28" y="46" width="9" height="14" rx="4" fill={color} stroke={OUT} strokeWidth="2.2" />
+          <rect x="67" y="46" width="9" height="14" rx="4" fill={color} stroke={OUT} strokeWidth="2.2" />
+          <path d="M70 58 Q68 68 58 66" fill="none" stroke={OUT} strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="57" cy="66" r="2.6" fill="#50EC8B" stroke={OUT} strokeWidth="1.5" />
+        </g>
+      );
+  }
+}
+
+export default function TrainerArt({ equipped = DEFAULT_EQUIPPED, size = 120, className, casting = false }: Props) {
+  const hat = ITEM_BY_ID[equipped.hat] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.hat];
+  const robe = ITEM_BY_ID[equipped.robe] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.robe];
+  const wand = ITEM_BY_ID[equipped.wand] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.wand];
+
+  return (
+    <svg viewBox="0 0 104 124" width={size} height={(size * 124) / 104} className={className} role="img" aria-label="Your engineer">
+      <ellipse cx="52" cy="118" rx="26" ry="4.5" fill="#241C18" opacity="0.12" />
+      {/* legs */}
+      <rect x="38" y="100" width="11" height="16" rx="3" fill="#2B4B37" stroke={OUT} strokeWidth="2.5" />
+      <rect x="55" y="100" width="11" height="16" rx="3" fill="#2B4B37" stroke={OUT} strokeWidth="2.5" />
+      <rect x="35" y="112" width="16" height="6" rx="3" fill="#F3F9F5" stroke={OUT} strokeWidth="2.2" />
+      <rect x="53" y="112" width="16" height="6" rx="3" fill="#F3F9F5" stroke={OUT} strokeWidth="2.2" />
+      {/* hoodie / jacket */}
+      <path d="M28 104 Q24 78 38 66 L66 66 Q80 78 76 104 Z" fill={robe.color} stroke={OUT} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M44 66 Q52 78 60 66" fill="#F5D9BF" stroke={OUT} strokeWidth="2" />
+      <line x1="52" y1="76" x2="52" y2="104" stroke={OUT} strokeWidth="2" opacity="0.55" />
+      <rect x="38" y="88" width="28" height="12" rx="4" fill="#FFFFFF" opacity="0.18" stroke={OUT} strokeWidth="1.5" />
+      <circle cx="46" cy="72" r="1.8" fill="#FFFFFF" opacity="0.8" />
+      <circle cx="58" cy="72" r="1.8" fill="#FFFFFF" opacity="0.8" />
+      {/* head */}
+      <circle cx="52" cy="52" r="17" fill="#F5D9BF" stroke={OUT} strokeWidth="3" />
+      <circle cx="45" cy="52" r="2.6" fill={OUT} />
+      <circle cx="59" cy="52" r="2.6" fill={OUT} />
+      <path d="M46 60 Q52 65 58 60" stroke={OUT} strokeWidth="2" fill="none" strokeLinecap="round" />
+      <circle cx="40" cy="58" r="3" fill="#F0A8A0" opacity="0.7" />
+      <circle cx="64" cy="58" r="3" fill="#F0A8A0" opacity="0.7" />
+      <Headgear id={hat.id} color={hat.color} />
+      {/* arm and handheld tablet; its screen glows in the chosen cursor colour */}
+      <path d="M76 86 Q86 80 88 68" fill="none" stroke={robe.color} strokeWidth="9" strokeLinecap="round" />
+      <path d="M76 86 Q86 80 88 68" fill="none" stroke={OUT} strokeWidth="1.6" strokeLinecap="round" opacity="0.4" />
+      {casting && <circle cx="95" cy="58" r="17" fill={wand.color} opacity="0.32" />}
+      <g transform="rotate(-12 95 58)">
+        <rect x="85" y="47" width="21" height="22" rx="3.5" fill="#203829" stroke={OUT} strokeWidth="2.2" />
+        <rect x="88" y="50" width="15" height="16" rx="2" fill={wand.color} />
+        <path d="M90 56 H99 M90 60 H96" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+      </g>
+    </svg>
+  );
+}
