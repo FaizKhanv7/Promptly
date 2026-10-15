@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Nav from './components/Nav';
-import Tutorial from './components/Tutorial';
+import Tutorial, { TUTORIAL_STORAGE_KEY } from './components/Tutorial';
+import XpCelebration from './components/XpCelebration';
 import Home from './pages/Home';
 import ModulesOverview from './pages/ModulesOverview';
 import ModulePage from './pages/ModulePage';
@@ -28,9 +29,18 @@ import Blasts from './pages/Blasts';
 import NotFound from './pages/NotFound';
 
 function App() {
-  const [tutorialOpen, setTutorialOpen] = useState(true);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
   const isCompanionSandbox = location.pathname === '/companion/sandbox';
+
+  useEffect(() => {
+    if (location.pathname !== '/modules') {
+      setTutorialOpen(false);
+      return;
+    }
+
+    setTutorialOpen(window.localStorage.getItem(TUTORIAL_STORAGE_KEY) !== '1');
+  }, [location.pathname]);
 
   return (
     // Home keeps the black-to-blue hero gradient; every other page is pure
@@ -80,6 +90,7 @@ function App() {
       </main>
 
       {!isCompanionSandbox && <Tutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />}
+      <XpCelebration />
     </div>
   );
 }

@@ -1,135 +1,112 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Trophy, Medal, Loader2 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { useAuth } from '../context/AuthContext';
-import { getLevel } from '../lib/level';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Award, Medal, Sparkles, Trophy } from 'lucide-react';
 
-type LeaderboardRow = {
-  user_id: string;
-  display_name: string;
-  avatar_color: string;
+type Learner = {
+  name: string;
   xp: number;
-  steps_completed: number;
-  modules_mastered: number;
+  color: string;
+  streak: number;
 };
 
-const RANK_ICON: Record<number, string> = { 0: '#facc15', 1: '#d1d5db', 2: '#fb923c' };
+const SAMPLE_LEARNERS: Learner[] = [
+  { name: 'Teresa', xp: 1433, color: '#F5B94B', streak: 12 },
+  { name: 'Erin', xp: 448, color: '#F0A23E', streak: 9 },
+  { name: 'Cata', xp: 361, color: '#84B94D', streak: 5 },
+  { name: 'Isabella', xp: 349, color: '#6CB4E5', streak: 4 },
+  { name: 'Liliana', xp: 345, color: '#E67870', streak: 3 },
+  { name: 'Kevin Lopez', xp: 337, color: '#7FB7DB', streak: 6 },
+  { name: 'Noah', xp: 292, color: '#A88BD4', streak: 2 },
+  { name: 'Maya', xp: 267, color: '#F09A77', streak: 7 },
+];
+
+const PODIUM = [
+  { Icon: Trophy, fill: '#E6B34E', label: 'Gold' },
+  { Icon: Medal, fill: '#B9C5D2', label: 'Silver' },
+  { Icon: Award, fill: '#E39A52', label: 'Bronze' },
+  { Icon: Sparkles, fill: '#7CB5E9', label: 'Sapphire' },
+];
+
+function RankMark({ rank }: { rank: number }) {
+  if (rank > 3) {
+    return <span className="w-7 text-center text-sm font-bold text-[#88A176]">{rank}</span>;
+  }
+
+  const colors = ['#F4C44A', '#C4D0D8', '#E5A35C'];
+  return (
+    <span
+      className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold text-[#3F4C32] shadow-sm"
+      style={{ backgroundColor: colors[rank - 1] }}
+    >
+      {rank}
+    </span>
+  );
+}
 
 export default function Leaderboard() {
-  const { user, isConfigured } = useAuth();
-  const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!supabase) return;
-    // leaderboard_stats is a plain table with a public-read RLS policy,
-    // kept in sync by triggers on step_completions/quiz_attempts/profiles
-    // (see the migration). No SECURITY DEFINER object in the read path
-    // at all.
-    supabase
-      .from('leaderboard_stats')
-      .select('user_id, display_name, avatar_color, xp, steps_completed, modules_mastered')
-      .order('xp', { ascending: false })
-      .limit(100)
-      .then(({ data, error }) => {
-        if (error) setError(error.message);
-        else setRows((data as LeaderboardRow[]) ?? []);
-      });
-  }, []);
+  const reduceMotion = useReducedMotion();
 
   return (
-    <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
-      <div className="max-w-5xl mx-auto">
-        <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">Leaderboard</p>
-        <h1 className="text-white text-3xl sm:text-4xl md:text-5xl font-light leading-tight tracking-tight">
-          Top learners
-        </h1>
-        <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          Ranked by total XP earned across all seven modules. Only students who’ve set up a public profile appear
-          here: no emails, ever.
-        </p>
-
-        {!isConfigured && (
-          <div className="mt-10 border-l-2 border-white/10 pl-4 py-1 text-white/50 text-sm">
-            The leaderboard isn’t configured for this deployment.
+    <section className="min-h-screen bg-[#F5F8EF] px-4 pb-20 pt-24 sm:px-6 md:pt-28">
+      <div className="mx-auto max-w-md overflow-hidden rounded-[2rem] border border-[#22332C] bg-[#15211E] shadow-[0_22px_60px_rgba(29,54,38,0.25)]">
+        <header className="border-b border-[#344840] px-5 pb-5 pt-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-lg font-extrabold tracking-tight text-[#F7F9F2]">Ruby League</p>
+              <p className="mt-1 text-xs font-medium text-[#B6C5BA]">Reach the top 3 for a reward!</p>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-full bg-[#22352E] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#F1C54C]">
+              <Sparkles className="h-3.5 w-3.5" />
+              3 days
+            </div>
           </div>
-        )}
 
-        {isConfigured && !rows && !error && (
-          <div className="mt-10 flex items-center gap-2 text-white/40 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Loading rankings...
+          <div className="mt-6 grid grid-cols-4 gap-3">
+            {PODIUM.map(({ Icon, fill, label }, index) => (
+              <motion.div
+                key={label}
+                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: index * 0.07 }}
+                className="flex flex-col items-center gap-1"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#EDF5E5]/70 shadow-[0_4px_0_rgba(0,0,0,0.2)]" style={{ backgroundColor: fill }}>
+                  <Icon className="h-6 w-6 text-[#F9FCF4]" strokeWidth={2.4} />
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-wide text-[#90A697]">{label}</span>
+              </motion.div>
+            ))}
           </div>
-        )}
+        </header>
 
-        {error && <div className="mt-10 border-l-2 border-white/20 pl-4 py-1 text-white/60 text-sm">{error}</div>}
+        <ol className="py-2" aria-label="Sample league rankings">
+          {SAMPLE_LEARNERS.map((learner, index) => (
+            <motion.li
+              key={learner.name}
+              initial={reduceMotion ? false : { opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.3, delay: 0.18 + index * 0.05 }}
+              className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[#1E302A] ${index === 0 ? 'bg-[#1C2D27]' : ''}`}
+            >
+              <RankMark rank={index + 1} />
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-[#FFFDF4] shadow-[0_3px_0_rgba(0,0,0,0.18)]"
+                style={{ backgroundColor: learner.color }}
+                aria-hidden="true"
+              >
+                {learner.name.charAt(0)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-[#F1F6ED]">{learner.name}</p>
+                <p className="mt-0.5 text-[10px] font-semibold text-[#8FA496]">{learner.streak} day streak</p>
+              </div>
+              <p className="shrink-0 text-sm font-extrabold text-[#E9F2E4]">{learner.xp.toLocaleString()} XP</p>
+            </motion.li>
+          ))}
+        </ol>
 
-        {rows && rows.length === 0 && (
-          <div className="mt-10 border-l-2 border-white/10 pl-4 py-1 text-white/50 text-sm">
-            Nobody’s on the board yet.{' '}
-            <Link to="/profile" className="text-sky-300 hover:text-sky-200 transition-colors">
-              Set up your profile
-            </Link>{' '}
-            and be the first.
-          </div>
-        )}
-
-        {rows && rows.length > 0 && (
-          <div className="mt-10 border-t border-white/10">
-            <ol>
-              {rows.map((row, i) => {
-                const isMe = user && row.user_id === user.id;
-                const level = getLevel(row.xp);
-                return (
-                  <li
-                    key={row.user_id}
-                    className={`flex items-center gap-4 px-5 py-4 border-b border-white/5 last:border-0 ${
-                      isMe ? 'bg-sky-400/5' : ''
-                    }`}
-                  >
-                    <div className="w-7 shrink-0 text-center">
-                      {i < 3 ? (
-                        <Medal className="w-4 h-4 mx-auto" style={{ color: RANK_ICON[i] }} strokeWidth={1.75} />
-                      ) : (
-                        <span className="text-white/30 text-sm">{i + 1}</span>
-                      )}
-                    </div>
-
-                    <div
-                      className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-black text-sm font-medium"
-                      style={{ backgroundColor: row.avatar_color }}
-                    >
-                      {row.display_name.charAt(0).toUpperCase()}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <Link
-                        to={`/u/${encodeURIComponent(row.display_name)}`}
-                        className="text-white text-sm hover:text-sky-300 transition-colors truncate block"
-                      >
-                        {row.display_name}
-                        {isMe && <span className="text-sky-400/70 text-xs ml-2">(you)</span>}
-                      </Link>
-                      <p className="text-white/30 text-xs mt-0.5">
-                        {level.name} · {row.modules_mastered} module{row.modules_mastered === 1 ? '' : 's'} mastered
-                      </p>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <p className="text-white text-sm font-normal">{row.xp} XP</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        )}
-
-        <div className="mt-6 flex items-center gap-1.5 text-white/25 text-xs">
-          <Trophy className="w-3.5 h-3.5" />
-          XP is computed from the work you’ve actually recorded: there’s no way to submit a score directly.
-        </div>
+        <footer className="border-t border-[#344840] bg-[#1B2C26] px-5 py-3 text-center text-[11px] font-medium text-[#A9BBAD]">
+          Sample standings for the current preview.
+        </footer>
       </div>
     </section>
   );

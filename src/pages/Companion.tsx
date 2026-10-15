@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Pencil, RotateCcw, Send } from 'lucide-react';
+import { Check, ChevronDown, Pencil, RotateCcw, Send, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { TRAINING_CATEGORIES, type TrainingCategoryId, type TrainingExample } from '../data/training';
 import {
   evaluateAccuracy,
   extractFeatures,
-  getCeilingAccuracy,
   getCompanionMastery,
   getOverallQuality,
   getVocabulary,
@@ -135,8 +134,6 @@ export function CompanionSandbox() {
   const [, setVersion] = useState(0);
   const companionState = loadCompanionState(categoryId);
   const vocabulary = useMemo(() => getVocabulary(category), [category]);
-  const accuracy = useMemo(() => evaluateAccuracy(companionState.weights, category), [companionState.weights, category]);
-  const ceilingAccuracy = useMemo(() => getCeilingAccuracy(category), [category]);
   const tier = useMemo(
     () => getCompanionMastery(category, companionState.labelsCount, companionState.weights),
     [category, companionState.labelsCount, companionState.weights],
@@ -226,36 +223,31 @@ export function CompanionSandbox() {
   };
 
   return (
-    <section className="h-screen overflow-hidden bg-[#F5EFE6] px-4 sm:px-6 py-4 sm:py-6 text-[#241C18]">
-      <div className="h-full max-w-6xl mx-auto flex flex-col">
-        <header className="grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)_minmax(300px,430px)] items-center gap-4 pb-5 border-b border-[#D8CBB9] shrink-0">
+    <section className="h-screen overflow-hidden bg-[#EFEFEB] p-3 text-[#F4F3EF] sm:p-5">
+      <div className="keep-white mx-auto flex h-full max-w-[1600px] flex-col rounded-[28px] border border-[#343834] bg-[#181918] outline outline-1 outline-offset-4 outline-[#91AD7B]/60 shadow-[0_24px_70px_rgba(20,24,19,0.28)]">
+        <header className="flex items-center justify-between gap-4 border-b border-[#30322F] px-5 py-4 sm:px-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#5D7052] bg-[#20231F] px-3 py-1.5 text-xs font-semibold tracking-wide text-[#D6E9C8]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#B8DD92] shadow-[0_0_10px_#B8DD92]" />
+            SANDBOX
+          </div>
+
+          <CompanionMasteryMeter tier={tier} />
+
           <button
             type="button"
             onClick={() => navigate('/companion')}
-            className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D8CBB9] bg-white/70 px-3.5 py-2 text-sm text-[#52473D] hover:bg-[#E7F0DF] hover:text-[#35522C] transition-colors"
+            aria-label="Exit sandbox"
+            title="Exit sandbox"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#454844] text-[#D5D7D2] transition-colors hover:border-[#A9C88F] hover:bg-[#252A23] hover:text-[#F5FAEF]"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Exit sandbox
+            <X className="h-4 w-4" />
           </button>
-
-          <div className="lg:text-center">
-            <p className="text-[#241C18] text-sm font-medium">{identity.name}&rsquo;s sandbox</p>
-            <p className="text-[#8C7C6D] text-xs mt-0.5">Train one message at a time.</p>
-          </div>
-
-          <CompanionMasteryMeter
-            tier={tier}
-            accuracy={accuracy}
-            ceilingAccuracy={ceilingAccuracy}
-            labelsCount={companionState.labelsCount}
-            peakAccuracy={companionState.peakAccuracy}
-          />
         </header>
 
-        <div className="flex-1 min-h-0 w-full max-w-4xl mx-auto flex flex-col pt-5">
-          <div ref={scrollContainer} className="flex-1 min-h-0 overflow-y-auto px-1 sm:px-3 py-5 flex flex-col gap-4">
-            <div className="self-start max-w-[88%] text-xs leading-relaxed text-[#8C7C6D]">
-              Send <span className="text-[#35522C]">“{category.positiveLabel}”</span> or <span className="text-[#35522C]">“{category.negativeLabel}”</span> to label the next message.
+        <div className="flex min-h-0 w-full max-w-4xl flex-1 flex-col self-center px-4 py-5 sm:px-7 sm:py-7">
+          <div ref={scrollContainer} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 py-5 sm:px-3">
+            <div className="self-start max-w-[88%] text-xs leading-relaxed text-[#9A9D96]">
+              Label the message <span className="text-[#C5E4AA]">“{category.positiveLabel}”</span> or <span className="text-[#C5E4AA]">“{category.negativeLabel}”</span> to train {identity.name}.
             </div>
 
             <AnimatePresence initial={false}>
@@ -270,13 +262,13 @@ export function CompanionSandbox() {
                   <div
                     className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       message.role === 'user'
-                        ? 'keep-white bg-[#527343] text-white rounded-br-md'
+                        ? 'keep-white bg-[#5C8149] text-white rounded-br-md'
                         : message.kind === 'example'
-                          ? 'bg-[#E7F0DF] border border-[#C5D7B7] text-[#2B4225] rounded-bl-md'
-                          : 'bg-[#FFFDF8] border border-[#E2D6C6] text-[#63564A] rounded-bl-md'
+                          ? 'border border-[#41473E] bg-[#252825] text-[#EDF0EA] rounded-bl-md'
+                          : 'border border-[#3A3D39] bg-[#202220] text-[#C7CAC3] rounded-bl-md'
                     }`}
                   >
-                    {message.kind === 'example' && <p className="text-[#648657] text-[10px] uppercase tracking-widest mb-1.5">{identity.name}</p>}
+                    {message.kind === 'example' && <p className="mb-1.5 text-[10px] uppercase tracking-widest text-[#AACB90]">{identity.name}</p>}
                     <p>{message.kind === 'example' ? `“${message.content}”` : message.content}</p>
                   </div>
                 </motion.div>
@@ -289,10 +281,9 @@ export function CompanionSandbox() {
               event.preventDefault();
               submitClassification();
             }}
-            className="pt-3 border-t border-[#D8CBB9] shrink-0"
+            className="shrink-0 pt-3"
           >
-            <div className="sandbox-prompt-shimmer rounded-[24px] p-[2px]">
-              <div className="rounded-[22px] bg-[#FFFDF8] px-4 py-3 sm:px-5 sm:py-4 shadow-[0_10px_30px_rgba(78,112,64,0.08)]">
+            <div className="rounded-[24px] border border-[#4A4E48] bg-[#212321] px-4 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.18)] sm:px-5 sm:py-4">
                 <textarea
                   rows={1}
                   value={input}
@@ -304,10 +295,10 @@ export function CompanionSandbox() {
                     }
                   }}
                   placeholder={`Send “${category.positiveLabel}” or “${category.negativeLabel}”`}
-                  className="!bg-transparent mb-4 w-full resize-none border-0 text-sm text-[#241C18] placeholder:text-[#9C8E80] outline-none py-1.5 max-h-28"
+                  className="!bg-transparent mb-4 w-full resize-none border-0 py-1.5 text-sm !text-[#F2F3F0] placeholder:text-[#8A8D87] outline-none max-h-28"
                 />
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[#8C7C6D] text-[11px]">Enter to send · Shift + Enter for a new line</p>
+                  <p className="text-[11px] text-[#868A84]">Enter to send · Shift + Enter for a new line</p>
                   <div className="flex items-center gap-2">
                     <div className="relative">
                       <label className="sr-only" htmlFor="training-type">Training type</label>
@@ -315,31 +306,30 @@ export function CompanionSandbox() {
                         id="training-type"
                         value={categoryId}
                         onChange={(event) => setCategoryId(event.target.value as TrainingCategoryId)}
-                        className="appearance-none rounded-full !border-[#C5D7B7] !bg-[#E7F0DF] py-1.5 pl-3 pr-8 text-xs text-[#35522C] outline-none focus:!border-[#789B68]"
+                        className="appearance-none rounded-full !border-[#4B514A] !bg-[#2A2D29] py-1.5 pl-3 pr-8 text-xs !text-[#D4E9C2] outline-none focus:!border-[#91B978]"
                       >
                         {TRAINING_CATEGORIES.map((item) => (
                           <option key={item.id} value={item.id}>{item.title}</option>
                         ))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-[#527343]" />
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A9C58F]" />
                     </div>
                     <button
                       type="submit"
                       disabled={!input.trim()}
                       aria-label="Send classification"
-                      className="keep-white w-9 h-9 shrink-0 rounded-full bg-[#527343] text-white flex items-center justify-center disabled:opacity-35 hover:bg-[#3F5F33] transition-colors"
+                      className="keep-white flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#A8CD83] text-[#182016] transition-colors hover:bg-[#C0E6A0] disabled:opacity-35"
                     >
                       <Send className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
-              </div>
             </div>
-            <div className="flex items-center justify-between mt-2 px-1">
+            <div className="mt-2 flex items-center justify-between px-1">
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 text-[#A39384] hover:text-[#527343] text-[11px] transition-colors"
+                className="inline-flex items-center gap-1.5 text-[11px] text-[#7F837C] transition-colors hover:text-[#B8DD98]"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset training

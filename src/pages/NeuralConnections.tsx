@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, BrainCircuit, CircleDot } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { TRAINING_CATEGORIES, type TrainingCategory, type TrainingCategoryId } from '../data/training';
@@ -20,11 +20,10 @@ type Outcome = {
   y: number;
 };
 
-type GlobePoint = LearnedPrompt & {
+type ConnectionPoint = LearnedPrompt & {
   x: number;
   y: number;
-  depth: number;
-  scale: number;
+  z: number;
   outcomeKey: string;
 };
 
@@ -32,8 +31,6 @@ const WIDTH = 1000;
 const HEIGHT = 650;
 const CENTER_X = WIDTH / 2;
 const CENTER_Y = HEIGHT / 2;
-const ORBIT_X = 335;
-const ORBIT_Y = 242;
 const CATEGORY_COLORS: Record<TrainingCategoryId, string> = {
   prompts: '#789B68',
   bias: '#91AE7D',
@@ -79,39 +76,199 @@ function buildPrompts(): { prompts: LearnedPrompt[]; totalLabels: number } {
   return { prompts: [...grouped.values()], totalLabels };
 }
 
-function buildGlobePoints(prompts: LearnedPrompt[], rotation: number): GlobePoint[] {
+function rotateAndProject(
+  point: { x: number; y: number; z: number },
+  rotation: { x: number; y: number },
+) {
+  const xTilt = point.x;
+  const yTilt = point.y * Math.cos(rotation.x) - point.z * Math.sin(rotation.x);
+  const zTilt = point.y * Math.sin(rotation.x) + point.z * Math.cos(rotation.x);
+  const xTurn = xTilt * Math.cos(rotation.y) - zTilt * Math.sin(rotation.y);
+  const zTurn = xTilt * Math.sin(rotation.y) + zTilt * Math.cos(rotation.y);
+  const perspective = 1 / (1.55 - zTurn * 0.42);
+
+  return {
+    screenX: CENTER_X + xTurn * 355 * perspective,
+    screenY: CENTER_Y + yTilt * 255 * perspective,
+    depth: zTurn,
+    size: perspective,
+  };
+}
+
+function buildConnectionPoints(prompts: LearnedPrompt[]): ConnectionPoint[] {
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   return prompts.map((prompt, index) => {
     const latitude = Math.acos(1 - (2 * (index + 0.5)) / prompts.length) - Math.PI / 2;
-    const longitude = index * goldenAngle + rotation;
-    const depth = Math.cos(latitude) * Math.sin(longitude);
-    const scale = 0.62 + ((depth + 1) / 2) * 0.38;
+    const longitude = index * goldenAngle;
     return {
       ...prompt,
-      x: CENTER_X + Math.cos(latitude) * Math.cos(longitude) * ORBIT_X * scale,
-      y: CENTER_Y + Math.sin(latitude) * ORBIT_Y * scale,
-      depth,
-      scale,
+      x: Math.cos(latitude) * Math.cos(longitude),
+      y: Math.sin(latitude),
+      z: Math.cos(latitude) * Math.sin(longitude),
       outcomeKey: outcomeKey(prompt.category.id, prompt.assignedLabel),
     };
   });
 }
 
-function buildOutcomes(categories: TrainingCategory[], rotation: number): Outcome[] {
+function buildOutcomes(categories: TrainingCategory[]): Outcome[] {
   const outcomes = categories.flatMap((category) => ([
     { category, label: 1 as const },
     { category, label: 0 as const },
   ]));
 
   return outcomes.map((outcome, index) => {
-    const angle = (index / outcomes.length) * Math.PI * 2 + rotation * 0.18 - Math.PI / 2;
+    const angle = (index / outcomes.length) * Math.PI * 2 - Math.PI / 2;
     return {
       ...outcome,
       key: outcomeKey(outcome.category.id, outcome.label),
-      x: CENTER_X + Math.cos(angle) * (ORBIT_X + 74),
-      y: CENTER_Y + Math.sin(angle) * (ORBIT_Y + 51),
+      x: Math.cos(angle) * 1.28,
+      y: Math.sin(angle) * 0.92,
     };
   });
+}
+
+function AllTrainingNetwork({
+  prompts,
+  categories,
+  rotation,
+  hoveredKey,
+  onHover,
+  onRotateStart,
+  onRotate,
+  onRotateEnd,
+}: {
+  prompts: LearnedPrompt[];
+  categories: TrainingCategory[];
+  rotation: { x: number; y: number };
+  hoveredKey: string | null;
+  onHover: (key: string | null) => void;
+  onRotateStart: (event: ReactPointerEvent<SVGSVGElement>) => void;
+  onRotate: (event: ReactPointerEvent<SVGSVGElement>) => void;
+  onRotateEnd: (event: ReactPointerEvent<SVGSVGElement>) => void;
+}) {
+  const points = useMemo(
+    () => buildConnectionPoints(prompts).map((point) => ({ ...point, ...rotateAndProject(point, rotation) })),
+    [prompts, rotation],
+  );
+  const outcomes = useMemo(
+    () => buildOutcomes(categories).map((outcome) => ({ ...outcome, ...rotateAndProject({ ...outcome, z: -0.1 }, rotation) })),
+    [categories, rotation],
+  );
+  const outcomesByKey = new Map(outcomes.map((outcome) => [outcome.key, outcome]));
+  const hub = rotateAndProject({ x: 0, y: 0, z: 0 }, rotation);
+  const drawPoints = [...points].sort((a, b) => a.depth - b.depth);
+  const drawOutcomes = [...outcomes].sort((a, b) => a.depth - b.depth);
+
+  return (
+    <svg
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      className="w-full h-auto min-h-[26rem] touch-none select-none cursor-grab active:cursor-grabbing"
+      role="img"
+      aria-labelledby="connection-map-title connection-map-description"
+      onPointerDown={onRotateStart}
+      onPointerMove={onRotate}
+      onPointerUp={onRotateEnd}
+      onPointerCancel={onRotateEnd}
+    >
+      <title id="connection-map-title">Rotatable all-training connection map</title>
+      <desc id="connection-map-description">Small square nodes represent saved prompts and their outcome connections. Drag to rotate the network and hover a square to trace one connection.</desc>
+
+      <g aria-hidden="true">
+        {points.map((point) => {
+          const outcome = outcomesByKey.get(point.outcomeKey);
+          const highlighted = point.key === hoveredKey;
+          if (!outcome) return null;
+          return (
+            <g key={`links-${point.key}`}>
+              <line
+                x1={hub.screenX}
+                y1={hub.screenY}
+                x2={point.screenX}
+                y2={point.screenY}
+                stroke={highlighted ? '#527343' : '#C8D8BE'}
+                strokeWidth={highlighted ? 1.8 : 0.72}
+                opacity={highlighted ? 0.9 : 0.46}
+              />
+              <line
+                x1={point.screenX}
+                y1={point.screenY}
+                x2={outcome.screenX}
+                y2={outcome.screenY}
+                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#D8E3D1'}
+                strokeWidth={highlighted ? 2.2 : 0.82}
+                opacity={highlighted ? 1 : 0.55}
+              />
+            </g>
+          );
+        })}
+      </g>
+
+      {drawOutcomes.map((outcome) => {
+        const isPositive = outcome.label === 1;
+        const size = (9 + outcome.size * 4) * (0.78 + ((outcome.depth + 1) / 2) * 0.22);
+        return (
+          <rect
+            key={outcome.key}
+            x={outcome.screenX - size / 2}
+            y={outcome.screenY - size / 2}
+            width={size}
+            height={size}
+            rx="1"
+            fill={isPositive ? '#6F9F53' : '#C6926B'}
+            stroke="#FFFDF8"
+            strokeWidth="1.5"
+            opacity={0.7 + ((outcome.depth + 1) / 2) * 0.3}
+          >
+            <title>{`${outcome.category.title}: ${isPositive ? outcome.category.positiveLabel : outcome.category.negativeLabel}`}</title>
+          </rect>
+        );
+      })}
+
+      {drawPoints.map((point) => {
+        const highlighted = point.key === hoveredKey;
+        const size = (4.5 + point.size * 4.5) * (0.72 + ((point.depth + 1) / 2) * 0.3);
+        return (
+          <g
+            key={point.key}
+            className="cursor-pointer"
+            onPointerEnter={(event) => {
+              event.stopPropagation();
+              onHover(point.key);
+            }}
+            onPointerLeave={() => onHover(null)}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <rect
+              x={point.screenX - (highlighted ? size + 5 : size) / 2}
+              y={point.screenY - (highlighted ? size + 5 : size) / 2}
+              width={highlighted ? size + 5 : size}
+              height={highlighted ? size + 5 : size}
+              rx="1"
+              fill={highlighted ? '#35522C' : CATEGORY_COLORS[point.category.id]}
+              stroke={highlighted ? '#F1F7ED' : '#FFFDF8'}
+              strokeWidth={highlighted ? 2 : 1}
+              opacity={0.68 + ((point.depth + 1) / 2) * 0.32}
+            >
+              <title>{`${shorten(point.text)} → ${point.assignedLabel === 1 ? point.category.positiveLabel : point.category.negativeLabel}`}</title>
+            </rect>
+          </g>
+        );
+      })}
+
+      <rect
+        x={hub.screenX - 8}
+        y={hub.screenY - 8}
+        width="16"
+        height="16"
+        rx="1"
+        fill="#35522C"
+        stroke="#FFFDF8"
+        strokeWidth="2"
+      >
+        <title>All training</title>
+      </rect>
+    </svg>
+  );
 }
 
 function CategoryNetwork({
@@ -172,9 +329,9 @@ export default function NeuralConnections() {
   const navigate = useNavigate();
   const [, setVersion] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState<'all' | TrainingCategoryId>('all');
-  const [rotation, setRotation] = useState(-0.35);
+  const [rotation, setRotation] = useState({ x: -0.12, y: -0.38 });
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
-  const dragStart = useRef<{ x: number; rotation: number } | null>(null);
+  const dragStart = useRef<{ x: number; y: number; rotation: { x: number; y: number } } | null>(null);
 
   useEffect(() => {
     const refresh = () => setVersion((value) => value + 1);
@@ -185,15 +342,32 @@ export default function NeuralConnections() {
   const { prompts, totalLabels } = buildPrompts();
   const visibleCategories = TRAINING_CATEGORIES.filter((category) => categoryFilter === 'all' || category.id === categoryFilter);
   const visiblePrompts = prompts.filter((prompt) => categoryFilter === 'all' || prompt.category.id === categoryFilter);
-  const points = useMemo(() => buildGlobePoints(visiblePrompts, rotation).sort((a, b) => a.depth - b.depth), [visiblePrompts, rotation]);
-  const outcomes = useMemo(() => buildOutcomes(visibleCategories, rotation), [visibleCategories, rotation]);
-  const outcomesByKey = new Map(outcomes.map((outcome) => [outcome.key, outcome]));
   const hoveredPrompt = visiblePrompts.find((prompt) => prompt.key === hoveredKey) ?? null;
   const hasLegacyTraining = totalLabels > 0 && prompts.length === 0;
 
   const selectFilter = (filter: 'all' | TrainingCategoryId) => {
     setCategoryFilter(filter);
     setHoveredKey(null);
+  };
+
+  const beginRotation = (event: ReactPointerEvent<SVGSVGElement>) => {
+    dragStart.current = { x: event.clientX, y: event.clientY, rotation };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const rotateNetwork = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (!dragStart.current) return;
+    const deltaX = event.clientX - dragStart.current.x;
+    const deltaY = event.clientY - dragStart.current.y;
+    setRotation({
+      x: dragStart.current.rotation.x - deltaY / 180,
+      y: dragStart.current.rotation.y + deltaX / 180,
+    });
+  };
+
+  const stopRotation = (event: ReactPointerEvent<SVGSVGElement>) => {
+    dragStart.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   return (
@@ -215,7 +389,7 @@ export default function NeuralConnections() {
                 <h1 className="text-2xl sm:text-3xl font-light tracking-tight">Neural connections</h1>
                 <p className="text-sm text-[#75675A] mt-1">
                   {categoryFilter === 'all'
-                    ? 'Drag the globe to explore each prompt and the label you taught it.'
+                    ? 'Rotate your learned network and trace every saved prompt to its outcome.'
                     : 'Trace each saved prompt from its training type to the label you selected.'}
                 </p>
               </div>
@@ -252,91 +426,19 @@ export default function NeuralConnections() {
         </div>
 
         <div className="mt-6 rounded-3xl border border-[#DED1C0] bg-[#FFFDF8] p-3 sm:p-6 shadow-[0_14px_40px_rgba(78,112,64,0.08)]">
-          {points.length > 0 ? (
+          {visiblePrompts.length > 0 ? (
             <>
               {categoryFilter === 'all' ? (
-              <svg
-                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-                className="w-full h-auto touch-none select-none"
-                role="img"
-                aria-labelledby="neural-globe-title neural-globe-description"
-                onPointerDown={(event) => {
-                  dragStart.current = { x: event.clientX, rotation };
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                }}
-                onPointerMove={(event) => {
-                  if (dragStart.current) setRotation(dragStart.current.rotation + (event.clientX - dragStart.current.x) / 120);
-                }}
-                onPointerUp={(event) => {
-                  dragStart.current = null;
-                  event.currentTarget.releasePointerCapture(event.pointerId);
-                }}
-                onPointerCancel={() => { dragStart.current = null; }}
-              >
-                <title id="neural-globe-title">Rotatable learned prompt network</title>
-                <desc id="neural-globe-description">Each inner dot is a prompt you labeled in the sandbox. Its line ends at the label you selected for it.</desc>
-
-                <ellipse cx={CENTER_X} cy={CENTER_Y} rx={ORBIT_X} ry={ORBIT_Y} fill="#F9F5EE" stroke="#D8CBB9" strokeWidth="1.5" />
-                <ellipse cx={CENTER_X} cy={CENTER_Y} rx={ORBIT_X * 0.68} ry={ORBIT_Y} fill="none" stroke="#E4DACE" strokeWidth="1" />
-                <ellipse cx={CENTER_X} cy={CENTER_Y} rx={ORBIT_X * 0.32} ry={ORBIT_Y} fill="none" stroke="#E4DACE" strokeWidth="1" />
-                <ellipse cx={CENTER_X} cy={CENTER_Y} rx={ORBIT_X} ry={ORBIT_Y * 0.42} fill="none" stroke="#E4DACE" strokeWidth="1" />
-                <circle cx={CENTER_X} cy={CENTER_Y} r="36" fill="#E7F0DF" stroke="#A8C096" strokeWidth="2" />
-                <text x={CENTER_X} y={CENTER_Y - 3} textAnchor="middle" fill="#35522C" fontSize="14" fontWeight="500">Companion</text>
-                <text x={CENTER_X} y={CENTER_Y + 15} textAnchor="middle" fill="#648657" fontSize="11">learned links</text>
-
-                {points.map((point) => {
-                  const outcome = outcomesByKey.get(point.outcomeKey);
-                  if (!outcome) return null;
-                  return (
-                    <line
-                      key={`line-${point.key}`}
-                      x1={point.x}
-                      y1={point.y}
-                      x2={outcome.x}
-                      y2={outcome.y}
-                      stroke={point.assignedLabel === 1 ? '#7C9E6C' : '#B58E72'}
-                      strokeWidth={1 + point.scale}
-                      opacity={0.2 + point.scale * 0.35}
-                    />
-                  );
-                })}
-
-                {outcomes.map((outcome) => {
-                  const label = outcome.label === 1 ? outcome.category.positiveLabel : outcome.category.negativeLabel;
-                  return (
-                    <g key={outcome.key}>
-                      <circle
-                        cx={outcome.x}
-                        cy={outcome.y}
-                        r="28"
-                        fill={outcome.label === 1 ? '#E7F0DF' : '#F3E8DE'}
-                        stroke={outcome.label === 1 ? '#8EAA78' : '#D2AD91'}
-                        strokeWidth="2"
-                      />
-                      <text x={outcome.x} y={outcome.y + 4} textAnchor="middle" fill={outcome.label === 1 ? '#35522C' : '#89664F'} fontSize="10" fontWeight="500">
-                        {label}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {points.map((point) => {
-                  const hovered = point.key === hoveredKey;
-                  const colour = CATEGORY_COLORS[point.category.id];
-                  return (
-                    <g
-                      key={point.key}
-                      onPointerEnter={() => setHoveredKey(point.key)}
-                      onPointerLeave={() => setHoveredKey(null)}
-                    >
-                      <circle cx={point.x} cy={point.y} r={hovered ? 12 : 6 + point.scale * 4} fill={colour} opacity={0.22} />
-                      <circle cx={point.x} cy={point.y} r={hovered ? 7 : 3.5 + point.scale * 2} fill={hovered ? '#35522C' : colour} stroke="#FFFDF8" strokeWidth="1.5">
-                        <title>{`${shorten(point.text)} → ${point.assignedLabel === 1 ? point.category.positiveLabel : point.category.negativeLabel}`}</title>
-                      </circle>
-                    </g>
-                  );
-                })}
-              </svg>
+                <AllTrainingNetwork
+                  prompts={visiblePrompts}
+                  categories={visibleCategories}
+                  rotation={rotation}
+                  hoveredKey={hoveredKey}
+                  onHover={setHoveredKey}
+                  onRotateStart={beginRotation}
+                  onRotate={rotateNetwork}
+                  onRotateEnd={stopRotation}
+                />
               ) : (
                 <CategoryNetwork
                   category={visibleCategories[0]}
@@ -354,7 +456,7 @@ export default function NeuralConnections() {
                 ) : (
                   <p className="text-sm text-[#75675A]">
                     {categoryFilter === 'all'
-                      ? 'Hover a dot to reveal the prompt and its connection. Drag anywhere on the globe to rotate it.'
+                      ? 'Hover a square to reveal and highlight its connection. Drag the map in any direction to rotate it.'
                       : 'Hover a prompt node to reveal its exact connection.'}
                   </p>
                 )}

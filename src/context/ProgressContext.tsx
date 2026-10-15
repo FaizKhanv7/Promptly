@@ -10,6 +10,10 @@ import { COMPANION_UPDATED_EVENT, getMasteredCompanionCount } from '../lib/compa
 const STEPS_STORAGE_KEY = 'neuron-progress-v2';
 const QUIZ_STORAGE_KEY = 'neuron-quiz-v1';
 const BADGE_DATES_STORAGE_KEY = 'neuron-badge-dates-v1';
+const BONUS_XP_STORAGE_KEY = 'neuron-bonus-xp-v1';
+
+export type XpCelebration = { id: string; amount: number; label: string };
+type BonusXpAwards = Record<string, number>;
 
 export type QuizAttempt = { score: number; total: number; passed: boolean; attemptedAt: string };
 type QuizAttempts = Record<string, QuizAttempt>; // keyed by moduleId, latest passing (or latest) attempt
@@ -17,12 +21,16 @@ type QuizAttempts = Record<string, QuizAttempt>; // keyed by moduleId, latest pa
 type ProgressContextValue = {
   completedSteps: Set<string>;
   isStepComplete: (moduleId: string, step: StepId) => boolean;
-  completeStep: (moduleId: string, step: StepId) => void;
+  completeStep: (moduleId: string, step: StepId) => boolean;
   isModuleUnlocked: (moduleId: string) => boolean; // quiz gate: other 4 steps done
   quizAttempts: QuizAttempts;
   submitQuiz: (moduleId: string, score: number, total: number, passingScore: number) => boolean;
   xp: number;
   totalXpPossible: number;
+  /** Awards one-time XP for an activity outside the five module steps. */
+  awardXp: (awardId: string, amount: number, label: string) => boolean;
+  xpCelebration: XpCelebration | null;
+  dismissXpCelebration: (id: string) => void;
   level: Level;
   moduleProgress: ModuleProgress;
   earnedBadgeIds: string[];
@@ -70,10 +78,29 @@ function loadQuizAttempts(): QuizAttempts {
   }
 }
 
+function loadBonusXp(): BonusXpAwards {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(BONUS_XP_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return {};
+    const awards: BonusXpAwards = {};
+    for (const [id, amount] of Object.entries(parsed)) {
+      if (typeof amount === 'number' && Number.isFinite(amount) && amount > 0) awards[id] = amount;
+    }
+    return awards;
+  } catch {
+    return {};
+  }
+}
+
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [completedSteps, setCompletedSteps] = useState<Set<string>>(loadSteps);
   const [quizAttempts, setQuizAttempts] = useState<QuizAttempts>(loadQuizAttempts);
+  const [bonusXp, setBonusXp] = useState<BonusXpAwards>(loadBonusXp);
+  const [xpCelebration, setXpCelebration] = useState<XpCelebration | null>(null);
   const [syncState, setSyncState] = useState<'local' | 'syncing' | 'synced'>('local');
   const syncedUserId = useRef<string | null>(null);
 
@@ -106,6 +133,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(quizAttempts));
   }, [quizAttempts]);
+
+  useEffect(() => {
+    window.localStorage.setItem(BONUS_XP_STORAGE_KEY, JSON.stringify(bonusXp));
+  }, [bonusXp]);
 
   // On sign-in: pull this account's remote progress, merge with whatever
   // guest progress exists in this browser, and push the merge back up. On
@@ -192,6 +223,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const completeStep = (moduleId: string, step: StepId) => {
     const id = stepId(moduleId, step);
+    if (completedSteps.has(id)) return false;
+
+    const completesModule =
+      step === 'quiz' &&
+      (['article', 'flashcards', 'video', 'game'] as StepId[]).every((previousStep) => completedSteps.has(stepId(moduleId, previousStep)));
+
     setCompletedSteps((prev) => {
       if (prev.has(id)) return prev;
       const next = new Set(prev);
@@ -208,6 +245,28 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
       return next;
     });
+
+    setXpCelebration({
+      id: `${id}-${Date.now()}`,
+      amount: XP[step] + (completesModule ? XP.moduleBonus : 0),
+      label: completesModule ? 'Module mastered!' : `${step === 'quiz' ? 'Quiz passed' : 'Lesson complete'}`,
+    });
+    return true;
+  };
+
+  const awardXp = (awardId: string, amount: number, label: string) => {
+    if (amount <= 0 || bonusXp[awardId]) return false;
+
+    setBonusXp((prev) => {
+      if (prev[awardId]) return prev;
+      return { ...prev, [awardId]: amount };
+    });
+    setXpCelebration({ id: `${awardId}-${Date.now()}`, amount, label });
+    return true;
+  };
+
+  const dismissXpCelebration = (id: string) => {
+    setXpCelebration((current) => (current?.id === id ? null : current));
   };
 
   const isModuleUnlocked = (moduleId: string) =>
@@ -267,11 +326,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       }
       if (moduleProgress[mod.id]?.isComplete) total += XP.moduleBonus;
     }
-    return total;
-  }, [completedSteps, moduleProgress]);
+    return total + Object.values(bonusXp).reduce((sum, amount) => sum + amount, 0);
+  }, [completedSteps, moduleProgress, bonusXp]);
 
   const totalXpPossible = useMemo(
-    () => MODULES.reduce((sum) => sum + STEP_ORDER.reduce((s, step) => s + XP[step], 0) + XP.moduleBonus, 0),
+    () => MODULES.reduce((sum) => sum + STEP_ORDER.reduce((s, step) => s + XP[step], 0) + XP.moduleBonus, 0) + 50,
     [],
   );
 
@@ -303,8 +362,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const resetProgress = () => {
     setCompletedSteps(new Set());
     setQuizAttempts({});
+    setBonusXp({});
+    setXpCelebration(null);
     setBadgeEarnedAt({});
     window.localStorage.removeItem(BADGE_DATES_STORAGE_KEY);
+    window.localStorage.removeItem(BONUS_XP_STORAGE_KEY);
     if (supabase && user) {
       supabase
         .from('step_completions')
@@ -332,6 +394,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     submitQuiz,
     xp,
     totalXpPossible,
+    awardXp,
+    xpCelebration,
+    dismissXpCelebration,
     level,
     moduleProgress,
     earnedBadgeIds,

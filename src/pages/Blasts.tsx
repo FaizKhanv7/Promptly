@@ -13,6 +13,14 @@ import {
   Check,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useProgress } from '../context/ProgressContext';
+
+type QuickQuizQuestion = {
+  prompt: string;
+  choices: string[];
+  correctIndex: number;
+  explanation: string;
+};
 
 /* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Data ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ */
 
@@ -23,6 +31,7 @@ interface BlastVideo {
   handle: string;
   title: string;
   avatarColor: string;
+  quiz: QuickQuizQuestion[];
 }
 
 const BLASTS: BlastVideo[] = [
@@ -33,6 +42,20 @@ const BLASTS: BlastVideo[] = [
     handle: '@ariachen_ai',
     title: 'What is a neural network?',
     avatarColor: '#4E7040',
+    quiz: [
+      {
+        prompt: 'What is a neural network designed to do?',
+        choices: ['Follow one fixed rule forever', 'Learn patterns from examples', 'Store every website on the internet'],
+        correctIndex: 1,
+        explanation: 'Neural networks learn patterns from training examples, then use those patterns to make predictions.',
+      },
+      {
+        prompt: 'What usually improves a neural network during training?',
+        choices: ['Feedback on how close its predictions were', 'Changing the screen brightness', 'Adding more app icons'],
+        correctIndex: 0,
+        explanation: 'Training repeatedly compares predictions with known answers and adjusts the model based on the error.',
+      },
+    ],
   },
   {
     id: 2,
@@ -41,6 +64,20 @@ const BLASTS: BlastVideo[] = [
     handle: '@marcusobi',
     title: 'How AI learns from data',
     avatarColor: '#6B5B8A',
+    quiz: [
+      {
+        prompt: 'Training data is best described as…',
+        choices: ['Examples used to help a model learn patterns', 'A list of model passwords', 'Only the final answer a model gives'],
+        correctIndex: 0,
+        explanation: 'Training data contains examples from which a model can learn useful statistical patterns.',
+      },
+      {
+        prompt: 'Why does data quality matter?',
+        choices: ['Poor data can lead to poor or biased outputs', 'It only changes the color of the app', 'It removes the need to test a model'],
+        correctIndex: 0,
+        explanation: 'A model reflects patterns in its data, including gaps, mistakes, and bias.',
+      },
+    ],
   },
   {
     id: 3,
@@ -49,6 +86,20 @@ const BLASTS: BlastVideo[] = [
     handle: '@lenapark_tech',
     title: 'Bias in AI — a real problem',
     avatarColor: '#A0522D',
+    quiz: [
+      {
+        prompt: 'AI bias can happen when…',
+        choices: ['Training data has uneven or unfair patterns', 'A user opens a new browser tab', 'The model uses electricity'],
+        correctIndex: 0,
+        explanation: 'Uneven representation or historical bias in training data can produce unfair model behavior.',
+      },
+      {
+        prompt: 'A useful way to check for AI bias is to…',
+        choices: ['Test results across different groups and contexts', 'Assume every output is neutral', 'Only test the easiest cases'],
+        correctIndex: 0,
+        explanation: 'Testing across relevant groups helps uncover performance differences that one average score can hide.',
+      },
+    ],
   },
   {
     id: 4,
@@ -57,6 +108,20 @@ const BLASTS: BlastVideo[] = [
     handle: '@devanand_edu',
     title: 'Prompt engineering 101',
     avatarColor: '#2C6E8A',
+    quiz: [
+      {
+        prompt: 'A strong AI prompt usually includes…',
+        choices: ['A clear goal and useful context', 'Only one vague word', 'A random collection of emojis'],
+        correctIndex: 0,
+        explanation: 'Clear goals, context, and constraints give an AI system a better chance to provide a useful response.',
+      },
+      {
+        prompt: 'If an AI response misses the mark, a good next step is to…',
+        choices: ['Refine the prompt with clearer details', 'Treat the first answer as permanently final', 'Delete all your source material'],
+        correctIndex: 0,
+        explanation: 'Iterating with clearer constraints or examples is often the most effective way to improve a response.',
+      },
+    ],
   },
   {
     id: 5,
@@ -65,6 +130,20 @@ const BLASTS: BlastVideo[] = [
     handle: '@sofiareyes',
     title: 'AI fundamentals every student needs',
     avatarColor: '#B85C38',
+    quiz: [
+      {
+        prompt: 'Generative AI is mainly used to…',
+        choices: ['Create new content such as text or images', 'Guarantee that every claim is true', 'Replace the need for human judgment'],
+        correctIndex: 0,
+        explanation: 'Generative AI creates outputs based on patterns it learned, but its work still needs human review.',
+      },
+      {
+        prompt: 'What is a responsible habit when using AI?',
+        choices: ['Verify important information with reliable sources', 'Copy every answer without reading it', 'Share private information in every prompt'],
+        correctIndex: 0,
+        explanation: 'AI can make mistakes, so important facts and decisions should always be checked against reliable sources.',
+      },
+    ],
   },
 ];
 
@@ -73,12 +152,47 @@ const BLASTS: BlastVideo[] = [
 function QuizDrawer({
   open,
   onClose,
-  videoTitle,
+  blast,
 }: {
   open: boolean;
   onClose: () => void;
-  videoTitle: string;
+  blast: BlastVideo;
 }) {
+  const { awardXp } = useProgress();
+  const [index, setIndex] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [score, setScore] = useState(0);
+  const [result, setResult] = useState<{ score: number; passed: boolean; awarded: boolean } | null>(null);
+  const question = blast.quiz[index];
+  const isLast = index === blast.quiz.length - 1;
+
+  useEffect(() => {
+    if (!open) return;
+    setIndex(0);
+    setSelected(null);
+    setScore(0);
+    setResult(null);
+  }, [open, blast.id]);
+
+  const chooseAnswer = (choiceIndex: number) => {
+    if (selected !== null || result) return;
+    setSelected(choiceIndex);
+    if (choiceIndex === question.correctIndex) setScore((current) => current + 1);
+  };
+
+  const nextQuestion = () => {
+    if (!isLast) {
+      setIndex((current) => current + 1);
+      setSelected(null);
+      return;
+    }
+
+    const finalScore = score;
+    const passed = finalScore === blast.quiz.length;
+    const awarded = passed && awardXp(`blast-quiz-${blast.id}`, 10, 'Blast quiz complete');
+    setResult({ score: finalScore, passed, awarded });
+  };
+
   return (
     <AnimatePresence>
       {open && (
@@ -116,21 +230,84 @@ function QuizDrawer({
                 </button>
               </div>
               <p className="text-[#8C7A64] text-sm mb-6">
-                Based on: <span className="font-medium text-[#4E7040]">{videoTitle}</span>
+                Based on: <span className="font-medium text-[#4E7040]">{blast.title}</span>
               </p>
 
-              {/* Placeholder ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â questions to be added later */}
-              <div className="flex flex-col items-center justify-center gap-4 py-14 border-2 border-dashed border-[#DFD4C5] rounded-2xl text-center bg-white/50">
-                <div className="w-14 h-14 rounded-full bg-[#E2EBDC] flex items-center justify-center text-[#4E7040]">
-                  <MessageCircle className="w-7 h-7" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <p className="text-[#241C18] font-semibold text-base">Quiz questions coming soon!</p>
-                  <p className="text-[#8C7A64] text-xs max-w-xs mt-1">
-                    You'll be able to test your understanding and earn XP after watching each Blast.
+              {result ? (
+                <div className="rounded-2xl border border-[#C9DFC0] bg-[#F3FAEC] p-6 text-center">
+                  <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${result.passed ? 'bg-[#DDF1CC] text-[#4E7040]' : 'bg-[#F7E5DF] text-[#B4563D]'}`}>
+                    {result.passed ? <Check className="h-7 w-7" strokeWidth={3} /> : <MessageCircle className="h-7 w-7" />}
+                  </div>
+                  <p className="mt-4 text-xl font-bold text-[#241C18]">{result.score}/{blast.quiz.length} correct</p>
+                  <p className="mt-2 text-sm text-[#63564A]">
+                    {result.passed
+                      ? result.awarded
+                        ? 'Perfect! You earned 10 XP.'
+                        : 'Perfect! You already earned this Blast’s XP reward.'
+                      : 'Review the Blast and try again for the XP reward.'}
                   </p>
+                  <button
+                    type="button"
+                    onClick={result.passed ? onClose : () => {
+                      setIndex(0);
+                      setSelected(null);
+                      setScore(0);
+                      setResult(null);
+                    }}
+                    className="mt-5 rounded-full bg-[#315E1D] px-5 py-2.5 text-sm font-semibold text-[#F9FCF4] transition-colors hover:bg-[#254B16]"
+                  >
+                    {result.passed ? 'Back to Blasts' : 'Try again'}
+                  </button>
                 </div>
-              </div>
+              ) : (
+                <div>
+                  <div className="mb-5 flex gap-1.5">
+                    {blast.quiz.map((_, questionIndex) => (
+                      <span
+                        key={questionIndex}
+                        className={`h-1.5 flex-1 rounded-full ${questionIndex <= index ? 'bg-[#74B643]' : 'bg-[#DFD4C5]'}`}
+                      />
+                    ))}
+                  </div>
+                  <p className="mb-5 text-lg font-semibold leading-snug text-[#241C18]">{question.prompt}</p>
+                  <div className="flex flex-col gap-2">
+                    {question.choices.map((choice, choiceIndex) => {
+                      const hasAnswered = selected !== null;
+                      const isCorrect = choiceIndex === question.correctIndex;
+                      const isSelected = choiceIndex === selected;
+                      return (
+                        <button
+                          key={choice}
+                          type="button"
+                          disabled={hasAnswered}
+                          onClick={() => chooseAnswer(choiceIndex)}
+                          className={`rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
+                            hasAnswered && isCorrect
+                              ? 'border-[#7BB64B] bg-[#E9F6DD] text-[#315E1D]'
+                              : hasAnswered && isSelected
+                                ? 'border-[#D98972] bg-[#FBEAE5] text-[#8A3B2D]'
+                                : 'border-[#DFD4C5] bg-white text-[#4C4035] hover:border-[#8EAE7E] hover:bg-[#F7FBF1]'
+                          }`}
+                        >
+                          {choice}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selected !== null && (
+                    <div className="mt-5 border-t border-[#DFD4C5] pt-4">
+                      <p className="text-xs leading-relaxed text-[#75685B]">{question.explanation}</p>
+                      <button
+                        type="button"
+                        onClick={nextQuestion}
+                        className="mt-4 rounded-full bg-[#315E1D] px-5 py-2.5 text-sm font-semibold text-[#F9FCF4] transition-colors hover:bg-[#254B16]"
+                      >
+                        {isLast ? 'Finish quiz' : 'Next question'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </motion.div>
         </>
@@ -192,8 +369,6 @@ function BlastPlayerCard({
   onPrev,
   canNext,
   canPrev,
-  index,
-  total,
 }: {
   blast: BlastVideo;
   isActive: boolean;
@@ -201,8 +376,6 @@ function BlastPlayerCard({
   onPrev: () => void;
   canNext: boolean;
   canPrev: boolean;
-  index: number;
-  total: number;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -310,11 +483,8 @@ function BlastPlayerCard({
               {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
             </button>
 
-            {/* Mute button & Video index counter */}
+            {/* Mute button */}
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-white bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20">
-                {index + 1} / {total}
-              </span>
               <button
                 onClick={() => setMuted((m) => !m)}
                 className="w-9 h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:text-white/70 transition-colors"
@@ -463,7 +633,7 @@ function BlastPlayerCard({
       <QuizDrawer
         open={quizOpen}
         onClose={() => setQuizOpen(false)}
-        videoTitle={blast.title}
+        blast={blast}
       />
     </>
   );
@@ -477,27 +647,32 @@ export default function Blasts() {
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const touchStartY = useRef<number | null>(null);
   const isScrolling = useRef(false);
+  const previousCurrent = useRef(current);
 
   // Scroll the active slide into view whenever current changes
   useEffect(() => {
     const el = slideRefs.current[current];
     if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const wrapped =
+      (previousCurrent.current === BLASTS.length - 1 && current === 0) ||
+      (previousCurrent.current === 0 && current === BLASTS.length - 1);
+    el.scrollIntoView({ behavior: wrapped ? 'auto' : 'smooth', block: 'start' });
+    previousCurrent.current = current;
   }, [current]);
 
   const goNext = useCallback(() => {
-    if (isScrolling.current || current >= BLASTS.length - 1) return;
+    if (isScrolling.current) return;
     isScrolling.current = true;
-    setCurrent((c) => c + 1);
+    setCurrent((c) => (c + 1) % BLASTS.length);
     setTimeout(() => { isScrolling.current = false; }, 600);
-  }, [current]);
+  }, []);
 
   const goPrev = useCallback(() => {
-    if (isScrolling.current || current <= 0) return;
+    if (isScrolling.current) return;
     isScrolling.current = true;
-    setCurrent((c) => c - 1);
+    setCurrent((c) => (c - 1 + BLASTS.length) % BLASTS.length);
     setTimeout(() => { isScrolling.current = false; }, 600);
-  }, [current]);
+  }, []);
 
   // Wheel scrolling ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â accumulate delta then snap
   useEffect(() => {
@@ -574,10 +749,8 @@ export default function Blasts() {
             isActive={i === current}
             onNext={goNext}
             onPrev={goPrev}
-            canNext={current < BLASTS.length - 1}
-            canPrev={current > 0}
-            index={i}
-            total={BLASTS.length}
+            canNext
+            canPrev
           />
         </div>
       ))}

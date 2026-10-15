@@ -1,66 +1,181 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf } from 'lucide-react';
 import { MODULES } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
-import { getMasteryLevel } from '../lib/mastery';
-import { MASTERY_COLORS } from '../lib/mastery';
-import MasteryPill from './MasteryPill';
+import { getMasteryLevel, type MasteryLevel } from '../lib/mastery';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
 
-// Groups the modules into the progression tiers a skill tree implies.
-// Purely a visual/organizational read of the existing curriculum order
-// (data/modules.ts), not a new gating mechanism: every module stays
-// reachable exactly as it is today, so this can't strand progress anyone
-// already has out of order.
-const TIERS: { title: string; moduleIds: string[] }[] = [
-  { title: 'Foundations', moduleIds: ['fundamentals'] },
-  { title: 'Tools', moduleIds: ['tools'] },
-  { title: 'Ethics & Impact', moduleIds: ['ethics', 'real-world', 'sustainability'] },
-  { title: 'Advanced', moduleIds: ['creativity', 'future'] },
+const NODE_POSITIONS = [
+  { x: 50, y: 74 },
+  { x: 30, y: 216 },
+  { x: 70, y: 358 },
+  { x: 50, y: 500 },
+  { x: 30, y: 642 },
+  { x: 70, y: 784 },
+  { x: 50, y: 926 },
 ];
+
+const NODE_COLORS: Record<MasteryLevel, { fill: string; ring: string; icon: string; shadow: string }> = {
+  'not-started': { fill: '#F7FAF0', ring: '#D6E4C5', icon: '#6FA43A', shadow: 'rgba(81, 135, 41, 0.18)' },
+  attempted: { fill: '#F2F9E8', ring: '#9DCE68', icon: '#5D9B2C', shadow: 'rgba(81, 135, 41, 0.24)' },
+  familiar: { fill: '#EDF8DE', ring: '#7FC83B', icon: '#4A8C22', shadow: 'rgba(81, 135, 41, 0.28)' },
+  proficient: { fill: '#E8F8D6', ring: '#65B82A', icon: '#3F7F1E', shadow: 'rgba(81, 135, 41, 0.32)' },
+  mastered: { fill: '#DDF4C5', ring: '#4D9C20', icon: '#37731A', shadow: 'rgba(53, 117, 23, 0.36)' },
+};
+
+function CircularProgress({ percent, color }: { percent: number; color: string }) {
+  return (
+    <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="45" fill="none" stroke="#DCE8CF" strokeWidth="5" />
+      <motion.circle
+        cx="50"
+        cy="50"
+        r="45"
+        fill="none"
+        stroke={color}
+        strokeWidth="5"
+        strokeLinecap="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: Math.max(0, Math.min(percent, 100)) / 100 }}
+        transition={{ duration: 0.9, delay: 0.18, ease: 'easeOut' }}
+      />
+    </svg>
+  );
+}
+
+function TreasureChest({ top }: { top: number }) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      className="group absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+      style={{ top }}
+      initial={reduceMotion ? false : { opacity: 0, scale: 0.7 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ delay: 0.55, type: 'spring', stiffness: 320, damping: 20 }}
+      whileHover={reduceMotion ? undefined : { y: -5, scale: 1.06 }}
+    >
+      <div className="relative h-14 w-[72px] drop-shadow-[0_8px_8px_rgba(112,77,20,0.22)]" role="img" aria-label="Course reward chest">
+        <div className="absolute bottom-0 h-9 w-full rounded-b-[10px] border-2 border-[#A96916] bg-[#D89121] shadow-[inset_0_-7px_0_rgba(128,73,12,0.17)]" />
+        <div className="absolute bottom-0 left-1/2 h-9 w-3 -translate-x-1/2 border-x-2 border-[#A96916] bg-[#F5C34B]" />
+        <div className="absolute top-1 h-7 w-full origin-bottom rounded-t-[13px] border-2 border-[#A96916] bg-[#F7C94D] shadow-[inset_0_-5px_0_rgba(184,121,19,0.2)] transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-[-4deg]" />
+        <div className="absolute top-5 left-1/2 z-10 h-4 w-4 -translate-x-1/2 rounded-sm border-2 border-[#A96916] bg-[#FFF1A8]" />
+      </div>
+      <span className="sr-only">Reward chest</span>
+    </motion.div>
+  );
+}
+
+function PipMoment({ src, message, delay }: { src: string; message: string; delay: number }) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay, ease: 'easeOut' }}
+      whileHover={reduceMotion ? undefined : { y: -5, scale: 1.03 }}
+      className="rounded-3xl border border-[#D8E7C7] bg-[#FDFEF9]/90 p-3 shadow-[0_12px_32px_rgba(93,137,52,0.1)]"
+    >
+      <img src={src} alt="Pip" className="mx-auto h-24 w-24 object-contain" />
+      <p className="mt-1 text-center text-xs font-semibold leading-relaxed text-[#527B31]">{message}</p>
+    </motion.div>
+  );
+}
 
 export default function SkillTreeView() {
   const { moduleProgress, completedSteps } = useProgress();
+  const nextModuleIndex = MODULES.findIndex((module) => !moduleProgress[module.id]?.isComplete);
+  const reduceMotion = useReducedMotion();
 
   return (
-    <div className="relative">
-      {/* One continuous spine down the center; each tier's nodes sit on
-          top of it, so it always reads as "one path" even where a tier
-          branches into two modules. */}
-      <div className="absolute left-1/2 top-6 bottom-6 w-px bg-white/10 -translate-x-1/2" aria-hidden="true" />
+    <div className="grid items-start gap-8 xl:grid-cols-[minmax(128px,1fr)_440px_minmax(128px,1fr)] xl:gap-12">
+      <aside className="hidden gap-36 pt-36 xl:grid" aria-label="Pip encouragement">
+        <PipMoment src="/readingpip.png" message="Start small. Pip is rooting for you!" delay={0.15} />
+        <PipMoment src="/musicpip.png" message="Keep the learning rhythm going." delay={0.3} />
+      </aside>
 
-      <div className="relative flex flex-col gap-10">
-        {TIERS.map((tier) => (
-          <div key={tier.title}>
-            <p className="text-center text-white/30 text-[11px] uppercase tracking-widest mb-4">{tier.title}</p>
-            <div className="flex items-start justify-center gap-8 sm:gap-12">
-              {tier.moduleIds.map((id) => {
-                const mod = MODULES.find((m) => m.id === id);
-                if (!mod) return null;
-                const Icon = ICONS[mod.icon];
-                const progress = moduleProgress[id];
-                const mastery = getMasteryLevel(id, completedSteps);
-                const c = MASTERY_COLORS[mastery];
+      <div className="relative mx-auto h-[1010px] w-full max-w-[440px]" aria-label="Module learning path">
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 1010" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
+            fill="none"
+            stroke="#C7E2A7"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray="1 18"
+          />
+          <path
+            d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
+            fill="none"
+            stroke="#EFF8E5"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray="1 18"
+          />
+        </svg>
 
-                return (
-                  <Link key={id} to={`/modules/${id}`} className="group flex flex-col items-center gap-2 w-28 sm:w-32">
-                    <div
-                      className={`relative w-16 h-16 rounded-full border flex items-center justify-center transition-transform group-hover:scale-105 ${c.border} ${c.bg}`}
-                    >
-                      <Icon className={`w-6 h-6 ${c.text}`} strokeWidth={1.5} />
-                    </div>
-                    <span className="text-white/70 text-xs text-center group-hover:text-white transition-colors leading-tight">
-                      {mod.title}
-                    </span>
-                    <MasteryPill level={mastery} />
-                    <span className="text-white/25 text-[10px]">{progress?.percent ?? 0}%</span>
-                  </Link>
-                );
-              })}
+        <TreasureChest top={430} />
+        <TreasureChest top={716} />
+
+        {MODULES.map((module, index) => {
+          const Icon = ICONS[module.icon];
+          const progress = moduleProgress[module.id]?.percent ?? 0;
+          const mastery = getMasteryLevel(module.id, completedSteps);
+          const colors = NODE_COLORS[mastery];
+          const position = NODE_POSITIONS[index];
+          const isNext = index === nextModuleIndex;
+
+          return (
+            <div
+              key={module.id}
+              className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${position.x}%`, top: position.y }}
+            >
+              <motion.div
+                initial={reduceMotion ? false : { opacity: 0, y: 22, scale: 0.82 }}
+                animate={reduceMotion || !isNext ? { opacity: 1, y: 0, scale: 1 } : { opacity: 1, y: [0, -6, 0], scale: 1 }}
+                transition={
+                  isNext && !reduceMotion
+                    ? { opacity: { duration: 0.35, delay: index * 0.08 }, y: { duration: 2.3, repeat: Infinity, ease: 'easeInOut' }, scale: { duration: 0.35 } }
+                    : { duration: 0.42, delay: index * 0.08, ease: 'easeOut' }
+                }
+                whileHover={reduceMotion ? undefined : { y: -7, scale: 1.08 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <Link
+                  to={`/modules/${module.id}`}
+                  aria-label={`${module.title}, ${progress}% complete`}
+                  className="group relative block h-24 w-24 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#8BC34A]/35"
+                >
+                  <CircularProgress percent={progress} color={colors.ring} />
+                  <span
+                    className="absolute inset-[8px] flex items-center justify-center rounded-full border-2 border-white/80 shadow-[0_7px_0_var(--node-shadow)] transition-shadow duration-200 group-hover:shadow-[0_10px_0_var(--node-shadow)]"
+                    style={{ backgroundColor: colors.fill, color: colors.icon, '--node-shadow': colors.shadow } as CSSProperties}
+                  >
+                    <Icon className="h-8 w-8" strokeWidth={2.1} aria-hidden="true" />
+                  </span>
+                  <span className="keep-white pointer-events-none absolute left-1/2 top-[calc(100%+12px)] z-30 w-max max-w-[180px] -translate-x-1/2 rounded-xl bg-[#315E1D] px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-1 group-hover:opacity-100 group-focus-visible:translate-y-1 group-focus-visible:opacity-100">
+                    {module.title}
+                  </span>
+                </Link>
+              </motion.div>
             </div>
-          </div>
-        ))}
+          );
+        })}
+      </div>
+
+      <aside className="hidden gap-36 pt-56 xl:grid" aria-label="Pip encouragement">
+        <PipMoment src="/computerpip.png" message="Try every tool with curiosity." delay={0.24} />
+        <PipMoment src="/jollypip.png" message="A chest of rewards is waiting!" delay={0.38} />
+      </aside>
+
+      <div className="flex justify-center gap-3 xl:hidden">
+        <img src="/cheerpip.png" alt="Pip cheering you on" className="h-20 w-20 object-contain" />
+        <img src="/jollypip.png" alt="Pip celebrating your progress" className="h-20 w-20 object-contain" />
       </div>
     </div>
   );
