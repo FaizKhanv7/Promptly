@@ -11,6 +11,7 @@ const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.modules', to: '/modules' },
   { key: 'nav.blasts', to: '/blasts' },
   { key: 'nav.companion', to: '/companion' },
+  { key: 'nav.arena', to: '/arena' },
   { key: 'nav.leaderboard', to: '/leaderboard' },
   { key: 'nav.reference', to: '/reference' },
 ];
@@ -48,7 +49,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
       <motion.nav
         animate={{ y: hidden ? '-100%' : '0%' }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
-        className="fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 sm:px-8 md:px-12 py-4 bg-[#F5EFE6]/85 backdrop-blur-md border-b border-[#E3D8CA]/80 transition-all duration-300"
+        className="fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 sm:px-8 md:px-12 py-4 bg-[#FFFFFF]/85 backdrop-blur-md border-b border-[#E5E7EB]/80 transition-all duration-300"
       >
         <Link to="/" className="flex items-center gap-2.5 text-[#241C18] font-light text-lg tracking-wide group">
           <img src="/edupip.png" alt="Promptly Logo" className="w-8 h-8 rounded-lg object-contain" />
@@ -62,8 +63,8 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
               to={link.to}
               className={`text-sm px-3.5 py-1.5 rounded-full transition-all duration-200 ${
                 isActive(link.to)
-                  ? 'bg-[#E5DCD0] text-[#241C18] font-medium shadow-xs'
-                  : 'text-[#615448] hover:text-[#241C18] hover:bg-[#EFE8DC]'
+                  ? 'bg-[#E5E7EB] text-[#241C18] font-medium shadow-xs'
+                  : 'text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]'
               }`}
             >
               {t(link.key)}
@@ -74,7 +75,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             aria-label="Accessibility settings"
             title="Accessibility settings"
             className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ml-1 ${
-              isActive('/settings') ? 'text-[#4E7040] bg-[#E5DCD0]' : 'text-[#615448] hover:text-[#241C18] hover:bg-[#EFE8DC]'
+              isActive('/settings') ? 'text-[#317F4F] bg-[#E5E7EB]' : 'text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]'
             }`}
           >
             <Accessibility className="w-4 h-4" />
@@ -84,7 +85,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             onClick={onOpenTutorial}
             aria-label="Replay site tutorial"
             title="Site tutorial"
-            className="w-8 h-8 flex items-center justify-center rounded-full text-[#615448] hover:text-[#241C18] hover:bg-[#EFE8DC] transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6] transition-colors"
           >
             <HelpCircle className="w-4 h-4" />
           </button>
@@ -93,7 +94,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           </div>
           <Link
             to="/dashboard"
-            className="bg-[#241814] text-[#FAF6F0] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
+            className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
           >
             My Dashboard
           </Link>
@@ -139,7 +140,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-[#F5EFE6]/98 backdrop-blur-2xl"
+              className="absolute inset-0 bg-[#FFFFFF]/98 backdrop-blur-2xl"
             />
 
             <button
@@ -161,7 +162,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 >
                   <Link
                     to={link.to}
-                    className="text-[#241C18] text-2xl font-light hover:text-[#4E7040] transition-colors"
+                    className="text-[#241C18] text-2xl font-light hover:text-[#317F4F] transition-colors"
                     onClick={() => setIsOpen(false)}
                   >
                     {t(link.key)}
@@ -177,7 +178,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 <Link
                   to="/dashboard"
                   onClick={() => setIsOpen(false)}
-                  className="inline-block bg-[#241814] text-[#FAF6F0] text-lg font-medium px-8 py-3 rounded-full mt-4 shadow-md"
+                  className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-medium px-8 py-3 rounded-full mt-4 shadow-md"
                 >
                   My Dashboard
                 </Link>

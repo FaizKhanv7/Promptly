@@ -11,6 +11,8 @@ export type BadgeCheckContext = {
   moduleProgress: ModuleProgress;
   /** How many Train Your Companion categories have reached "Mastered" (held-out accuracy, not click count). */
   companionMasteredCount: number;
+  /** Enemy ids defeated in the Glitch Arena (read from the Arena's own save). */
+  arenaCleared: string[];
 };
 
 // Drives the procedural 3D geometry in Badge3D.tsx. No two badges share a
@@ -42,7 +44,7 @@ export const BADGES: Badge[] = [
     title: 'First Spark',
     description: 'Complete your first step in any module.',
     shape: 'spiked-core',
-    color: '#7dd3fc',
+    color: '#87F2B0',
     check: ({ completedSteps }) => completedSteps.size >= 1,
   },
   {
@@ -50,7 +52,7 @@ export const BADGES: Badge[] = [
     title: 'Fundamentals Master',
     description: 'Master every step in AI Fundamentals.',
     shape: 'brain-mini',
-    color: '#38bdf8',
+    color: '#46EA85',
     check: ({ moduleProgress }) => moduleProgress.fundamentals?.isComplete ?? false,
   },
   {
@@ -58,7 +60,7 @@ export const BADGES: Badge[] = [
     title: 'Toolsmith',
     description: 'Master every step in Practical AI Tools & Techniques.',
     shape: 'torus-knot',
-    color: '#60a5fa',
+    color: '#6BEF9E',
     check: ({ moduleProgress }) => moduleProgress.tools?.isComplete ?? false,
   },
   {
@@ -66,7 +68,7 @@ export const BADGES: Badge[] = [
     title: 'Ethics Advocate',
     description: 'Master every step in Ethical AI Usage.',
     shape: 'gyroscope',
-    color: '#93c5fd',
+    color: '#9CF4BE',
     check: ({ moduleProgress }) => moduleProgress.ethics?.isComplete ?? false,
   },
   {
@@ -74,7 +76,7 @@ export const BADGES: Badge[] = [
     title: 'World Explorer',
     description: 'Master every step in AI in the Real World.',
     shape: 'wire-globe',
-    color: '#38bdf8',
+    color: '#46EA85',
     check: ({ moduleProgress }) => moduleProgress['real-world']?.isComplete ?? false,
   },
   {
@@ -82,7 +84,7 @@ export const BADGES: Badge[] = [
     title: 'Creative Collaborator',
     description: 'Master every step in AI & Creativity.',
     shape: 'crystal',
-    color: '#a5b4fc',
+    color: '#ABF6C8',
     check: ({ moduleProgress }) => moduleProgress.creativity?.isComplete ?? false,
   },
   {
@@ -90,7 +92,7 @@ export const BADGES: Badge[] = [
     title: 'Future Ready',
     description: 'Master every step in The Future of AI.',
     shape: 'tetra-lattice',
-    color: '#7dd3fc',
+    color: '#87F2B0',
     check: ({ moduleProgress }) => moduleProgress.future?.isComplete ?? false,
   },
   {
@@ -114,15 +116,23 @@ export const BADGES: Badge[] = [
     title: 'Model Trainer',
     description: 'Train your companion to Mastered. Measured by its accuracy on unseen examples, not clicks.',
     shape: 'neural-web',
-    color: '#7dd3fc',
+    color: '#87F2B0',
     check: ({ companionMasteredCount }) => companionMasteredCount >= 1,
+  },
+  {
+    id: 'glitch-buster',
+    title: 'Glitch Buster',
+    description: 'Defeat the Jargon Jester, the boss of the Data Field, in the Glitch Arena.',
+    shape: 'spiked-core',
+    color: '#5ADC8C',
+    check: ({ arenaCleared }) => arenaCleared.includes('jargon-jester'),
   },
   {
     id: 'green-computing',
     title: 'Green Computing',
     description: 'Master every step in Sustainable & Efficient AI.',
     shape: 'gyroscope',
-    color: '#38bdf8',
+    color: '#46EA85',
     check: ({ moduleProgress }) => moduleProgress.sustainability?.isComplete ?? false,
   },
 ];

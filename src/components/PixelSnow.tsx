@@ -176,7 +176,7 @@ export type PixelSnowProps = {
 };
 
 export default function PixelSnow({
-  color = '#38bdf8',
+  color = '#46EA85',
   flakeSize = 0.01,
   minFlakeSize = 1.1,
   pixelResolution = 120,

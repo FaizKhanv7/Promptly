@@ -114,7 +114,7 @@ export default function Companion() {
             <button
               type="button"
               onClick={() => navigate('/companion/connections')}
-              className="rounded-full border border-[#A8C096] bg-[#E7F0DF] px-6 py-3 text-sm font-medium text-[#35522C] hover:bg-[#DCEBD1] transition-colors"
+              className="rounded-full border border-[#88CEA3] bg-[#DAF5E4] px-6 py-3 text-sm font-medium text-[#205E38] hover:bg-[#CAF2D9] transition-colors"
             >
               Visualize neural connections
             </button>
@@ -224,10 +224,10 @@ export function CompanionSandbox() {
 
   return (
     <section className="h-screen overflow-hidden bg-[#EFEFEB] p-3 text-[#F4F3EF] sm:p-5">
-      <div className="keep-white mx-auto flex h-full max-w-[1600px] flex-col rounded-[28px] border border-[#343834] bg-[#181918] outline outline-1 outline-offset-4 outline-[#91AD7B]/60 shadow-[0_24px_70px_rgba(20,24,19,0.28)]">
+      <div className="keep-white mx-auto flex h-full max-w-[1600px] flex-col rounded-[28px] border border-[#343834] bg-[#181918] outline outline-1 outline-offset-4 outline-[#6ABE8A]/60 shadow-[0_24px_70px_rgba(20,24,19,0.28)]">
         <header className="flex items-center justify-between gap-4 border-b border-[#30322F] px-5 py-4 sm:px-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#5D7052] bg-[#20231F] px-3 py-1.5 text-xs font-semibold tracking-wide text-[#D6E9C8]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#B8DD92] shadow-[0_0_10px_#B8DD92]" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#457D5A] bg-[#20231F] px-3 py-1.5 text-xs font-semibold tracking-wide text-[#BFF2D3]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7FF0AA] shadow-[0_0_10px_#7FF0AA]" />
             SANDBOX
           </div>
 
@@ -238,7 +238,7 @@ export function CompanionSandbox() {
             onClick={() => navigate('/companion')}
             aria-label="Exit sandbox"
             title="Exit sandbox"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#454844] text-[#D5D7D2] transition-colors hover:border-[#A9C88F] hover:bg-[#252A23] hover:text-[#F5FAEF]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#454844] text-[#D5D7D2] transition-colors hover:border-[#7ED9A1] hover:bg-[#252A23] hover:text-[#ECFDF3]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -247,7 +247,7 @@ export function CompanionSandbox() {
         <div className="flex min-h-0 w-full max-w-4xl flex-1 flex-col self-center px-4 py-5 sm:px-7 sm:py-7">
           <div ref={scrollContainer} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 py-5 sm:px-3">
             <div className="self-start max-w-[88%] text-xs leading-relaxed text-[#9A9D96]">
-              Label the message <span className="text-[#C5E4AA]">“{category.positiveLabel}”</span> or <span className="text-[#C5E4AA]">“{category.negativeLabel}”</span> to train {identity.name}.
+              Label the message <span className="text-[#9BF3BD]">“{category.positiveLabel}”</span> or <span className="text-[#9BF3BD]">“{category.negativeLabel}”</span> to train {identity.name}.
             </div>
 
             <AnimatePresence initial={false}>
@@ -262,13 +262,13 @@ export function CompanionSandbox() {
                   <div
                     className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       message.role === 'user'
-                        ? 'keep-white bg-[#5C8149] text-white rounded-br-md'
+                        ? 'keep-white bg-[#37935A] text-white rounded-br-md'
                         : message.kind === 'example'
-                          ? 'border border-[#41473E] bg-[#252825] text-[#EDF0EA] rounded-bl-md'
+                          ? 'border border-[#41473E] bg-[#252825] text-[#E8F2EC] rounded-bl-md'
                           : 'border border-[#3A3D39] bg-[#202220] text-[#C7CAC3] rounded-bl-md'
                     }`}
                   >
-                    {message.kind === 'example' && <p className="mb-1.5 text-[10px] uppercase tracking-widest text-[#AACB90]">{identity.name}</p>}
+                    {message.kind === 'example' && <p className="mb-1.5 text-[10px] uppercase tracking-widest text-[#7FDCA3]">{identity.name}</p>}
                     <p>{message.kind === 'example' ? `“${message.content}”` : message.content}</p>
                   </div>
                 </motion.div>
@@ -306,19 +306,19 @@ export function CompanionSandbox() {
                         id="training-type"
                         value={categoryId}
                         onChange={(event) => setCategoryId(event.target.value as TrainingCategoryId)}
-                        className="appearance-none rounded-full !border-[#4B514A] !bg-[#2A2D29] py-1.5 pl-3 pr-8 text-xs !text-[#D4E9C2] outline-none focus:!border-[#91B978]"
+                        className="appearance-none rounded-full !border-[#4B514A] !bg-[#2A2D29] py-1.5 pl-3 pr-8 text-xs !text-[#B8F3CF] outline-none focus:!border-[#64CD8C]"
                       >
                         {TRAINING_CATEGORIES.map((item) => (
                           <option key={item.id} value={item.id}>{item.title}</option>
                         ))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A9C58F]" />
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7FD5A0]" />
                     </div>
                     <button
                       type="submit"
                       disabled={!input.trim()}
                       aria-label="Send classification"
-                      className="keep-white flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#A8CD83] text-[#182016] transition-colors hover:bg-[#C0E6A0] disabled:opacity-35"
+                      className="keep-white flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6FE19B] text-[#122419] transition-colors hover:bg-[#93F3B8] disabled:opacity-35"
                     >
                       <Send className="w-3.5 h-3.5" />
                     </button>
@@ -329,7 +329,7 @@ export function CompanionSandbox() {
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 text-[11px] text-[#7F837C] transition-colors hover:text-[#B8DD98]"
+                className="inline-flex items-center gap-1.5 text-[11px] text-[#7F837C] transition-colors hover:text-[#86EFAE]"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset training

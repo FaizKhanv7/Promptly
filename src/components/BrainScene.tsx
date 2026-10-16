@@ -21,11 +21,11 @@ export default function BrainScene() {
           transparent so CodeBackdrop's drifting code/binary animation shows
           through behind the brain instead of being painted over. */}
       <ambientLight intensity={0.25} />
-      <pointLight position={[5, 5, 5]} intensity={1} color="#4ade80" />
+      <pointLight position={[5, 5, 5]} intensity={1} color="#3EEA80" />
 
       <Suspense fallback={null}>
         <Brain />
-        <Sparkles count={80} scale={[9, 7, 9]} size={2} speed={0.3} color="#4ade80" opacity={0.6} />
+        <Sparkles count={80} scale={[9, 7, 9]} size={2} speed={0.3} color="#3EEA80" opacity={0.6} />
       </Suspense>
 
       <EffectComposer multisampling={0}>

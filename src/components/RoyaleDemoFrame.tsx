@@ -4,10 +4,10 @@ import { Castle, CheckCircle2, MessageCircle, Network, Cpu, Bot } from 'lucide-r
 import { MODULES } from '../data/modules';
 
 const HAND = [
-  { name: 'Chatbot', cost: 1, Icon: MessageCircle, color: '#7dd3fc' },
+  { name: 'Chatbot', cost: 1, Icon: MessageCircle, color: '#87F2B0' },
   { name: 'Neural Net', cost: 2, Icon: Network, color: '#a78bfa' },
-  { name: 'GPT', cost: 3, Icon: Cpu, color: '#34d399' },
-  { name: 'Claude', cost: 4, Icon: Bot, color: '#38bdf8' },
+  { name: 'GPT', cost: 3, Icon: Cpu, color: '#21E66C' },
+  { name: 'Claude', cost: 4, Icon: Bot, color: '#46EA85' },
 ];
 
 const DEMO_QUESTIONS = MODULES[0].steps.quiz.questions.slice(0, 3);

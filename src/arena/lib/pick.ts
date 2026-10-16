@@ -1,0 +1,95 @@
+// Adaptive question selection. The more a player misses a topic, the more
+// often it comes up, which is the learning half of the game. Per-topic
+// accuracy comes from the saved stats (see ArenaContext).
+
+import { DEFINITIONS, QUESTIONS, type Definition } from '../data/questions';
+import type { ArenaQuestion, Difficulty, Enemy, TopicId, TopicStat } from '../types';
+import type { Served } from './battle';
+
+const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
+
+function shuffle<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Nearest difficulties first: the wanted tier, then neighbours. */
+function tierOrder(wanted: Difficulty): Difficulty[] {
+  const i = DIFFICULTIES.indexOf(wanted);
+  return [...DIFFICULTIES].sort((a, b) => Math.abs(DIFFICULTIES.indexOf(a) - i) - Math.abs(DIFFICULTIES.indexOf(b) - i));
+}
+
+/** Higher weight for topics the player gets wrong more often (Laplace-smoothed). */
+function topicWeight(topic: TopicId, stats: Partial<Record<TopicId, TopicStat>>, weakness: TopicId): number {
+  const s = stats[topic];
+  const accuracy = ((s?.right ?? 0) + 1) / ((s?.total ?? 0) + 2);
+  return (0.6 + 2 * (1 - accuracy)) * (topic === weakness ? 1.3 : 1);
+}
+
+function weightedPick<T>(items: T[], weight: (item: T) => number): T {
+  const weights = items.map(weight);
+  let roll = Math.random() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < items.length; i++) {
+    roll -= weights[i];
+    if (roll <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function serve(q: ArenaQuestion): Served {
+  const order = shuffle(q.choices.map((_, i) => i));
+  return { q, order, correctDisplay: order.indexOf(q.correctIndex) };
+}
+
+function definitionQuestion(term: Definition): ArenaQuestion {
+  // Wrong choices come from the same module first, so they're plausible neighbours rather than random terms.
+  const sameModule = shuffle(DEFINITIONS.filter((d) => d.id !== term.id && d.topic === term.topic));
+  const elsewhere = shuffle(DEFINITIONS.filter((d) => d.id !== term.id && d.topic !== term.topic));
+  const others = [...sameModule, ...elsewhere].slice(0, 3);
+  return {
+    id: term.id,
+    zone: 'basics',
+    topic: term.topic,
+    difficulty: term.difficulty,
+    prompt: `Which definition matches "${term.term}"?`,
+    choices: [term.definition, ...others.map((d) => d.definition)],
+    correctIndex: 0,
+    explanation: `${term.term}: ${term.definition}.`,
+    sourceId: term.sourceId,
+  };
+}
+
+export function pickQuestion(args: {
+  enemy: Enemy;
+  difficulty: Difficulty;
+  stats: Partial<Record<TopicId, TopicStat>>;
+  /** Ids to skip: this battle's questions plus recently seen ones. */
+  avoid: Set<string>;
+}): Served {
+  const { enemy, difficulty, stats, avoid } = args;
+
+  // The Jargon Jester asks term/definition rounds.
+  if (enemy.id === 'jargon-jester') {
+    for (const tier of tierOrder(difficulty)) {
+      const pool = DEFINITIONS.filter((d) => d.difficulty === tier && !avoid.has(d.id));
+      if (pool.length > 0) return serve(definitionQuestion(pool[Math.floor(Math.random() * pool.length)]));
+    }
+    return serve(definitionQuestion(DEFINITIONS[Math.floor(Math.random() * DEFINITIONS.length)]));
+  }
+
+  const inPool = QUESTIONS.filter((q) => q.zone === enemy.zone && enemy.topics.includes(q.topic));
+  for (const strict of [true, false]) {
+    for (const tier of tierOrder(difficulty)) {
+      const candidates = inPool.filter((q) => q.difficulty === tier && (!strict || !avoid.has(q.id)));
+      if (candidates.length > 0) {
+        return serve(weightedPick(candidates, (q) => topicWeight(q.topic, stats, enemy.weakness)));
+      }
+    }
+  }
+  // Unreachable while the pool is non-empty; fall back to any question.
+  return serve(QUESTIONS[0]);
+}

@@ -13,7 +13,7 @@ type InteractiveOrbStageProps = {
 
 // One blue, always. No hueFilter or accent-color prop at all, so there's
 // no per-caller color to drift off-brand.
-const ACCENT_SWATCH = '#38bdf8';
+const ACCENT_SWATCH = '#46EA85';
 
 // A large, centered, pointer-reactive stage for the orb: real 3D tilt
 // (CSS perspective, not the WebGL camera) that follows the cursor, plus

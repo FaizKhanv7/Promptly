@@ -11,7 +11,7 @@ export default function Home() {
       <div className="relative z-0">
         <div className="sticky top-0 h-screen w-full overflow-hidden">
           {/* Subtle warm radial ambiance behind the hero */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(255,255,255,0.75)_0%,rgba(245,239,230,0.6)_55%,#F5EFE6_100%)] pointer-events-none" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(255,255,255,0.75)_0%,rgba(255, 255, 255,0.6)_55%,#FFFFFF_100%)] pointer-events-none" />
 
           {/* Deepest background layer: subtle warm earth-toned glitching letters */}
           <div className="absolute inset-0 opacity-[0.08]">
@@ -20,7 +20,7 @@ export default function Home() {
 
           {/* Gentle sage/tan pixel-snow drifting across the hero */}
           <div className="absolute inset-0 opacity-40 pointer-events-none">
-            <PixelSnow color="#8EA878" direction={110} />
+            <PixelSnow color="#67B986" direction={110} />
           </div>
 
           <BrainScene />
@@ -31,7 +31,7 @@ export default function Home() {
               text="AI"
               trigger="hover"
               color="#241814"
-              highlightColor="#4E7040"
+              highlightColor="#317F4F"
               fontSize="clamp(4rem, 16vw, 11rem)"
               fontWeight={700}
               particleSize={2.5}
@@ -48,7 +48,7 @@ export default function Home() {
           </div>
 
           {/* Fades smoothly into the warm tan background */}
-          <div className="absolute inset-x-0 bottom-0 h-[65%] pointer-events-none bg-[linear-gradient(to_bottom,transparent_0%,rgba(245,239,230,0.3)_30%,rgba(245,239,230,0.75)_65%,#F5EFE6_88%,#F5EFE6_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-[65%] pointer-events-none bg-[linear-gradient(to_bottom,transparent_0%,rgba(255, 255, 255,0.3)_30%,rgba(255, 255, 255,0.75)_65%,#FFFFFF_88%,#FFFFFF_100%)]" />
         </div>
       </div>
 

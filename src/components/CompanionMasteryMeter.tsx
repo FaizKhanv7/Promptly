@@ -2,9 +2,9 @@ import { MASTERY_TIER_LABELS, MASTERY_TIER_ORDER, type CompanionMasteryTier } fr
 
 const TIER_COLORS: Record<CompanionMasteryTier, string> = {
   untrained: 'bg-[#454744]',
-  learning: 'bg-[#789D63]',
-  competent: 'bg-[#98C477]',
-  mastered: 'bg-[#C1E897]',
+  learning: 'bg-[#4FB174]',
+  competent: 'bg-[#62D990]',
+  mastered: 'bg-[#8DF2B4]',
 };
 
 /** A deliberately minimal mastery signal for the private training workspace. */

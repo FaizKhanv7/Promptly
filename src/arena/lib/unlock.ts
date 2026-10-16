@@ -1,0 +1,23 @@
+import { ENEMIES } from '../data/enemies';
+import type { Enemy } from '../types';
+
+/** How many regular glitches must be debugged before the mini-boss gate opens. */
+export const GLITCHES_FOR_DEN = 5;
+
+export const regularsCleared = (zone: Enemy['zone'], cleared: string[]) =>
+  ENEMIES.filter((e) => e.zone === zone && e.kind === 'regular' && cleared.includes(e.id)).length;
+
+/** Regulars are open from the start; the mini-boss needs several glitches debugged, and the boss needs the mini-boss. */
+export function unlockHint(enemy: Enemy, cleared: string[]): string | null {
+  const inZone = ENEMIES.filter((e) => e.zone === enemy.zone);
+  if (enemy.kind === 'miniboss') {
+    const n = regularsCleared(enemy.zone, cleared);
+    const need = GLITCHES_FOR_DEN - n;
+    return need > 0 ? `Debug ${need} more glitch${need === 1 ? '' : 'es'} first` : null;
+  }
+  if (enemy.kind === 'boss') {
+    const mini = inZone.find((e) => e.kind === 'miniboss');
+    return mini && !cleared.includes(mini.id) ? `Defeat ${mini.name} first` : null;
+  }
+  return null;
+}

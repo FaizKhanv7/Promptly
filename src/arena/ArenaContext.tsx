@@ -1,0 +1,333 @@
+// Arena save state. Lives in localStorage (same approach as the rest of the
+// site's guest progress). It is deliberately separate from the course XP in
+// ProgressContext, so replaying battles can't inflate the leaderboard.
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ENEMY_BY_ID } from './data/enemies';
+import { QUESTS } from './data/quests';
+import { DEFAULT_EQUIPPED, DEFAULT_OWNED, ITEM_BY_ID } from './data/shop';
+import { SPECIES_BY_ID, addPetXp, petDisplayName, trainerLevel } from './data/pets';
+import type { ArenaSave, Equipped, OwnedPet, ShopItem, TopicId, TopicStat } from './types';
+import type { HistoryEntry } from './lib/battle';
+import { ARENA_SAVE_KEY, ARENA_UPDATED_EVENT } from './lib/saveEvents';
+
+const STORAGE_KEY = ARENA_SAVE_KEY;
+
+const EMPTY_SAVE: ArenaSave = {
+  version: 1,
+  credits: 0,
+  xp: 0,
+  pets: [],
+  activePetUid: null,
+  cleared: [],
+  keys: [],
+  topicStats: {},
+  recentQuestionIds: [],
+  owned: DEFAULT_OWNED,
+  equipped: DEFAULT_EQUIPPED,
+  sound: false,
+  battlesWon: 0,
+  battlesPlayed: 0,
+  questsClaimed: [],
+  chestsOpened: [],
+  metGuide: false,
+  pads: ['pad-plaza'],
+  lastDaily: '',
+  dailyStreak: 0,
+  missions: {},
+  music: false,
+};
+
+function load(): ArenaSave {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_SAVE;
+    const p = JSON.parse(raw);
+    if (!p || p.version !== 1) return EMPTY_SAVE;
+    return {
+      ...EMPTY_SAVE,
+      ...p,
+      owned: Array.from(new Set([...DEFAULT_OWNED, ...(Array.isArray(p.owned) ? p.owned : [])])),
+      equipped: { ...DEFAULT_EQUIPPED, ...(p.equipped ?? {}) },
+      pets: Array.isArray(p.pets) ? p.pets.filter((x: OwnedPet) => SPECIES_BY_ID[x?.speciesId]) : [],
+    };
+  } catch {
+    return EMPTY_SAVE;
+  }
+}
+
+export type BattleReward = {
+  won: boolean;
+  firstClear: boolean;
+  credits: number;
+  chest: number;
+  xp: number;
+  petXp: number;
+  petName: string | null;
+  petLeveledUp: boolean;
+  petEvolvedTo: string | null;
+  newPet: OwnedPet | null;
+  dropItem: ShopItem | null;
+  keyEarned: boolean;
+  trainerLevelUp: number | null;
+};
+
+type FinishArgs = { enemyId: string; won: boolean; rescued: boolean; history: HistoryEntry[]; askedIds: string[] };
+
+type ArenaContextValue = {
+  save: ArenaSave;
+  trainer: { level: number; into: number; needed: number };
+  activePet: OwnedPet | null;
+  chooseStarter: (speciesId: string) => void;
+  setActivePet: (uid: string) => void;
+  buy: (itemId: string) => boolean;
+  equip: (itemId: string) => void;
+  toggleSound: () => void;
+  finishBattle: (args: FinishArgs) => BattleReward;
+  claimQuests: (ids: string[]) => { credits: number; xp: number };
+  openChest: (id: string, credits: number) => void;
+  markGuideMet: () => void;
+  activatePad: (id: string) => boolean;
+  /** Pays today's daily cache if it hasn't been claimed yet. */
+  claimDaily: () => { credits: number; streak: number } | null;
+  dailyReady: boolean;
+  finishMission: (args: { terminalId: string; history: HistoryEntry[]; askedIds: string[] }) => { credits: number; xp: number; paid: boolean };
+  missionDoneToday: (terminalId: string) => boolean;
+  toggleMusic: () => void;
+  resetArena: () => void;
+};
+
+const today = () => new Date().toLocaleDateString('en-CA');
+const yesterday = () => new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA');
+
+const ArenaContext = createContext<ArenaContextValue | null>(null);
+
+const uid = () => `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+export function ArenaProvider({ children }: { children: ReactNode }) {
+  const [save, setSave] = useState<ArenaSave>(load);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+      window.dispatchEvent(new Event(ARENA_UPDATED_EVENT));
+    } catch {
+      // Storage unavailable (private mode): progress just won't persist.
+    }
+  }, [save]);
+
+  const trainer = useMemo(() => trainerLevel(save.xp), [save.xp]);
+  const activePet = useMemo(() => save.pets.find((p) => p.uid === save.activePetUid) ?? null, [save.pets, save.activePetUid]);
+
+  const chooseStarter = useCallback((speciesId: string) => {
+    setSave((s) => {
+      if (s.pets.length > 0 || !SPECIES_BY_ID[speciesId]) return s;
+      const pet: OwnedPet = { uid: uid(), speciesId, level: 1, xp: 0, shiny: false };
+      return { ...s, pets: [pet], activePetUid: pet.uid };
+    });
+  }, []);
+
+  const setActivePet = useCallback((id: string) => {
+    setSave((s) => (s.pets.some((p) => p.uid === id) ? { ...s, activePetUid: id } : s));
+  }, []);
+
+  const buy = useCallback(
+    (itemId: string) => {
+      const item = ITEM_BY_ID[itemId];
+      if (!item || item.dropOnly || save.owned.includes(itemId) || save.credits < item.price) return false;
+      setSave((s) => ({ ...s, credits: s.credits - item.price, owned: [...s.owned, itemId] }));
+      return true;
+    },
+    [save.owned, save.credits],
+  );
+
+  const equip = useCallback((itemId: string) => {
+    setSave((s) => {
+      const item = ITEM_BY_ID[itemId];
+      if (!item || !s.owned.includes(itemId)) return s;
+      return { ...s, equipped: { ...s.equipped, [item.slot]: itemId } as Equipped };
+    });
+  }, []);
+
+  const toggleSound = useCallback(() => setSave((s) => ({ ...s, sound: !s.sound })), []);
+
+  const finishBattle = useCallback(
+    ({ enemyId, won, rescued, history, askedIds }: FinishArgs): BattleReward => {
+      const enemy = ENEMY_BY_ID[enemyId];
+      const firstClear = won && !save.cleared.includes(enemyId);
+      const scale = firstClear ? 1 : 0.5;
+      const credits = won ? Math.round(enemy.credits * scale) : 5;
+      const chest = won ? 5 + Math.floor(Math.random() * 16) : 0;
+      const xp = won ? Math.round(enemy.xp * scale) : Math.round(enemy.xp * 0.25);
+      const petXp = Math.max(4, Math.round(xp * 0.8));
+
+      let newPet: OwnedPet | null = null;
+      if (won && rescued && enemy.rescueSpeciesId && !save.pets.some((p) => p.speciesId === enemy.rescueSpeciesId)) {
+        newPet = { uid: uid(), speciesId: enemy.rescueSpeciesId, level: 1, xp: 0, shiny: Math.random() < 0.05 };
+      }
+      const dropItem = firstClear && enemy.dropItemId && !save.owned.includes(enemy.dropItemId) ? ITEM_BY_ID[enemy.dropItemId] : null;
+      const keyEarned = firstClear && enemy.kind === 'boss' && !save.keys.includes(enemy.zone);
+
+      // Worked out up front (not inside the state updater) so the values can
+      // be returned to the caller for the victory screen.
+      const active = save.pets.find((p) => p.uid === save.activePetUid) ?? null;
+      const petResult = active ? addPetXp(active, petXp) : null;
+      const petName = petResult ? petDisplayName(petResult.pet) : null;
+      const petLeveledUp = petResult?.leveledUp ?? false;
+      const petEvolvedTo = petResult?.evolved ? petName : null;
+      const trainerBefore = trainerLevel(save.xp).level;
+      const trainerAfter = trainerLevel(save.xp + xp).level;
+
+      setSave((s) => {
+        const stats: Partial<Record<TopicId, TopicStat>> = { ...s.topicStats };
+        for (const h of history) {
+          const prev = stats[h.topic] ?? { right: 0, total: 0 };
+          stats[h.topic] = { right: prev.right + (h.correct ? 1 : 0), total: prev.total + 1 };
+        }
+        let pets = s.pets;
+        if (petResult) pets = pets.map((p) => (p.uid === petResult.pet.uid ? petResult.pet : p));
+        if (newPet) pets = [...pets, newPet];
+        return {
+          ...s,
+          credits: s.credits + credits + chest,
+          xp: s.xp + xp,
+          pets,
+          cleared: won && !s.cleared.includes(enemyId) ? [...s.cleared, enemyId] : s.cleared,
+          keys: keyEarned ? [...s.keys, enemy.zone] : s.keys,
+          owned: dropItem ? [...s.owned, dropItem.id] : s.owned,
+          topicStats: stats,
+          recentQuestionIds: [...s.recentQuestionIds, ...askedIds].slice(-24),
+          battlesWon: s.battlesWon + (won ? 1 : 0),
+          battlesPlayed: s.battlesPlayed + 1,
+        };
+      });
+
+      return {
+        won,
+        firstClear,
+        credits,
+        chest,
+        xp,
+        petXp,
+        petName,
+        petLeveledUp,
+        petEvolvedTo,
+        newPet,
+        dropItem,
+        keyEarned,
+        trainerLevelUp: trainerAfter > trainerBefore ? trainerAfter : null,
+      };
+    },
+    [save.cleared, save.owned, save.pets, save.keys, save.xp, save.activePetUid],
+  );
+
+  const claimQuests = useCallback(
+    (ids: string[]) => {
+      const fresh = QUESTS.filter((q) => ids.includes(q.id) && !save.questsClaimed.includes(q.id) && q.progress(save).done);
+      const credits = fresh.reduce((n, q) => n + q.reward.credits, 0);
+      const xp = fresh.reduce((n, q) => n + q.reward.xp, 0);
+      if (fresh.length > 0) {
+        setSave((s) => ({
+          ...s,
+          credits: s.credits + credits,
+          xp: s.xp + xp,
+          questsClaimed: [...s.questsClaimed, ...fresh.map((q) => q.id)],
+        }));
+      }
+      return { credits, xp };
+    },
+    [save],
+  );
+
+  const openChest = useCallback((id: string, credits: number) => {
+    setSave((s) => (s.chestsOpened.includes(id) ? s : { ...s, credits: s.credits + credits, chestsOpened: [...s.chestsOpened, id] }));
+  }, []);
+
+  const markGuideMet = useCallback(() => setSave((s) => (s.metGuide ? s : { ...s, metGuide: true })), []);
+
+  const activatePad = useCallback(
+    (id: string) => {
+      if (save.pads.includes(id)) return false;
+      setSave((s) => (s.pads.includes(id) ? s : { ...s, pads: [...s.pads, id] }));
+      return true;
+    },
+    [save.pads],
+  );
+
+  const dailyReady = save.lastDaily !== today();
+  const claimDaily = useCallback(() => {
+    if (save.lastDaily === today()) return null;
+    const streak = save.lastDaily === yesterday() ? save.dailyStreak + 1 : 1;
+    const credits = 20 + 10 * Math.min(streak - 1, 6);
+    setSave((s) => ({ ...s, credits: s.credits + credits, lastDaily: today(), dailyStreak: streak }));
+    return { credits, streak };
+  }, [save.lastDaily, save.dailyStreak]);
+
+  const missionDoneToday = useCallback((terminalId: string) => save.missions[terminalId] === today(), [save.missions]);
+  const finishMission = useCallback(
+    ({ terminalId, history, askedIds }: { terminalId: string; history: HistoryEntry[]; askedIds: string[] }) => {
+      const right = history.filter((h) => h.correct).length;
+      const paid = save.missions[terminalId] !== today();
+      const credits = paid ? right * 8 + (right === history.length && history.length > 0 ? 10 : 0) : 0;
+      const xp = paid ? right * 3 : 0;
+      setSave((s) => {
+        const stats: Partial<Record<TopicId, TopicStat>> = { ...s.topicStats };
+        for (const h of history) {
+          const prev = stats[h.topic] ?? { right: 0, total: 0 };
+          stats[h.topic] = { right: prev.right + (h.correct ? 1 : 0), total: prev.total + 1 };
+        }
+        return {
+          ...s,
+          credits: s.credits + credits,
+          xp: s.xp + xp,
+          topicStats: stats,
+          recentQuestionIds: [...s.recentQuestionIds, ...askedIds].slice(-24),
+          missions: paid ? { ...s.missions, [terminalId]: today() } : s.missions,
+        };
+      });
+      return { credits, xp, paid };
+    },
+    [save.missions],
+  );
+
+  const toggleMusic = useCallback(() => setSave((s) => ({ ...s, music: !s.music })), []);
+
+  const resetArena = useCallback(() => {
+    try {
+      window.localStorage.removeItem('promptly-arena-pos-v1');
+    } catch {
+      // ignore
+    }
+    setSave(EMPTY_SAVE);
+  }, []);
+
+  const value: ArenaContextValue = {
+    save,
+    trainer,
+    activePet,
+    chooseStarter,
+    setActivePet,
+    buy,
+    equip,
+    toggleSound,
+    finishBattle,
+    claimQuests,
+    openChest,
+    markGuideMet,
+    activatePad,
+    claimDaily,
+    dailyReady,
+    finishMission,
+    missionDoneToday,
+    toggleMusic,
+    resetArena,
+  };
+
+  return <ArenaContext.Provider value={value}>{children}</ArenaContext.Provider>;
+}
+
+export function useArena() {
+  const ctx = useContext(ArenaContext);
+  if (!ctx) throw new Error('useArena must be used within ArenaProvider');
+  return ctx;
+}
