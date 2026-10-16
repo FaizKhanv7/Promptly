@@ -8,6 +8,7 @@ import ModulesOverview from './pages/ModulesOverview';
 import ModulePage from './pages/ModulePage';
 import Dashboard from './pages/Dashboard';
 import Companion, { CompanionSandbox } from './pages/Companion';
+import RedTeamArena from './components/RedTeamArena';
 import NeuralConnections from './pages/NeuralConnections';
 import Leaderboard from './pages/Leaderboard';
 import Reference from './pages/Reference';
@@ -31,7 +32,7 @@ import NotFound from './pages/NotFound';
 function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
-  const isCompanionSandbox = location.pathname === '/companion/sandbox';
+  const isCompanionSandbox = location.pathname.startsWith('/companion/sandbox');
 
   useEffect(() => {
     if (location.pathname !== '/modules') {
@@ -66,7 +67,8 @@ function App() {
         <Route path="/modules/:moduleId" element={<ModulePage />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/companion" element={<Companion />} />
-        <Route path="/companion/sandbox" element={<CompanionSandbox />} />
+        <Route path="/companion/sandbox" element={<RedTeamArena />} />
+        <Route path="/companion/sandbox/training" element={<CompanionSandbox />} />
         <Route path="/companion/connections" element={<NeuralConnections />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/reference" element={<Reference />} />

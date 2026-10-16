@@ -36,7 +36,7 @@ function normaliseLabel(value: string) {
   return value.trim().toLocaleLowerCase().replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');
 }
 
-/** The companion's quiet home. Training itself happens in the sandbox. */
+/** The companion's quiet home. Safe adversarial practice happens in the arena. */
 export default function Companion() {
   const navigate = useNavigate();
   const [identity, setIdentity] = useState(loadCompanionIdentity);
@@ -109,7 +109,7 @@ export default function Companion() {
               onClick={() => navigate('/companion/sandbox')}
               className="rounded-full bg-white px-6 py-3 text-sm font-medium text-black hover:bg-sky-100 transition-colors"
             >
-              Enter sandbox
+              Enter Red Team Arena
             </button>
             <button
               type="button"
