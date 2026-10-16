@@ -19,17 +19,17 @@ const NODE_POSITIONS = [
 ];
 
 const NODE_COLORS: Record<MasteryLevel, { fill: string; ring: string; icon: string; shadow: string }> = {
-  'not-started': { fill: '#F7FAF0', ring: '#D6E4C5', icon: '#6FA43A', shadow: 'rgba(81, 135, 41, 0.18)' },
-  attempted: { fill: '#F2F9E8', ring: '#9DCE68', icon: '#5D9B2C', shadow: 'rgba(81, 135, 41, 0.24)' },
-  familiar: { fill: '#EDF8DE', ring: '#7FC83B', icon: '#4A8C22', shadow: 'rgba(81, 135, 41, 0.28)' },
-  proficient: { fill: '#E8F8D6', ring: '#65B82A', icon: '#3F7F1E', shadow: 'rgba(81, 135, 41, 0.32)' },
-  mastered: { fill: '#DDF4C5', ring: '#4D9C20', icon: '#37731A', shadow: 'rgba(53, 117, 23, 0.36)' },
+  'not-started': { fill: '#EDFDF3', ring: '#BCEDCF', icon: '#1FBF5C', shadow: 'rgba(18, 158, 72, 0.18)' },
+  attempted: { fill: '#E5FCEE', ring: '#4EE889', icon: '#14B351', shadow: 'rgba(18, 158, 72, 0.24)' },
+  familiar: { fill: '#DBFBE7', ring: '#1DE66A', icon: '#119D47', shadow: 'rgba(18, 158, 72, 0.28)' },
+  proficient: { fill: '#D4FAE3', ring: '#17CB5C', icon: '#108D40', shadow: 'rgba(18, 158, 72, 0.32)' },
+  mastered: { fill: '#C1F8D6', ring: '#13A94C', icon: '#0E7F39', shadow: 'rgba(14, 126, 57, 0.36)' },
 };
 
 function CircularProgress({ percent, color }: { percent: number; color: string }) {
   return (
     <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="45" fill="none" stroke="#DCE8CF" strokeWidth="5" />
+      <circle cx="50" cy="50" r="45" fill="none" stroke="#C8EFD7" strokeWidth="5" />
       <motion.circle
         cx="50"
         cy="50"
@@ -78,10 +78,10 @@ function PipMoment({ src, message, delay }: { src: string; message: string; dela
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay, ease: 'easeOut' }}
       whileHover={reduceMotion ? undefined : { y: -5, scale: 1.03 }}
-      className="rounded-3xl border border-[#D8E7C7] bg-[#FDFEF9]/90 p-3 shadow-[0_12px_32px_rgba(93,137,52,0.1)]"
+      className="rounded-3xl border border-[#BEF0D1] bg-[#FDFEF9]/90 p-3 shadow-[0_12px_32px_rgba(30, 159, 79,0.1)]"
     >
       <img src={src} alt="Pip" className="mx-auto h-24 w-24 object-contain" />
-      <p className="mt-1 text-center text-xs font-semibold leading-relaxed text-[#527B31]">{message}</p>
+      <p className="mt-1 text-center text-xs font-semibold leading-relaxed text-[#1D8F49]">{message}</p>
     </motion.div>
   );
 }
@@ -103,7 +103,7 @@ export default function SkillTreeView() {
           <path
             d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
             fill="none"
-            stroke="#C7E2A7"
+            stroke="#98F1BA"
             strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray="1 18"
@@ -111,7 +111,7 @@ export default function SkillTreeView() {
           <path
             d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
             fill="none"
-            stroke="#EFF8E5"
+            stroke="#E1FCEB"
             strokeWidth="2"
             strokeLinecap="round"
             strokeDasharray="1 18"
@@ -149,7 +149,7 @@ export default function SkillTreeView() {
                 <Link
                   to={`/modules/${module.id}`}
                   aria-label={`${module.title}, ${progress}% complete`}
-                  className="group relative block h-24 w-24 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#8BC34A]/35"
+                  className="group relative block h-24 w-24 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#2BE271]/35"
                 >
                   <CircularProgress percent={progress} color={colors.ring} />
                   <span
@@ -158,7 +158,7 @@ export default function SkillTreeView() {
                   >
                     <Icon className="h-8 w-8" strokeWidth={2.1} aria-hidden="true" />
                   </span>
-                  <span className="keep-white pointer-events-none absolute left-1/2 top-[calc(100%+12px)] z-30 w-max max-w-[180px] -translate-x-1/2 rounded-xl bg-[#315E1D] px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-1 group-hover:opacity-100 group-focus-visible:translate-y-1 group-focus-visible:opacity-100">
+                  <span className="keep-white pointer-events-none absolute left-1/2 top-[calc(100%+12px)] z-30 w-max max-w-[180px] -translate-x-1/2 rounded-xl bg-[#0D6E32] px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-1 group-hover:opacity-100 group-focus-visible:translate-y-1 group-focus-visible:opacity-100">
                     {module.title}
                   </span>
                 </Link>

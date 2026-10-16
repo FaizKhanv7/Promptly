@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { getLevel, type Level } from '../lib/level';
 import { TRAINING_CATEGORIES } from '../data/training';
 import { COMPANION_UPDATED_EVENT, getMasteredCompanionCount } from '../lib/companion';
+import { ARENA_SAVE_KEY, ARENA_UPDATED_EVENT } from '../arena/lib/saveEvents';
 
 const STEPS_STORAGE_KEY = 'neuron-progress-v2';
 const QUIZ_STORAGE_KEY = 'neuron-quiz-v1';
@@ -39,6 +40,16 @@ type ProgressContextValue = {
   resetProgress: () => void;
   syncState: 'local' | 'syncing' | 'synced';
 };
+
+function readArenaCleared(): string[] {
+  try {
+    const raw = window.localStorage.getItem(ARENA_SAVE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed?.cleared) ? parsed.cleared.filter((x: unknown) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 function loadBadgeDates(): Record<string, string> {
   if (typeof window === 'undefined') return {};
@@ -114,14 +125,23 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const bump = () => setCompanionVersion((v) => v + 1);
     window.addEventListener(COMPANION_UPDATED_EVENT, bump);
+    window.addEventListener(ARENA_UPDATED_EVENT, bump);
     window.addEventListener('storage', bump);
     return () => {
       window.removeEventListener(COMPANION_UPDATED_EVENT, bump);
+      window.removeEventListener(ARENA_UPDATED_EVENT, bump);
       window.removeEventListener('storage', bump);
     };
   }, []);
   const companionMasteredCount = useMemo(
     () => getMasteredCompanionCount(TRAINING_CATEGORIES),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [companionVersion],
+  );
+
+  // The Glitch Arena keeps its own save; badges only need which enemies it has beaten.
+  const arenaCleared = useMemo(
+    () => readArenaCleared(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [companionVersion],
   );
@@ -338,8 +358,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const earnedBadgeIds = useMemo(
     () =>
-      BADGES.filter((b) => b.check({ completedSteps, xp, moduleProgress, companionMasteredCount })).map((b) => b.id),
-    [completedSteps, xp, moduleProgress, companionMasteredCount],
+      BADGES.filter((b) => b.check({ completedSteps, xp, moduleProgress, companionMasteredCount, arenaCleared })).map((b) => b.id),
+    [completedSteps, xp, moduleProgress, companionMasteredCount, arenaCleared],
   );
 
   const [badgeEarnedAt, setBadgeEarnedAt] = useState<Record<string, string>>(loadBadgeDates);

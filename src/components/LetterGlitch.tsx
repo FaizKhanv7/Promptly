@@ -16,7 +16,7 @@ export type LetterGlitchProps = {
 };
 
 export default function LetterGlitch({
-  glitchColors = ['#2b4539', '#61dca3', '#61b3dc'],
+  glitchColors = ['#224E33', '#51EC8C', '#5CE18F'],
   className = '',
   glitchSpeed = 50,
   centerVignette = false,

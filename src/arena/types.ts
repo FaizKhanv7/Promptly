@@ -1,0 +1,133 @@
+// Shared types for Glitch Arena, the battle game. Zones, enemies, pets,
+// questions and shop items are all plain data (see ./data) so adding a zone
+// later is a data change, not an engine change.
+
+export type ZoneId = 'basics' | 'prompting' | 'hood' | 'safety';
+
+/** A topic is a course module: Arena questions come straight from the module quizzes, checkpoints and flashcards. */
+export type TopicId = 'fundamentals' | 'tools' | 'ethics' | 'real-world' | 'creativity' | 'future' | 'sustainability';
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export type ArenaQuestion = {
+  id: string;
+  zone: ZoneId;
+  topic: TopicId;
+  difficulty: Difficulty;
+  prompt: string;
+  choices: string[];
+  correctIndex: number;
+  explanation: string;
+  /** Resolves against src/data/sources.ts, same as the course content. */
+  sourceId?: string;
+};
+
+export type SpellId = 'spark' | 'bolt' | 'nova';
+
+export type Spell = {
+  id: SpellId;
+  name: string;
+  cost: number;
+  damage: number;
+  difficulty: Difficulty;
+  blurb: string;
+  color: string;
+};
+
+export type PetRole = 'damage' | 'tank' | 'healer' | 'hint';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+
+export type PetSpecies = {
+  id: string;
+  name: string;
+  /** Names of the three evolution stages. */
+  stages: [string, string, string];
+  zone: ZoneId;
+  rarity: Rarity;
+  role: PetRole;
+  /** A question on this topic gets an affinity damage bonus when this pet is active. */
+  topic: TopicId;
+  fact: string;
+  color: string;
+  accent: string;
+  /** False until the zone that hands this pet out exists in the game. */
+  available: boolean;
+};
+
+export type OwnedPet = {
+  uid: string;
+  speciesId: string;
+  level: number;
+  xp: number;
+  shiny: boolean;
+};
+
+export type EnemyKind = 'regular' | 'miniboss' | 'boss';
+
+export type Enemy = {
+  id: string;
+  zone: ZoneId;
+  kind: EnemyKind;
+  name: string;
+  tagline: string;
+  hp: number;
+  attack: number;
+  /** Question topics this enemy draws from. */
+  topics: TopicId[];
+  /** Answers on this topic deal bonus damage. */
+  weakness: TopicId;
+  credits: number;
+  xp: number;
+  /** Species handed out when the player aligns (rescues) this enemy. */
+  rescueSpeciesId?: string;
+  /** Cosmetic item id guaranteed on the first clear. */
+  dropItemId?: string;
+  gimmick?: string;
+  /** Which sprite to draw, when it differs from the id (recoloured variants). */
+  art?: string;
+  /** Hue rotation in degrees applied to the sprite. */
+  hue?: number;
+};
+
+export type ShopSlot = 'hat' | 'robe' | 'wand';
+
+export type ShopItem = {
+  id: string;
+  slot: ShopSlot;
+  name: string;
+  price: number;
+  color: string;
+  /** Not sold in the shop; earned by beating the named enemy. */
+  dropOnly?: boolean;
+};
+
+export type TopicStat = { right: number; total: number };
+export type Equipped = { hat: string; robe: string; wand: string };
+
+export type ArenaSave = {
+  version: 1;
+  credits: number;
+  xp: number;
+  pets: OwnedPet[];
+  activePetUid: string | null;
+  cleared: string[];
+  keys: ZoneId[];
+  topicStats: Partial<Record<TopicId, TopicStat>>;
+  recentQuestionIds: string[];
+  owned: string[];
+  equipped: Equipped;
+  sound: boolean;
+  battlesWon: number;
+  battlesPlayed: number;
+  questsClaimed: string[];
+  chestsOpened: string[];
+  metGuide: boolean;
+  /** Teleport pads the player has activated. */
+  pads: string[];
+  /** Last day (YYYY-MM-DD) the daily cache was claimed, and the current streak. */
+  lastDaily: string;
+  dailyStreak: number;
+  /** Terminal id -> day its Data Mission reward was last paid. */
+  missions: Record<string, string>;
+  music: boolean;
+};

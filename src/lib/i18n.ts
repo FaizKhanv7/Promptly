@@ -22,6 +22,7 @@ export type TranslationKey =
   | 'nav.challenges'
   | 'nav.leaderboard'
   | 'nav.reference'
+  | 'nav.arena'
   | 'hero.line1'
   | 'hero.line2'
   | 'hero.line3'
@@ -48,6 +49,7 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
   'nav.challenges': { en: 'Challenges', es: 'Desafíos', zh: '挑战', hi: 'चुनौतियाँ' },
   'nav.leaderboard': { en: 'Leaderboard', es: 'Clasificación', zh: '排行榜', hi: 'लीडरबोर्ड' },
   'nav.reference': { en: 'Reference', es: 'Referencia', zh: '参考资料', hi: 'संदर्भ' },
+  'nav.arena': { en: 'Arena', es: 'Arena', zh: '竞技场', hi: 'अरेना' },
 
   'hero.line1': { en: 'Understand AI.', es: 'Comprende la IA.', zh: '理解人工智能。', hi: 'एआई को समझें।' },
   'hero.line2': { en: 'Use it wisely.', es: 'Úsala con sabiduría.', zh: '明智地使用它。', hi: 'इसका समझदारी से उपयोग करें।' },

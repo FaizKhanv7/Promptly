@@ -1,0 +1,1215 @@
+// The walkable world: a 72x44 tile map in five districts, rendered at game
+// scale with a follow camera.
+//
+// Performance notes (this screen redraws as you walk, so it's kept light):
+//   * Only tiles near the camera are drawn, and plain ground tiles aren't
+//     DOM nodes at all: the checker + grid is one CSS background on the world.
+//   * Tiles, buildings and entities are separate memoized layers, so taking a
+//     step re-renders only the player, pet and camera, not the whole world.
+//   * Nothing on the map runs a per-element paint animation (no animated
+//     backgrounds, no backdrop blur, no blurred shadows).
+//
+// Controls: arrow keys / WASD, click or tap a spot to walk there, on-screen
+// pad on touch devices. Walking into a glitch, character, terminal, chest,
+// pad or sealed gate interacts with it (Enter / E / Space does the same for
+// what you face). M opens the world map for fast travel.
+//
+// Accessibility: a live region announces what's beside you, every
+// interaction is plain text in a dialog, motion effects switch off with
+// prefers-reduced-motion, and the "List" tab offers the same fights and
+// shop without walking.
+
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gift, Hand, Map as MapIcon, Navigation2, PawPrint, ScrollText, ShoppingBag, X } from 'lucide-react';
+import { useArena } from '../ArenaContext';
+import { ENEMY_BY_ID } from '../data/enemies';
+import { QUESTS } from '../data/quests';
+import { stageOf } from '../data/pets';
+import { unlockHint } from '../lib/unlock';
+import { playSfx } from '../lib/sfx';
+import FxCanvas, { type FxApi } from '../fx/FxCanvas';
+import MonsterArt from '../art/MonsterArt';
+import PetArt from '../art/PetArt';
+import TrainerArt from '../art/TrainerArt';
+import { AntennaPulse, BuildingSvg, CacheSvg, CircuitBit, CrateSvg, GateSvg, LedsSvg, NpcSvg, PadSvg, RackSvg, TerminalSvg } from '../art/WorldArt';
+import PropArt from '../art/PropArt';
+import { Bar } from '../ui';
+import Dialogue from './Dialogue';
+import MissionOverlay from './MissionOverlay';
+import QuestLog from './QuestLog';
+import WorldMapOverlay from './WorldMapOverlay';
+import { dialogFor, gateDialog, type DialogNode } from './dialogs';
+import {
+  BUILDINGS,
+  DIRS,
+  DISTRICTS,
+  ENTITIES,
+  GRID,
+  MAP_H,
+  MAP_W,
+  PADS,
+  PROPS,
+  RIVER,
+  START,
+  districtAt,
+  entityAt,
+  findPath,
+  freeNeighbor,
+  inBounds,
+  tileBlocked,
+  type Dir,
+  type District,
+  type Gates,
+  type TileKind,
+  type WorldEntity,
+} from './map';
+import type { Equipped } from '../types';
+
+const POS_KEY = 'promptly-arena-pos-v1';
+const LEVEL_KEY = 'promptly-arena-lastlevel-v1';
+// Time per tile. Slower than a jog so the world feels walkable, not rushed.
+const STEP_MS = 230;
+
+function loadPos(gates: Gates): { x: number; y: number } {
+  try {
+    const raw = window.localStorage.getItem(POS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (Number.isInteger(p?.x) && Number.isInteger(p?.y) && inBounds(p.x, p.y) && !tileBlocked(p.x, p.y, gates) && !entityAt(p.x, p.y)) {
+        return { x: p.x, y: p.y };
+      }
+    }
+  } catch {
+    // fall through to the start tile
+  }
+  return START;
+}
+
+const KEY_DIRS: Record<string, Dir> = {
+  arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
+};
+
+const entKey = (e: WorldEntity) => `${e.type}:${e.id}:${e.x},${e.y}`;
+
+// ── Tiles ───────────────────────────────────────────────────────────────
+function hash(x: number, y: number, s = 0): number {
+  let n = Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263) + Math.imul(s + 1, 982451653);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+const isGrassy = (k: TileKind | undefined) => k === 'grass' || k === 'flowers' || k === 'tree' || k === 'rock' || k === 'building';
+const isWet = (k: TileKind | undefined) => k === 'water' || k === 'bridge';
+const isRoad = (k: TileKind | undefined) => k === 'path' || k === 'bridge' || k === 'gateM' || k === 'gateB';
+
+type Neighbors = { n?: TileKind; e?: TileKind; s?: TileKind; w?: TileKind };
+const nb = (x: number, y: number): Neighbors => ({
+  n: GRID[y - 1]?.[x], e: GRID[y]?.[x + 1], s: GRID[y + 1]?.[x], w: GRID[y]?.[x - 1],
+});
+
+/** Ground tiles draw nothing here: the checker and grid are the world's own background. */
+const Tile = memo(function Tile({ kind, x, y, T, gateOpen }: { kind: TileKind; x: number; y: number; T: number; gateOpen: boolean }) {
+  // Racks and crates are drawn in the depth-sorted ObjectLayer, so the player can walk behind them.
+  if (kind === 'tree' || kind === 'rock') return null;
+  const traced = (kind === 'grass' || kind === 'flowers') && hash(x, y, 9) > 0.62;
+  if (kind === 'grass' && !traced) return null;
+
+  const n = nb(x, y);
+  const style: React.CSSProperties = { position: 'absolute', left: x * T, top: y * T, width: T, height: T };
+
+  if (kind === 'path' || kind === 'gateM' || kind === 'gateB') {
+    // Data road with a dashed lane marking that follows the road's direction.
+    const edge = 'rgba(38,50,44,0.32)';
+    const sh: string[] = [];
+    if (isGrassy(n.n)) sh.push(`inset 0 5px 0 ${edge}`);
+    if (isGrassy(n.s)) sh.push(`inset 0 -5px 0 ${edge}`);
+    if (isGrassy(n.w)) sh.push(`inset 5px 0 0 ${edge}`);
+    if (isGrassy(n.e)) sh.push(`inset -5px 0 0 ${edge}`);
+    style.background = (x + y) % 2 === 0 ? '#C4D3CB' : '#BCCDC4';
+    const horiz = isRoad(n.e) || isRoad(n.w);
+    const vert = isRoad(n.n) || isRoad(n.s);
+    if (horiz && !vert) {
+      style.backgroundImage = 'repeating-linear-gradient(90deg, rgba(63,191,115,0.85) 0 10px, transparent 10px 24px)';
+      style.backgroundSize = '100% 4px';
+      style.backgroundPosition = '0 50%';
+      style.backgroundRepeat = 'no-repeat';
+    } else if (vert && !horiz) {
+      style.backgroundImage = 'repeating-linear-gradient(180deg, rgba(63,191,115,0.85) 0 10px, transparent 10px 24px)';
+      style.backgroundSize = '4px 100%';
+      style.backgroundPosition = '50% 0';
+      style.backgroundRepeat = 'no-repeat';
+    } else {
+      style.backgroundImage = 'radial-gradient(circle at 50% 50%, rgba(63,191,115,0.9) 0 4px, transparent 5px)';
+    }
+    style.boxShadow = sh.join(',') || undefined;
+  } else if (kind === 'water' || kind === 'bridge') {
+    // Data stream: dark channel with glowing edges (static: animated
+    // backgrounds on dozens of tiles repaint every frame).
+    const glow = 'rgba(120,255,170,0.85)';
+    const sh: string[] = [];
+    if (kind === 'water') {
+      if (!isWet(n.n)) sh.push(`inset 0 3px 0 ${glow}`);
+      if (!isWet(n.s)) sh.push(`inset 0 -3px 0 ${glow}`);
+      if (!isWet(n.w)) sh.push(`inset 3px 0 0 ${glow}`);
+      if (!isWet(n.e)) sh.push(`inset -3px 0 0 ${glow}`);
+    }
+    style.background = (x + y) % 2 === 0 ? '#0F3D2E' : '#0C3527';
+    if (kind === 'bridge') style.zIndex = 2;
+    if (kind === 'water') style.backgroundImage = 'repeating-linear-gradient(100deg, rgba(110,255,170,0.20) 0 2px, transparent 2px 26px)';
+    style.boxShadow = sh.join(',') || undefined;
+  }
+
+  return (
+    <div style={style}>
+      {traced && (
+        <div className="absolute" style={{ left: `${8 + hash(x, y, 10) * 50}%`, top: `${20 + hash(x, y, 11) * 45}%`, width: '100%', height: '100%' }} aria-hidden="true">
+          <CircuitBit color={hash(x, y, 13) > 0.5 ? '#4FB57C' : '#6FBF8D'} />
+        </div>
+      )}
+      {kind === 'flowers' && <LedsSvg />}
+      {kind === 'bridge' && (
+        <div className="absolute inset-0">
+          <div className="absolute inset-x-0 inset-y-[12%] border-y-[3px] border-[#26322C]" style={{ background: 'linear-gradient(180deg,#CBD8D1,#A9BAB1)', backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 11px, rgba(38,50,44,0.35) 11px 13px)' }} />
+          <div className="absolute inset-x-0 top-[7%] h-[5%] bg-[#5BE08A]" />
+          <div className="absolute inset-x-0 bottom-[7%] h-[5%] bg-[#5BE08A]" />
+        </div>
+      )}
+      {(kind === 'gateM' || kind === 'gateB') && <GateSvg open={gateOpen} locked={!gateOpen} />}
+    </div>
+  );
+});
+
+type Range = { x0: number; x1: number; y0: number; y1: number };
+
+const TileLayer = memo(function TileLayer({ T, gateM, gateB, x0, x1, y0, y1 }: { T: number; gateM: boolean; gateB: boolean } & Range) {
+  const tiles: React.ReactNode[] = [];
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const kind = GRID[y][x];
+      const open = kind === 'gateM' ? gateM : kind === 'gateB' ? gateB : false;
+      tiles.push(<Tile key={`${x},${y}`} kind={kind} x={x} y={y} T={T} gateOpen={open} />);
+    }
+  }
+  return <>{tiles}</>;
+});
+
+function Slot({ x, y, T, z, children, w = 1, h = 1 }: { x: number; y: number; T: number; z: number; children: React.ReactNode; w?: number; h?: number }) {
+  return (
+    <div className="pointer-events-none absolute" style={{ left: x * T, top: y * T, width: w * T, height: h * T, zIndex: z }}>
+      {children}
+    </div>
+  );
+}
+
+function Anchored({ w, h, children, className = '' }: { w: number; h: number; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`absolute bottom-1 left-1/2 ${className}`} style={{ width: w, height: h, marginLeft: -w / 2 }}>
+      {children}
+    </div>
+  );
+}
+
+function GroundShadow({ T, scale = 1 }: { T: number; scale?: number }) {
+  return <div className="absolute bottom-0 left-1/2 rounded-[50%] bg-black/20" style={{ width: T * 0.8 * scale, height: T * 0.22 * scale, marginLeft: -(T * 0.4 * scale) }} aria-hidden="true" />;
+}
+
+const BuildingLayer = memo(function BuildingLayer({ T, x0, x1, y0, y1 }: { T: number } & Range) {
+  return (
+    <>
+      {BUILDINGS.filter((b) => b.x + b.w >= x0 - 4 && b.x <= x1 + 4 && b.y + b.h >= y0 - 4 && b.y <= y1 + 4).map((b) => (
+        <Slot key={b.id} x={b.x} y={b.y} w={b.w} h={b.h} T={T} z={10 + b.y + b.h - 1}>
+          <div className="absolute inset-x-[2%] bottom-[-3%] h-[11%] rounded-[50%] bg-black/15" aria-hidden="true" />
+          <BuildingSvg id={b.id} />
+          {b.id === 'lab' && (
+            <div className="absolute" style={{ left: '80%', top: -T * 0.87 }}>
+              <AntennaPulse />
+            </div>
+          )}
+        </Slot>
+      ))}
+    </>
+  );
+});
+
+/** One static ground theme per district, so each area reads differently at a glance. */
+const DistrictGround = memo(function DistrictGround({ T }: { T: number }) {
+  const theme = (id: string): React.CSSProperties => {
+    switch (id) {
+      case 'plaza': // clean paved plaza
+        return { backgroundColor: 'rgba(255,255,255,0.30)', backgroundImage: 'linear-gradient(rgba(255,255,255,0.6) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.6) 2px, transparent 2px)', backgroundSize: `${T * 2}px ${T * 2}px`, boxShadow: `inset 0 0 ${T * 1.6}px rgba(255,255,255,0.75)` };
+      case 'farm': // raised-floor server hall
+        return { backgroundColor: 'rgba(30,90,70,0.10)', backgroundImage: 'repeating-linear-gradient(45deg, rgba(38,50,44,0.07) 0 2px, transparent 2px 12px)', boxShadow: `inset 0 0 ${T * 1.8}px rgba(20,70,50,0.22)` };
+      case 'park': // lush research lawn
+        return { backgroundColor: 'rgba(110,220,150,0.16)', backgroundImage: `radial-gradient(circle at 20% 30%, rgba(60,190,110,0.20) 0 ${T * 3}px, transparent ${T * 3.2}px), radial-gradient(circle at 72% 58%, rgba(60,190,110,0.17) 0 ${T * 4}px, transparent ${T * 4.2}px), radial-gradient(circle at 42% 88%, rgba(60,190,110,0.18) 0 ${T * 3}px, transparent ${T * 3.2}px)`, boxShadow: `inset 0 0 ${T * 1.6}px rgba(40,150,90,0.25)` };
+      case 'den': // amber hazard zone
+        return { backgroundColor: 'rgba(242,169,0,0.11)', backgroundImage: `repeating-linear-gradient(-45deg, rgba(242,169,0,0.16) 0 ${T * 0.18}px, transparent ${T * 0.18}px ${T * 0.55}px)`, boxShadow: `inset 0 0 0 4px rgba(242,169,0,0.5), inset 0 0 ${T * 2}px rgba(242,140,0,0.28)` };
+      default: // the corrupted core
+        return { backgroundColor: 'rgba(30,12,40,0.30)', backgroundImage: `repeating-linear-gradient(0deg, rgba(242,94,82,0.13) 0 2px, transparent 2px ${T * 0.35}px)`, boxShadow: `inset 0 0 0 4px rgba(242,94,82,0.5), inset 0 0 ${T * 2.2}px rgba(140,30,40,0.4)` };
+    }
+  };
+  return (
+    <>
+      {DISTRICTS.map((d) => (
+        <div key={d.id} className="pointer-events-none absolute" aria-hidden="true" style={{ left: d.x1 * T, top: d.y1 * T, width: (d.x2 - d.x1 + 1) * T, height: (d.y2 - d.y1 + 1) * T, ...theme(d.id) }} />
+      ))}
+    </>
+  );
+});
+
+/** The data stream's flowing light: one strip over the whole river, so it costs a single animated element. */
+const RiverFlow = memo(function RiverFlow({ T }: { T: number }) {
+  return (
+    <div
+      className="arena-flow pointer-events-none absolute"
+      aria-hidden="true"
+      style={{ left: RIVER.x * T, top: RIVER.y1 * T, width: T, height: (RIVER.y2 - RIVER.y1 + 1) * T, zIndex: 1, backgroundImage: 'repeating-linear-gradient(180deg, rgba(110,255,170,0) 0 28px, rgba(110,255,170,0.34) 28px 32px, rgba(110,255,170,0) 32px 64px)', backgroundSize: '100% 64px' }}
+    />
+  );
+});
+
+/** Racks and crates, sorted by row so the player walks behind the ones further south. */
+const ObjectLayer = memo(function ObjectLayer({ T, x0, x1, y0, y1 }: { T: number } & Range) {
+  const out: React.ReactNode[] = [];
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const kind = GRID[y][x];
+      if (kind !== 'tree' && kind !== 'rock') continue;
+      out.push(
+        <div key={`${x},${y}`} className="pointer-events-none absolute" style={{ left: x * T, top: y * T, width: T, height: T, zIndex: 10 + y }}>
+          {kind === 'tree' ? <RackSvg variant={Math.floor(hash(x, y, 15) * 8)} /> : <CrateSvg />}
+        </div>,
+      );
+    }
+  }
+  return <>{out}</>;
+});
+
+const PropLayer = memo(function PropLayer({ T, x0, x1, y0, y1 }: { T: number } & Range) {
+  return (
+    <>
+      {PROPS.filter((p) => p.x + p.w >= x0 - 4 && p.x <= x1 + 4 && p.y + p.h >= y0 - 4 && p.y <= y1 + 4).map((p) => (
+        <Slot key={`${p.kind}-${p.x}-${p.y}`} x={p.x} y={p.y} w={p.w} h={p.h} T={T} z={10 + p.y + p.h - 1}>
+          <PropArt prop={p} T={T} />
+        </Slot>
+      ))}
+    </>
+  );
+});
+
+type EntityLayerProps = {
+  T: number;
+  /** "key:distance" pairs for entities within a few tiles of the player. */
+  near: string;
+  dialogOpen: boolean;
+  cleared: string[];
+  chestsOpened: string[];
+  pads: string[];
+  metGuide: boolean;
+  claimable: boolean;
+  missionDone: (id: string) => boolean;
+  /** Key of the entity under the mouse, if any. */
+  hover: string;
+} & Range;
+
+const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, chestsOpened, pads, metGuide, claimable, missionDone, hover, x0, x1, y0, y1 }: EntityLayerProps) {
+  const nearMap = new Map<string, number>();
+  if (near) for (const part of near.split('|')) {
+    const i = part.lastIndexOf('=');
+    nearMap.set(part.slice(0, i), Number(part.slice(i + 1)));
+  }
+  const inView = (e: WorldEntity) => e.x >= x0 - 2 && e.x <= x1 + 2 && e.y >= y0 - 2 && e.y <= y1 + 2;
+
+  const hovered = hover ? ENTITIES.find((e) => entKey(e) === hover) : undefined;
+
+  return (
+    <>
+      {hovered && (
+        <Slot x={hovered.x} y={hovered.y} T={T} z={9 + hovered.y}>
+          <div className="absolute left-1/2 rounded-[50%] border-[3px] border-[#F2C94C] bg-[#F2C94C]/20" style={{ width: T * 1.3, height: T * 0.55, marginLeft: -T * 0.65, bottom: -T * 0.08 }} aria-hidden="true" />
+        </Slot>
+      )}
+      {ENTITIES.filter(inView).map((e) => {
+        const key = entKey(e);
+        const z = 10 + e.y;
+        const dist = nearMap.get(key) ?? 99;
+        const adjacent = dist === 1 && !dialogOpen;
+        const prompt = adjacent && (
+          <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border-2 border-[#26322C] bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-extrabold text-[#26322C] shadow-[0_2px_0_#26322C]" style={{ top: -T * 1.05 }} aria-hidden="true">
+            Click to {e.type === 'enemy' ? 'fight' : e.type === 'chest' ? 'open' : e.type === 'pad' ? 'use' : e.type === 'sign' ? 'start a mission' : 'talk'}
+          </span>
+        );
+
+        if (e.type === 'enemy') {
+          const enemy = ENEMY_BY_ID[e.id];
+          const done = cleared.includes(e.id);
+          const big = enemy.kind === 'boss';
+          const s = T * (big ? 2.3 : 1.8);
+          const aura = enemy.kind === 'boss' ? '#F2C94C' : enemy.kind === 'miniboss' ? '#B07AE6' : '#F2766B';
+          return (
+            <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
+              <GroundShadow T={T} scale={big ? 1.8 : 1.3} />
+              {!done && <div className="absolute left-1/2 rounded-full" style={{ width: s * 1.15, height: s * 1.15, marginLeft: -s * 0.575, bottom: -s * 0.1, background: `radial-gradient(circle, ${aura}66 0%, ${aura}00 68%)` }} aria-hidden="true" />}
+              <Anchored w={s} h={s} className="arena-breathe">
+                <MonsterArt enemyId={e.id} size={s} />
+              </Anchored>
+              {dist <= 4 && (
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * (big ? 1.55 : 1.2) - (adjacent ? 22 : 0) }} aria-hidden="true">
+                  {enemy.name}
+                </span>
+              )}
+              {!done ? (
+                <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#F8D9D6] px-1.5 text-[12px] font-extrabold leading-4 text-[#8C2F2C]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">!</span>
+              ) : (
+                <span className="absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#CDF7DD] px-1.5 text-[12px] font-extrabold leading-4 text-[#237A44]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">✓</span>
+              )}
+              {prompt}
+            </Slot>
+          );
+        }
+        if (e.type === 'npc') {
+          const flag = e.id === 'pip' && (!metGuide || claimable);
+          return (
+            <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
+              <GroundShadow T={T} />
+              {e.id === 'pip' && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2, height: T * 0.9, marginLeft: -T, bottom: -T * 0.25, background: 'radial-gradient(ellipse, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%)' }} aria-hidden="true" />}
+              {e.id === 'pip' ? (
+                <Anchored w={T * 1.3} h={T * 1.3}>
+                  <NpcSvg id="pip" />
+                </Anchored>
+              ) : (
+                <Anchored w={T * 1.0} h={T * 1.32} className="arena-breathe">
+                  <NpcSvg id={e.id} />
+                </Anchored>
+              )}
+              {flag && (
+                <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#FBEBC0] px-1.5 text-[12px] font-extrabold leading-4 text-[#6B4B00]" style={{ top: -T * 0.75 }} aria-hidden="true">!</span>
+              )}
+              {prompt}
+            </Slot>
+          );
+        }
+        if (e.type === 'sign') {
+          return (
+            <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
+              <GroundShadow T={T} scale={0.8} />
+              <Anchored w={T * 0.85} h={T * 1.05}>
+                <TerminalSvg />
+              </Anchored>
+              {!missionDone(e.id) && (
+                <span className="absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#CDF7DD] px-1.5 text-[11px] font-extrabold leading-4 text-[#237A44]" style={{ top: -T * 0.55 }} aria-hidden="true">?</span>
+              )}
+              {prompt}
+            </Slot>
+          );
+        }
+        if (e.type === 'pad') {
+          return (
+            <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
+              {pads.includes(e.id) && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2.2, height: T * 1.0, marginLeft: -T * 1.1, bottom: -T * 0.3, background: 'radial-gradient(ellipse, rgba(91,224,138,0.45), rgba(91,224,138,0) 70%)' }} aria-hidden="true" />}
+              <Anchored w={T * 1.15} h={T * 0.95}>
+                <PadSvg active={pads.includes(e.id)} />
+              </Anchored>
+              {dist <= 3 && (
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 0.7 - (adjacent ? 22 : 0) }} aria-hidden="true">
+                  {e.name}
+                </span>
+              )}
+              {prompt}
+            </Slot>
+          );
+        }
+        const opened = chestsOpened.includes(e.id);
+        return (
+          <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
+            {!opened && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 1.7, height: T * 0.8, marginLeft: -T * 0.85, bottom: -T * 0.2, background: 'radial-gradient(ellipse, rgba(91,224,138,0.5), rgba(91,224,138,0) 70%)' }} aria-hidden="true" />}
+            <GroundShadow T={T} scale={0.9} />
+            <Anchored w={T * 0.95} h={T * 0.8}>
+              <CacheSvg open={opened} />
+            </Anchored>
+            {prompt}
+          </Slot>
+        );
+      })}
+    </>
+  );
+});
+
+/** The HUD portrait. Memoized: it only changes on a level-up or an outfit change, not on every step. */
+const PlayerPlate = memo(function PlayerPlate({ equipped, level, into, needed }: { equipped: Equipped; level: number; into: number; needed: number }) {
+  return (
+    <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border-[3px] border-[#26322C] bg-gradient-to-b from-[#FFFFFF] to-[#EAF9F0] p-2.5 shadow-[0_4px_0_#26322C]">
+      <div className="relative shrink-0">
+        <div className="relative h-16 w-16 overflow-hidden rounded-full border-[3px] border-[#26322C] bg-gradient-to-b from-[#DCF6E6] to-[#8BE3AE]">
+          <div className="absolute left-1/2 top-[3px] -translate-x-1/2" style={{ width: 64 }}>
+            <TrainerArt equipped={equipped} size={64} />
+          </div>
+        </div>
+        <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-[#26322C] bg-[#F2C94C] text-xs font-extrabold text-[#26322C]" aria-label={`Level ${level}`}>
+          {level}
+        </span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-extrabold text-[#26322C]">Engineer</p>
+        <Bar value={needed ? into : 1} max={needed || 1} color="linear-gradient(180deg,#8BE3AE,#26A75C)" label="Engineer experience" height="h-3" />
+        <p className="mt-0.5 text-[10px] font-bold text-[#615448]">{needed ? `${into} / ${needed} XP` : 'Max level'}</p>
+      </div>
+    </div>
+  );
+});
+
+function DockButton({ label, hint, onClick, hot = false, children }: { label: string; hint?: string; onClick: () => void; hot?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={hint ? `${label} (${hint})` : label}
+      title={hint ? `${label} (${hint})` : label}
+      className={`pointer-events-auto relative flex h-14 w-14 flex-col items-center justify-center rounded-2xl border-[3px] border-[#26322C] bg-gradient-to-b from-[#FFFFFF] to-[#DCF6E6] text-[#1B673B] shadow-[0_4px_0_#26322C] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0_#26322C] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#237A44] motion-reduce:transition-none ${hot ? 'ring-4 ring-[#F2C94C]' : ''}`}
+    >
+      {children}
+      <span className="mt-0.5 text-[10px] font-extrabold uppercase leading-none tracking-wide">{label}</span>
+      {hot && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-[#26322C] bg-[#F2C94C]" aria-hidden="true" />}
+    </button>
+  );
+}
+
+export default function Overworld() {
+  const navigate = useNavigate();
+  const reduce = !!useReducedMotion();
+  const { save, trainer, activePet, claimQuests, openChest, markGuideMet, activatePad, claimDaily, dailyReady, missionDoneToday } = useArena();
+
+  const gates = useMemo<Gates>(
+    () => ({ m: !unlockHint(ENEMY_BY_ID['token-thief'], save.cleared), b: !unlockHint(ENEMY_BY_ID['jargon-jester'], save.cleared) }),
+    [save.cleared],
+  );
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const fxRef = useRef<FxApi>(null);
+  const [size, setSize] = useState({ w: 1100, h: 640 });
+  // Game-scale tiles, but never small enough to leave an empty margin around the map.
+  const T = Math.max(Math.round(Math.min(84, Math.max(44, size.w / 15))), Math.ceil(size.w / MAP_W), Math.ceil(size.h / MAP_H));
+
+  const [pos, setPos] = useState(() => loadPos(gates));
+  const [prev, setPrev] = useState(pos);
+  const [facing, setFacing] = useState<Dir>('down');
+  const [moving, setMoving] = useState(false);
+  const [dialog, setDialog] = useState<DialogNode | null>(null);
+  const [announce, setAnnounce] = useState('');
+  const [encounter, setEncounter] = useState<string | null>(null);
+  const [banner, setBanner] = useState<District | null>(() => districtAt(pos.x, pos.y) ?? null);
+  const [showHint, setShowHint] = useState(true);
+  const [questOpen, setQuestOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mission, setMission] = useState<string | null>(null);
+  const [levelUp, setLevelUp] = useState<number | null>(null);
+  const [hover, setHover] = useState('');
+
+  const posRef = useRef(pos);
+  const facingRef = useRef<Dir>('down');
+  const dialogRef = useRef<DialogNode | null>(null);
+  const overlayRef = useRef(false);
+  const gatesRef = useRef(gates);
+  const heldRef = useRef<Dir[]>([]);
+  const queueRef = useRef<Dir[]>([]);
+  const leavingRef = useRef(false);
+  /** An entity the player clicked from afar: interact once they've walked up to it. */
+  const pendingRef = useRef<WorldEntity | null>(null);
+  const stepRef = useRef<(d: Dir) => void>(() => {});
+  // Latest interact(), for timers and key handlers created once (they'd otherwise see stale save data).
+  const interactRef = useRef<(e: WorldEntity) => void>(() => {});
+  const moveTimer = useRef<number | null>(null);
+  const navTimer = useRef<number | null>(null);
+  const bannerTimer = useRef<number | null>(null);
+  const lastDistrict = useRef<string | null>(banner?.id ?? null);
+  dialogRef.current = dialog;
+  overlayRef.current = mapOpen || mission !== null;
+  gatesRef.current = gates;
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setSize({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const hint = window.setTimeout(() => setShowHint(false), 11000);
+    bannerTimer.current = window.setTimeout(() => setBanner(null), 3400);
+    return () => {
+      window.clearTimeout(hint);
+      if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
+      if (navTimer.current) window.clearTimeout(navTimer.current);
+      if (moveTimer.current) window.clearTimeout(moveTimer.current);
+    };
+  }, []);
+
+  // Level-up celebration when returning from a battle that levelled the engineer.
+  useEffect(() => {
+    try {
+      const last = Number(window.localStorage.getItem(LEVEL_KEY) ?? trainer.level);
+      if (trainer.level > last) {
+        setLevelUp(trainer.level);
+        window.setTimeout(() => fxRef.current?.confetti(), 400);
+        playSfx('levelup', save.sound);
+        window.setTimeout(() => setLevelUp(null), 4200);
+      }
+      window.localStorage.setItem(LEVEL_KEY, String(trainer.level));
+    } catch {
+      // celebration is optional
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // District banner on entering a new area.
+  useEffect(() => {
+    const d = districtAt(pos.x, pos.y);
+    if (d && d.id !== lastDistrict.current) {
+      lastDistrict.current = d.id;
+      setBanner(d);
+      if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
+      bannerTimer.current = window.setTimeout(() => setBanner(null), 3000);
+    }
+  }, [pos]);
+
+  // Camera
+  const camAxis = (p: number, view: number, mapPx: number) => (mapPx <= view ? (mapPx - view) / 2 : Math.max(0, Math.min(mapPx - view, p - view / 2)));
+  const camX = camAxis(pos.x * T + T / 2, size.w, MAP_W * T);
+  const camY = camAxis(pos.y * T + T / 2, size.h, MAP_H * T);
+  const slide = reduce ? undefined : `transform ${STEP_MS}ms linear`;
+  const screenOf = (tx: number, ty: number, fx = 0.5, fy = 0.5) => ({ x: (tx + fx) * T - camX, y: (ty + fy) * T - camY });
+
+  // Only the tiles around the camera are drawn. The range is rounded to
+  // 4-tile steps so the tile layers don't re-render on every single step.
+  const q4 = (v: number, up: boolean) => (up ? Math.ceil(v / 4) * 4 : Math.floor(v / 4) * 4);
+  const range: Range = {
+    x0: Math.max(0, q4(Math.floor(camX / T) - 2, false)),
+    x1: Math.min(MAP_W - 1, q4(Math.ceil((camX + size.w) / T) + 2, true)),
+    y0: Math.max(0, q4(Math.floor(camY / T) - 2, false)),
+    y1: Math.min(MAP_H - 1, q4(Math.ceil((camY + size.h) / T) + 2, true)),
+  };
+
+  const savePos = () => {
+    try {
+      window.localStorage.setItem(POS_KEY, JSON.stringify(posRef.current));
+    } catch {
+      // not fatal: you'll just restart at the plaza
+    }
+  };
+
+  const open = (node: DialogNode) => {
+    heldRef.current = [];
+    queueRef.current = [];
+    playSfx('select', save.sound);
+    setDialog(node);
+  };
+
+  const startEncounter = (enemyId: string) => {
+    savePos();
+    leavingRef.current = true;
+    playSfx('encounter', save.sound);
+    setDialog(null);
+    setEncounter(enemyId);
+    navTimer.current = window.setTimeout(() => navigate(`/arena/battle/${enemyId}`), reduce ? 150 : 1350);
+  };
+
+  const coinBurst = (p: { x: number; y: number }, n = 30) => {
+    fxRef.current?.burst(p, { color: ['#F2C94C', '#FFE9A8', '#fff'], count: n, speed: 300, size: 4.5, gravity: 400, life: 1 });
+    fxRef.current?.ring(p, '#F2C94C', 130);
+  };
+
+  /** Fast-travel to a linked pad. */
+  const travelTo = (padId: string) => {
+    const pad = PADS.find((p) => p.id === padId);
+    if (!pad || !save.pads.includes(pad.id)) return;
+    const spot = freeNeighbor(pad.x, pad.y, gatesRef.current);
+    if (!spot) return;
+    fxRef.current?.burst(screenOf(posRef.current.x, posRef.current.y, 0.5, 0.6), { color: ['#5BE08A', '#B9F5CF', '#fff'], count: 22, speed: 240, size: 4, gravity: -60, life: 0.7 });
+    playSfx('levelup', save.sound);
+    setPrev(spot);
+    posRef.current = spot;
+    setPos(spot);
+    setMapOpen(false);
+    heldRef.current = [];
+    queueRef.current = [];
+  };
+
+  const openDaily = () => {
+    if (!dailyReady) {
+      open({
+        speaker: 'Pip',
+        portrait: 'pip',
+        text: `Today’s daily data cache is already claimed. Streak: ${save.dailyStreak} day${save.dailyStreak === 1 ? '' : 's'}. Come back tomorrow, because every day in a row pays a bit more!`,
+      });
+      return;
+    }
+    open({
+      speaker: 'Pip',
+      portrait: 'pip',
+      text: 'Your daily data cache is ready! Come back every day in a row and the reward grows.',
+      choices: [
+        {
+          label: 'Claim it',
+          run: () => {
+            const r = claimDaily();
+            if (!r) return null;
+            playSfx('coin', save.sound);
+            coinBurst({ x: size.w / 2, y: size.h / 2 }, 40);
+            return { speaker: 'Pip', portrait: 'pip', text: `+${r.credits} credits! That’s a ${r.streak}-day streak.` };
+          },
+        },
+        { label: 'Later', run: () => null },
+      ],
+    });
+  };
+
+  const ctx = {
+    save,
+    go: (path: string) => {
+      savePos();
+      leavingRef.current = true;
+      navigate(path);
+    },
+    fight: startEncounter,
+    claimQuests: (ids: string[]) => {
+      const r = claimQuests(ids);
+      if (r.credits > 0) {
+        playSfx('fanfare', save.sound);
+        coinBurst(screenOf(posRef.current.x, posRef.current.y, 0.5, 0.3), 34);
+      }
+      return r;
+    },
+    openChest: (id: string, credits: number) => {
+      openChest(id, credits);
+      playSfx('coin', save.sound);
+      const e = ENTITIES.find((en) => en.id === id);
+      if (e) coinBurst(screenOf(e.x, e.y, 0.5, 0.4), 28);
+    },
+    markGuideMet,
+    activatePad: (id: string) => {
+      const fresh = activatePad(id);
+      if (fresh) {
+        playSfx('levelup', save.sound);
+        const e = PADS.find((p) => p.id === id);
+        if (e) fxRef.current?.ring(screenOf(e.x, e.y, 0.5, 0.6), '#5BE08A', 150, 0.8);
+      }
+      return fresh;
+    },
+    openMap: () => setMapOpen(true),
+    startMission: (terminalId: string) => setMission(terminalId),
+    missionDoneToday,
+  };
+
+  const interact = (entity: WorldEntity) => open(dialogFor(entity, ctx));
+
+  const faceToward = (e: WorldEntity) => {
+    const dx = e.x - posRef.current.x;
+    const dy = e.y - posRef.current.y;
+    const dir: Dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+    facingRef.current = dir;
+    setFacing(dir);
+  };
+
+  interactRef.current = (e: WorldEntity) => {
+    faceToward(e);
+    interact(e);
+  };
+
+  /** The entity at a clicked tile. Sprites rise above their tile, so a click on a head counts too. */
+  const pickEntity = (tx: number, ty: number): WorldEntity | undefined => {
+    const direct = entityAt(tx, ty);
+    if (direct) return direct;
+    const below = entityAt(tx, ty + 1);
+    if (below && (below.type === 'enemy' || below.type === 'npc' || below.type === 'sign')) return below;
+    const below2 = entityAt(tx, ty + 2);
+    if (below2 && below2.type === 'enemy' && ENEMY_BY_ID[below2.id].kind === 'boss') return below2;
+    return undefined;
+  };
+
+  stepRef.current = (dir: Dir) => {
+    const [dx, dy] = DIRS[dir];
+    facingRef.current = dir;
+    setFacing(dir);
+    const { x, y } = posRef.current;
+    const nx = x + dx;
+    const ny = y + dy;
+    if (!inBounds(nx, ny)) return;
+
+    if (entityAt(nx, ny)) {
+      // Characters, glitches and objects are used by clicking (or Enter), not by bumping into them.
+      queueRef.current = [];
+      return;
+    }
+    const kind = GRID[ny][nx];
+    if ((kind === 'gateM' || kind === 'gateB') && tileBlocked(nx, ny, gatesRef.current)) {
+      open(gateDialog(kind === 'gateM' ? 'M' : 'B', save));
+      return;
+    }
+    if (tileBlocked(nx, ny, gatesRef.current)) {
+      queueRef.current = [];
+      return;
+    }
+    // A single, cheap dust puff at the feet we're leaving.
+    fxRef.current?.burst(screenOf(x, y, 0.5, 0.9), { color: ['#B9D8C4', '#8FB9A0'], count: 2, speed: 30, size: 4, gravity: -10, life: 0.35, shape: 'smoke', spread: Math.PI });
+    playSfx('step', save.sound);
+    setPrev(posRef.current);
+    posRef.current = { x: nx, y: ny };
+    setPos(posRef.current);
+    setMoving(true);
+    if (moveTimer.current) window.clearTimeout(moveTimer.current);
+    moveTimer.current = window.setTimeout(() => setMoving(false), STEP_MS + 90);
+  };
+
+  // Movement tick: a queued click-path first, otherwise whichever direction is held.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (dialogRef.current || overlayRef.current || leavingRef.current) return;
+      const dir = queueRef.current.shift() ?? heldRef.current[heldRef.current.length - 1];
+      if (dir) {
+        stepRef.current(dir);
+      } else if (pendingRef.current) {
+        const e = pendingRef.current;
+        pendingRef.current = null;
+        if (Math.abs(e.x - posRef.current.x) + Math.abs(e.y - posRef.current.y) === 1) interactRef.current(e);
+      }
+    }, STEP_MS);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'm' && !dialogRef.current && !leavingRef.current) {
+        // The map overlay closes itself on M / Escape.
+        if (!overlayRef.current) {
+          e.preventDefault();
+          heldRef.current = [];
+          queueRef.current = [];
+          setMapOpen(true);
+        }
+        return;
+      }
+      const dir = KEY_DIRS[key];
+      if (dir) {
+        if (dialogRef.current || overlayRef.current) return;
+        e.preventDefault();
+        queueRef.current = [];
+        pendingRef.current = null;
+        if (!heldRef.current.includes(dir)) {
+          heldRef.current.push(dir);
+          if (!leavingRef.current) stepRef.current(dir);
+        }
+        return;
+      }
+      if ((key === 'enter' || key === 'e' || key === ' ') && !dialogRef.current && !overlayRef.current) {
+        const onControl = t && (t.tagName === 'BUTTON' || t.tagName === 'A');
+        if (onControl && key !== 'e') return;
+        const [dx, dy] = DIRS[facingRef.current];
+        const ent = entityAt(posRef.current.x + dx, posRef.current.y + dy);
+        if (ent) {
+          e.preventDefault();
+          interactRef.current(ent);
+        }
+      }
+    };
+    const release = (e: KeyboardEvent) => {
+      const dir = KEY_DIRS[e.key.toLowerCase()];
+      if (dir) heldRef.current = heldRef.current.filter((d) => d !== dir);
+    };
+    const clear = () => {
+      heldRef.current = [];
+    };
+    window.addEventListener('keydown', press);
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', press);
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', clear);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Which entities are close enough to show a name or an interact prompt.
+  // Kept as a string so the memoized entity layer only re-renders when it changes.
+  const near = useMemo(
+    () =>
+      ENTITIES.map((e) => [entKey(e), Math.abs(e.x - pos.x) + Math.abs(e.y - pos.y)] as const)
+        .filter(([, d]) => d <= 4)
+        .map(([k, d]) => `${k}=${d}`)
+        .join('|'),
+    [pos],
+  );
+  const nearby = useMemo(() => ENTITIES.filter((e) => Math.abs(e.x - pos.x) + Math.abs(e.y - pos.y) === 1), [pos]);
+  useEffect(() => {
+    const name = (e: WorldEntity) =>
+      e.type === 'enemy'
+        ? ENEMY_BY_ID[e.id].name
+        : e.type === 'npc'
+          ? e.id === 'pip' ? 'Pip' : e.id === 'tipbot' ? 'a Tip Bot' : 'Vendor Bot'
+          : e.type === 'sign' ? 'a Study Terminal' : e.type === 'pad' ? `the ${e.name} teleport pad` : 'a data cache';
+    setAnnounce(nearby.length > 0 ? `Next to ${nearby.map(name).join(' and ')}. Press Enter to interact.` : '');
+  }, [nearby]);
+
+  const onWorldClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dialogRef.current || overlayRef.current || !viewportRef.current) return;
+    const rect = viewportRef.current.getBoundingClientRect();
+    const tx = Math.floor((e.clientX - rect.left + camX) / T);
+    const ty = Math.floor((e.clientY - rect.top + camY) / T);
+    heldRef.current = [];
+    pendingRef.current = null;
+    const ent = pickEntity(tx, ty);
+    if (ent) {
+      // Click a character, glitch or object to use it: adjacent means now, otherwise walk up first.
+      if (Math.abs(ent.x - posRef.current.x) + Math.abs(ent.y - posRef.current.y) === 1) {
+        queueRef.current = [];
+        faceToward(ent);
+        interact(ent);
+        return;
+      }
+      const route = findPath(posRef.current, { x: ent.x, y: ent.y }, gatesRef.current);
+      if (route && route.length > 0) {
+        queueRef.current = route.slice(0, -1);
+        pendingRef.current = ent;
+      }
+      return;
+    }
+    queueRef.current = findPath(posRef.current, { x: tx, y: ty }, gatesRef.current) ?? [];
+  };
+
+  const onWorldMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!viewportRef.current || dialogRef.current || overlayRef.current) return;
+    const rect = viewportRef.current.getBoundingClientRect();
+    const ent = pickEntity(Math.floor((e.clientX - rect.left + camX) / T), Math.floor((e.clientY - rect.top + camY) / T));
+    const key = ent ? entKey(ent) : '';
+    setHover((h) => (h === key ? h : key));
+  };
+
+  const dpad = (dir: Dir, down: boolean) => {
+    if (dialogRef.current || overlayRef.current) return;
+    if (down) {
+      queueRef.current = [];
+      if (!heldRef.current.includes(dir)) heldRef.current.push(dir);
+      stepRef.current(dir);
+    } else heldRef.current = heldRef.current.filter((d) => d !== dir);
+  };
+
+  const claimable = QUESTS.some((q) => !save.questsClaimed.includes(q.id) && q.progress(save).done);
+  const activeQuest = QUESTS.find((q) => !save.questsClaimed.includes(q.id));
+  const activeProgress = activeQuest?.progress(save);
+
+  // Where the current quest wants you to go.
+  const target = useMemo(() => {
+    if (!activeQuest) return null;
+    const at = (id: string) => ENTITIES.find((e) => e.type === 'enemy' && e.id === id)!;
+    const pipE = ENTITIES.find((e) => e.type === 'npc' && e.id === 'pip')!;
+    if (claimable || !save.metGuide) return { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
+    const nearest = (list: WorldEntity[]) => list.slice().sort((a, b) => Math.abs(a.x - pos.x) + Math.abs(a.y - pos.y) - (Math.abs(b.x - pos.x) + Math.abs(b.y - pos.y)))[0];
+    const glitches = ENTITIES.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].kind === 'regular' && !save.cleared.includes(e.id));
+    if (activeQuest.id === 'q-pals') {
+      const wanted = glitches.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].rescueSpeciesId && !save.pets.some((p) => p.speciesId === ENEMY_BY_ID[e.id].rescueSpeciesId));
+      const n = nearest(wanted.length ? wanted : glitches);
+      if (n) return { x: n.x, y: n.y, label: 'A glitch you can rescue' };
+    }
+    if (activeQuest.id === 'q-thief') {
+      if (!gates.m) return { x: 52, y: 17, label: 'North firewall' };
+      return { x: at('token-thief').x, y: at('token-thief').y, label: 'Token Thief' };
+    }
+    if (activeQuest.id === 'q-jester') {
+      if (!save.cleared.includes('token-thief')) {
+        return gates.m ? { x: at('token-thief').x, y: at('token-thief').y, label: 'Token Thief' } : { x: 52, y: 17, label: 'North firewall' };
+      }
+      if (!gates.b) return { x: 58, y: 34, label: 'East firewall' };
+      return { x: at('jargon-jester').x, y: at('jargon-jester').y, label: 'Jargon Jester' };
+    }
+    const n = nearest(glitches);
+    return n ? { x: n.x, y: n.y, label: 'Nearest glitch' } : { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
+  }, [activeQuest, claimable, save.cleared, save.metGuide, save.pets, gates, pos]);
+
+  // Edge-of-screen arrow pointing at the quest target when it's off-screen.
+  const arrow = (() => {
+    if (!target || dialog || mapOpen || mission) return null;
+    const m = 64;
+    const tx = (target.x + 0.5) * T - camX;
+    const ty = (target.y + 0.5) * T - camY;
+    // Hide the arrow once the target is comfortably on screen (a small margin, so it never sits on top of it).
+    if (tx > 24 && tx < size.w - 24 && ty > 100 && ty < size.h - 24) return null;
+    const cx = size.w / 2;
+    const cy = size.h / 2;
+    const dx = tx - cx;
+    const dy = ty - cy;
+    const k = Math.min((cx - m) / Math.max(1, Math.abs(dx)), (cy - m) / Math.max(1, Math.abs(dy)));
+    return { x: cx + dx * k, y: cy + dy * k, deg: (Math.atan2(dy, dx) * 180) / Math.PI + 90, tiles: Math.round(Math.hypot(dx, dy) / T), label: target.label };
+  })();
+
+  const advance = () => {
+    if (!dialog) return;
+    if (dialog.next) setDialog(dialog.next);
+    else {
+      dialog.onDone?.();
+      setDialog(null);
+    }
+  };
+  const choose = (i: number) => {
+    if (!dialog?.choices) return;
+    const result = dialog.choices[i].run();
+    setDialog(result ? result : null);
+  };
+
+  const enc = encounter ? ENEMY_BY_ID[encounter] : null;
+
+  return (
+    <div
+      ref={viewportRef}
+      role="application"
+      aria-label="The Data Field map. Use the arrow keys or W A S D to walk. Click a glitch, character, terminal, chest or pad to interact with it, or face it and press Enter. Press M for the world map. The List tab offers the same fights without walking."
+      className="relative h-full w-full select-none overflow-hidden bg-[#E3F5E9]"
+    >
+      {/* World. The ground is one CSS background: a checker plus a faint grid. */}
+      <div
+        className="absolute left-0 top-0"
+        style={{
+          width: MAP_W * T,
+          height: MAP_H * T,
+          transform: `translate3d(${-camX}px, ${-camY}px, 0)`,
+          transition: slide,
+          willChange: 'transform',
+          backgroundColor: '#E3F5E9',
+          backgroundImage: 'linear-gradient(rgba(63,191,115,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(63,191,115,0.16) 1px, transparent 1px), conic-gradient(#DBF0E2 25%, transparent 0 50%, #DBF0E2 0 75%, transparent 0)',
+          backgroundSize: `${T}px ${T}px, ${T}px ${T}px, ${T * 2}px ${T * 2}px`,
+          cursor: hover ? 'pointer' : 'default',
+        }}
+        onClick={onWorldClick}
+        onMouseMove={onWorldMove}
+        onMouseLeave={() => setHover('')}
+      >
+        <DistrictGround T={T} />
+        <TileLayer T={T} gateM={gates.m} gateB={gates.b} {...range} />
+        <RiverFlow T={T} />
+        <ObjectLayer T={T} {...range} />
+        <PropLayer T={T} {...range} />
+        <BuildingLayer T={T} {...range} />
+        <EntityLayer
+          T={T}
+          near={near}
+          dialogOpen={!!dialog}
+          cleared={save.cleared}
+          chestsOpened={save.chestsOpened}
+          pads={save.pads}
+          metGuide={save.metGuide}
+          claimable={claimable}
+          missionDone={missionDoneToday}
+          hover={hover}
+          {...range}
+        />
+
+        {/* Pet follows one step behind the engineer. */}
+        {activePet && (
+          <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${prev.x * T}px, ${prev.y * T}px, 0)`, transition: slide, zIndex: 10 + prev.y }}>
+            <GroundShadow T={T} scale={0.7} />
+            <Anchored w={T * 1.15} h={T * 1.15} className={moving ? 'arena-walk' : 'arena-breathe'}>
+              <PetArt speciesId={activePet.speciesId} stage={stageOf(activePet.level)} shiny={activePet.shiny} size={T * 1.15} />
+            </Anchored>
+          </div>
+        )}
+
+        {/* The engineer */}
+        <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${pos.x * T}px, ${pos.y * T}px, 0)`, transition: slide, zIndex: 11 + pos.y }}>
+          <GroundShadow T={T} scale={0.9} />
+          <Anchored w={T * 1.15} h={T * 1.37} className={moving ? 'arena-walk' : 'arena-breathe'}>
+            <div style={{ transform: facing === 'left' ? 'scaleX(-1)' : undefined }}>
+              <TrainerArt equipped={save.equipped} size={T * 1.15} />
+            </div>
+          </Anchored>
+        </div>
+      </div>
+
+      {/* Ambient data bits (light: a dozen particles, no glow) */}
+      <FxCanvas ref={fxRef} reduce={reduce} ambient className="pointer-events-none absolute inset-0 z-[47] h-full w-full" />
+
+      {/* Soft vignette: one static gradient */}
+      <div className="pointer-events-none absolute inset-0 z-[46]" aria-hidden="true" style={{ background: 'radial-gradient(ellipse at 50% 46%, transparent 62%, rgba(10,40,28,0.26) 100%)' }} />
+
+      {/* HUD */}
+      <div className="pointer-events-none absolute inset-0 z-[55]">
+        {/* Player plate + quest tracker */}
+        <div className="absolute left-3 top-3 w-[min(310px,72vw)] space-y-2">
+          <PlayerPlate equipped={save.equipped} level={trainer.level} into={trainer.into} needed={trainer.needed} />
+
+          <button
+            type="button"
+            onClick={() => setQuestOpen((o) => !o)}
+            aria-expanded={questOpen}
+            className={`pointer-events-auto w-full rounded-2xl border-[3px] border-[#26322C] bg-[#FFFFFF] p-3 text-left shadow-[0_4px_0_#26322C] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#237A44] ${claimable ? 'ring-4 ring-[#F2C94C]/70' : ''}`}
+          >
+            <span className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-[#237A44]">
+              <ScrollText className="h-3.5 w-3.5" aria-hidden="true" /> Quest {questOpen ? '(close)' : ''}
+            </span>
+            {activeQuest && activeProgress ? (
+              <>
+                <span className="mt-0.5 block text-sm font-bold text-[#241C18]">{activeQuest.title}</span>
+                <span className="block text-xs text-[#615448]">{activeQuest.blurb}</span>
+                <span className="mt-1 block text-xs font-bold text-[#3B2F27]">{activeProgress.done ? 'Done! Talk to Pip for your reward.' : activeProgress.label}</span>
+              </>
+            ) : (
+              <span className="mt-0.5 block text-sm font-bold text-[#241C18]">All quests complete!</span>
+            )}
+          </button>
+          {questOpen && (
+            <div className="pointer-events-auto relative max-h-[50vh] overflow-y-auto">
+              <QuestLog />
+            </div>
+          )}
+        </div>
+
+        {/* Button dock */}
+        <div className="absolute bottom-4 right-4 flex gap-2.5 [@media(pointer:coarse)]:bottom-28">
+          <DockButton label="Map" hint="M" onClick={() => setMapOpen(true)}>
+            <MapIcon className="h-6 w-6" aria-hidden="true" />
+          </DockButton>
+          <DockButton label="Daily" onClick={openDaily} hot={dailyReady && save.metGuide}>
+            <Gift className="h-6 w-6" aria-hidden="true" />
+          </DockButton>
+          <DockButton label="Pets" onClick={() => { savePos(); navigate('/arena/pets'); }}>
+            <PawPrint className="h-6 w-6" aria-hidden="true" />
+          </DockButton>
+          <DockButton label="Shop" onClick={() => { savePos(); navigate('/arena/shop'); }}>
+            <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+          </DockButton>
+        </div>
+
+        {/* Quest direction arrow */}
+        {arrow && (
+          <div className="absolute z-[56] flex flex-col items-center" style={{ left: arrow.x, top: arrow.y, transform: 'translate(-50%, -50%)' }} aria-hidden="true">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-[#26322C] bg-[#F2C94C] shadow-[0_3px_0_#26322C]" style={{ transform: `rotate(${arrow.deg}deg)` }}>
+              <Navigation2 className="h-5 w-5 fill-[#26322C] text-[#26322C]" />
+            </span>
+            <span className="mt-1 whitespace-nowrap rounded-full bg-[#241C18]/85 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]">
+              {arrow.label} · {arrow.tiles}
+            </span>
+          </div>
+        )}
+
+        {/* On-screen pad for touch screens */}
+        <div className="pointer-events-auto absolute bottom-4 left-4 hidden select-none grid-cols-3 gap-1.5 [@media(pointer:coarse)]:grid">
+          {[
+            { d: 'up' as Dir, I: ArrowUp, c: 'col-start-2' },
+            { d: 'left' as Dir, I: ArrowLeft, c: 'col-start-1 row-start-2' },
+            { d: 'down' as Dir, I: ArrowDown, c: 'col-start-2 row-start-2' },
+            { d: 'right' as Dir, I: ArrowRight, c: 'col-start-3 row-start-2' },
+          ].map(({ d, I, c }) => (
+            <button
+              key={d}
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              className={`${c} flex h-14 w-14 touch-none items-center justify-center rounded-2xl border-2 border-[#26322C] bg-[#FFFFFF] shadow-[0_3px_0_#26322C] active:translate-y-0.5`}
+              onPointerDown={() => dpad(d, true)}
+              onPointerUp={() => dpad(d, false)}
+              onPointerLeave={() => dpad(d, false)}
+              onPointerCancel={() => dpad(d, false)}
+            >
+              <I className="h-6 w-6" />
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="pointer-events-auto absolute bottom-6 right-5 hidden h-16 w-16 items-center justify-center rounded-full border-2 border-[#26322C] bg-[#36C672] text-[#FFFFFF] shadow-[0_4px_0_#26322C] active:translate-y-0.5 [@media(pointer:coarse)]:flex"
+          onClick={() => {
+            const [dx, dy] = DIRS[facingRef.current];
+            const ent = entityAt(posRef.current.x + dx, posRef.current.y + dy);
+            if (ent && !dialogRef.current) interact(ent);
+          }}
+        >
+          <Hand className="h-7 w-7" />
+        </button>
+
+        <AnimatePresence>
+          {showHint && !dialog && !mapOpen && !mission && (
+            <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[55%] rounded-full bg-[#241C18]/80 px-4 py-2 text-center text-xs font-semibold text-[#FFFFFF] sm:text-sm [@media(pointer:coarse)]:hidden">
+              <b>Click</b> a character, glitch or chest to interact · click the ground to walk · <b>WASD</b> to move · <b>M</b> for the map
+            </motion.p>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {banner && (
+            <motion.div key={banner.id} initial={{ opacity: 0, y: -24, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: reduce ? 0.01 : 0.6 }} className="absolute inset-x-0 top-[16%] flex flex-col items-center px-4">
+              <span className="rounded-full bg-[#241C18]/75 px-4 py-1 text-[11px] font-bold uppercase tracking-[0.3em] text-[#B9F5CF]">Now entering</span>
+              <span className="mt-2 text-center text-4xl font-extrabold tracking-wide text-[#FFFFFF] sm:text-6xl" style={{ textShadow: '0 4px 0 #26322C, 0 0 28px rgba(0,0,0,0.5)' }}>
+                {banner.name}
+              </span>
+              <span className="mt-2 rounded-full bg-[#241C18]/70 px-4 py-1 text-sm font-semibold text-[#FFFFFF]">{banner.blurb}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {levelUp && (
+            <motion.button
+              type="button"
+              onClick={() => setLevelUp(null)}
+              initial={{ opacity: 0, scale: 0.5 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 14 }}
+              className="pointer-events-auto absolute left-1/2 top-[28%] -translate-x-1/2 rounded-[28px] border-[4px] border-[#26322C] bg-gradient-to-b from-[#FFE9A8] to-[#F2C94C] px-10 py-5 text-center shadow-[0_8px_0_#26322C]"
+            >
+              <span className="block text-xs font-extrabold uppercase tracking-[0.3em] text-[#6B4B00]">Level up!</span>
+              <span className="block text-5xl font-extrabold text-[#26322C]" style={{ textShadow: '0 3px 0 rgba(255,255,255,0.6)' }}>Engineer Lv {levelUp}</span>
+              <span className="block text-sm font-bold text-[#6B4B00]">More health for every battle</span>
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <p className="sr-only" role="status" aria-live="polite">{announce}</p>
+
+      {dialog && <Dialogue key={dialog.text} node={dialog} instant={reduce} onNext={advance} onChoose={choose} onClose={() => setDialog(null)} />}
+
+      {mapOpen && (
+        <WorldMapOverlay
+          pos={pos}
+          gates={gates}
+          linkedPads={save.pads}
+          cleared={save.cleared}
+          chestsOpened={save.chestsOpened}
+          target={target}
+          onTravel={travelTo}
+          onClose={() => setMapOpen(false)}
+        />
+      )}
+      {mission && <MissionOverlay terminalId={mission} onClose={() => setMission(null)} />}
+
+      {/* Battle transition */}
+      <AnimatePresence>
+        {enc && (
+          <motion.div className="absolute inset-0 z-[90] flex flex-col items-center justify-center bg-[#0E1A14]" initial={{ clipPath: 'circle(0% at 50% 55%)' }} animate={{ clipPath: 'circle(150% at 50% 55%)' }} transition={{ duration: reduce ? 0.01 : 0.55, ease: 'easeIn' }}>
+            {!reduce && <motion.div className="absolute inset-0 bg-[#FFFFFF]" initial={{ opacity: 0.9 }} animate={{ opacity: 0 }} transition={{ duration: 0.5 }} />}
+            <motion.div initial={{ scale: 0.2, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: reduce ? 0 : 0.4, type: 'spring', stiffness: 220, damping: 14 }}>
+              <MonsterArt enemyId={enc.id} size={Math.min(320, size.h * 0.45)} />
+            </motion.div>
+            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : 0.65 }} className="mt-4 px-4 text-center text-3xl font-extrabold text-[#FFFFFF] sm:text-5xl" style={{ textShadow: '0 4px 0 #8C2F2C' }}>
+              A wild {enc.name} appears!
+            </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {questOpen && (
+        <button type="button" aria-label="Close quest log" onClick={() => setQuestOpen(false)} className="pointer-events-auto absolute left-[min(324px,74vw)] top-3 z-[56] flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#26322C] bg-[#FFFFFF]">
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}

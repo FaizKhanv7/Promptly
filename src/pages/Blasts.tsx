@@ -41,7 +41,7 @@ const BLASTS: BlastVideo[] = [
     creator: 'Aria Chen',
     handle: '@ariachen_ai',
     title: 'What is a neural network?',
-    avatarColor: '#4E7040',
+    avatarColor: '#317F4F',
     quiz: [
       {
         prompt: 'What is a neural network designed to do?',
@@ -107,7 +107,7 @@ const BLASTS: BlastVideo[] = [
     creator: 'Dev Anand',
     handle: '@devanand_edu',
     title: 'Prompt engineering 101',
-    avatarColor: '#2C6E8A',
+    avatarColor: '#278F4F',
     quiz: [
       {
         prompt: 'A strong AI prompt usually includes…',
@@ -208,7 +208,7 @@ function QuizDrawer({
 
           {/* Drawer */}
           <motion.div
-            className="fixed bottom-0 left-0 right-0 max-w-lg mx-auto z-50 bg-[#FAF6F0] rounded-t-3xl shadow-2xl max-h-[75vh] overflow-y-auto border-t border-[#DFD4C5]"
+            className="fixed bottom-0 left-0 right-0 max-w-lg mx-auto z-50 bg-[#FFFFFF] rounded-t-3xl shadow-2xl max-h-[75vh] overflow-y-auto border-t border-[#E5E7EB]"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -216,7 +216,7 @@ function QuizDrawer({
           >
             {/* Handle */}
             <div className="flex justify-center pt-3 pb-1 cursor-pointer" onClick={onClose}>
-              <div className="w-12 h-1.5 rounded-full bg-[#DFD4C5]" />
+              <div className="w-12 h-1.5 rounded-full bg-[#E5E7EB]" />
             </div>
 
             <div className="px-6 pt-3 pb-10">
@@ -224,18 +224,18 @@ function QuizDrawer({
                 <h3 className="text-[#241C18] font-bold text-xl">Quick Quiz</h3>
                 <button
                   onClick={onClose}
-                  className="text-xs px-3 py-1 rounded-full bg-[#E5DCD0] text-[#63564A] hover:bg-[#D8CEBF] transition-colors"
+                  className="text-xs px-3 py-1 rounded-full bg-[#E5E7EB] text-[#63564A] hover:bg-[#D1D5DB] transition-colors"
                 >
                   Close
                 </button>
               </div>
               <p className="text-[#8C7A64] text-sm mb-6">
-                Based on: <span className="font-medium text-[#4E7040]">{blast.title}</span>
+                Based on: <span className="font-medium text-[#317F4F]">{blast.title}</span>
               </p>
 
               {result ? (
-                <div className="rounded-2xl border border-[#C9DFC0] bg-[#F3FAEC] p-6 text-center">
-                  <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${result.passed ? 'bg-[#DDF1CC] text-[#4E7040]' : 'bg-[#F7E5DF] text-[#B4563D]'}`}>
+                <div className="rounded-2xl border border-[#B7E8CA] bg-[#E9FDF1] p-6 text-center">
+                  <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${result.passed ? 'bg-[#C4F8D8] text-[#317F4F]' : 'bg-[#F7E5DF] text-[#B4563D]'}`}>
                     {result.passed ? <Check className="h-7 w-7" strokeWidth={3} /> : <MessageCircle className="h-7 w-7" />}
                   </div>
                   <p className="mt-4 text-xl font-bold text-[#241C18]">{result.score}/{blast.quiz.length} correct</p>
@@ -254,7 +254,7 @@ function QuizDrawer({
                       setScore(0);
                       setResult(null);
                     }}
-                    className="mt-5 rounded-full bg-[#315E1D] px-5 py-2.5 text-sm font-semibold text-[#F9FCF4] transition-colors hover:bg-[#254B16]"
+                    className="mt-5 rounded-full bg-[#0D6E32] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#0A5727]"
                   >
                     {result.passed ? 'Back to Blasts' : 'Try again'}
                   </button>
@@ -265,7 +265,7 @@ function QuizDrawer({
                     {blast.quiz.map((_, questionIndex) => (
                       <span
                         key={questionIndex}
-                        className={`h-1.5 flex-1 rounded-full ${questionIndex <= index ? 'bg-[#74B643]' : 'bg-[#DFD4C5]'}`}
+                        className={`h-1.5 flex-1 rounded-full ${questionIndex <= index ? 'bg-[#25D468]' : 'bg-[#E5E7EB]'}`}
                       />
                     ))}
                   </div>
@@ -283,10 +283,10 @@ function QuizDrawer({
                           onClick={() => chooseAnswer(choiceIndex)}
                           className={`rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
                             hasAnswered && isCorrect
-                              ? 'border-[#7BB64B] bg-[#E9F6DD] text-[#315E1D]'
+                              ? 'border-[#2ED36D] bg-[#D8FBE5] text-[#0D6E32]'
                               : hasAnswered && isSelected
                                 ? 'border-[#D98972] bg-[#FBEAE5] text-[#8A3B2D]'
-                                : 'border-[#DFD4C5] bg-white text-[#4C4035] hover:border-[#8EAE7E] hover:bg-[#F7FBF1]'
+                                : 'border-[#E5E7EB] bg-white text-[#4C4035] hover:border-[#6DBF8C] hover:bg-[#EFFDF4]'
                           }`}
                         >
                           {choice}
@@ -295,12 +295,12 @@ function QuizDrawer({
                     })}
                   </div>
                   {selected !== null && (
-                    <div className="mt-5 border-t border-[#DFD4C5] pt-4">
+                    <div className="mt-5 border-t border-[#E5E7EB] pt-4">
                       <p className="text-xs leading-relaxed text-[#75685B]">{question.explanation}</p>
                       <button
                         type="button"
                         onClick={nextQuestion}
-                        className="mt-4 rounded-full bg-[#315E1D] px-5 py-2.5 text-sm font-semibold text-[#F9FCF4] transition-colors hover:bg-[#254B16]"
+                        className="mt-4 rounded-full bg-[#0D6E32] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#0A5727]"
                       >
                         {isLast ? 'Finish quiz' : 'Next question'}
                       </button>
@@ -340,13 +340,13 @@ function ActionButton({
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.88 }}
         transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-        className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E8DECD]/90 hover:bg-[#DECBB7] text-[#241C18] border border-[#DFD4C5] shadow-md transition-colors"
+        className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F3F4F6]/90 hover:bg-[#DEFBE9] text-[#241C18] border border-[#E5E7EB] shadow-md transition-colors"
         style={
           active
             ? {
                 backgroundColor: activeColor ? `${activeColor}22` : '#4E704022',
-                borderColor: activeColor || '#4E7040',
-                color: activeColor || '#4E7040',
+                borderColor: activeColor || '#317F4F',
+                color: activeColor || '#317F4F',
               }
             : undefined
         }
@@ -548,7 +548,7 @@ function BlastPlayerCard({
           {/* Playback progress bar */}
           <div className="absolute bottom-0 inset-x-0 h-1 bg-white/20">
             <div
-              className="h-full bg-[#86efac] transition-all duration-100"
+              className="h-full bg-[#84F1AE] transition-all duration-100"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -589,27 +589,27 @@ function BlastPlayerCard({
             }
             label={saveCount}
             active={saved}
-            activeColor="#4E7040"
+            activeColor="#317F4F"
             onClick={toggleSave}
           />
 
           {/* Share */}
           <ActionButton
-            icon={copied ? <Check className="w-5 h-5 text-[#4E7040]" /> : <Share2 className="w-5 h-5" strokeWidth={2} />}
+            icon={copied ? <Check className="w-5 h-5 text-[#317F4F]" /> : <Share2 className="w-5 h-5" strokeWidth={2} />}
             label={copied ? 'Copied!' : 'Share'}
             onClick={handleShare}
           />
 
           {/* Navigation Up / Down buttons */}
-          <div className="flex flex-col gap-2 pt-2 border-t border-[#DFD4C5]/80">
+          <div className="flex flex-col gap-2 pt-2 border-t border-[#E5E7EB]/80">
             <button
               onClick={onPrev}
               disabled={!canPrev}
               aria-label="Previous video"
-              className={`w-10 h-10 rounded-full flex items-center justify-center border border-[#DFD4C5] transition-all ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center border border-[#E5E7EB] transition-all ${
                 canPrev
-                  ? 'bg-[#FAF6F0] hover:bg-[#E5DCD0] text-[#241C18] shadow-sm cursor-pointer'
-                  : 'bg-[#FAF6F0]/40 text-[#A0917F]/40 cursor-not-allowed border-transparent'
+                  ? 'bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#241C18] shadow-sm cursor-pointer'
+                  : 'bg-[#FFFFFF]/40 text-[#A0917F]/40 cursor-not-allowed border-transparent'
               }`}
             >
               <ChevronUp className="w-5 h-5" />
@@ -618,10 +618,10 @@ function BlastPlayerCard({
               onClick={onNext}
               disabled={!canNext}
               aria-label="Next video"
-              className={`w-10 h-10 rounded-full flex items-center justify-center border border-[#DFD4C5] transition-all ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center border border-[#E5E7EB] transition-all ${
                 canNext
-                  ? 'bg-[#FAF6F0] hover:bg-[#E5DCD0] text-[#241C18] shadow-sm cursor-pointer'
-                  : 'bg-[#FAF6F0]/40 text-[#A0917F]/40 cursor-not-allowed border-transparent'
+                  ? 'bg-[#FFFFFF] hover:bg-[#E5E7EB] text-[#241C18] shadow-sm cursor-pointer'
+                  : 'bg-[#FFFFFF]/40 text-[#A0917F]/40 cursor-not-allowed border-transparent'
               }`}
             >
               <ChevronDown className="w-5 h-5" />
@@ -729,7 +729,7 @@ export default function Blasts() {
   return (
     <div
       ref={scrollRef}
-      className="h-screen overflow-y-scroll select-none bg-[#F5EFE6] blasts-scroll"
+      className="h-screen overflow-y-scroll select-none bg-[#FFFFFF] blasts-scroll"
       style={{ scrollSnapType: 'y mandatory', scrollbarWidth: 'none' }}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}

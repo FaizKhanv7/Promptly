@@ -32,9 +32,9 @@ const HEIGHT = 650;
 const CENTER_X = WIDTH / 2;
 const CENTER_Y = HEIGHT / 2;
 const CATEGORY_COLORS: Record<TrainingCategoryId, string> = {
-  prompts: '#789B68',
-  bias: '#91AE7D',
-  hallucination: '#AAC494',
+  prompts: '#55AE77',
+  bias: '#6CBF8C',
+  hallucination: '#85D3A3',
 };
 
 function promptKey(categoryId: string, text: string, label: 0 | 1) {
@@ -185,7 +185,7 @@ function AllTrainingNetwork({
                 y1={hub.screenY}
                 x2={point.screenX}
                 y2={point.screenY}
-                stroke={highlighted ? '#527343' : '#C8D8BE'}
+                stroke={highlighted ? '#338352' : '#B5E1C6'}
                 strokeWidth={highlighted ? 1.8 : 0.72}
                 opacity={highlighted ? 0.9 : 0.46}
               />
@@ -194,7 +194,7 @@ function AllTrainingNetwork({
                 y1={point.screenY}
                 x2={outcome.screenX}
                 y2={outcome.screenY}
-                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#D8E3D1'}
+                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#CBE9D6'}
                 strokeWidth={highlighted ? 2.2 : 0.82}
                 opacity={highlighted ? 1 : 0.55}
               />
@@ -214,8 +214,8 @@ function AllTrainingNetwork({
             width={size}
             height={size}
             rx="1"
-            fill={isPositive ? '#6F9F53' : '#C6926B'}
-            stroke="#FFFDF8"
+            fill={isPositive ? '#3CB66B' : '#C6926B'}
+            stroke="#FFFFFF"
             strokeWidth="1.5"
             opacity={0.7 + ((outcome.depth + 1) / 2) * 0.3}
           >
@@ -244,8 +244,8 @@ function AllTrainingNetwork({
               width={highlighted ? size + 5 : size}
               height={highlighted ? size + 5 : size}
               rx="1"
-              fill={highlighted ? '#35522C' : CATEGORY_COLORS[point.category.id]}
-              stroke={highlighted ? '#F1F7ED' : '#FFFDF8'}
+              fill={highlighted ? '#205E38' : CATEGORY_COLORS[point.category.id]}
+              stroke={highlighted ? '#EAFAF0' : '#FFFFFF'}
               strokeWidth={highlighted ? 2 : 1}
               opacity={0.68 + ((point.depth + 1) / 2) * 0.32}
             >
@@ -261,8 +261,8 @@ function AllTrainingNetwork({
         width="16"
         height="16"
         rx="1"
-        fill="#35522C"
-        stroke="#FFFDF8"
+        fill="#205E38"
+        stroke="#FFFFFF"
         strokeWidth="2"
       >
         <title>All training</title>
@@ -296,13 +296,13 @@ function CategoryNetwork({
     >
       <title id="category-network-title">{category.title} training connections</title>
       <desc id="category-network-description">Each center node is a prompt labeled in the sandbox, linked to the outcome selected for it.</desc>
-      <text x="110" y={centerY - 34} textAnchor="middle" fill="#527343" fontSize="16" fontWeight="500">{category.title}</text>
-      <circle cx="110" cy={centerY} r="25" fill="#E7F0DF" stroke="#A8C096" strokeWidth="2" />
-      <text x="110" y={centerY + 5} textAnchor="middle" fill="#35522C" fontSize="12">training</text>
+      <text x="110" y={centerY - 34} textAnchor="middle" fill="#338352" fontSize="16" fontWeight="500">{category.title}</text>
+      <circle cx="110" cy={centerY} r="25" fill="#DAF5E4" stroke="#88CEA3" strokeWidth="2" />
+      <text x="110" y={centerY + 5} textAnchor="middle" fill="#205E38" fontSize="12">training</text>
 
-      <circle cx="880" cy={positiveY} r="31" fill="#E7F0DF" stroke="#8EAA78" strokeWidth="2" />
-      <circle cx="880" cy={negativeY} r="31" fill="#F3E8DE" stroke="#D2AD91" strokeWidth="2" />
-      <text x="880" y={positiveY + 4} textAnchor="middle" fill="#35522C" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
+      <circle cx="880" cy={positiveY} r="31" fill="#DAF5E4" stroke="#66BC87" strokeWidth="2" />
+      <circle cx="880" cy={negativeY} r="31" fill="#F3F4F6" stroke="#D2AD91" strokeWidth="2" />
+      <text x="880" y={positiveY + 4} textAnchor="middle" fill="#205E38" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
       <text x="880" y={negativeY + 4} textAnchor="middle" fill="#89664F" fontSize="10" fontWeight="500">{category.negativeLabel}</text>
 
       {prompts.map((prompt, index) => {
@@ -312,9 +312,9 @@ function CategoryNetwork({
         const hovered = prompt.key === hoveredKey;
         return (
           <g key={prompt.key} onPointerEnter={() => onHover(prompt.key)} onPointerLeave={() => onHover(null)}>
-            <line x1="135" y1={centerY} x2="440" y2={y} stroke="#B7C9A9" strokeWidth="1.5" opacity="0.48" />
-            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#7C9E6C' : '#B58E72'} strokeWidth="2" opacity="0.62" />
-            <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#35522C' : CATEGORY_COLORS[category.id]} stroke="#FFFDF8" strokeWidth="2">
+            <line x1="135" y1={centerY} x2="440" y2={y} stroke="#9ED4B3" strokeWidth="1.5" opacity="0.48" />
+            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#59B17B' : '#B58E72'} strokeWidth="2" opacity="0.62" />
+            <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#205E38' : CATEGORY_COLORS[category.id]} stroke="#FFFFFF" strokeWidth="2">
               <title>{`${shorten(prompt.text)} → ${positive ? category.positiveLabel : category.negativeLabel}`}</title>
             </circle>
             <text x="466" y={y + 4} fill="#63564A" fontSize="12">{shorten(prompt.text, 46)}</text>
@@ -371,20 +371,20 @@ export default function NeuralConnections() {
   };
 
   return (
-    <section className="min-h-screen px-5 sm:px-8 md:px-12 pt-24 md:pt-28 pb-16 bg-[#F5EFE6] text-[#241C18]">
+    <section className="min-h-screen px-5 sm:px-8 md:px-12 pt-24 md:pt-28 pb-16 bg-[#FFFFFF] text-[#241C18]">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col gap-5 border-b border-[#D8CBB9] pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-5 border-b border-[#D1D5DB] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <button
               type="button"
               onClick={() => navigate('/companion')}
-              className="inline-flex items-center gap-2 text-sm text-[#75675A] hover:text-[#35522C] transition-colors"
+              className="inline-flex items-center gap-2 text-sm text-[#75675A] hover:text-[#205E38] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to companion
             </button>
             <div className="flex items-center gap-3 mt-5">
-              <BrainCircuit className="w-7 h-7 text-[#527343]" />
+              <BrainCircuit className="w-7 h-7 text-[#338352]" />
               <div>
                 <h1 className="text-2xl sm:text-3xl font-light tracking-tight">Neural connections</h1>
                 <p className="text-sm text-[#75675A] mt-1">
@@ -397,7 +397,7 @@ export default function NeuralConnections() {
           </div>
 
           <p className="text-sm text-[#75675A] sm:text-right">
-            <span className="text-[#35522C] font-medium">{visiblePrompts.length}</span> saved prompt connections · {totalLabels} labels
+            <span className="text-[#205E38] font-medium">{visiblePrompts.length}</span> saved prompt connections · {totalLabels} labels
           </p>
         </div>
 
@@ -406,7 +406,7 @@ export default function NeuralConnections() {
             type="button"
             onClick={() => selectFilter('all')}
             className={`rounded-full px-3.5 py-2 text-sm transition-colors ${
-              categoryFilter === 'all' ? 'keep-white bg-[#527343] text-white' : 'bg-white/75 text-[#63564A] hover:bg-[#E7F0DF]'
+              categoryFilter === 'all' ? 'keep-white bg-[#338352] text-white' : 'bg-white/75 text-[#63564A] hover:bg-[#DAF5E4]'
             }`}
           >
             All training
@@ -417,7 +417,7 @@ export default function NeuralConnections() {
               type="button"
               onClick={() => selectFilter(category.id)}
               className={`rounded-full px-3.5 py-2 text-sm transition-colors ${
-                categoryFilter === category.id ? 'keep-white bg-[#527343] text-white' : 'bg-white/75 text-[#63564A] hover:bg-[#E7F0DF]'
+                categoryFilter === category.id ? 'keep-white bg-[#338352] text-white' : 'bg-white/75 text-[#63564A] hover:bg-[#DAF5E4]'
               }`}
             >
               {category.title}
@@ -425,7 +425,7 @@ export default function NeuralConnections() {
           ))}
         </div>
 
-        <div className="mt-6 rounded-3xl border border-[#DED1C0] bg-[#FFFDF8] p-3 sm:p-6 shadow-[0_14px_40px_rgba(78,112,64,0.08)]">
+        <div className="mt-6 rounded-3xl border border-[#E5E7EB] bg-[#FFFFFF] p-3 sm:p-6 shadow-[0_14px_40px_rgba(49, 127, 79,0.08)]">
           {visiblePrompts.length > 0 ? (
             <>
               {categoryFilter === 'all' ? (
@@ -448,10 +448,10 @@ export default function NeuralConnections() {
                 />
               )}
 
-              <div className="min-h-16 mt-3 rounded-2xl bg-[#F4EEE4] px-4 py-3" aria-live="polite">
+              <div className="min-h-16 mt-3 rounded-2xl bg-[#F3F4F6] px-4 py-3" aria-live="polite">
                 {hoveredPrompt ? (
                   <p className="text-sm text-[#52473D]">
-                    <span className="font-medium text-[#35522C]">{hoveredPrompt.category.title}:</span> “{hoveredPrompt.text}” → <span className="font-medium">{hoveredPrompt.assignedLabel === 1 ? hoveredPrompt.category.positiveLabel : hoveredPrompt.category.negativeLabel}</span>{hoveredPrompt.count > 1 ? ` · labeled ${hoveredPrompt.count} times` : ''}
+                    <span className="font-medium text-[#205E38]">{hoveredPrompt.category.title}:</span> “{hoveredPrompt.text}” → <span className="font-medium">{hoveredPrompt.assignedLabel === 1 ? hoveredPrompt.category.positiveLabel : hoveredPrompt.category.negativeLabel}</span>{hoveredPrompt.count > 1 ? ` · labeled ${hoveredPrompt.count} times` : ''}
                   </p>
                 ) : (
                   <p className="text-sm text-[#75675A]">
@@ -464,7 +464,7 @@ export default function NeuralConnections() {
             </>
           ) : (
             <div className="min-h-[32rem] flex flex-col items-center justify-center text-center px-8">
-              <CircleDot className="w-9 h-9 text-[#8EAA78] mb-4" />
+              <CircleDot className="w-9 h-9 text-[#66BC87] mb-4" />
               <p className="text-[#241C18]">No saved prompt connections yet.</p>
               <p className="text-sm text-[#75675A] mt-2 max-w-md">
                 {hasLegacyTraining

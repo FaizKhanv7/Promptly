@@ -10,9 +10,9 @@ const items = MODULES.map((mod, index) => ({
 
 export default function CurriculumAccordion() {
   return (
-    <section className="px-6 sm:px-8 md:px-12 py-20 bg-[#FAF6F0]">
+    <section className="px-6 sm:px-8 md:px-12 py-20 bg-[#FFFFFF]">
       <div className="max-w-5xl mx-auto">
-        <p className="text-[#4E7040] text-xs tracking-widest uppercase mb-3">Curriculum</p>
+        <p className="text-[#317F4F] text-xs tracking-widest uppercase mb-3">Curriculum</p>
         <h2 className="text-[#241C18] text-2xl sm:text-3xl font-light tracking-tight mb-10">
           Seven modules, from fundamentals to the future.
         </h2>
@@ -22,7 +22,7 @@ export default function CurriculumAccordion() {
           defaultIndex={2}
           expandRatio={0.52}
           trigger="hover"
-          accentColor="#4E7040"
+          accentColor="#317F4F"
           overlayColor="#3D2C24"
           textColor="#ffffff"
           grayscale
