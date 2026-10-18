@@ -7,6 +7,7 @@ import { getLevel, type Level } from '../lib/level';
 import { TRAINING_CATEGORIES } from '../data/training';
 import { COMPANION_UPDATED_EVENT, getMasteredCompanionCount } from '../lib/companion';
 import { ARENA_SAVE_KEY, ARENA_UPDATED_EVENT } from '../arena/lib/saveEvents';
+import type { QuizResponse } from '../components/lesson/QuizStep';
 
 const STEPS_STORAGE_KEY = 'neuron-progress-v2';
 const QUIZ_STORAGE_KEY = 'neuron-quiz-v1';
@@ -25,7 +26,7 @@ type ProgressContextValue = {
   completeStep: (moduleId: string, step: StepId) => boolean;
   isModuleUnlocked: (moduleId: string) => boolean; // quiz gate: other 4 steps done
   quizAttempts: QuizAttempts;
-  submitQuiz: (moduleId: string, score: number, total: number, passingScore: number) => boolean;
+  submitQuiz: (moduleId: string, score: number, total: number, passingScore: number, responses?: QuizResponse[]) => boolean;
   xp: number;
   totalXpPossible: number;
   /** Awards one-time XP for an activity outside the five module steps. */
@@ -292,7 +293,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const isModuleUnlocked = (moduleId: string) =>
     (['article', 'flashcards', 'video', 'game'] as StepId[]).every((s) => isStepComplete(moduleId, s));
 
-  const submitQuiz = (moduleId: string, score: number, total: number, passingScore: number) => {
+  const submitQuiz = (moduleId: string, score: number, total: number, passingScore: number, responses: QuizResponse[] = []) => {
     const passed = total > 0 && score / total >= passingScore;
     const attempt: QuizAttempt = { score, total, passed, attemptedAt: new Date().toISOString() };
 
@@ -317,6 +318,22 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         .then(({ error }) => {
           if (error) console.error('Failed to sync quiz attempt to Supabase', error);
         });
+      if (responses.length > 0) {
+        supabase
+          .from('quiz_question_attempts')
+          .insert(
+            responses.map((response) => ({
+              user_id: user.id,
+              module_id: moduleId,
+              question_id: response.questionId,
+              selected_index: response.selectedIndex,
+              is_correct: response.isCorrect,
+            })),
+          )
+          .then(({ error }) => {
+            if (error) console.error('Failed to sync quiz question responses to Supabase', error);
+          });
+      }
     }
 
     if (passed) completeStep(moduleId, 'quiz');

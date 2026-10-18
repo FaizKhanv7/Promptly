@@ -5,12 +5,18 @@ import type { QuizQuestion } from '../../data/modules';
 import type { QuizAttempt } from '../../context/ProgressContext';
 import { getSource } from '../../data/sources';
 
+export type QuizResponse = {
+  questionId: string;
+  selectedIndex: number;
+  isCorrect: boolean;
+};
+
 type QuizStepProps = {
   questions: QuizQuestion[];
   passingScore: number;
   unlocked: boolean;
   bestAttempt: QuizAttempt | undefined;
-  onSubmit: (score: number, total: number) => boolean;
+  onSubmit: (score: number, total: number, responses: QuizResponse[]) => boolean;
 };
 
 export default function QuizStep({ questions, passingScore, unlocked, bestAttempt, onSubmit }: QuizStepProps) {
@@ -18,6 +24,7 @@ export default function QuizStep({ questions, passingScore, unlocked, bestAttemp
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const [responses, setResponses] = useState<QuizResponse[]>([]);
   const [result, setResult] = useState<{ score: number; total: number; passed: boolean } | null>(null);
 
   if (!unlocked) {
@@ -36,6 +43,7 @@ export default function QuizStep({ questions, passingScore, unlocked, bestAttemp
     setIndex(0);
     setSelected(null);
     setScore(0);
+    setResponses([]);
     setResult(null);
     setMode('active');
   };
@@ -48,6 +56,10 @@ export default function QuizStep({ questions, passingScore, unlocked, bestAttemp
     if (selected !== null) return;
     setSelected(choiceIndex);
     if (choiceIndex === question.correctIndex) setScore((s) => s + 1);
+    setResponses((previous) => [
+      ...previous,
+      { questionId: question.id, selectedIndex: choiceIndex, isCorrect: choiceIndex === question.correctIndex },
+    ]);
   };
 
   const handleNext = () => {
@@ -60,7 +72,7 @@ export default function QuizStep({ questions, passingScore, unlocked, bestAttemp
     // `score` already reflects this question's result: handleCheck updates
     // it synchronously on selection, and this button only appears after
     // that re-render.
-    const passed = onSubmit(score, questions.length);
+    const passed = onSubmit(score, questions.length, responses);
     setResult({ score, total: questions.length, passed });
     setMode('summary');
   };

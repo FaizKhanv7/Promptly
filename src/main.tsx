@@ -7,19 +7,22 @@ import { AuthProvider } from './context/AuthContext';
 import { ProgressProvider } from './context/ProgressContext';
 import { ProfileProvider } from './context/ProfileContext';
 import { AccessibilityProvider } from './context/AccessibilityContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AccessibilityProvider>
-        <AuthProvider>
-          <ProfileProvider>
-            <ProgressProvider>
-              <App />
-            </ProgressProvider>
-          </ProfileProvider>
-        </AuthProvider>
-      </AccessibilityProvider>
+      <ThemeProvider>
+        <AccessibilityProvider>
+          <AuthProvider>
+            <ProfileProvider>
+              <ProgressProvider>
+                <App />
+              </ProgressProvider>
+            </ProfileProvider>
+          </AuthProvider>
+        </AccessibilityProvider>
+      </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,
 );

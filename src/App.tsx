@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Nav from './components/Nav';
 import Tutorial, { TUTORIAL_STORAGE_KEY } from './components/Tutorial';
 import XpCelebration from './components/XpCelebration';
@@ -27,6 +27,7 @@ import AdaptiveQuiz from './pages/AdaptiveQuiz';
 import AccessibilitySettings from './pages/AccessibilitySettings';
 import AccessibilityGuide from './pages/AccessibilityGuide';
 import Blasts from './pages/Blasts';
+import ArenaLogin from './pages/ArenaLogin';
 import NotFound from './pages/NotFound';
 import ArenaShell from './pages/arena/ArenaShell';
 import ArenaHub from './pages/arena/ArenaHub';
@@ -35,14 +36,21 @@ import ArenaPets from './pages/arena/ArenaPets';
 import ArenaShop from './pages/arena/ArenaShop';
 import ArenaStats from './pages/arena/ArenaStats';
 import ArenaList from './pages/arena/ArenaList';
+import ProLayout from './pages/pro/ProLayout';
+import ProHub from './pages/pro/ProHub';
+import ProTrackPage from './pages/pro/ProTrackPage';
+import ProLessonPage from './pages/pro/ProLessonPage';
+import ProfileSettings from './pages/ProfileSettings';
 
 function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
   const isCompanionSandbox = location.pathname.startsWith('/companion/sandbox');
   const isArena = location.pathname.startsWith('/arena');
-  // The Arena is a full-screen game with its own HUD, so the site chrome steps aside.
-  const hideChrome = isCompanionSandbox || isArena;
+  const isProRoute = location.pathname.startsWith('/pro');
+  const isTeacherRoute = location.pathname.startsWith('/teacher');
+  // The Arena, Pro mode, and teacher workspace have dedicated navigation/header shells.
+  const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute;
 
   useEffect(() => {
     if (location.pathname !== '/modules') {
@@ -66,7 +74,9 @@ function App() {
     // `isolate` gives this div its own stacking context so -z-10 correctly
     // means "behind my siblings," and CodeBackdrop actually renders.
     <div
-      className="relative isolate min-h-screen bg-[#FFFFFF] text-[#241C18] selection:bg-[#DEFBE9] selection:text-[#241C18]"
+      className={`relative isolate min-h-screen ${
+        isProRoute || isTeacherRoute ? 'bg-[var(--pro-bg)] text-[var(--pro-text)]' : 'bg-[#FFFFFF] text-[#241C18]'
+      } selection:bg-[#DEFBE9] selection:text-[#241C18]`}
     >
       {!hideChrome && <Nav onOpenTutorial={() => setTutorialOpen(true)} />}
 
@@ -76,10 +86,11 @@ function App() {
         <Route path="/modules" element={<ModulesOverview />} />
         <Route path="/modules/:moduleId" element={<ModulePage />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/companion" element={<Companion />} />
+        <Route path="/profile" element={<ProfileSettings />} />
+        <Route path="/companion" element={<Navigate to="/pro/experiment" replace />} />
         <Route path="/companion/sandbox" element={<RedTeamArena />} />
-        <Route path="/companion/sandbox/training" element={<CompanionSandbox />} />
-        <Route path="/companion/connections" element={<NeuralConnections />} />
+        <Route path="/companion/sandbox/training" element={<Navigate to="/pro/experiment/training" replace />} />
+        <Route path="/companion/connections" element={<Navigate to="/pro/experiment/connections" replace />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/reference" element={<Reference />} />
         <Route path="/glossary" element={<Glossary />} />
@@ -97,6 +108,9 @@ function App() {
         <Route path="/settings" element={<AccessibilitySettings />} />
         <Route path="/accessibility-guide" element={<AccessibilityGuide />} />
         <Route path="/blasts" element={<Blasts />} />
+        <Route path="/login" element={<ArenaLogin />} />
+        <Route path="/signin" element={<Navigate to="/login" replace />} />
+        <Route path="/sign-in" element={<Navigate to="/login" replace />} />
         <Route path="/arena" element={<ArenaShell />}>
           <Route index element={<ArenaHub />} />
           <Route path="list" element={<ArenaList />} />
@@ -104,6 +118,14 @@ function App() {
           <Route path="shop" element={<ArenaShop />} />
           <Route path="stats" element={<ArenaStats />} />
           <Route path="battle/:enemyId" element={<ArenaBattle />} />
+        </Route>
+        <Route path="/pro" element={<ProLayout />}>
+          <Route index element={<ProHub />} />
+          <Route path="experiment" element={<Companion />} />
+          <Route path="experiment/training" element={<CompanionSandbox />} />
+          <Route path="experiment/connections" element={<NeuralConnections />} />
+          <Route path="track/:trackId" element={<ProTrackPage />} />
+          <Route path="track/:trackId/:lessonId" element={<ProLessonPage />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

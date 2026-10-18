@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -197,18 +197,59 @@ html.dyslexia-font body {
   background-color: rgba(103, 185, 134, 0.15) !important;
 }
 
-/* Inputs and textareas */
-input:not(footer input), textarea:not(footer textarea), select:not(footer select) {
-  background-color: #FFFFFF !important;
-  color: #241C18 !important;
-  border-color: rgba(0, 0, 0, 0.2) !important;
+/* Inputs, textareas, and selects:
+   Disable native rectangular focus outlines across browsers so rounded inputs
+   never render a sharp rectangular focus ring. Box-shadow follows border-radius cleanly. */
+input, textarea, select {
+  outline: none !important;
 }
-input:not(footer input)::placeholder, textarea:not(footer textarea)::placeholder {
-  color: #9C8E80 !important;
+
+input:focus, textarea:focus, select:focus,
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: none !important;
 }
-input:not(footer input):focus, textarea:not(footer textarea):focus {
-  border-color: #67B986 !important;
-  box-shadow: 0 0 0 2px rgba(103, 185, 134, 0.25) !important;
+
+/* Standalone inputs and textareas default styling */
+input:not(footer input):not(.bg-transparent):not([class*='bg-transparent']),
+textarea:not(footer textarea):not(.bg-transparent):not([class*='bg-transparent']),
+select:not(footer select) {
+  background-color: #FFFFFF;
+  color: #241C18;
+  border-color: rgba(0, 0, 0, 0.16);
+  outline: none !important;
+}
+
+input:not(footer input)::placeholder,
+textarea:not(footer textarea)::placeholder {
+  color: #9C8E80;
+}
+
+input:not(footer input):not(.bg-transparent):not([class*='bg-transparent']):focus,
+textarea:not(footer textarea):not(.bg-transparent):not([class*='bg-transparent']):focus {
+  outline: none !important;
+  border-color: #67B986;
+  box-shadow: 0 0 0 2px rgba(103, 185, 134, 0.25);
+}
+
+/* Embedded / transparent inputs inside rounded wrappers:
+   Prevent rectangular borders, white backgrounds, and rectangular box-shadows.
+   The rounded parent container handles the border and focus ring smoothly. */
+input.bg-transparent, textarea.bg-transparent,
+input[class*='bg-transparent'], textarea[class*='bg-transparent'] {
+  background-color: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+input.bg-transparent:focus, textarea.bg-transparent:focus,
+input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
+  background-color: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 /* The sandbox composer keeps a soft moving sage highlight so it reads as
@@ -362,3 +403,73 @@ input:not(footer input):focus, textarea:not(footer textarea):focus {
 @media (prefers-reduced-motion: reduce) {
   .arena-flow { animation: none; }
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Professional Mode Theme
+   ────────────────────────────────────────────────────────────────────────── */
+
+html.pro-mode {
+  /* Surface colors */
+  --pro-bg: #0d1117;
+  --pro-bg-secondary: #161b22;
+  --pro-bg-tertiary: #1c2128;
+  --pro-border: #30363d;
+  --pro-border-subtle: #21262d;
+
+  /* Text */
+  --pro-text: #e6edf3;
+  --pro-text-muted: #8b949e;
+  --pro-text-subtle: #656d76;
+
+  /* Accent (a clean electric blue/cyan like Vercel/Stripe docs) */
+  --pro-accent: #58a6ff;
+  --pro-accent-muted: #1f6feb;
+  --pro-accent-bg: #0d1e36;
+
+  /* Success / green (keep sage green for "mastered" tags) */
+  --pro-success: #3fb950;
+  --pro-success-bg: #0d2818;
+
+  /* Warning */
+  --pro-warning: #d29922;
+  --pro-warning-bg: #2a1f00;
+
+  /* Code surfaces */
+  --pro-code-bg: #161b22;
+  --pro-code-border: #30363d;
+}
+
+.pro-mode body {
+  background-color: var(--pro-bg);
+  color: var(--pro-text);
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+/* Override the light-theme text/background overrides when in pro mode */
+.pro-mode :is([class^='text-white'], [class*=' text-white']):not(footer):not(footer *) {
+  color: var(--pro-text) !important;
+}
+.pro-mode :is([class*='bg-white\/'], [class*='bg-white']):not(.keep-white):not(.keep-white *) {
+  background-color: var(--pro-bg-secondary) !important;
+}
+.pro-mode :is([class*='border-white\/']):not(.keep-white):not(.keep-white *) {
+  border-color: var(--pro-border) !important;
+}
+/* Inputs in pro mode */
+.pro-mode input:not(footer input):not(.bg-transparent):not([class*='bg-transparent']),
+.pro-mode textarea:not(footer textarea):not(.bg-transparent):not([class*='bg-transparent']),
+.pro-mode select:not(footer select) {
+  background-color: var(--pro-bg-secondary) !important;
+  color: var(--pro-text) !important;
+  border-color: var(--pro-border) !important;
+}
+.pro-mode input::placeholder,
+.pro-mode textarea::placeholder {
+  color: var(--pro-text-subtle) !important;
+}
+
+/* Pro code blocks */
+.pro-code-block {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+

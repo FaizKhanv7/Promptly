@@ -173,7 +173,7 @@ export default function ModulePage() {
                 passingScore={mod.steps.quiz.passingScore}
                 unlocked={quizUnlocked}
                 bestAttempt={bestAttempt}
-                onSubmit={(score, total) => submitQuiz(mod.id, score, total, mod.steps.quiz.passingScore)}
+                onSubmit={(score, total, responses) => submitQuiz(mod.id, score, total, mod.steps.quiz.passingScore, responses)}
               />
             )}
           </div>

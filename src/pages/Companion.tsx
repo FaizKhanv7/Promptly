@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Pencil, RotateCcw, Send, X } from 'lucide-react';
+import { ArrowRight, BrainCircuit, Check, ChevronDown, FlaskConical, Network, Pencil, RotateCcw, Send, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { TRAINING_CATEGORIES, type TrainingCategoryId, type TrainingExample } from '../data/training';
@@ -17,6 +17,7 @@ import {
 import InteractiveOrbStage from '../components/InteractiveOrbStage';
 import CompanionMasteryMeter from '../components/CompanionMasteryMeter';
 import { loadCompanionIdentity, saveCompanionIdentity } from '../lib/companionIdentity';
+import { useProOutlet } from './pro/ProLayout';
 
 type TrainingChatMessage = {
   role: 'assistant' | 'user';
@@ -39,6 +40,7 @@ function normaliseLabel(value: string) {
 /** The companion's quiet home. Safe adversarial practice happens in the arena. */
 export default function Companion() {
   const navigate = useNavigate();
+  const { setBreadcrumbs, setOutlineHeadings } = useProOutlet();
   const [identity, setIdentity] = useState(loadCompanionIdentity);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(identity.name);
@@ -53,11 +55,19 @@ export default function Companion() {
     setEditingName(false);
   };
 
+  useEffect(() => {
+    setBreadcrumbs([{ label: 'Promptly Pro', to: '/pro' }, { label: 'Experiment' }]);
+    setOutlineHeadings([]);
+  }, [setBreadcrumbs, setOutlineHeadings]);
+
   return (
-    <section className="px-5 sm:px-8 md:px-12 pt-24 md:pt-28 pb-16 min-h-screen">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 border-b border-white/10 pb-7">
+    <section className="space-y-7 py-2">
+      <div className="rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-5 sm:p-7">
+        <div className="flex flex-col gap-5 border-b border-[var(--pro-border)] pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
+            <div className="mb-2 flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
+              <FlaskConical className="h-3.5 w-3.5" /> Pro experiment
+            </div>
             {editingName ? (
               <form
                 onSubmit={(event) => {
@@ -73,9 +83,9 @@ export default function Companion() {
                   onChange={(event) => setNameDraft(event.target.value)}
                   onBlur={commitName}
                   maxLength={24}
-                  className="bg-white/5 border border-white/15 rounded-full px-3 py-1.5 text-xl text-white outline-none focus:border-sky-400/40 w-full max-w-56"
+                  className="w-full max-w-56 rounded-md border border-[var(--pro-border)] bg-[var(--pro-bg)] px-3 py-1.5 text-xl text-[var(--pro-text)] outline-none focus:border-[var(--pro-accent)]"
                 />
-                <button type="submit" aria-label="Save name" className="text-sky-300 hover:text-sky-200">
+                <button type="submit" aria-label="Save name" className="text-[var(--pro-accent)] hover:text-[var(--pro-text)]">
                   <Check className="w-4 h-4" />
                 </button>
               </form>
@@ -86,37 +96,47 @@ export default function Companion() {
                   setNameDraft(identity.name);
                   setEditingName(true);
                 }}
-                className="inline-flex items-center gap-2 text-white text-2xl sm:text-3xl font-light hover:text-sky-300 transition-colors"
+                className="inline-flex items-center gap-2 text-2xl font-semibold tracking-tight text-[var(--pro-text)] transition-colors hover:text-[var(--pro-accent)] sm:text-3xl"
               >
                 {identity.name}
-                <Pencil className="w-3.5 h-3.5 text-white/30" />
+                <Pencil className="h-3.5 w-3.5 text-[var(--pro-text-subtle)]" />
               </button>
             )}
-            <p className="text-white/35 text-xs mt-2">Your AI training companion</p>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--pro-text-muted)]">Your local AI training companion. Label examples, inspect what it learned, and make the model behavior tangible.</p>
           </div>
 
-          <div className="sm:text-right">
-            <p className="text-white/40 text-xs uppercase tracking-widest">Overall mastery</p>
-            <p className="text-white text-lg mt-1">{Math.round(overallQuality * 100)}%</p>
+          <div className="rounded-lg border border-[var(--pro-border)] bg-[var(--pro-bg)] px-4 py-3 sm:text-right">
+            <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--pro-text-subtle)]">Overall mastery</p>
+            <p className="mt-1 text-xl font-bold text-[var(--pro-accent)]">{Math.round(overallQuality * 100)}%</p>
           </div>
         </div>
 
-        <div className="min-h-[calc(100vh-17rem)] flex flex-col items-center justify-center text-center">
-          <InteractiveOrbStage state="idle" quality={overallQuality} size={360} />
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-stretch">
+          <div className="flex min-h-[27rem] flex-col items-center justify-center rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg)] p-5 text-center">
+            <InteractiveOrbStage state="idle" quality={overallQuality} size={320} />
+            <p className="mt-2 text-xs font-mono text-[var(--pro-text-subtle)]">The particle field brightens as held-out accuracy improves.</p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             <button
               type="button"
-              onClick={() => navigate('/companion/sandbox')}
-              className="rounded-full bg-white px-6 py-3 text-sm font-medium text-black hover:bg-sky-100 transition-colors"
+              onClick={() => navigate('/pro/experiment/training')}
+              className="group rounded-xl border border-[var(--pro-accent-muted)]/50 bg-[var(--pro-accent-bg)] p-5 text-left transition-colors hover:border-[var(--pro-accent)]"
             >
-              Enter Red Team Arena
+              <BrainCircuit className="h-5 w-5 text-[var(--pro-accent)]" />
+              <h2 className="mt-4 text-base font-bold text-[var(--pro-text)]">Train your chatbot</h2>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--pro-text-muted)]">Classify examples to update the companion’s local model and evaluate its understanding.</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--pro-accent)]">Open training <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
             </button>
             <button
               type="button"
-              onClick={() => navigate('/companion/connections')}
-              className="rounded-full border border-[#88CEA3] bg-[#DAF5E4] px-6 py-3 text-sm font-medium text-[#205E38] hover:bg-[#CAF2D9] transition-colors"
+              onClick={() => navigate('/pro/experiment/connections')}
+              className="group rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)] p-5 text-left transition-colors hover:border-[var(--pro-accent-muted)]"
             >
-              Visualize neural connections
+              <Network className="h-5 w-5 text-[var(--pro-success)]" />
+              <h2 className="mt-4 text-base font-bold text-[var(--pro-text)]">Visualize neural connections</h2>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--pro-text-muted)]">Rotate the network and trace each saved training example to its learned outcome.</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--pro-accent)]">Open network <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
             </button>
           </div>
         </div>
@@ -128,6 +148,7 @@ export default function Companion() {
 /** A focused, full-viewport chat that trains the same persistent companion. */
 export function CompanionSandbox() {
   const navigate = useNavigate();
+  const { setBreadcrumbs, setOutlineHeadings } = useProOutlet();
   const [categoryId, setCategoryId] = useState<TrainingCategoryId>('prompts');
   const category = useMemo(() => TRAINING_CATEGORIES.find((item) => item.id === categoryId)!, [categoryId]);
   const [identity] = useState(loadCompanionIdentity);
@@ -145,6 +166,15 @@ export function CompanionSandbox() {
   ]);
   const [input, setInput] = useState('');
   const scrollContainer = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setBreadcrumbs([
+      { label: 'Promptly Pro', to: '/pro' },
+      { label: 'Experiment', to: '/pro/experiment' },
+      { label: 'Train chatbot' },
+    ]);
+    setOutlineHeadings([]);
+  }, [setBreadcrumbs, setOutlineHeadings]);
 
   useEffect(() => {
     const next = pickExample(category.pool);
@@ -223,22 +253,22 @@ export function CompanionSandbox() {
   };
 
   return (
-    <section className="h-screen overflow-hidden bg-[#EFEFEB] p-3 text-[#F4F3EF] sm:p-5">
-      <div className="keep-white mx-auto flex h-full max-w-[1600px] flex-col rounded-[28px] border border-[#343834] bg-[#181918] outline outline-1 outline-offset-4 outline-[#6ABE8A]/60 shadow-[0_24px_70px_rgba(20,24,19,0.28)]">
-        <header className="flex items-center justify-between gap-4 border-b border-[#30322F] px-5 py-4 sm:px-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#457D5A] bg-[#20231F] px-3 py-1.5 text-xs font-semibold tracking-wide text-[#BFF2D3]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#7FF0AA] shadow-[0_0_10px_#7FF0AA]" />
-            SANDBOX
+    <section className="min-h-[calc(100vh-9rem)] overflow-hidden rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] text-[var(--pro-text)] shadow-sm">
+      <div className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-[1100px] flex-col">
+        <header className="flex items-center justify-between gap-4 border-b border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]/60 px-5 py-4 sm:px-7">
+          <div className="inline-flex items-center gap-2 rounded-md border border-[var(--pro-accent-muted)]/50 bg-[var(--pro-accent-bg)] px-3 py-1.5 text-[11px] font-mono font-semibold tracking-wide text-[var(--pro-accent)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--pro-accent)] shadow-[0_0_10px_var(--pro-accent)]" />
+            TRAINING SANDBOX
           </div>
 
           <CompanionMasteryMeter tier={tier} />
 
           <button
             type="button"
-            onClick={() => navigate('/companion')}
+            onClick={() => navigate('/pro/experiment')}
             aria-label="Exit sandbox"
             title="Exit sandbox"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#454844] text-[#D5D7D2] transition-colors hover:border-[#7ED9A1] hover:bg-[#252A23] hover:text-[#ECFDF3]"
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--pro-border)] text-[var(--pro-text-muted)] transition-colors hover:border-[var(--pro-accent-muted)] hover:bg-[var(--pro-bg)] hover:text-[var(--pro-text)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -246,8 +276,8 @@ export function CompanionSandbox() {
 
         <div className="flex min-h-0 w-full max-w-4xl flex-1 flex-col self-center px-4 py-5 sm:px-7 sm:py-7">
           <div ref={scrollContainer} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 py-5 sm:px-3">
-            <div className="self-start max-w-[88%] text-xs leading-relaxed text-[#9A9D96]">
-              Label the message <span className="text-[#9BF3BD]">“{category.positiveLabel}”</span> or <span className="text-[#9BF3BD]">“{category.negativeLabel}”</span> to train {identity.name}.
+            <div className="self-start max-w-[88%] text-xs leading-relaxed text-[var(--pro-text-muted)]">
+              Label the message <span className="text-[var(--pro-accent)]">“{category.positiveLabel}”</span> or <span className="text-[var(--pro-accent)]">“{category.negativeLabel}”</span> to train {identity.name}.
             </div>
 
             <AnimatePresence initial={false}>
@@ -262,13 +292,13 @@ export function CompanionSandbox() {
                   <div
                     className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       message.role === 'user'
-                        ? 'keep-white bg-[#37935A] text-white rounded-br-md'
+                        ? 'bg-[var(--pro-accent)] text-[#0d1117] rounded-br-md'
                         : message.kind === 'example'
-                          ? 'border border-[#41473E] bg-[#252825] text-[#E8F2EC] rounded-bl-md'
-                          : 'border border-[#3A3D39] bg-[#202220] text-[#C7CAC3] rounded-bl-md'
+                          ? 'border border-[var(--pro-border)] bg-[var(--pro-bg)] text-[var(--pro-text)] rounded-bl-md'
+                          : 'border border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)] text-[var(--pro-text-muted)] rounded-bl-md'
                     }`}
                   >
-                    {message.kind === 'example' && <p className="mb-1.5 text-[10px] uppercase tracking-widest text-[#7FDCA3]">{identity.name}</p>}
+                    {message.kind === 'example' && <p className="mb-1.5 text-[10px] font-mono uppercase tracking-widest text-[var(--pro-accent)]">{identity.name}</p>}
                     <p>{message.kind === 'example' ? `“${message.content}”` : message.content}</p>
                   </div>
                 </motion.div>
@@ -283,7 +313,7 @@ export function CompanionSandbox() {
             }}
             className="shrink-0 pt-3"
           >
-            <div className="rounded-[24px] border border-[#4A4E48] bg-[#212321] px-4 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.18)] sm:px-5 sm:py-4">
+            <div className="rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg)] px-4 py-3 shadow-sm sm:px-5 sm:py-4">
                 <textarea
                   rows={1}
                   value={input}
@@ -295,10 +325,10 @@ export function CompanionSandbox() {
                     }
                   }}
                   placeholder={`Send “${category.positiveLabel}” or “${category.negativeLabel}”`}
-                  className="!bg-transparent mb-4 w-full resize-none border-0 py-1.5 text-sm !text-[#F2F3F0] placeholder:text-[#8A8D87] outline-none max-h-28"
+                  className="mb-4 max-h-28 w-full resize-none border-0 !bg-transparent py-1.5 text-sm !text-[var(--pro-text)] placeholder:text-[var(--pro-text-subtle)] outline-none"
                 />
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[11px] text-[#868A84]">Enter to send · Shift + Enter for a new line</p>
+                  <p className="text-[11px] text-[var(--pro-text-subtle)]">Enter to send · Shift + Enter for a new line</p>
                   <div className="flex items-center gap-2">
                     <div className="relative">
                       <label className="sr-only" htmlFor="training-type">Training type</label>
@@ -306,19 +336,19 @@ export function CompanionSandbox() {
                         id="training-type"
                         value={categoryId}
                         onChange={(event) => setCategoryId(event.target.value as TrainingCategoryId)}
-                        className="appearance-none rounded-full !border-[#4B514A] !bg-[#2A2D29] py-1.5 pl-3 pr-8 text-xs !text-[#B8F3CF] outline-none focus:!border-[#64CD8C]"
+                        className="appearance-none rounded-md !border-[var(--pro-border)] !bg-[var(--pro-bg-secondary)] py-1.5 pl-3 pr-8 text-xs !text-[var(--pro-text)] outline-none focus:!border-[var(--pro-accent)]"
                       >
                         {TRAINING_CATEGORIES.map((item) => (
                           <option key={item.id} value={item.id}>{item.title}</option>
                         ))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7FD5A0]" />
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pro-accent)]" />
                     </div>
                     <button
                       type="submit"
                       disabled={!input.trim()}
                       aria-label="Send classification"
-                      className="keep-white flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6FE19B] text-[#122419] transition-colors hover:bg-[#93F3B8] disabled:opacity-35"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--pro-accent)] text-[#0d1117] transition-colors hover:bg-[var(--pro-accent)]/90 disabled:opacity-35"
                     >
                       <Send className="w-3.5 h-3.5" />
                     </button>
@@ -329,7 +359,7 @@ export function CompanionSandbox() {
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 text-[11px] text-[#7F837C] transition-colors hover:text-[#86EFAE]"
+                className="inline-flex items-center gap-1.5 text-[11px] text-[var(--pro-text-subtle)] transition-colors hover:text-[var(--pro-accent)]"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset training

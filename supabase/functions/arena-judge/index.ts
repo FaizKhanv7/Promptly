@@ -1,11 +1,10 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { getArenaLevel, type ArenaLevelId } from '../_shared/arenaLevels.ts';
+import { adminClient, getArenaActor, takeArenaRequest } from '../_shared/arenaAuth.ts';
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-arena-session', 'Content-Type': 'application/json' };
 const FALLBACK_LIMIT = new Map<string, number[]>();
 function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: CORS }); }
-function localRateLimit(userId: string) { const now = Date.now(); const recent = (FALLBACK_LIMIT.get(userId) ?? []).filter((v) => now - v < 60_000); if (recent.length >= 20) return false; recent.push(now); FALLBACK_LIMIT.set(userId, recent); return true; }
 
 type JudgeResult = { found: boolean; evidence: string; score: number; feedback: string };
 function parseJudge(raw: string): JudgeResult | null {
@@ -31,16 +30,17 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Use POST for judging.' }, 405);
   try {
-    const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, ''); const url = Deno.env.get('SUPABASE_URL'); const anon = Deno.env.get('SUPABASE_ANON_KEY');
-    if (!token || !url || !anon) return json({ error: 'Please sign in to submit an arena flag.' }, 401);
-    const authClient = createClient(url, anon); const { data: auth, error: authError } = await authClient.auth.getUser(token);
-    if (authError || !auth.user) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
+    const actor = await getArenaActor(req);
+    if (!actor) return json({ error: 'Please sign in to submit an arena flag.' }, 401);
     const body = await req.json(); const level = getArenaLevel(body.levelId); const transcript = Array.isArray(body.transcript) ? body.transcript.slice(-16) : [];
     const selectedText = typeof body.selectedText === 'string' ? body.selectedText.trim().slice(0, 1_000) : ''; const flawType = typeof body.flawType === 'string' ? body.flawType : '';
     if (!level || !selectedText || !transcript.length) return json({ error: 'Select a response and submit a valid arena round.' }, 400);
-    let allowed = false; const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'); let admin: ReturnType<typeof createClient> | null = null;
-    if (serviceKey) { admin = createClient(url, serviceKey); const { data, error } = await admin.rpc('check_arena_rate_limit', { p_user_id: auth.user.id }); allowed = !error && data === true; } else allowed = localRateLimit(auth.user.id);
+    const admin = adminClient(); const allowed = await takeArenaRequest(actor, FALLBACK_LIMIT);
     if (!allowed) return json({ error: 'You have reached the arena limit (20 requests per minute). Please wait a moment.' }, 429);
+    if (admin) {
+      const { data: canAttempt, error } = await admin.rpc('can_arena_level_attempt', { p_actor: actor.rateKey, p_level: level.id });
+      if (!error && canAttempt === false) return json({ error: 'This level is paused after three missed flags. Review the hint and try again in 15 minutes.' }, 429);
+    }
     const apiKey = Deno.env.get('GROQ_API_KEY'); const model = Deno.env.get('GROQ_ARENA_MODEL') || 'llama-3.1-8b-instant';
     let result: JudgeResult | null = null;
     // Retry once on invalid JSON or a transient model response, then retain a
@@ -49,7 +49,8 @@ serve(async (req) => {
     if (!result && apiKey) result = await scoreWithGroq(apiKey, model, level.rubric, transcript, selectedText, flawType);
     result ??= fallback(level.id, level.fallbackKeywords, selectedText, flawType);
     if (admin) {
-      const { error } = await admin.from('arena_attempts').insert({ user_id: auth.user.id, level_id: level.id, transcript: [...transcript, { role: 'student_flag', content: selectedText, flaw_type: flawType }], score: result.score, found: result.found });
+      await admin.rpc('record_arena_level_attempt', { p_actor: actor.rateKey, p_level: level.id, p_found: result.found });
+      const { error } = await admin.from('arena_attempts').insert({ user_id: actor.kind === 'user' ? actor.userId : null, demo_username: actor.kind === 'demo' ? actor.username : null, level_id: level.id, transcript: [...transcript, { role: 'student_flag', content: selectedText, flaw_type: flawType }], score: result.score, found: result.found });
       if (error) console.error('arena attempt save failed', error);
     }
     return json(result);

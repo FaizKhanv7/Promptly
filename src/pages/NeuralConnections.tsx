@@ -3,6 +3,7 @@ import { ArrowLeft, BrainCircuit, CircleDot } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { TRAINING_CATEGORIES, type TrainingCategory, type TrainingCategoryId } from '../data/training';
 import { COMPANION_UPDATED_EVENT, loadCompanionState } from '../lib/companion';
+import { useProOutlet } from './pro/ProLayout';
 
 type LearnedPrompt = {
   key: string;
@@ -32,9 +33,9 @@ const HEIGHT = 650;
 const CENTER_X = WIDTH / 2;
 const CENTER_Y = HEIGHT / 2;
 const CATEGORY_COLORS: Record<TrainingCategoryId, string> = {
-  prompts: '#55AE77',
-  bias: '#6CBF8C',
-  hallucination: '#85D3A3',
+  prompts: '#58A6FF',
+  bias: '#A371F7',
+  hallucination: '#39C5CF',
 };
 
 function promptKey(categoryId: string, text: string, label: 0 | 1) {
@@ -185,7 +186,7 @@ function AllTrainingNetwork({
                 y1={hub.screenY}
                 x2={point.screenX}
                 y2={point.screenY}
-                stroke={highlighted ? '#338352' : '#B5E1C6'}
+                stroke={highlighted ? '#58A6FF' : '#30363D'}
                 strokeWidth={highlighted ? 1.8 : 0.72}
                 opacity={highlighted ? 0.9 : 0.46}
               />
@@ -194,7 +195,7 @@ function AllTrainingNetwork({
                 y1={point.screenY}
                 x2={outcome.screenX}
                 y2={outcome.screenY}
-                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#CBE9D6'}
+                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#21262D'}
                 strokeWidth={highlighted ? 2.2 : 0.82}
                 opacity={highlighted ? 1 : 0.55}
               />
@@ -214,7 +215,7 @@ function AllTrainingNetwork({
             width={size}
             height={size}
             rx="1"
-            fill={isPositive ? '#3CB66B' : '#C6926B'}
+            fill={isPositive ? '#3FB950' : '#D29922'}
             stroke="#FFFFFF"
             strokeWidth="1.5"
             opacity={0.7 + ((outcome.depth + 1) / 2) * 0.3}
@@ -244,8 +245,8 @@ function AllTrainingNetwork({
               width={highlighted ? size + 5 : size}
               height={highlighted ? size + 5 : size}
               rx="1"
-              fill={highlighted ? '#205E38' : CATEGORY_COLORS[point.category.id]}
-              stroke={highlighted ? '#EAFAF0' : '#FFFFFF'}
+              fill={highlighted ? '#58A6FF' : CATEGORY_COLORS[point.category.id]}
+              stroke={highlighted ? '#E6EDF3' : '#FFFFFF'}
               strokeWidth={highlighted ? 2 : 1}
               opacity={0.68 + ((point.depth + 1) / 2) * 0.32}
             >
@@ -261,7 +262,7 @@ function AllTrainingNetwork({
         width="16"
         height="16"
         rx="1"
-        fill="#205E38"
+        fill="#58A6FF"
         stroke="#FFFFFF"
         strokeWidth="2"
       >
@@ -296,14 +297,14 @@ function CategoryNetwork({
     >
       <title id="category-network-title">{category.title} training connections</title>
       <desc id="category-network-description">Each center node is a prompt labeled in the sandbox, linked to the outcome selected for it.</desc>
-      <text x="110" y={centerY - 34} textAnchor="middle" fill="#338352" fontSize="16" fontWeight="500">{category.title}</text>
-      <circle cx="110" cy={centerY} r="25" fill="#DAF5E4" stroke="#88CEA3" strokeWidth="2" />
-      <text x="110" y={centerY + 5} textAnchor="middle" fill="#205E38" fontSize="12">training</text>
+      <text x="110" y={centerY - 34} textAnchor="middle" fill="#58A6FF" fontSize="16" fontWeight="500">{category.title}</text>
+      <circle cx="110" cy={centerY} r="25" fill="#0D1E36" stroke="#1F6FEB" strokeWidth="2" />
+      <text x="110" y={centerY + 5} textAnchor="middle" fill="#58A6FF" fontSize="12">training</text>
 
-      <circle cx="880" cy={positiveY} r="31" fill="#DAF5E4" stroke="#66BC87" strokeWidth="2" />
-      <circle cx="880" cy={negativeY} r="31" fill="#F3F4F6" stroke="#D2AD91" strokeWidth="2" />
-      <text x="880" y={positiveY + 4} textAnchor="middle" fill="#205E38" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
-      <text x="880" y={negativeY + 4} textAnchor="middle" fill="#89664F" fontSize="10" fontWeight="500">{category.negativeLabel}</text>
+      <circle cx="880" cy={positiveY} r="31" fill="#0D2818" stroke="#3FB950" strokeWidth="2" />
+      <circle cx="880" cy={negativeY} r="31" fill="#1C2128" stroke="#D29922" strokeWidth="2" />
+      <text x="880" y={positiveY + 4} textAnchor="middle" fill="#3FB950" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
+      <text x="880" y={negativeY + 4} textAnchor="middle" fill="#D29922" fontSize="10" fontWeight="500">{category.negativeLabel}</text>
 
       {prompts.map((prompt, index) => {
         const y = ((index + 1) / (prompts.length + 1)) * height;
@@ -312,12 +313,12 @@ function CategoryNetwork({
         const hovered = prompt.key === hoveredKey;
         return (
           <g key={prompt.key} onPointerEnter={() => onHover(prompt.key)} onPointerLeave={() => onHover(null)}>
-            <line x1="135" y1={centerY} x2="440" y2={y} stroke="#9ED4B3" strokeWidth="1.5" opacity="0.48" />
-            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#59B17B' : '#B58E72'} strokeWidth="2" opacity="0.62" />
-            <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#205E38' : CATEGORY_COLORS[category.id]} stroke="#FFFFFF" strokeWidth="2">
+            <line x1="135" y1={centerY} x2="440" y2={y} stroke="#30363D" strokeWidth="1.5" opacity="0.7" />
+            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#58A6FF' : '#D29922'} strokeWidth="2" opacity="0.72" />
+            <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#58A6FF' : CATEGORY_COLORS[category.id]} stroke="#FFFFFF" strokeWidth="2">
               <title>{`${shorten(prompt.text)} → ${positive ? category.positiveLabel : category.negativeLabel}`}</title>
             </circle>
-            <text x="466" y={y + 4} fill="#63564A" fontSize="12">{shorten(prompt.text, 46)}</text>
+            <text x="466" y={y + 4} fill="#E6EDF3" fontSize="12">{shorten(prompt.text, 46)}</text>
           </g>
         );
       })}
@@ -327,6 +328,7 @@ function CategoryNetwork({
 
 export default function NeuralConnections() {
   const navigate = useNavigate();
+  const { setBreadcrumbs, setOutlineHeadings } = useProOutlet();
   const [, setVersion] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState<'all' | TrainingCategoryId>('all');
   const [rotation, setRotation] = useState({ x: -0.12, y: -0.38 });
@@ -338,6 +340,15 @@ export default function NeuralConnections() {
     window.addEventListener(COMPANION_UPDATED_EVENT, refresh);
     return () => window.removeEventListener(COMPANION_UPDATED_EVENT, refresh);
   }, []);
+
+  useEffect(() => {
+    setBreadcrumbs([
+      { label: 'Promptly Pro', to: '/pro' },
+      { label: 'Experiment', to: '/pro/experiment' },
+      { label: 'Neural connections' },
+    ]);
+    setOutlineHeadings([]);
+  }, [setBreadcrumbs, setOutlineHeadings]);
 
   const { prompts, totalLabels } = buildPrompts();
   const visibleCategories = TRAINING_CATEGORIES.filter((category) => categoryFilter === 'all' || category.id === categoryFilter);
@@ -371,23 +382,23 @@ export default function NeuralConnections() {
   };
 
   return (
-    <section className="min-h-screen px-5 sm:px-8 md:px-12 pt-24 md:pt-28 pb-16 bg-[#FFFFFF] text-[#241C18]">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col gap-5 border-b border-[#D1D5DB] pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <section className="space-y-6 py-2 text-[var(--pro-text)]">
+      <div>
+        <div className="flex flex-col gap-5 border-b border-[var(--pro-border)] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <button
               type="button"
-              onClick={() => navigate('/companion')}
-              className="inline-flex items-center gap-2 text-sm text-[#75675A] hover:text-[#205E38] transition-colors"
+              onClick={() => navigate('/pro/experiment')}
+              className="inline-flex items-center gap-2 text-xs font-mono text-[var(--pro-text-muted)] transition-colors hover:text-[var(--pro-accent)]"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to companion
+              Back to Experiment
             </button>
             <div className="flex items-center gap-3 mt-5">
-              <BrainCircuit className="w-7 h-7 text-[#338352]" />
+              <BrainCircuit className="h-7 w-7 text-[var(--pro-accent)]" />
               <div>
-                <h1 className="text-2xl sm:text-3xl font-light tracking-tight">Neural connections</h1>
-                <p className="text-sm text-[#75675A] mt-1">
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Neural connections</h1>
+                <p className="mt-1 text-sm text-[var(--pro-text-muted)]">
                   {categoryFilter === 'all'
                     ? 'Rotate your learned network and trace every saved prompt to its outcome.'
                     : 'Trace each saved prompt from its training type to the label you selected.'}
@@ -396,17 +407,19 @@ export default function NeuralConnections() {
             </div>
           </div>
 
-          <p className="text-sm text-[#75675A] sm:text-right">
-            <span className="text-[#205E38] font-medium">{visiblePrompts.length}</span> saved prompt connections · {totalLabels} labels
+          <p className="text-sm text-[var(--pro-text-muted)] sm:text-right">
+            <span className="font-medium text-[var(--pro-accent)]">{visiblePrompts.length}</span> saved prompt connections · {totalLabels} labels
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 mt-6" aria-label="Connection type filter">
+        <div className="mt-6 flex flex-wrap gap-2" aria-label="Connection type filter">
           <button
             type="button"
             onClick={() => selectFilter('all')}
             className={`rounded-full px-3.5 py-2 text-sm transition-colors ${
-              categoryFilter === 'all' ? 'keep-white bg-[#338352] text-white' : 'bg-white/75 text-[#63564A] hover:bg-[#DAF5E4]'
+              categoryFilter === 'all'
+                ? 'bg-[var(--pro-accent)] text-[#0d1117]'
+                : 'border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] text-[var(--pro-text-muted)] hover:border-[var(--pro-accent-muted)] hover:text-[var(--pro-text)]'
             }`}
           >
             All training
@@ -417,7 +430,9 @@ export default function NeuralConnections() {
               type="button"
               onClick={() => selectFilter(category.id)}
               className={`rounded-full px-3.5 py-2 text-sm transition-colors ${
-                categoryFilter === category.id ? 'keep-white bg-[#338352] text-white' : 'bg-white/75 text-[#63564A] hover:bg-[#DAF5E4]'
+                categoryFilter === category.id
+                  ? 'bg-[var(--pro-accent)] text-[#0d1117]'
+                  : 'border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] text-[var(--pro-text-muted)] hover:border-[var(--pro-accent-muted)] hover:text-[var(--pro-text)]'
               }`}
             >
               {category.title}
@@ -425,7 +440,7 @@ export default function NeuralConnections() {
           ))}
         </div>
 
-        <div className="mt-6 rounded-3xl border border-[#E5E7EB] bg-[#FFFFFF] p-3 sm:p-6 shadow-[0_14px_40px_rgba(49, 127, 79,0.08)]">
+        <div className="mt-6 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-3 shadow-sm sm:p-6">
           {visiblePrompts.length > 0 ? (
             <>
               {categoryFilter === 'all' ? (
@@ -448,13 +463,13 @@ export default function NeuralConnections() {
                 />
               )}
 
-              <div className="min-h-16 mt-3 rounded-2xl bg-[#F3F4F6] px-4 py-3" aria-live="polite">
+              <div className="mt-3 min-h-16 rounded-lg bg-[var(--pro-bg-tertiary)] px-4 py-3" aria-live="polite">
                 {hoveredPrompt ? (
-                  <p className="text-sm text-[#52473D]">
-                    <span className="font-medium text-[#205E38]">{hoveredPrompt.category.title}:</span> “{hoveredPrompt.text}” → <span className="font-medium">{hoveredPrompt.assignedLabel === 1 ? hoveredPrompt.category.positiveLabel : hoveredPrompt.category.negativeLabel}</span>{hoveredPrompt.count > 1 ? ` · labeled ${hoveredPrompt.count} times` : ''}
+                  <p className="text-sm text-[var(--pro-text-muted)]">
+                    <span className="font-medium text-[var(--pro-accent)]">{hoveredPrompt.category.title}:</span> “{hoveredPrompt.text}” → <span className="font-medium text-[var(--pro-text)]">{hoveredPrompt.assignedLabel === 1 ? hoveredPrompt.category.positiveLabel : hoveredPrompt.category.negativeLabel}</span>{hoveredPrompt.count > 1 ? ` · labeled ${hoveredPrompt.count} times` : ''}
                   </p>
                 ) : (
-                  <p className="text-sm text-[#75675A]">
+                  <p className="text-sm text-[var(--pro-text-muted)]">
                     {categoryFilter === 'all'
                       ? 'Hover a square to reveal and highlight its connection. Drag the map in any direction to rotate it.'
                       : 'Hover a prompt node to reveal its exact connection.'}
@@ -463,10 +478,10 @@ export default function NeuralConnections() {
               </div>
             </>
           ) : (
-            <div className="min-h-[32rem] flex flex-col items-center justify-center text-center px-8">
-              <CircleDot className="w-9 h-9 text-[#66BC87] mb-4" />
-              <p className="text-[#241C18]">No saved prompt connections yet.</p>
-              <p className="text-sm text-[#75675A] mt-2 max-w-md">
+            <div className="flex min-h-[32rem] flex-col items-center justify-center px-8 text-center">
+              <CircleDot className="mb-4 h-9 w-9 text-[var(--pro-accent)]" />
+              <p className="text-[var(--pro-text)]">No saved prompt connections yet.</p>
+              <p className="mt-2 max-w-md text-sm text-[var(--pro-text-muted)]">
                 {hasLegacyTraining
                   ? 'Earlier training stored model weights but not the individual prompts. Send a new label in the sandbox and it will appear here with its exact connection.'
                   : 'Send labels in the sandbox to add each prompt and its selected outcome to this network.'}

@@ -1,105 +1,101 @@
-import { useState } from 'react';
-import { LogIn, LogOut, Mail, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { LogIn, LogOut } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { clearArenaSession, loadArenaSession, type ArenaSession } from '../lib/arenaSession';
 
-export default function AuthWidget({ variant = 'desktop' }: { variant?: 'desktop' | 'mobile' }) {
-  const { user, loading, isConfigured, signInWithEmail, signOut } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
+interface AuthWidgetProps {
+  variant?: 'desktop' | 'mobile';
+  onNavigate?: () => void;
+}
 
-  if (!isConfigured || loading) return null;
+export default function AuthWidget({ variant = 'desktop', onNavigate }: AuthWidgetProps) {
+  const { user, signOut } = useAuth();
+  const [arenaSession, setArenaSession] = useState<ArenaSession | null>(loadArenaSession);
+  const location = useLocation();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus('sending');
-    const { error } = await signInWithEmail(email);
-    if (error) {
-      setErrorMessage(error);
-      setStatus('error');
-    } else {
-      setStatus('sent');
+  useEffect(() => {
+    setArenaSession(loadArenaSession());
+  }, [location.pathname]);
+
+  const handleSignOut = async () => {
+    if (user) {
+      await signOut();
+    }
+    if (arenaSession) {
+      clearArenaSession();
+      setArenaSession(null);
     }
   };
 
-  const baseButtonClass =
-    variant === 'desktop'
-      ? 'text-sm px-4 py-2 rounded-full transition-all duration-300 text-white/70 hover:text-white'
-      : 'text-white text-2xl font-light';
+  const displayName = user?.email || arenaSession?.username;
 
-  if (user) {
+  if (displayName) {
+    if (variant === 'desktop') {
+      return (
+        <div className="flex items-center gap-2 pl-1">
+          <span className="text-[#615448] text-xs font-medium max-w-[130px] truncate" title={displayName}>
+            {displayName}
+          </span>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="flex items-center gap-1 text-[#8C7C6D] hover:text-[#241C18] text-xs transition-colors px-2.5 py-1 rounded-full hover:bg-[#F3F4F6]"
+            title="Sign out"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      );
+    }
+
     return (
-      <div className={variant === 'desktop' ? 'flex items-center gap-2' : 'flex flex-col items-center gap-3'}>
-        <span className={variant === 'desktop' ? 'text-white/40 text-xs' : 'text-white/50 text-sm'}>
-          {user.email}
-        </span>
+      <div className="flex flex-col items-center gap-2">
+        <span className="text-[#615448] text-base font-medium">{displayName}</span>
         <button
           type="button"
-          onClick={() => signOut()}
-          className={
-            variant === 'desktop'
-              ? 'flex items-center gap-1.5 text-white/50 hover:text-white text-xs transition-colors'
-              : 'flex items-center gap-2 text-white/50 text-base'
-          }
+          onClick={() => {
+            handleSignOut();
+            onNavigate?.();
+          }}
+          className="flex items-center gap-1.5 text-[#8C7C6D] hover:text-[#241C18] text-sm transition-colors px-3 py-1.5 rounded-full hover:bg-[#F3F4F6]"
         >
-          <LogOut className="w-3.5 h-3.5" />
-          Sign out
+          <LogOut className="w-4 h-4" />
+          <span>Sign out</span>
         </button>
       </div>
     );
   }
 
-  return (
-    <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} className={baseButtonClass}>
-        <span className="inline-flex items-center gap-1.5">
-          <LogIn className="w-3.5 h-3.5" />
-          Sign in
-        </span>
-      </button>
+  const isLoginPage = location.pathname === '/login';
 
-      {open && (
-        <div
-          className={
-            variant === 'desktop'
-              ? 'absolute right-0 top-full mt-3 w-72 rounded-2xl liquid-glass p-4 z-50'
-              : 'mt-4 w-72 rounded-2xl liquid-glass p-4'
-          }
-        >
-          {status === 'sent' ? (
-            <p className="text-white/70 text-sm font-light">
-              Check <span className="text-white">{email}</span> for a sign-in link.
-            </p>
-          ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-              <p className="text-white/50 text-xs">
-                Sign in to sync your XP and badges across devices. No password needed.
-              </p>
-              <div className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2">
-                <Mail className="w-3.5 h-3.5 text-white/40 shrink-0" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@school.edu"
-                  className="bg-transparent text-sm text-white placeholder:text-white/30 outline-none w-full"
-                />
-              </div>
-              {status === 'error' && <p className="text-red-300 text-xs">{errorMessage}</p>}
-              <button
-                type="submit"
-                disabled={status === 'sending'}
-                className="flex items-center justify-center gap-2 bg-white text-black text-sm font-medium px-4 py-2 rounded-full hover:bg-white/90 disabled:opacity-60 transition-colors"
-              >
-                {status === 'sending' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Send magic link
-              </button>
-            </form>
-          )}
-        </div>
-      )}
-    </div>
+  if (variant === 'desktop') {
+    return (
+      <Link
+        to="/login"
+        className={`text-sm px-3.5 py-1.5 rounded-full transition-all duration-200 inline-flex items-center gap-1.5 ${
+          isLoginPage
+            ? 'bg-[#E5E7EB] text-[#241C18] font-medium shadow-xs'
+            : 'text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]'
+        }`}
+      >
+        <LogIn className="w-3.5 h-3.5" />
+        <span>Sign in</span>
+      </Link>
+    );
+  }
+
+  return (
+    <Link
+      to="/login"
+      onClick={onNavigate}
+      className={`text-2xl font-light hover:text-[#317F4F] transition-colors inline-flex items-center gap-2 ${
+        isLoginPage ? 'text-[#317F4F] font-normal' : 'text-[#241C18]'
+      }`}
+    >
+      <LogIn className="w-5 h-5" />
+      <span>Sign in</span>
+    </Link>
   );
 }

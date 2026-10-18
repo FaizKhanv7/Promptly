@@ -11,6 +11,8 @@ export type Profile = {
   current_streak: number;
   longest_streak: number;
   last_active_date: string | null;
+  last_active_at?: string | null;
+  role: 'student' | 'teacher';
 };
 
 export const AVATAR_COLORS = ['#46EA85', '#87F2B0', '#87F2B0', '#a78bfa', '#f472b6', '#fb923c', '#21E66C', '#facc15'];
@@ -19,8 +21,8 @@ type ProfileContextValue = {
   profile: Profile | null;
   loading: boolean;
   needsSetup: boolean; // signed in, Supabase configured, but no profile row yet
-  createProfile: (displayName: string, avatarColor: string) => Promise<{ error: string | null }>;
-  updateProfile: (patch: Partial<Pick<Profile, 'display_name' | 'avatar_color' | 'bio'>>) => Promise<{ error: string | null }>;
+  createProfile: (displayName: string, avatarColor: string, role?: Profile['role']) => Promise<{ error: string | null }>;
+  updateProfile: (patch: Partial<Pick<Profile, 'display_name' | 'avatar_color' | 'bio' | 'role'>>) => Promise<{ error: string | null }>;
 };
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
@@ -57,12 +59,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
-  const createProfile = async (displayName: string, avatarColor: string) => {
+  const createProfile = async (displayName: string, avatarColor: string, role: Profile['role'] = 'student') => {
     if (!supabase || !user) return { error: 'Sign-in is not configured for this deployment.' };
 
     const { data, error } = await supabase
       .from('profiles')
-      .insert({ id: user.id, display_name: displayName.trim(), avatar_color: avatarColor })
+      .insert({ id: user.id, display_name: displayName.trim(), avatar_color: avatarColor, role })
       .select()
       .single();
 

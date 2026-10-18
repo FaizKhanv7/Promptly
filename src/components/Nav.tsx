@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X, HelpCircle, Accessibility } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthWidget from './AuthWidget';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { useTheme } from '../context/ThemeContext';
 import type { TranslationKey } from '../lib/i18n';
 
 const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.home', to: '/' },
   { key: 'nav.modules', to: '/modules' },
   { key: 'nav.blasts', to: '/blasts' },
-  { key: 'nav.companion', to: '/companion' },
   { key: 'nav.arena', to: '/arena' },
   { key: 'nav.leaderboard', to: '/leaderboard' },
-  { key: 'nav.reference', to: '/reference' },
 ];
 
 export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) {
@@ -22,6 +21,8 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   const lastScrollY = useRef(0);
   const location = useLocation();
   const { t } = useAccessibility();
+  const { setMode, isPro } = useTheme();
+  const navigate = useNavigate();
 
   const isActive = (to: string) =>
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
@@ -89,6 +90,46 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           >
             <HelpCircle className="w-4 h-4" />
           </button>
+          <div
+            role="group"
+            aria-label="Mode selection"
+            className="inline-flex items-center p-0.5 rounded-full bg-[#E5E7EB] border border-[#D1D5DB]/60 ml-1 text-xs"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setMode('standard');
+                if (location.pathname.startsWith('/pro')) {
+                  navigate('/');
+                }
+              }}
+              className={`px-2.5 py-1 rounded-full font-medium transition-all ${
+                !isPro
+                  ? 'bg-[#FFFFFF] text-[#241C18] shadow-xs'
+                  : 'text-[#615448] hover:text-[#241C18]'
+              }`}
+              aria-pressed={!isPro}
+            >
+              Standard
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('professional');
+                if (!location.pathname.startsWith('/pro')) {
+                  navigate('/pro');
+                }
+              }}
+              className={`px-2.5 py-1 rounded-full font-medium transition-all ${
+                isPro
+                  ? 'bg-[#241814] text-[#FFFFFF] shadow-xs'
+                  : 'text-[#615448] hover:text-[#241C18]'
+              }`}
+              aria-pressed={isPro}
+            >
+              Pro
+            </button>
+          </div>
           <div className="ml-1">
             <AuthWidget variant="desktop" />
           </div>
@@ -187,9 +228,55 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
+                transition={{ delay: 0.42 }}
+                className="inline-flex items-center p-1 rounded-full bg-[#E5E7EB] border border-[#D1D5DB] text-xs"
+                role="group"
+                aria-label="Mobile mode switcher"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('standard');
+                    setIsOpen(false);
+                    if (location.pathname.startsWith('/pro')) {
+                      navigate('/');
+                    }
+                  }}
+                  className={`px-4 py-1.5 rounded-full font-medium transition-all ${
+                    !isPro
+                      ? 'bg-[#FFFFFF] text-[#241C18] shadow-xs font-semibold'
+                      : 'text-[#615448]'
+                  }`}
+                  aria-pressed={!isPro}
+                >
+                  Standard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('professional');
+                    setIsOpen(false);
+                    if (!location.pathname.startsWith('/pro')) {
+                      navigate('/pro');
+                    }
+                  }}
+                  className={`px-4 py-1.5 rounded-full font-medium transition-all ${
+                    isPro
+                      ? 'bg-[#241814] text-[#FFFFFF] shadow-xs font-semibold'
+                      : 'text-[#615448]'
+                  }`}
+                  aria-pressed={isPro}
+                >
+                  Pro
+                </button>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 20 }}
                 transition={{ delay: 0.45 }}
               >
-                <AuthWidget variant="mobile" />
+                <AuthWidget variant="mobile" onNavigate={() => setIsOpen(false)} />
               </motion.div>
               <motion.button
                 type="button"

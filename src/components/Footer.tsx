@@ -94,8 +94,8 @@ export default function Footer() {
             <Link to="/modules" className="text-[#E5E7EB] hover:text-white transition-colors">
               Modules
             </Link>
-            <Link to="/companion" className="text-[#E5E7EB] hover:text-white transition-colors">
-              AI Companion
+            <Link to="/pro/experiment" className="text-[#E5E7EB] hover:text-white transition-colors">
+              Experiment (Pro)
             </Link>
             <Link to="/leaderboard" className="text-[#E5E7EB] hover:text-white transition-colors">
               Leaderboard
