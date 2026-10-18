@@ -1,0 +1,14 @@
+// Standard <-> Pro switching lands you on the equivalent page in the other
+// mode rather than always dumping you on its home. Pages with no counterpart
+// fall back to the other mode's home.
+
+export function toProPath(pathname: string): string {
+  if (pathname === '/modules' || pathname.startsWith('/modules/')) return '/pro/modules';
+  if (pathname.startsWith('/companion')) return '/pro/experiment';
+  return '/pro';
+}
+
+export function toStandardPath(pathname: string): string {
+  if (pathname === '/pro/modules' || pathname.startsWith('/pro/track/')) return '/modules';
+  return '/';
+}

@@ -59,6 +59,21 @@ const SPELL_STYLE: Record<SpellId, { grad: string; glow: string; fx: string; Ico
 
 type Floater = { id: number; x: number; y: number; text: string; color: string; big?: boolean };
 
+// Turn timeline: answer -> the question shows right/wrong briefly and closes ->
+// the attack plays on the clear stage -> a short pause -> the explanation card.
+const REVEAL_MS = 450;
+const CARD_DELAY_MS = 450;
+
+/** How long the on-stage attack takes, so the explanation can wait for it. */
+function attackDuration(turn: TurnResult): number {
+  if (!turn.correct) return 1900;
+  if (turn.intent.kind === 'spell') {
+    const base = turn.intent.spell === 'nova' ? 2300 : 1500;
+    return base + (turn.assist?.startsWith('Pet strike') ? 900 : turn.assist ? 600 : 0);
+  }
+  return 1300;
+}
+
 function Orbs({ filled, total, color, label }: { filled: number; total: number; color: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1" role="img" aria-label={`${label}: ${filled} of ${total}`}>
@@ -123,6 +138,12 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
   const shakeCtl = useAnimationControls();
   const [flash, setFlash] = useState<{ id: number; color: string } | null>(null);
   const [petHop, setPetHop] = useState(0);
+  const [petDash, setPetDash] = useState(0);
+  const [knock, setKnock] = useState({ n: 0, power: 0 });
+  const [charging, setCharging] = useState(false);
+  const [dim, setDim] = useState(false);
+  const [reticle, setReticle] = useState<{ id: number } | null>(null);
+  const [runeRing, setRuneRing] = useState<{ id: number; color: string } | null>(null);
   const [vanish, setVanish] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [intro, setIntro] = useState(true);
@@ -166,7 +187,10 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
       return;
     }
     setFbStage('reveal');
-    fbTimers.current.push(window.setTimeout(() => setFbStage('hidden'), 800), window.setTimeout(() => setFbStage('card'), 1500));
+    fbTimers.current.push(
+      window.setTimeout(() => setFbStage('hidden'), REVEAL_MS),
+      window.setTimeout(() => setFbStage('card'), REVEAL_MS + (state.turn ? attackDuration(state.turn) : 1200) + CARD_DELAY_MS),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.turnCount]);
 
@@ -211,12 +235,13 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
     setFloaters((f) => [...f, { id, x: p.x, y: p.y, text, color, big }]);
     later(1200, () => setFloaters((f) => f.filter((x) => x.id !== id)));
   };
-  const doShake = (amp: number) => {
+  const doShake = (amp: number, zoom = 0) => {
     if (reduce) return;
     void shakeCtl.start({
       x: [0, -amp, amp, -amp * 0.6, amp * 0.6, 0],
       y: [0, amp * 0.5, -amp * 0.5, amp * 0.3, 0, 0],
-      transition: { duration: 0.42 },
+      scale: zoom > 0 ? [1, 1 + zoom, 1 + zoom * 0.4, 1] : 1,
+      transition: { duration: 0.45 },
     });
   };
   const doFlash = (color: string) => setFlash({ id: idRef.current++, color });
@@ -225,81 +250,163 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
     const fx = fxRef.current;
     const snd = save.sound;
     const intent = turn.intent;
+    const petStrike = !!turn.assist?.startsWith('Pet strike');
+
+    // Shared bits of the choreography
+    const hitEnemy = (power: number) => {
+      setHurtEnemy(true);
+      later(power > 1 ? 480 : 340, () => setHurtEnemy(false));
+      setKnock((k) => ({ n: k.n + 1, power: es * 0.05 * power }));
+    };
+    const lockOn = (color: string) => {
+      setReticle({ id: idRef.current++ });
+      setRuneRing({ id: idRef.current++, color });
+      later(1000, () => {
+        setReticle(null);
+        setRuneRing(null);
+      });
+    };
 
     if (turn.correct) {
       if (intent.kind === 'spell') {
         const st = SPELL_STYLE[intent.spell];
-        const nova = intent.spell === 'nova';
+        const crit = turn.bonuses.length >= 2;
+        const baseDmg = turn.playerDamage - (petStrike ? 15 : 0);
+        const hpAfterMain = Math.max(0, state.enemyHp + (petStrike ? 15 : 0));
+        // Damage number, bonus callouts and the health bar, all at the moment of impact.
+        const showDamage = () => {
+          addFloater({ x: enemyCenter.x, y: enemyCenter.y - es * 0.25 }, `-${baseDmg}`, turn.bonuses.length > 0 ? '#FFB03A' : '#FFE9A8', turn.bonuses.length > 0 || intent.spell === 'nova');
+          if (crit) {
+            later(120, () => addFloater({ x: enemyCenter.x, y: enemyCenter.y - es * 0.8 }, 'CRITICAL!', '#FFD54A', true));
+            fx?.ring(enemyCenter, '#FFD54A', 210, 0.6);
+            doShake(7, 0.02);
+          }
+          turn.bonuses.forEach((b, k) =>
+            later(160 + k * 170, () => addFloater({ x: enemyCenter.x + (k % 2 ? 1 : -1) * es * 0.32, y: enemyCenter.y - es * 0.55 - k * 26 }, `${b.split(' ')[0].toUpperCase()}!`, '#FFB03A')),
+          );
+          setShown((sh) => ({ ...sh, enemyHp: hpAfterMain }));
+        };
+        let mainEnd = 800;
+
         setCasting(true);
         playSfx('cast', snd);
-        fx?.burst(wand, { color: [st.fx, '#fff'], count: nova ? 30 : 14, speed: nova ? 160 : 120, size: 4, gravity: -30, life: 0.5 });
-        if (nova) fx?.ring(wand, st.fx, 90, 0.6);
-        later(nova ? 380 : 180, () => {
-          const dur = intent.spell === 'spark' ? 0.45 : intent.spell === 'bolt' ? 0.34 : 0.62;
-          playSfx('whoosh', snd);
-          fx?.projectile(wand, enemyCenter, { color: st.fx, size: nova ? 20 : intent.spell === 'bolt' ? 13 : 10, duration: dur, arc: nova ? 120 : 60 }, () => {
-            fx?.burst(enemyCenter, { color: [st.fx, '#fff', '#FFE9A8'], count: nova ? 56 : 28, speed: nova ? 420 : 300, size: nova ? 6 : 4.5, gravity: 300, life: 0.8 });
-            fx?.ring(enemyCenter, st.fx, nova ? 190 : 120);
-            if (intent.spell === 'bolt') fx?.bolt({ x: enemyCenter.x, y: -20 }, enemyCenter, '#A8F5C5');
-            playSfx(nova ? 'boom' : intent.spell === 'bolt' ? 'zap' : 'hit', snd);
-            setHurtEnemy(true);
-            later(380, () => setHurtEnemy(false));
-            doShake(nova ? 16 : intent.spell === 'bolt' ? 9 : 5);
-            if (nova) doFlash('#E3CCF8');
-            const base = turn.playerDamage - (turn.assist?.startsWith('Pet strike') ? 15 : 0);
-            addFloater({ x: enemyCenter.x, y: enemyCenter.y - es * 0.25 }, `-${base}`, turn.bonuses.length > 0 ? '#FFB03A' : '#FFE9A8', turn.bonuses.length > 0 || nova);
-            turn.bonuses.forEach((b, k) =>
-              later(140 + k * 160, () =>
-                addFloater({ x: enemyCenter.x + (k % 2 ? 1 : -1) * es * 0.3, y: enemyCenter.y - es * 0.62 - k * 24 }, `${b.split(' ')[0].toUpperCase()}!`, '#FFB03A'),
-              ),
-            );
-            setShown((s) => ({ ...s, enemyHp: Math.max(0, state.enemyHp + (turn.assist?.startsWith('Pet strike') ? 15 : 0)) }));
-          });
-          later(Math.round(dur * 1000) + 120, () => setCasting(false));
-          // Pet strike follows the spell.
-          if (turn.assist?.startsWith('Pet strike')) {
-            later(Math.round(dur * 1000) + 320, () => {
-              setPetHop((n) => n + 1);
-              playSfx('cast', snd);
-              fx?.projectile(petCenter, enemyCenter, { color: '#C79BF0', size: 11, duration: 0.4, arc: 40 }, () => {
-                fx?.burst(enemyCenter, { color: ['#C79BF0', '#fff'], count: 22, speed: 280, size: 4, gravity: 300 });
-                fx?.ring(enemyCenter, '#C79BF0', 110);
+        lockOn(st.fx);
+
+        if (intent.spell === 'spark') {
+          // Ping: a quick three-packet volley.
+          fx?.burst(wand, { color: [st.fx, '#fff'], count: 12, speed: 120, size: 4, gravity: -30, life: 0.45, glyphs: ['0', '1'] });
+          [0, 1, 2].forEach((i) =>
+            later(180 + i * 120, () => {
+              playSfx('whoosh', snd);
+              const aim = { x: enemyCenter.x + (i - 1) * es * 0.09, y: enemyCenter.y + (i - 1) * es * 0.07 };
+              fx?.projectile(wand, aim, { color: st.fx, size: 8 + i * 1.5, duration: 0.36, arc: 40 + i * 32 }, () => {
+                const last = i === 2;
+                fx?.burst(aim, { color: [st.fx, '#fff'], count: last ? 28 : 12, speed: last ? 330 : 220, size: last ? 5 : 3.5, gravity: 260, life: 0.7, glyphs: last ? ['0', '1', '{}', '//'] : undefined });
+                fx?.ring(aim, st.fx, last ? 140 : 70, 0.45);
                 playSfx('hit', snd);
-                setHurtEnemy(true);
-                later(300, () => setHurtEnemy(false));
-                doShake(6);
-                addFloater({ x: enemyCenter.x + es * 0.15, y: enemyCenter.y + es * 0.05 }, '-15', '#C79BF0');
-                setShown((s) => ({ ...s, enemyHp: state.enemyHp }));
+                hitEnemy(last ? 1 : 0.5);
+                doShake(last ? 6 : 3);
+                if (last) showDamage();
               });
+            }),
+          );
+          later(920, () => setCasting(false));
+          mainEnd = 800;
+        } else if (intent.spell === 'bolt') {
+          // Query: charge up, then a laser beam with code spraying off the impact.
+          fx?.converge(wand, st.fx, 22, 90, 0.3);
+          later(320, () => {
+            playSfx('zap', snd);
+            fx?.beam(wand, enemyCenter, st.fx, 0.42, 20);
+            fx?.bolt(wand, enemyCenter, '#E6FFF0');
+            later(80, () => fx?.bolt(wand, enemyCenter, st.fx));
+            later(110, () => {
+              fx?.burst(enemyCenter, { color: [st.fx, '#fff'], count: 30, speed: 340, size: 4.5, gravity: 280, life: 0.85, glyphs: ['</>', '{}', 'SELECT', '*', '1', '0'] });
+              fx?.ring(enemyCenter, st.fx, 160, 0.55);
+              fx?.bolt({ x: enemyCenter.x, y: -20 }, enemyCenter, '#BFFAD6');
+              playSfx('hit', snd);
+              hitEnemy(1.4);
+              doShake(10, 0.02);
+              doFlash('#D9FFE8');
+              showDamage();
             });
-          }
-        });
+          });
+          later(760, () => setCasting(false));
+          mainEnd = 760;
+        } else {
+          // Deploy: the stage dims while energy gathers, then one huge hit with a triple shockwave.
+          setDim(true);
+          fx?.converge(wand, st.fx, 38, 180, 0.62);
+          fx?.ring(wand, st.fx, 120, 0.62);
+          later(120, () => fx?.converge(enemyCenter, st.fx, 20, es * 0.55, 0.5));
+          later(680, () => {
+            setDim(false);
+            playSfx('whoosh', snd);
+            fx?.projectile(wand, enemyCenter, { color: st.fx, size: 26, duration: 0.55, arc: 170 }, () => {
+              fx?.burst(enemyCenter, { color: [st.fx, '#fff', '#FFE9A8'], count: 70, speed: 460, size: 6, gravity: 300, life: 0.95, glyphs: undefined });
+              fx?.burst(enemyCenter, { color: ['#fff', st.fx], count: 22, speed: 380, size: 5, gravity: 200, life: 1, glyphs: ['deploy()', '{}', '0', '1', '=>'] });
+              fx?.ring(enemyCenter, st.fx, 230, 0.7);
+              later(110, () => fx?.ring(enemyCenter, '#fff', 300, 0.7));
+              later(240, () => fx?.ring(enemyCenter, st.fx, 380, 0.8));
+              playSfx('boom', snd);
+              hitEnemy(2.4);
+              doShake(18, 0.05);
+              doFlash('#F1E6FF');
+              showDamage();
+            });
+          });
+          later(1380, () => setCasting(false));
+          mainEnd = 1400;
+        }
+
+        // The pet dashes in for its own strike once the main attack has landed.
+        if (petStrike) {
+          later(mainEnd + 250, () => {
+            setPetDash((n) => n + 1);
+            playSfx('whoosh', snd);
+            later(260, () => {
+              fx?.burst(enemyCenter, { color: ['#C79BF0', '#fff'], count: 24, speed: 300, size: 4, gravity: 300 });
+              fx?.ring(enemyCenter, '#C79BF0', 120, 0.5);
+              playSfx('hit', snd);
+              hitEnemy(1);
+              doShake(6);
+              addFloater({ x: enemyCenter.x + es * 0.18, y: enemyCenter.y + es * 0.02 }, '-15', '#C79BF0');
+              setShown((sh) => ({ ...sh, enemyHp: state.enemyHp }));
+            });
+          });
+        }
       } else if (intent.kind === 'recharge') {
         playSfx('coin', snd);
-        fx?.rise(trainerCenter, '#F2C94C', 22);
-        fx?.ring(trainerCenter, '#F2C94C', 90, 0.5);
-        addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.5 }, `+${turn.tokenGain} tokens`, '#F2C94C');
+        fx?.converge(trainerCenter, '#F2C94C', 26, 130, 0.45);
+        later(380, () => {
+          fx?.rise(trainerCenter, '#F2C94C', 22);
+          fx?.ring(trainerCenter, '#F2C94C', 100, 0.55);
+          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.5 }, `+${turn.tokenGain} tokens`, '#F2C94C');
+        });
       } else {
         playSfx(turn.rescued ? 'rescue' : 'select', snd);
-        fx?.burst(enemyCenter, { color: ['#FF9EC0', '#FFE9A8', '#fff'], count: turn.rescued ? 60 : 22, speed: 260, size: 5, gravity: -20, life: 1.1 });
-        fx?.ring(enemyCenter, '#FF9EC0', turn.rescued ? 220 : 120, 0.7);
-        if (turn.rescued) {
-          fx?.confetti();
-          doFlash('#FFE9F0');
-        }
+        fx?.converge(enemyCenter, '#FF9EC0', 24, es * 0.6, 0.45);
+        later(420, () => {
+          fx?.burst(enemyCenter, { color: ['#FF9EC0', '#FFE9A8', '#fff'], count: turn.rescued ? 60 : 22, speed: 260, size: 5, gravity: -20, life: 1.1 });
+          fx?.ring(enemyCenter, '#FF9EC0', turn.rescued ? 220 : 120, 0.7);
+          if (turn.rescued) {
+            fx?.confetti();
+            doFlash('#FFE9F0');
+          }
+        });
       }
 
-      if (intent.kind !== 'spell') setShown((s) => ({ ...s, enemyHp: state.enemyHp }));
+      if (intent.kind !== 'spell') setShown((sh) => ({ ...sh, enemyHp: state.enemyHp }));
 
       // Non-damage pet assists
-      if (turn.assist && !turn.assist.startsWith('Pet strike')) {
-        later(350, () => {
+      if (turn.assist && !petStrike) {
+        later(intent.kind === 'spell' ? 900 : 700, () => {
           setPetHop((n) => n + 1);
           if (turn.assist === 'Pet heal') {
             playSfx('levelup', snd);
             fx?.rise(trainerCenter, '#65EE9A', 26);
             addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.4 }, `+${turn.heal}`, '#65EE9A', true);
-            setShown((s) => ({ ...s, playerHp: state.playerHp }));
+            setShown((sh) => ({ ...sh, playerHp: state.playerHp }));
           } else if (turn.assist === 'Pet shield raised') {
             playSfx('shield', snd);
             fx?.ring(trainerCenter, '#90F3B6', 120, 0.7);
@@ -311,37 +418,53 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
         });
       }
     } else {
-      // Wrong answer: the spell fizzles and the glitch retaliates.
+      // Wrong answer: the program crashes, the glitch winds up (red warning), then slams in.
       playSfx('miss', snd);
       setCasting(true);
       fx?.burst(wand, { color: ['#8A8178', '#B9B1A6'], count: 14, speed: 90, size: 9, gravity: -20, life: 0.8, shape: 'smoke' });
-      later(300, () => setCasting(false));
-      later(420, () => setLunge((n) => n + 1));
-      later(700, () => {
+      fx?.burst(wand, { color: ['#FF6B5E', '#FFB1A8'], count: 8, speed: 140, size: 3.5, gravity: 120, life: 0.6, glyphs: ['!', 'x', 'ERR'] });
+      later(320, () => setCasting(false));
+      later(380, () => {
+        setCharging(true);
+        playSfx('cast', snd);
+        fx?.converge(enemyCenter, '#FF6B5E', 24, es * 0.62, 0.5);
+      });
+      later(900, () => {
+        setCharging(false);
+        setLunge((n) => n + 1);
+        playSfx('whoosh', snd);
+      });
+      later(1230, () => {
         if (turn.blocked) {
           playSfx('shield', snd);
-          fx?.ring(trainerCenter, '#90F3B6', 130, 0.7);
-          fx?.burst(trainerCenter, { color: ['#90F3B6', '#fff'], count: 24, speed: 240, size: 4.5, gravity: 0 });
+          fx?.ring(trainerCenter, '#90F3B6', 140, 0.7);
+          later(120, () => fx?.ring(trainerCenter, '#fff', 200, 0.6));
+          fx?.burst(trainerCenter, { color: ['#90F3B6', '#fff'], count: 26, speed: 260, size: 4.5, gravity: 0 });
           addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, 'Blocked!', '#90F3B6', true);
         } else {
           playSfx('boom', snd);
-          fx?.burst(trainerCenter, { color: ['#FF6B5E', '#FFB1A8', '#fff'], count: 30, speed: 300, size: 5, gravity: 260 });
-          fx?.ring(trainerCenter, '#FF6B5E', 120, 0.5);
+          fx?.burst(trainerCenter, { color: ['#FF6B5E', '#FFB1A8', '#fff'], count: 18, speed: 380, size: 3.5, gravity: 200, angle: -0.7, spread: 0.9 });
+          fx?.burst(trainerCenter, { color: ['#FF6B5E', '#fff'], count: 12, speed: 260, size: 3.5, gravity: 120, life: 0.8, glyphs: ['!', 'x', '404', 'ERR'] });
+          fx?.ring(trainerCenter, '#FF6B5E', 140, 0.5);
+          later(130, () => fx?.ring(trainerCenter, '#FFB1A8', 220, 0.6));
           setHurtPlayer(true);
-          later(420, () => setHurtPlayer(false));
-          doShake(11);
+          later(450, () => setHurtPlayer(false));
+          doShake(13, 0.02);
           doFlash('#FF6B5E');
           addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, `-${turn.enemyDamage}`, '#FF7A6E', true);
         }
-        setShown((s) => ({ ...s, playerHp: state.playerHp }));
+        setShown((sh) => ({ ...sh, playerHp: state.playerHp }));
       });
-      if (turn.tokenLoss > 0) later(900, () => addFloater({ x: scene.w * 0.5, y: U * 0.2 }, 'Token stolen!', '#FFB1A8'));
+      if (turn.tokenLoss > 0) later(1500, () => addFloater({ x: scene.w * 0.5, y: U * 0.2 }, 'Token stolen!', '#FFB1A8'));
     }
   };
 
   // Fire the visuals once per answered turn.
   useEffect(() => {
-    if (state.turn) runTurnFx(state.turn);
+    const turn = state.turn;
+    if (!turn) return;
+    // The question card shows right/wrong, closes, and only then does the attack play.
+    later(REVEAL_MS, () => runTurnFx(turn));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.turn?.id]);
 
@@ -465,11 +588,15 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
             transition={vanish ? { duration: 0.7 } : { type: 'spring', stiffness: 130, damping: 11, delay: 0.1 }}
           >
             <motion.div key={`lunge-${lunge}`} className="h-full w-full" animate={lunge > 0 && !reduce ? { x: [0, -es * 0.06, -scene.w * 0.2, -scene.w * 0.2, 0], y: [0, -es * 0.04, es * 0.3, es * 0.3, 0] } : { x: 0, y: 0 }} transition={{ duration: 0.55, times: [0, 0.2, 0.5, 0.62, 1], ease: 'easeInOut' }}>
-              <div className={`h-full w-full ${state.phase === 'lost' || hurtEnemy ? '' : 'arena-breathe'}`}>
+              <motion.div key={`knock-${knock.n}`} className={`h-full w-full ${state.phase === 'lost' || hurtEnemy ? '' : 'arena-breathe'}`} animate={knock.n > 0 && !reduce ? { x: [0, knock.power, knock.power * 0.25, 0], rotate: [0, knock.power * 0.1, -knock.power * 0.03, 0], scale: [1, 1.05, 0.98, 1] } : { x: 0, rotate: 0, scale: 1 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
                 {phase === 3 && !reduce && <div className="arena-aura absolute inset-[-8%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,80,60,0.55), transparent 65%)' }} />}
                 {boss && !reduce && <div className="arena-aura absolute inset-[-12%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(240,200,80,0.45), transparent 66%)' }} />}
+                {charging && !reduce && <div className="absolute inset-[-16%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,70,50,0.6), transparent 66%)' }} />}
+                {charging && !reduce && (
+                  <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: [0, 1.3, 1], y: 0 }} className="absolute left-1/2 -top-[6%] -translate-x-1/2 rounded-full border-[3px] border-[#241C18] bg-[#FF5A4F] px-3 text-2xl font-extrabold text-[#FFFFFF]" aria-hidden="true">!</motion.span>
+                )}
                 <MonsterArt enemyId={enemy.id} size={es} hurt={hurtEnemy} />
-              </div>
+              </motion.div>
             </motion.div>
           </motion.div>
         </div>
@@ -491,7 +618,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
         {/* Pet */}
         {petSnap && species && (
           <div className="absolute" style={{ left: petFeet.x, top: petFeet.y, width: pw, transform: 'translate(-50%, -94%)' }}>
-            <motion.div key={`hop-${petHop}`} animate={petHop > 0 && !reduce ? { x: 0, y: [0, -pw * 0.35, 0, -pw * 0.18, 0], opacity: 1 } : { x: 0, y: 0, opacity: 1 }} transition={{ duration: 0.6 }} initial={reduce ? false : { x: -scene.w * 0.3, opacity: 0 }}>
+            <motion.div key={`pet-${petHop}-${petDash}`} animate={petDash > 0 && !reduce ? { x: [0, enemyFeet.x - petFeet.x - es * 0.5, enemyFeet.x - petFeet.x - es * 0.5, 0], y: [0, -pw * 0.5, -pw * 0.15, 0], opacity: 1 } : petHop > 0 && !reduce ? { x: 0, y: [0, -pw * 0.35, 0, -pw * 0.18, 0], opacity: 1 } : { x: 0, y: 0, opacity: 1 }} transition={petDash > 0 ? { duration: 0.75, times: [0, 0.34, 0.55, 1], ease: 'easeInOut' } : { duration: 0.6 }} initial={reduce ? false : { x: -scene.w * 0.3, opacity: 0 }}>
               <div className={state.phase === 'lost' ? 'grayscale' : 'arena-hop'}>
                 <PetArt speciesId={petSnap.speciesId} stage={stageOf(petSnap.level)} shiny={petSnap.shiny} size={pw} />
               </div>
@@ -514,6 +641,41 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
               {f.text}
             </motion.span>
           ))}
+        </AnimatePresence>
+
+        <div className="pointer-events-none absolute inset-0 z-[44] bg-[#0B1A13] transition-opacity duration-500 motion-reduce:transition-none" style={{ opacity: dim ? 0.4 : 0 }} aria-hidden="true" />
+
+        <AnimatePresence>
+          {reticle && !reduce && (
+            <motion.div
+              key={`reticle-${reticle.id}`}
+              className="pointer-events-none absolute z-[46]"
+              style={{ left: enemyCenter.x - es * 0.36, top: enemyCenter.y - es * 0.36, width: es * 0.72, height: es * 0.72 }}
+              initial={{ scale: 2.4, rotate: 100, opacity: 0 }}
+              animate={{ scale: 1, rotate: 0, opacity: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.4, ease: 'easeOut' }}
+              aria-hidden="true"
+            >
+              <svg viewBox="0 0 100 100" className="h-full w-full">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#FF5A4F" strokeWidth="4" strokeDasharray="14 8" />
+                <circle cx="50" cy="50" r="6" fill="#FF5A4F" />
+                <path d="M50 2 V22 M50 78 V98 M2 50 H22 M78 50 H98" stroke="#FF5A4F" strokeWidth="5" strokeLinecap="round" />
+              </svg>
+            </motion.div>
+          )}
+          {runeRing && !reduce && (
+            <motion.div
+              key={`rune-${runeRing.id}`}
+              className="pointer-events-none absolute z-[46] rounded-full"
+              style={{ left: wand.x - 60, top: wand.y - 60, width: 120, height: 120, border: `4px dashed ${runeRing.color}`, boxShadow: `0 0 24px ${runeRing.color}` }}
+              initial={{ scale: 0.3, opacity: 0, rotate: 0 }}
+              animate={{ scale: 1.25, opacity: [0, 1, 0.9], rotate: 200 }}
+              exit={{ opacity: 0, scale: 1.5 }}
+              transition={{ duration: 0.8, ease: 'easeOut' }}
+              aria-hidden="true"
+            />
+          )}
         </AnimatePresence>
 
         <FxCanvas ref={fxRef} reduce={reduce} className="pointer-events-none absolute inset-0 z-[45] h-full w-full" />
@@ -765,6 +927,12 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {state.phase === 'feedback' && fbStage !== 'card' && (
+          <button type="button" onClick={skipToCard} className="pointer-events-auto absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full border-[3px] border-[#241C18] bg-[#FFFFFF]/90 px-4 py-1.5 text-xs font-extrabold text-[#241C18] shadow-[0_3px_0_#241C18] hover:bg-[#FFFFFF] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#237A44]">
+            Skip ▸
+          </button>
+        )}
 
         {(state.phase === 'won' || state.phase === 'lost') && !showResult && (
           <p className="absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full border-[3px] border-[#241C18] bg-[#FFFFFF] px-6 py-2 text-lg font-extrabold text-[#241C18] shadow-[0_4px_0_#241C18]">

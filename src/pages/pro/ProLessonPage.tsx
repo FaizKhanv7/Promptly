@@ -99,7 +99,7 @@ export default function ProLessonPage() {
   if (!track || !lesson || !lessonId) {
     return (
       <div className="py-12 text-center space-y-4">
-        <h2 className="text-xl font-bold text-[var(--pro-text)]">Lesson Not Found</h2>
+        <h2 className="text-xl font-normal text-[var(--pro-text)]">Lesson Not Found</h2>
         <p className="text-sm text-[var(--pro-text-muted)]">
           The requested lesson does not exist in this track.
         </p>
@@ -168,7 +168,7 @@ export default function ProLessonPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to={`/pro/track/${track.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> {track.title}
           </Link>
@@ -176,17 +176,17 @@ export default function ProLessonPage() {
           {/* Mastery Tag */}
           <div className="flex items-center gap-2">
             {mastery === 'mastered' ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Mastered
               </span>
             ) : mastery === 'practiced' ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-semibold bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
                 <Award className="w-3.5 h-3.5" />
                 Practiced
               </span>
             ) : mastery === 'introduced' ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono bg-[var(--pro-bg-secondary)] text-[var(--pro-text-muted)] border border-[var(--pro-border)]">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs bg-[var(--pro-bg-secondary)] text-[var(--pro-text-muted)] border border-[var(--pro-border)]">
                 Introduced
               </span>
             ) : null}
@@ -194,11 +194,11 @@ export default function ProLessonPage() {
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--pro-text)]">
+          <h1 className="text-3xl sm:text-4xl font-light tracking-tight text-[var(--pro-text)]">
             {lesson.title}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[var(--pro-text-muted)] pt-1">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--pro-text-muted)] pt-1">
             <span className="flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-[var(--pro-text-subtle)]" />
               {lesson.estimatedMinutes} min read
@@ -221,8 +221,8 @@ export default function ProLessonPage() {
       <article className="space-y-12">
         {lesson.sections.map((section, idx) => (
           <section key={section.id} id={section.id} className="space-y-4 scroll-mt-20">
-            <h2 className="text-xl sm:text-2xl font-bold text-[var(--pro-text)] tracking-tight flex items-baseline gap-2.5">
-              <span className="text-sm font-mono text-[var(--pro-text-subtle)] font-normal">
+            <h2 className="text-xl sm:text-2xl font-normal text-[var(--pro-text)] tracking-tight flex items-baseline gap-2.5">
+              <span className="text-sm text-[var(--pro-text-subtle)] font-normal">
                 {idx + 1}.0
               </span>
               <span>{section.heading}</span>
@@ -238,7 +238,7 @@ export default function ProLessonPage() {
 
             {section.codeSnippet && (
               <div className="relative mt-4 group">
-                <div className="flex items-center justify-between px-3 py-1.5 bg-[var(--pro-bg-tertiary)] border border-[var(--pro-border)] border-b-0 rounded-t-lg text-xs font-mono text-[var(--pro-text-subtle)]">
+                <div className="flex items-center justify-between px-3 py-1.5 bg-[var(--pro-bg-tertiary)] border border-[var(--pro-border)] border-b-0 rounded-t-lg text-xs text-[var(--pro-text-subtle)]">
                   <span>{section.codeSnippet.language.toUpperCase()}</span>
                   <button
                     type="button"
@@ -295,7 +295,7 @@ export default function ProLessonPage() {
           <div>
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-[var(--pro-accent)]" />
-              <h2 className="text-lg font-bold text-[var(--pro-text)] font-mono">
+              <h2 className="text-lg font-normal text-[var(--pro-text)]">
                 Knowledge Checkpoint
               </h2>
             </div>
@@ -305,7 +305,7 @@ export default function ProLessonPage() {
           </div>
 
           {isCheckpointPassed && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40 self-start">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40 self-start">
               <CheckCircle2 className="w-3.5 h-3.5" /> Checkpoint Passed
             </span>
           )}
@@ -320,7 +320,7 @@ export default function ProLessonPage() {
             return (
               <div key={q.id} className="space-y-3 pt-2">
                 <div className="flex items-start gap-2">
-                  <span className="text-xs font-mono font-bold text-[var(--pro-accent)] mt-0.5">
+                  <span className="text-xs font-bold text-[var(--pro-accent)] mt-0.5">
                     Q{qIdx + 1}.
                   </span>
                   <p className="text-sm font-medium text-[var(--pro-text)] leading-snug">
@@ -399,7 +399,7 @@ export default function ProLessonPage() {
 
         {/* Checkpoint Action Bar */}
         <div className="pt-4 border-t border-[var(--pro-border-subtle)] flex flex-wrap items-center justify-between gap-4">
-          <div className="text-xs font-mono text-[var(--pro-text-subtle)]">
+          <div className="text-xs text-[var(--pro-text-subtle)]">
             {submittedCheckpoint ? (
               <span>
                 Score: {checkpointScore} / {lesson.checkpoint.length}{' '}
@@ -427,7 +427,7 @@ export default function ProLessonPage() {
                 type="button"
                 onClick={handleSubmitCheckpoint}
                 disabled={Object.keys(selectedAnswers).length < lesson.checkpoint.length}
-                className="px-4 py-1.5 rounded-md text-xs font-semibold bg-[var(--pro-accent)] text-[#0d1117] hover:bg-[var(--pro-accent)]/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="px-4 py-1.5 rounded-md text-xs font-semibold bg-[var(--pro-accent)] text-black hover:bg-[var(--pro-accent)]/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 Submit Checkpoint
               </button>
@@ -440,7 +440,7 @@ export default function ProLessonPage() {
       <div className="pt-6 border-t border-[var(--pro-border)] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)]">
           <div className="space-y-1">
-            <h3 className="text-sm font-bold text-[var(--pro-text)]">
+            <h3 className="text-sm font-medium text-[var(--pro-text)]">
               {isCompleted ? 'Module Completed' : 'Finish & Claim Experience'}
             </h3>
             <p className="text-xs text-[var(--pro-text-muted)]">
@@ -457,7 +457,7 @@ export default function ProLessonPage() {
             className={`inline-flex items-center justify-center gap-2 px-5 py-2 rounded-md text-xs font-semibold transition-all shadow-xs ${
               isCompleted
                 ? 'bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40 cursor-default'
-                : 'bg-[var(--pro-accent)] text-[#0d1117] hover:bg-[var(--pro-accent)]/90 cursor-pointer'
+                : 'bg-[var(--pro-accent)] text-black hover:bg-[var(--pro-accent)]/90 cursor-pointer'
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
@@ -470,7 +470,7 @@ export default function ProLessonPage() {
           {prevLesson ? (
             <Link
               to={`/pro/track/${track.id}/${prevLesson.id}`}
-              className="flex items-center gap-2 text-xs font-mono text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] p-2 rounded-md hover:bg-[var(--pro-bg-secondary)] border border-transparent hover:border-[var(--pro-border)] transition-colors"
+              className="flex items-center gap-2 text-xs text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] p-2 rounded-md hover:bg-[var(--pro-bg-secondary)] border border-transparent hover:border-[var(--pro-border)] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Previous:</span>
@@ -483,7 +483,7 @@ export default function ProLessonPage() {
           {nextLesson ? (
             <Link
               to={`/pro/track/${track.id}/${nextLesson.id}`}
-              className="flex items-center gap-2 text-xs font-mono text-[var(--pro-accent)] hover:underline p-2 rounded-md hover:bg-[var(--pro-bg-secondary)] border border-transparent hover:border-[var(--pro-border)] transition-colors"
+              className="flex items-center gap-2 text-xs text-[var(--pro-accent)] hover:underline p-2 rounded-md hover:bg-[var(--pro-bg-secondary)] border border-transparent hover:border-[var(--pro-border)] transition-colors"
             >
               <span className="hidden sm:inline">Next:</span>
               <span className="font-semibold truncate max-w-[150px]">{nextLesson.title}</span>
@@ -492,7 +492,7 @@ export default function ProLessonPage() {
           ) : (
             <Link
               to={`/pro/track/${track.id}`}
-              className="flex items-center gap-2 text-xs font-mono text-[var(--pro-accent)] hover:underline p-2"
+              className="flex items-center gap-2 text-xs text-[var(--pro-accent)] hover:underline p-2"
             >
               <span>Back to Track Overview</span>
               <ArrowRight className="w-3.5 h-3.5" />

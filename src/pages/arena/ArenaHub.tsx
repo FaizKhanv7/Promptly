@@ -47,6 +47,86 @@ export function StarterPicker() {
   );
 }
 
+function jumpTo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
+}
+
+/** A numbered table of contents for the List tab: every fight with its status, plus the other sections. */
+function ListIndex({ basics }: { basics: typeof ENEMIES }) {
+  const { save } = useArena();
+  const clearedCount = basics.filter((e) => save.cleared.includes(e.id)).length;
+  const sections: { id: string; label: string }[] = [
+    { id: 'zone-basics', label: 'Glitches' },
+    { id: 'quest-log', label: 'Quest log' },
+    { id: 'zones-soon', label: 'More zones' },
+  ];
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="arena-index" className="text-xl font-bold text-[#241C18]">
+            Index
+          </h2>
+          <p className="text-sm text-[#615448]">
+            {clearedCount} of {basics.length} fights cleared. Pick an entry to jump to it.
+          </p>
+        </div>
+        <nav aria-label="Jump to a section" className="flex flex-wrap gap-1.5">
+          {sections.map((s) => (
+            <button key={s.id} type="button" onClick={() => jumpTo(s.id)} className="rounded-full border-2 border-[#3B2F27]/25 bg-[#F9FAFB] px-3 py-1 text-xs font-bold text-[#3B2F27] hover:bg-[#CDF7DD]">
+              {s.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+      <ol aria-labelledby="arena-index" className="mt-4 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+        {basics.map((enemy, i) => {
+          const locked = unlockHint(enemy, save.cleared);
+          const cleared = save.cleared.includes(enemy.id);
+          return (
+            <li key={enemy.id}>
+              <button
+                type="button"
+                onClick={() => jumpTo(`enemy-${enemy.id}`)}
+                className="group flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[#F0FBF4] focus-visible:bg-[#F0FBF4]"
+              >
+                <span className="w-6 shrink-0 text-right text-xs font-extrabold tabular-nums text-[#615448]">{String(i + 1).padStart(2, '0')}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#241C18] group-hover:underline">{enemy.name}</span>
+                {enemy.kind === 'boss' && (
+                  <Chip color="#8C2F2C" bg="#F8D9D6">
+                    Boss
+                  </Chip>
+                )}
+                {enemy.kind === 'miniboss' && (
+                  <Chip color="#6B3FA0" bg="#EBDFF7">
+                    Mini-boss
+                  </Chip>
+                )}
+                {cleared ? (
+                  <span className="inline-flex w-16 shrink-0 items-center justify-end gap-1 text-xs font-bold text-[#237A44]">
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" /> Cleared
+                  </span>
+                ) : locked ? (
+                  <span className="inline-flex w-16 shrink-0 items-center justify-end gap-1 text-xs font-bold text-[#615448]">
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Locked
+                  </span>
+                ) : (
+                  <span className="w-16 shrink-0 text-right text-xs font-bold text-[#9A6A00]">Ready</span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
+}
+
 export function ListView() {
   const { save, trainer, activePet } = useArena();
 
@@ -56,6 +136,8 @@ export function ListView() {
 
   return (
     <div className="space-y-8">
+      <ListIndex basics={basics} />
+
       <div className="grid gap-5 md:grid-cols-2">
         <Card className="flex items-center gap-4 p-5">
           <TrainerArt equipped={save.equipped} size={92} />
@@ -127,7 +209,7 @@ export function ListView() {
             const rescueOwned = rescue ? save.pets.some((p) => p.speciesId === rescue.id) : false;
             const big = enemy.kind !== 'regular';
             return (
-              <li key={enemy.id} className={big ? 'sm:col-span-2' : ''}>
+              <li key={enemy.id} id={`enemy-${enemy.id}`} className={`scroll-mt-4 outline-none ${big ? 'sm:col-span-2' : ''}`}>
                 <Card className={`flex h-full items-center gap-4 p-4 ${locked ? 'opacity-70' : ''}`}>
                   <div className="shrink-0">
                     <div className={locked ? 'grayscale' : ''}>

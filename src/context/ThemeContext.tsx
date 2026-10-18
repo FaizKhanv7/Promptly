@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 
 export type AppMode = 'standard' | 'professional';
 
@@ -7,6 +8,11 @@ const DEFAULT_MODE: AppMode = 'standard';
 
 function loadMode(): AppMode {
   try {
+    // A direct link into /pro (or /teacher) should start professional, not
+    // render one standard-mode frame before ProLayout flips it.
+    if (window.location.pathname.startsWith('/pro')) {
+      return 'professional';
+    }
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === 'professional' || raw === 'standard') {
       return raw;
@@ -27,6 +33,11 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<AppMode>(loadMode);
+  const { pathname } = useLocation();
+  // The professional look only belongs to the pro section and the teacher
+  // workspace; a stored "professional" choice must not recolour a standard
+  // page reached some other way.
+  const onProRoute = pathname.startsWith('/pro') || pathname.startsWith('/teacher');
 
   useEffect(() => {
     try {
@@ -40,18 +51,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // For now we persist via localStorage only.
 
     const root = document.documentElement;
-    if (mode === 'professional') {
+    if (mode === 'professional' && onProRoute) {
       root.classList.add('pro-mode');
     } else {
       root.classList.remove('pro-mode');
     }
-  }, [mode]);
+  }, [mode, onProRoute]);
 
   const setMode = (newMode: AppMode) => {
     setModeState(newMode);
   };
 
-  const isPro = mode === 'professional';
+  const isPro = mode === 'professional' && onProRoute;
 
   return (
     <ThemeContext.Provider value={{ mode, setMode, isPro }}>

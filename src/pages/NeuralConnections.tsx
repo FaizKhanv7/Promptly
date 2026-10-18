@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, BrainCircuit, CircleDot } from 'lucide-react';
+import { ArrowLeft, CircleDot, Network } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { TRAINING_CATEGORIES, type TrainingCategory, type TrainingCategoryId } from '../data/training';
 import { COMPANION_UPDATED_EVENT, loadCompanionState } from '../lib/companion';
@@ -33,9 +33,9 @@ const HEIGHT = 650;
 const CENTER_X = WIDTH / 2;
 const CENTER_Y = HEIGHT / 2;
 const CATEGORY_COLORS: Record<TrainingCategoryId, string> = {
-  prompts: '#58A6FF',
-  bias: '#A371F7',
-  hallucination: '#39C5CF',
+  prompts: '#38BDF8',
+  bias: '#818CF8',
+  hallucination: '#22D3EE',
 };
 
 function promptKey(categoryId: string, text: string, label: 0 | 1) {
@@ -186,7 +186,7 @@ function AllTrainingNetwork({
                 y1={hub.screenY}
                 x2={point.screenX}
                 y2={point.screenY}
-                stroke={highlighted ? '#58A6FF' : '#30363D'}
+                stroke={highlighted ? '#38BDF8' : '#1E293B'}
                 strokeWidth={highlighted ? 1.8 : 0.72}
                 opacity={highlighted ? 0.9 : 0.46}
               />
@@ -195,7 +195,7 @@ function AllTrainingNetwork({
                 y1={point.screenY}
                 x2={outcome.screenX}
                 y2={outcome.screenY}
-                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#21262D'}
+                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#162033'}
                 strokeWidth={highlighted ? 2.2 : 0.82}
                 opacity={highlighted ? 1 : 0.55}
               />
@@ -215,7 +215,7 @@ function AllTrainingNetwork({
             width={size}
             height={size}
             rx="1"
-            fill={isPositive ? '#3FB950' : '#D29922'}
+            fill={isPositive ? '#34D399' : '#FBBF24'}
             stroke="#FFFFFF"
             strokeWidth="1.5"
             opacity={0.7 + ((outcome.depth + 1) / 2) * 0.3}
@@ -245,8 +245,8 @@ function AllTrainingNetwork({
               width={highlighted ? size + 5 : size}
               height={highlighted ? size + 5 : size}
               rx="1"
-              fill={highlighted ? '#58A6FF' : CATEGORY_COLORS[point.category.id]}
-              stroke={highlighted ? '#E6EDF3' : '#FFFFFF'}
+              fill={highlighted ? '#38BDF8' : CATEGORY_COLORS[point.category.id]}
+              stroke={highlighted ? '#FFFFFF' : '#FFFFFF'}
               strokeWidth={highlighted ? 2 : 1}
               opacity={0.68 + ((point.depth + 1) / 2) * 0.32}
             >
@@ -262,7 +262,7 @@ function AllTrainingNetwork({
         width="16"
         height="16"
         rx="1"
-        fill="#58A6FF"
+        fill="#38BDF8"
         stroke="#FFFFFF"
         strokeWidth="2"
       >
@@ -297,14 +297,14 @@ function CategoryNetwork({
     >
       <title id="category-network-title">{category.title} training connections</title>
       <desc id="category-network-description">Each center node is a prompt labeled in the sandbox, linked to the outcome selected for it.</desc>
-      <text x="110" y={centerY - 34} textAnchor="middle" fill="#58A6FF" fontSize="16" fontWeight="500">{category.title}</text>
-      <circle cx="110" cy={centerY} r="25" fill="#0D1E36" stroke="#1F6FEB" strokeWidth="2" />
-      <text x="110" y={centerY + 5} textAnchor="middle" fill="#58A6FF" fontSize="12">training</text>
+      <text x="110" y={centerY - 34} textAnchor="middle" fill="#38BDF8" fontSize="16" fontWeight="500">{category.title}</text>
+      <circle cx="110" cy={centerY} r="25" fill="#0D1E36" stroke="#0EA5E9" strokeWidth="2" />
+      <text x="110" y={centerY + 5} textAnchor="middle" fill="#38BDF8" fontSize="12">training</text>
 
-      <circle cx="880" cy={positiveY} r="31" fill="#0D2818" stroke="#3FB950" strokeWidth="2" />
-      <circle cx="880" cy={negativeY} r="31" fill="#1C2128" stroke="#D29922" strokeWidth="2" />
-      <text x="880" y={positiveY + 4} textAnchor="middle" fill="#3FB950" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
-      <text x="880" y={negativeY + 4} textAnchor="middle" fill="#D29922" fontSize="10" fontWeight="500">{category.negativeLabel}</text>
+      <circle cx="880" cy={positiveY} r="31" fill="#06281E" stroke="#34D399" strokeWidth="2" />
+      <circle cx="880" cy={negativeY} r="31" fill="#0A1226" stroke="#FBBF24" strokeWidth="2" />
+      <text x="880" y={positiveY + 4} textAnchor="middle" fill="#34D399" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
+      <text x="880" y={negativeY + 4} textAnchor="middle" fill="#FBBF24" fontSize="10" fontWeight="500">{category.negativeLabel}</text>
 
       {prompts.map((prompt, index) => {
         const y = ((index + 1) / (prompts.length + 1)) * height;
@@ -313,12 +313,12 @@ function CategoryNetwork({
         const hovered = prompt.key === hoveredKey;
         return (
           <g key={prompt.key} onPointerEnter={() => onHover(prompt.key)} onPointerLeave={() => onHover(null)}>
-            <line x1="135" y1={centerY} x2="440" y2={y} stroke="#30363D" strokeWidth="1.5" opacity="0.7" />
-            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#58A6FF' : '#D29922'} strokeWidth="2" opacity="0.72" />
-            <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#58A6FF' : CATEGORY_COLORS[category.id]} stroke="#FFFFFF" strokeWidth="2">
+            <line x1="135" y1={centerY} x2="440" y2={y} stroke="#1E293B" strokeWidth="1.5" opacity="0.7" />
+            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#38BDF8' : '#FBBF24'} strokeWidth="2" opacity="0.72" />
+            <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#38BDF8' : CATEGORY_COLORS[category.id]} stroke="#FFFFFF" strokeWidth="2">
               <title>{`${shorten(prompt.text)} → ${positive ? category.positiveLabel : category.negativeLabel}`}</title>
             </circle>
-            <text x="466" y={y + 4} fill="#E6EDF3" fontSize="12">{shorten(prompt.text, 46)}</text>
+            <text x="466" y={y + 4} fill="#FFFFFF" fontSize="12">{shorten(prompt.text, 46)}</text>
           </g>
         );
       })}
@@ -389,13 +389,13 @@ export default function NeuralConnections() {
             <button
               type="button"
               onClick={() => navigate('/pro/experiment')}
-              className="inline-flex items-center gap-2 text-xs font-mono text-[var(--pro-text-muted)] transition-colors hover:text-[var(--pro-accent)]"
+              className="inline-flex items-center gap-2 text-xs text-[var(--pro-text-muted)] transition-colors hover:text-[var(--pro-accent)]"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Experiment
             </button>
             <div className="flex items-center gap-3 mt-5">
-              <BrainCircuit className="h-7 w-7 text-[var(--pro-accent)]" />
+              <Network className="h-7 w-7 text-[var(--pro-accent)]" />
               <div>
                 <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Neural connections</h1>
                 <p className="mt-1 text-sm text-[var(--pro-text-muted)]">
@@ -418,7 +418,7 @@ export default function NeuralConnections() {
             onClick={() => selectFilter('all')}
             className={`rounded-full px-3.5 py-2 text-sm transition-colors ${
               categoryFilter === 'all'
-                ? 'bg-[var(--pro-accent)] text-[#0d1117]'
+                ? 'bg-[var(--pro-accent)] text-black'
                 : 'border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] text-[var(--pro-text-muted)] hover:border-[var(--pro-accent-muted)] hover:text-[var(--pro-text)]'
             }`}
           >
@@ -431,7 +431,7 @@ export default function NeuralConnections() {
               onClick={() => selectFilter(category.id)}
               className={`rounded-full px-3.5 py-2 text-sm transition-colors ${
                 categoryFilter === category.id
-                  ? 'bg-[var(--pro-accent)] text-[#0d1117]'
+                  ? 'bg-[var(--pro-accent)] text-black'
                   : 'border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] text-[var(--pro-text-muted)] hover:border-[var(--pro-accent-muted)] hover:text-[var(--pro-text)]'
               }`}
             >

@@ -93,6 +93,26 @@ const KEY_DIRS: Record<string, Dir> = {
 
 const entKey = (e: WorldEntity) => `${e.type}:${e.id}:${e.x},${e.y}`;
 
+/** How far (in tiles) a boss or mini-boss can spot the player from. */
+const SIGHT_RANGE = 5.5;
+type EnemyEntity = Extract<WorldEntity, { type: 'enemy' }>;
+
+/** Bosses and mini-bosses with a clear line of sight to the player, whatever their status. */
+function watchers(p: { x: number; y: number }, gates: Gates): EnemyEntity[] {
+  const out: EnemyEntity[] = [];
+  for (const e of ENTITIES) {
+    if (e.type !== 'enemy' || ENEMY_BY_ID[e.id].kind === 'regular') continue;
+    const dx = p.x - e.x;
+    const dy = p.y - e.y;
+    if (Math.hypot(dx, dy) > SIGHT_RANGE) continue;
+    const n = Math.max(Math.abs(dx), Math.abs(dy));
+    let clear = true;
+    for (let i = 1; i < n && clear; i++) clear = !tileBlocked(Math.round(e.x + (dx * i) / n), Math.round(e.y + (dy * i) / n), gates);
+    if (clear) out.push(e);
+  }
+  return out;
+}
+
 // ── Tiles ───────────────────────────────────────────────────────────────
 function hash(x: number, y: number, s = 0): number {
   let n = Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263) + Math.imul(s + 1, 982451653);
@@ -505,8 +525,15 @@ export default function Overworld() {
   const [mission, setMission] = useState<string | null>(null);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [hover, setHover] = useState('');
+  /** The boss that just spotted the player (shows the alert before the fight starts). */
+  const [alertId, setAlertId] = useState<string | null>(null);
 
   const posRef = useRef(pos);
+  // Bosses that can currently see the player and have already had their chance to attack. Seeded with
+  // whoever is in sight on arrival, so retreating from a fight doesn't instantly start it again.
+  const aggroRef = useRef<Set<string> | null>(null);
+  if (aggroRef.current === null) aggroRef.current = new Set(watchers(pos, gates).map((e) => e.id));
+  const alertTimer = useRef<number | null>(null);
   const facingRef = useRef<Dir>('down');
   const dialogRef = useRef<DialogNode | null>(null);
   const overlayRef = useRef(false);
@@ -544,6 +571,7 @@ export default function Overworld() {
       if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
       if (navTimer.current) window.clearTimeout(navTimer.current);
       if (moveTimer.current) window.clearTimeout(moveTimer.current);
+      if (alertTimer.current) window.clearTimeout(alertTimer.current);
     };
   }, []);
 
@@ -717,6 +745,40 @@ export default function Overworld() {
     faceToward(e);
     interact(e);
   };
+
+  // Bosses and mini-bosses attack on sight: step into one's line of sight and it starts the fight, no click
+  // needed. Locked or already-beaten ones stay passive, and one that has had its chance won't re-trigger
+  // until you leave its sight (so retreating, or a "Not yet", doesn't loop).
+  useEffect(() => {
+    if (leavingRef.current) return;
+    const seen = watchers(pos, gates);
+    const seenIds = new Set(seen.map((e) => e.id));
+    const asked = aggroRef.current!;
+    for (const id of [...asked]) if (!seenIds.has(id)) asked.delete(id);
+    if (dialog || mapOpen || mission !== null) return;
+    const hunter = seen.find((e) => !asked.has(e.id) && !save.cleared.includes(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared));
+    if (!hunter) return;
+    asked.add(hunter.id);
+    leavingRef.current = true;
+    heldRef.current = [];
+    queueRef.current = [];
+    pendingRef.current = null;
+    faceToward(hunter);
+    setAlertId(hunter.id);
+    setAnnounce(`${ENEMY_BY_ID[hunter.id].name} spotted you!`);
+    playSfx('zap', save.sound);
+    const at = screenOf(hunter.x, hunter.y, 0.5, 0.45);
+    fxRef.current?.ring(at, '#F2766B', 170, 0.6);
+    fxRef.current?.burst(at, { color: ['#F2766B', '#FFD2CC', '#fff'], count: 22, speed: 260, size: 4, gravity: 0, life: 0.6 });
+    alertTimer.current = window.setTimeout(
+      () => {
+        setAlertId(null);
+        startEncounter(hunter.id);
+      },
+      reduce ? 150 : 900,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos, dialog, mapOpen, mission]);
 
   /** The entity at a clicked tile. Sprites rise above their tile, so a click on a head counts too. */
   const pickEntity = (tx: number, ty: number): WorldEntity | undefined => {
@@ -1189,6 +1251,31 @@ export default function Overworld() {
         />
       )}
       {mission && <MissionOverlay terminalId={mission} onClose={() => setMission(null)} />}
+
+      {/* A boss spotted you */}
+      <AnimatePresence>
+        {alertId &&
+          (() => {
+            const be = ENTITIES.find((e) => e.type === 'enemy' && e.id === alertId);
+            if (!be) return null;
+            const at = screenOf(be.x, be.y, 0.5, 0.5);
+            const big = ENEMY_BY_ID[alertId].kind === 'boss';
+            return (
+              <div key={alertId} className="pointer-events-none absolute z-[70] -translate-x-1/2 -translate-y-full" style={{ left: at.x, top: at.y - T * (big ? 1.5 : 1.1) }}>
+                <motion.div
+                  className="flex flex-col items-center"
+                  initial={{ scale: 0.2, opacity: 0, y: 10 }}
+                  animate={{ scale: [0.2, 1.35, 1], opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduce ? 0.01 : 0.35 }}
+                >
+                  <span className="rounded-full border-[3px] border-[#26322C] bg-[#F2766B] px-4 py-0.5 text-3xl font-extrabold leading-tight text-[#FFFFFF] shadow-[0_4px_0_#26322C]">!</span>
+                  <span className="mt-1.5 whitespace-nowrap rounded-full border-2 border-[#26322C] bg-[#FFFFFF] px-3 py-0.5 text-xs font-extrabold text-[#8C2F2C]">{ENEMY_BY_ID[alertId].name} spotted you!</span>
+                </motion.div>
+              </div>
+            );
+          })()}
+      </AnimatePresence>
 
       {/* Battle transition */}
       <AnimatePresence>

@@ -10,14 +10,14 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 
 export type Pt = { x: number; y: number };
 
-type Shape = 'dot' | 'star' | 'confetti' | 'smoke' | 'leaf';
+type Shape = 'dot' | 'star' | 'confetti' | 'smoke' | 'leaf' | 'glyph';
 type Particle = {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number; size: number; color: string; shape: Shape;
-  rot: number; vr: number; g: number; grow: number; drag: number; ambient?: boolean;
+  rot: number; vr: number; g: number; grow: number; drag: number; ambient?: boolean; text?: string;
 };
 type Ring = { x: number; y: number; r: number; max: number; life: number; dur: number; color: string };
-type Bolt = { pts: Pt[]; life: number; dur: number; color: string };
+type Bolt = { pts: Pt[]; life: number; dur: number; color: string; width?: number };
 type Proj = { from: Pt; to: Pt; ctrl: Pt; t: number; dur: number; color: string; size: number; onHit?: () => void };
 
 export type BurstOpts = {
@@ -28,6 +28,8 @@ export type BurstOpts = {
   gravity?: number;
   life?: number;
   shape?: Shape;
+  /** Draw code symbols ("0", "{}", "</>") instead of dots. */
+  glyphs?: string[];
   spread?: number; // radians, centred on `angle`
   angle?: number;
   drag?: number;
@@ -37,6 +39,10 @@ export type FxApi = {
   burst: (p: Pt, o: BurstOpts) => void;
   ring: (p: Pt, color: string, radius?: number, dur?: number) => void;
   bolt: (from: Pt, to: Pt, color: string) => void;
+  /** A thick straight laser beam that fades out. */
+  beam: (from: Pt, to: Pt, color: string, dur?: number, width?: number) => void;
+  /** Particles gathering toward a point: a charge-up. */
+  converge: (p: Pt, color: string, count?: number, radius?: number, dur?: number) => void;
   projectile: (from: Pt, to: Pt, o: { color: string; size?: number; duration?: number; arc?: number }, onHit?: () => void) => void;
   confetti: () => void;
   rise: (p: Pt, color: string, count?: number) => void;
@@ -160,9 +166,10 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
       ctx.lineCap = 'round';
       ctx.shadowColor = b.color;
       ctx.shadowBlur = 26;
+      const k = (b.width ?? 9) / 9;
       for (const [width, color] of [[9, b.color], [3.5, '#ffffff']] as const) {
         ctx.strokeStyle = color;
-        ctx.lineWidth = width * (0.6 + a * 0.4);
+        ctx.lineWidth = width * k * (0.6 + a * 0.4);
         ctx.beginPath();
         b.pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
         ctx.stroke();
@@ -235,6 +242,11 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
         }
         ctx.closePath();
         ctx.fill();
+      } else if (p.shape === 'glyph') {
+        ctx.font = `800 ${Math.max(9, p.size * 3.2)}px ui-monospace, Menlo, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.text ?? '0', 0, 0);
       } else if (p.shape === 'confetti') {
         ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
       } else if (p.shape === 'leaf') {
@@ -301,7 +313,7 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
         const life = (o.life ?? 0.7) * rnd(0.6, 1.1);
         add({
           x: p.x, y: p.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life, max: life,
-          size: (o.size ?? 4) * rnd(0.6, 1.3), color: pick(colors), shape: o.shape ?? (Math.random() < 0.35 ? 'star' : 'dot'),
+          size: (o.size ?? 4) * rnd(0.6, 1.3), color: pick(colors), shape: o.glyphs ? 'glyph' : (o.shape ?? (Math.random() < 0.35 ? 'star' : 'dot')), text: o.glyphs ? pick(o.glyphs) : undefined,
           g: o.gravity ?? 260, rot: rnd(0, 6.28), vr: rnd(-6, 6), drag: o.drag ?? 1.2,
           grow: o.shape === 'smoke' ? 26 : 0,
         });
@@ -363,6 +375,22 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
           x: p.x + rnd(-30, 30), y: p.y + rnd(-10, 40), vx: rnd(-12, 12), vy: rnd(-110, -50), life, max: life,
           size: rnd(3, 6), color, shape: Math.random() < 0.5 ? 'star' : 'dot', g: -20, drag: 0.3,
         });
+      }
+      start();
+    },
+    beam(from, to, color, dur = 0.35, width = 14) {
+      if (reduceRef.current) return;
+      bolts.current.push({ pts: [from, to], life: dur, dur, color, width });
+      start();
+    },
+    converge(p, color, count = 24, radius = 140, dur = 0.5) {
+      if (reduceRef.current) return;
+      for (let i = 0; i < count; i++) {
+        const ang = rnd(0, 6.283);
+        const r = radius * rnd(0.7, 1.15);
+        const x = p.x + Math.cos(ang) * r;
+        const y = p.y + Math.sin(ang) * r;
+        add({ x, y, vx: (p.x - x) / dur, vy: (p.y - y) / dur, life: dur, max: dur, size: rnd(2.5, 5), color, shape: Math.random() < 0.4 ? 'star' : 'dot' });
       }
       start();
     },

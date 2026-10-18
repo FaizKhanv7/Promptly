@@ -29,7 +29,17 @@ export interface Orb {
   destroy(): void;
 }
 
+// Chosen once per orb. Standard mode is mint green; professional mode
+// (html.pro-mode) is neuron's blue, matching the site's pro theme.
+function orbPalette() {
+  const pro = typeof document !== 'undefined' && document.documentElement.classList.contains('pro-mode');
+  return pro
+    ? { core: 0x38bdf8, navy: 0x0a1e4d, spark: 0xbae6fd, alertNode: 0x7dd3fc, alertLine: 0x1d4ed8, midNode: 0x60a5fa }
+    : { core: 0x46ea85, navy: 0x094e23, spark: 0xbff8d5, alertNode: 0x87f2b0, alertLine: 0x18dc64, midNode: 0x6bef9e };
+}
+
 export function createOrb(canvas: HTMLCanvasElement): Orb {
+  const palette = orbPalette();
   let destroyed = false;
   const N = 7000;
 
@@ -60,7 +70,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
 
   const mat = new THREE.PointsMaterial({
-    color: 0x46EA85, // sky-400
+    color: palette.core,
     size: 0.4,
     transparent: true,
     opacity: 0.6,
@@ -79,7 +89,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   lineGeo.setDrawRange(0, 0);
 
   const lineMat = new THREE.LineBasicMaterial({
-    color: 0x094E23, // "neuron" navy
+    color: palette.navy,
     transparent: true,
     opacity: 0.0,
     blending: THREE.AdditiveBlending,
@@ -96,7 +106,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   electronGeo.setDrawRange(0, 0);
 
   const electronMat = new THREE.PointsMaterial({
-    color: 0xBFF8D5, // sky-200: bright icy spark, stays inside the blue family
+    color: palette.spark,
     size: 0.8,
     transparent: true,
     opacity: 1.0,
@@ -412,14 +422,14 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     const desaturate = (hex: number) => new THREE.Color(hex).lerp(grayTarget, (1 - currentQuality) * 0.55);
 
     if (state === "thinking") {
-      mat.color.lerp(desaturate(0x87F2B0), 0.015); // sky-300, brighter/alert
-      lineMat.color.lerp(desaturate(0x18DC64), 0.015); // blue-700
+      mat.color.lerp(desaturate(palette.alertNode), 0.015);
+      lineMat.color.lerp(desaturate(palette.alertLine), 0.015);
     } else if (state === "speaking") {
-      mat.color.lerp(desaturate(0x6BEF9E), 0.015); // blue-400
-      lineMat.color.lerp(desaturate(0x18DC64), 0.015);
+      mat.color.lerp(desaturate(palette.midNode), 0.015);
+      lineMat.color.lerp(desaturate(palette.alertLine), 0.015);
     } else {
-      mat.color.lerp(desaturate(0x46EA85), 0.015); // sky-400
-      lineMat.color.lerp(desaturate(0x094E23), 0.015); // neuron navy
+      mat.color.lerp(desaturate(palette.core), 0.015);
+      lineMat.color.lerp(desaturate(palette.navy), 0.015);
     }
 
     camera.position.x = Math.sin(t * 0.02) * 5;

@@ -116,7 +116,7 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
   return (
     <section className="not-prose rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] overflow-hidden shadow-sm">
       <div className="border-b border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]/60 p-5">
-        <div className="flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
           <Bot className="h-3.5 w-3.5" /> Interactive lab 02
         </div>
         <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Next-Word Predictor</h3>
@@ -127,7 +127,7 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
 
       <div className="space-y-5 p-5">
         <label className="block space-y-2">
-          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--pro-text-muted)]">Prompt</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--pro-text-muted)]">Prompt</span>
           <input
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
@@ -151,7 +151,7 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
         </div>
 
         <div className="rounded-lg border border-[var(--pro-border)] bg-[var(--pro-bg)] p-4">
-          <div className="mb-3 flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-[var(--pro-text-muted)]"><SlidersHorizontal className="h-3.5 w-3.5" /> Top next-word candidates</div>
+          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--pro-text-muted)]"><SlidersHorizontal className="h-3.5 w-3.5" /> Top next-word candidates</div>
           <div className="space-y-2">
             {visibleCandidates.map((candidate) => (
               <div key={candidate.word} className="grid grid-cols-[5.5rem_1fr_3.5rem] items-center gap-2 text-xs">
@@ -167,14 +167,14 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-[var(--pro-text-muted)]">Try <span className="font-mono text-[var(--pro-text)]">the age of</span>, <span className="font-mono text-[var(--pro-text)]">alice was</span>, or your own phrase.</p>
-          <button type="button" onClick={generate} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--pro-accent)] px-3.5 py-2 text-xs font-semibold text-[#0d1117] transition-colors hover:bg-[var(--pro-accent)]/90">
+          <button type="button" onClick={generate} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--pro-accent)] px-3.5 py-2 text-xs font-semibold text-black transition-colors hover:bg-[var(--pro-accent)]/90">
             <Play className="h-3.5 w-3.5" /> Generate 30 words
           </button>
         </div>
 
         {generated && (
           <div className="rounded-lg border border-[var(--pro-accent-muted)]/40 bg-[var(--pro-accent-bg)] p-4">
-            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--pro-accent)]">Sampled continuation</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pro-accent)]">Sampled continuation</span>
             <p className="mt-2 font-mono text-sm leading-relaxed text-[var(--pro-text)]">{generated}</p>
           </div>
         )}

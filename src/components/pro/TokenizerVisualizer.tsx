@@ -84,7 +84,7 @@ export default function TokenizerVisualizer({ onComplete }: TokenizerVisualizerP
     <section className="not-prose rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] overflow-hidden shadow-sm">
       <div className="flex flex-col gap-3 border-b border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]/60 p-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
             <Braces className="h-3.5 w-3.5" /> Interactive lab 01
           </div>
           <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Tokenizer Visualizer</h3>
@@ -117,7 +117,7 @@ export default function TokenizerVisualizer({ onComplete }: TokenizerVisualizerP
         </div>
 
         <label className="block space-y-2">
-          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--pro-text-muted)]">Input text</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--pro-text-muted)]">Input text</span>
           <textarea
             value={text}
             onChange={(event) => {
@@ -158,7 +158,7 @@ export default function TokenizerVisualizer({ onComplete }: TokenizerVisualizerP
 
         <div className="overflow-x-auto rounded-lg border border-[var(--pro-border)]">
           <table className="w-full min-w-[420px] text-left text-xs">
-            <thead className="bg-[var(--pro-bg-tertiary)] text-[10px] font-mono uppercase tracking-wider text-[var(--pro-text-subtle)]">
+            <thead className="bg-[var(--pro-bg-tertiary)] text-[10px] uppercase tracking-wider text-[var(--pro-text-subtle)]">
               <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Token text</th><th className="px-3 py-2">Token ID</th></tr>
             </thead>
             <tbody className="divide-y divide-[var(--pro-border-subtle)] font-mono text-[var(--pro-text-muted)]">
@@ -194,7 +194,7 @@ export default function TokenizerVisualizer({ onComplete }: TokenizerVisualizerP
             onClick={finishLab}
             disabled={completed}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors ${
-              completed ? 'cursor-default border border-[var(--pro-success)]/40 bg-[var(--pro-success-bg)] text-[var(--pro-success)]' : 'bg-[var(--pro-accent)] text-[#0d1117] hover:bg-[var(--pro-accent)]/90'
+              completed ? 'cursor-default border border-[var(--pro-success)]/40 bg-[var(--pro-success-bg)] text-[var(--pro-success)]' : 'bg-[var(--pro-accent)] text-black hover:bg-[var(--pro-accent)]/90'
             }`}
           >
             {completed ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}

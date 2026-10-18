@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BrainCircuit, Check, ChevronDown, FlaskConical, Network, Pencil, RotateCcw, Send, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, FlaskConical, MessagesSquare, Network, Pencil, RotateCcw, Send, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { TRAINING_CATEGORIES, type TrainingCategoryId, type TrainingExample } from '../data/training';
@@ -65,7 +65,7 @@ export default function Companion() {
       <div className="rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-5 sm:p-7">
         <div className="flex flex-col gap-5 border-b border-[var(--pro-border)] pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
+            <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
               <FlaskConical className="h-3.5 w-3.5" /> Pro experiment
             </div>
             {editingName ? (
@@ -106,7 +106,7 @@ export default function Companion() {
           </div>
 
           <div className="rounded-lg border border-[var(--pro-border)] bg-[var(--pro-bg)] px-4 py-3 sm:text-right">
-            <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--pro-text-subtle)]">Overall mastery</p>
+            <p className="text-[10px] uppercase tracking-widest text-[var(--pro-text-subtle)]">Overall mastery</p>
             <p className="mt-1 text-xl font-bold text-[var(--pro-accent)]">{Math.round(overallQuality * 100)}%</p>
           </div>
         </div>
@@ -114,7 +114,7 @@ export default function Companion() {
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-stretch">
           <div className="flex min-h-[27rem] flex-col items-center justify-center rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg)] p-5 text-center">
             <InteractiveOrbStage state="idle" quality={overallQuality} size={320} />
-            <p className="mt-2 text-xs font-mono text-[var(--pro-text-subtle)]">The particle field brightens as held-out accuracy improves.</p>
+            <p className="mt-2 text-xs text-[var(--pro-text-subtle)]">The particle field brightens as held-out accuracy improves.</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
@@ -123,8 +123,8 @@ export default function Companion() {
               onClick={() => navigate('/pro/experiment/training')}
               className="group rounded-xl border border-[var(--pro-accent-muted)]/50 bg-[var(--pro-accent-bg)] p-5 text-left transition-colors hover:border-[var(--pro-accent)]"
             >
-              <BrainCircuit className="h-5 w-5 text-[var(--pro-accent)]" />
-              <h2 className="mt-4 text-base font-bold text-[var(--pro-text)]">Train your chatbot</h2>
+              <MessagesSquare className="h-5 w-5 text-[var(--pro-accent)]" />
+              <h2 className="mt-4 text-base font-normal text-[var(--pro-text)]">Train your chatbot</h2>
               <p className="mt-1 text-xs leading-relaxed text-[var(--pro-text-muted)]">Classify examples to update the companion’s local model and evaluate its understanding.</p>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--pro-accent)]">Open training <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
             </button>
@@ -133,8 +133,8 @@ export default function Companion() {
               onClick={() => navigate('/pro/experiment/connections')}
               className="group rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)] p-5 text-left transition-colors hover:border-[var(--pro-accent-muted)]"
             >
-              <Network className="h-5 w-5 text-[var(--pro-success)]" />
-              <h2 className="mt-4 text-base font-bold text-[var(--pro-text)]">Visualize neural connections</h2>
+              <Network className="h-5 w-5 text-[var(--pro-accent)]" />
+              <h2 className="mt-4 text-base font-normal text-[var(--pro-text)]">Visualize neural connections</h2>
               <p className="mt-1 text-xs leading-relaxed text-[var(--pro-text-muted)]">Rotate the network and trace each saved training example to its learned outcome.</p>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--pro-accent)]">Open network <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
             </button>
@@ -256,7 +256,7 @@ export function CompanionSandbox() {
     <section className="min-h-[calc(100vh-9rem)] overflow-hidden rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] text-[var(--pro-text)] shadow-sm">
       <div className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-[1100px] flex-col">
         <header className="flex items-center justify-between gap-4 border-b border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]/60 px-5 py-4 sm:px-7">
-          <div className="inline-flex items-center gap-2 rounded-md border border-[var(--pro-accent-muted)]/50 bg-[var(--pro-accent-bg)] px-3 py-1.5 text-[11px] font-mono font-semibold tracking-wide text-[var(--pro-accent)]">
+          <div className="inline-flex items-center gap-2 rounded-md border border-[var(--pro-accent-muted)]/50 bg-[var(--pro-accent-bg)] px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[var(--pro-accent)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--pro-accent)] shadow-[0_0_10px_var(--pro-accent)]" />
             TRAINING SANDBOX
           </div>
@@ -292,13 +292,13 @@ export function CompanionSandbox() {
                   <div
                     className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       message.role === 'user'
-                        ? 'bg-[var(--pro-accent)] text-[#0d1117] rounded-br-md'
+                        ? 'bg-[var(--pro-accent)] text-black rounded-br-md'
                         : message.kind === 'example'
                           ? 'border border-[var(--pro-border)] bg-[var(--pro-bg)] text-[var(--pro-text)] rounded-bl-md'
                           : 'border border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)] text-[var(--pro-text-muted)] rounded-bl-md'
                     }`}
                   >
-                    {message.kind === 'example' && <p className="mb-1.5 text-[10px] font-mono uppercase tracking-widest text-[var(--pro-accent)]">{identity.name}</p>}
+                    {message.kind === 'example' && <p className="mb-1.5 text-[10px] uppercase tracking-widest text-[var(--pro-accent)]">{identity.name}</p>}
                     <p>{message.kind === 'example' ? `“${message.content}”` : message.content}</p>
                   </div>
                 </motion.div>
@@ -348,7 +348,7 @@ export function CompanionSandbox() {
                       type="submit"
                       disabled={!input.trim()}
                       aria-label="Send classification"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--pro-accent)] text-[#0d1117] transition-colors hover:bg-[var(--pro-accent)]/90 disabled:opacity-35"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--pro-accent)] text-black transition-colors hover:bg-[var(--pro-accent)]/90 disabled:opacity-35"
                     >
                       <Send className="w-3.5 h-3.5" />
                     </button>

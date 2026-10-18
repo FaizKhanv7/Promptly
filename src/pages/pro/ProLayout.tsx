@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import {
   Menu,
   X,
@@ -8,10 +8,11 @@ import {
   CheckCircle2,
   BookOpen,
   FlaskConical,
-  ArrowLeft,
   Sparkles,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import ProBackdrop from '../../components/pro/ProBackdrop';
+import ModeSwitch from '../../components/ModeSwitch';
 import { useProgress } from '../../context/ProgressContext';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, getMastery, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
@@ -39,7 +40,8 @@ export default function ProLayout() {
   const { setMode } = useTheme();
   const { xp } = useProgress();
   const location = useLocation();
-  const navigate = useNavigate();
+  // The hub and the modules page are full-bleed landings; every other pro page is the 3-column docs layout.
+  const isHub = location.pathname === '/pro' || location.pathname === '/pro/modules';
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [outlineHeadings, setOutlineHeadings] = useState<OutlineHeading[]>([]);
@@ -87,34 +89,33 @@ export default function ProLayout() {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const handleSwitchToStandard = () => {
-    setMode('standard');
-    navigate('/');
-  };
-
   const outletContext: ProOutletContextType = {
     setOutlineHeadings,
     setBreadcrumbs,
   };
 
   return (
-    <div className="keep-white min-h-screen bg-[var(--pro-bg)] text-[var(--pro-text)] flex flex-col antialiased">
-      {/* Top Header */}
-      <header className="sticky top-0 z-40 h-14 border-b border-[var(--pro-border)] bg-[var(--pro-bg)]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between">
+    // `isolate` gives this root its own stacking context so the backdrop's
+    // -z-10 sits behind the content but in front of this background.
+    <div className="keep-white relative isolate min-h-screen bg-[var(--pro-bg)] text-[var(--pro-text)] flex flex-col antialiased">
+      <ProBackdrop dim={!isHub} />
+
+      {/* Top Header: neuron's nav treatment (transparent glass bar, wide-tracked wordmark, pill controls) */}
+      <header className="sticky top-0 z-40 h-[69px] border-b border-white/10 bg-black/55 backdrop-blur-md px-6 sm:px-8 md:px-12 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="lg:hidden p-1.5 rounded-md text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] hover:bg-[var(--pro-bg-secondary)]"
+            className={`lg:hidden p-1.5 rounded-md text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] hover:bg-white/5 ${isHub ? 'hidden' : ''}`}
             aria-label="Open sidebar"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <Link to="/pro" className="flex items-center gap-2 font-semibold tracking-wide text-sm mr-2 sm:mr-4">
-            <img src="/edupip.png" alt="Promptly Logo" className="w-6 h-6 rounded object-contain" />
-            <span className="text-[var(--pro-text)] font-mono font-bold tracking-wider">PROMPTLY</span>
-            <span className="text-xs px-1.5 py-0.5 rounded font-mono font-semibold bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
+          <Link to="/pro" className="flex items-center gap-2 text-white font-light text-lg tracking-wide mr-2 sm:mr-4">
+            <img src="/edupip.png" alt="Promptly Logo" className="w-8 h-8 rounded-lg object-contain" />
+            <span className="font-normal tracking-widest">PROMPTLY</span>
+            <span className="inline-flex items-center leading-none text-[10px] px-2 py-1 rounded-full tracking-widest font-medium bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
               PRO
             </span>
           </Link>
@@ -146,29 +147,48 @@ export default function ProLayout() {
         </div>
 
         <div className="flex items-center gap-3">
+          <nav aria-label="Professional sections" className="hidden xl:flex items-center gap-1 mr-2">
+          {[
+            { to: '/pro', label: 'Home', end: true },
+            { to: '/pro/modules', label: 'Modules', end: false },
+            { to: '/pro/experiment', label: 'Lab', end: false },
+          ].map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `text-sm px-4 py-1.5 rounded-full transition-all duration-300 ${
+                  isActive || (item.to === '/pro/modules' && location.pathname.startsWith('/pro/track'))
+                    ? 'border border-white/60 text-white'
+                    : 'text-white/70 hover:text-white'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
           {/* XP Progress Badge */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-[var(--pro-bg-secondary)] border border-[var(--pro-border)] text-[var(--pro-accent)]">
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-white/15 text-[var(--pro-accent)]">
             <Sparkles className="w-3.5 h-3.5 text-[var(--pro-accent)]" />
             <span>XP: {xp.toLocaleString()}</span>
           </div>
 
-          {/* Standard Mode Switcher */}
-          <button
-            type="button"
-            onClick={handleSwitchToStandard}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] hover:bg-[var(--pro-bg-secondary)] border border-[var(--pro-border)] transition-colors"
-            title="Switch back to standard mode"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Standard Mode</span>
-          </button>
+          <ModeSwitch />
         </div>
       </header>
 
-      {/* Main Body: 3-column on desktop */}
+      {/* The hub is neuron's landing: full-bleed, no docs sidebars. Every other pro page is the 3-column docs layout. */}
+      {isHub ? (
+        <div className="flex-1 w-full">
+          <Outlet context={outletContext} />
+        </div>
+      ) : (
       <div className="flex-1 flex w-full max-w-[1440px] mx-auto">
         {/* Left Sidebar (Desktop) */}
-        <aside className="hidden lg:flex h-[calc(100vh-3.5rem)] w-[240px] shrink-0 flex-col border-r border-[var(--pro-border)] bg-[var(--pro-bg)] p-4 sticky top-14 text-sm">
+        <aside className="hidden lg:flex h-[calc(100vh-69px)] w-[240px] shrink-0 flex-col border-r border-white/10 bg-black/30 backdrop-blur-sm p-4 sticky top-[69px] text-sm">
           <div className="pb-3 mb-3 border-b border-[var(--pro-border)]">
             <NavLink
               to="/pro"
@@ -235,7 +255,7 @@ export default function ProLayout() {
                               }
                             >
                               <span className="truncate flex-1">
-                                <span className="opacity-60 mr-1.5 font-mono">{idx + 1}.</span>
+                                <span className="opacity-60 mr-1.5">{idx + 1}.</span>
                                 {lesson.title}
                               </span>
                               {isDone ? (
@@ -268,7 +288,7 @@ export default function ProLayout() {
               <FlaskConical className="h-4 w-4 shrink-0 text-[var(--pro-accent)]" />
               <span className="min-w-0">
                 <span className="block">Experiment</span>
-                <span className="mt-0.5 block text-[9px] font-mono font-normal tracking-wider text-[var(--pro-text-subtle)] group-hover:text-[var(--pro-text-muted)]">COMPANION LAB</span>
+                <span className="mt-0.5 block text-[9px] font-normal tracking-wider text-[var(--pro-text-subtle)] group-hover:text-[var(--pro-text-muted)]">COMPANION LAB</span>
               </span>
             </NavLink>
           </div>
@@ -283,7 +303,7 @@ export default function ProLayout() {
             />
             <div className="relative w-72 max-w-[85vw] bg-[var(--pro-bg-secondary)] border-r border-[var(--pro-border)] p-4 flex flex-col z-10 overflow-y-auto">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--pro-border)]">
-                <span className="text-xs font-mono font-bold tracking-wider text-[var(--pro-text)]">
+                <span className="text-xs font-bold tracking-wider text-[var(--pro-text)]">
                   NAVIGATION
                 </span>
                 <button
@@ -333,7 +353,7 @@ export default function ProLayout() {
                               }
                             >
                               <span className="truncate">
-                                <span className="opacity-60 mr-1.5 font-mono">{idx + 1}.</span>
+                                <span className="opacity-60 mr-1.5">{idx + 1}.</span>
                                 {lesson.title}
                               </span>
                               {isDone && (
@@ -376,10 +396,10 @@ export default function ProLayout() {
         </main>
 
         {/* Right "On This Page" Outline (Desktop only, hidden on smaller screens) */}
-        <aside className="hidden xl:block w-[200px] shrink-0 p-4 sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto text-xs">
+        <aside className="hidden xl:block w-[200px] shrink-0 p-4 sticky top-[69px] max-h-[calc(100vh-69px)] overflow-y-auto text-xs">
           {!location.pathname.startsWith('/pro/experiment') && outlineHeadings.length > 0 && (
             <div className="space-y-2">
-              <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">
                 On this page
               </span>
               <ul className="space-y-1 border-l border-[var(--pro-border)] pl-2.5">
@@ -406,8 +426,13 @@ export default function ProLayout() {
         </aside>
       </div>
 
+      )}
+
       {/* Footer */}
-      <footer className="border-t border-[var(--pro-border)] bg-[var(--pro-bg)] text-[var(--pro-text-subtle)] py-4 px-6 text-center text-xs font-mono">
+      <footer
+        className="relative z-10 border-t border-white/10 text-[var(--pro-text-subtle)] py-5 px-6 text-center text-xs"
+        style={{ background: 'linear-gradient(to bottom, #060b1c 0%, #000 70%)' }}
+      >
         Promptly Professional Track © {new Date().getFullYear()} — Advanced LLM Engineering Curriculum
       </footer>
     </div>

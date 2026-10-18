@@ -10,7 +10,9 @@ export default function ArenaList() {
   return (
     <div className="space-y-8">
       <ListView />
-      <QuestLog />
+      <div id="quest-log" className="scroll-mt-4 outline-none">
+        <QuestLog />
+      </div>
     </div>
   );
 }

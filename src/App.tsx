@@ -38,6 +38,7 @@ import ArenaStats from './pages/arena/ArenaStats';
 import ArenaList from './pages/arena/ArenaList';
 import ProLayout from './pages/pro/ProLayout';
 import ProHub from './pages/pro/ProHub';
+import ProModules from './pages/pro/ProModules';
 import ProTrackPage from './pages/pro/ProTrackPage';
 import ProLessonPage from './pages/pro/ProLessonPage';
 import ProfileSettings from './pages/ProfileSettings';
@@ -121,6 +122,7 @@ function App() {
         </Route>
         <Route path="/pro" element={<ProLayout />}>
           <Route index element={<ProHub />} />
+          <Route path="modules" element={<ProModules />} />
           <Route path="experiment" element={<Companion />} />
           <Route path="experiment/training" element={<CompanionSandbox />} />
           <Route path="experiment/connections" element={<NeuralConnections />} />

@@ -5,6 +5,16 @@
     <link rel="icon" type="image/png" href="/edupip.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FFFFFF" />
+    <script>
+      // Apply the professional (dark) theme before first paint so pro pages
+      // don't flash white on load. ThemeContext keeps it in sync afterwards.
+      (function () {
+        try {
+          var pro = location.pathname.indexOf('/pro') === 0 || location.pathname.indexOf('/teacher') === 0;
+          if (pro) document.documentElement.classList.add('pro-mode');
+        } catch (err) {}
+      })();
+    </script>
     <link rel="preload" href="/videos/introvid.mp4" as="video" type="video/mp4" />
     <link rel="stylesheet" href="https://db.onlinewebfonts.com/c/0e6de1ec911a2e267ff136bbdd384a44?family=Helvetica+Neue+Light" />
     <title>Promptly - AI Learning Portal</title>

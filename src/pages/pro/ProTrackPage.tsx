@@ -40,7 +40,7 @@ export default function ProTrackPage() {
   if (!track) {
     return (
       <div className="py-12 text-center space-y-4">
-        <h2 className="text-xl font-bold text-[var(--pro-text)]">Track Not Found</h2>
+        <h2 className="text-xl font-normal text-[var(--pro-text)]">Track Not Found</h2>
         <p className="text-sm text-[var(--pro-text-muted)]">
           The requested track does not exist.
         </p>
@@ -64,16 +64,16 @@ export default function ProTrackPage() {
       <div className="space-y-4 border-b border-[var(--pro-border)] pb-6">
         <Link
           to="/pro"
-          className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Tracks Overview
         </Link>
 
         <div className="space-y-2">
-          <span className="text-xs font-mono uppercase tracking-wider text-[var(--pro-accent)] font-semibold">
+          <span className="text-xs uppercase tracking-wider text-[var(--pro-accent)] font-semibold">
             Track Curriculum
           </span>
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--pro-text)]">
+          <h1 className="text-3xl font-light tracking-tight text-[var(--pro-text)]">
             {track.title}
           </h1>
           <p className="text-sm text-[var(--pro-text-muted)] leading-relaxed max-w-2xl">
@@ -82,7 +82,7 @@ export default function ProTrackPage() {
         </div>
 
         {/* Track Meta Stats */}
-        <div className="flex flex-wrap items-center gap-6 pt-2 text-xs font-mono text-[var(--pro-text-muted)]">
+        <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-[var(--pro-text-muted)]">
           <span className="flex items-center gap-1.5">
             <BookOpen className="w-4 h-4 text-[var(--pro-text-subtle)]" />
             {track.lessons.length} Modules
@@ -95,7 +95,7 @@ export default function ProTrackPage() {
             <Sparkles className="w-4 h-4" />
             {totalXp} Total XP
           </span>
-          <span className="flex items-center gap-1.5 text-[var(--pro-success)]">
+          <span className={`flex items-center gap-1.5 ${completedCount > 0 ? 'text-[var(--pro-success)]' : 'text-[var(--pro-text-muted)]'}`}>
             <CheckCircle2 className="w-4 h-4" />
             {completedCount} / {track.lessons.length} completed
           </span>
@@ -104,14 +104,14 @@ export default function ProTrackPage() {
 
       {/* Lesson Table / List */}
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold tracking-wide uppercase text-[var(--pro-text-muted)] font-mono">
+        <h2 className="text-sm font-semibold tracking-wide uppercase text-[var(--pro-text-muted)]">
           Course Modules & Mastery Syllabus
         </h2>
 
         <div className="border border-[var(--pro-border)] rounded-lg overflow-hidden bg-[var(--pro-bg-secondary)]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[var(--pro-bg-tertiary)] border-b border-[var(--pro-border)] text-[var(--pro-text-subtle)] font-mono uppercase">
+              <thead className="bg-[var(--pro-bg-tertiary)] border-b border-[var(--pro-border)] text-[var(--pro-text-subtle)] uppercase">
                 <tr>
                   <th scope="col" className="px-4 py-3 w-16 text-center">#</th>
                   <th scope="col" className="px-4 py-3">Lesson Title</th>
@@ -141,7 +141,7 @@ export default function ProTrackPage() {
                       onClick={() => navigate(`/pro/track/${track.id}/${lesson.id}`)}
                       className="hover:bg-[var(--pro-bg-tertiary)]/70 transition-colors cursor-pointer group"
                     >
-                      <td className="px-4 py-3.5 text-center font-mono text-[var(--pro-text-subtle)]">
+                      <td className="px-4 py-3.5 text-center text-[var(--pro-text-subtle)]">
                         {String(idx + 1).padStart(2, '0')}
                       </td>
                       <td className="px-4 py-3.5 font-medium text-[var(--pro-text)] group-hover:text-[var(--pro-accent)] transition-colors">
@@ -149,12 +149,12 @@ export default function ProTrackPage() {
                           <span>{lesson.title}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-[var(--pro-text-muted)]">
+                      <td className="px-4 py-3.5 text-[var(--pro-text-muted)]">
                         {lesson.estimatedMinutes} min
                       </td>
                       <td className="px-4 py-3.5">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono ${
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] ${
                             isCompleted
                               ? 'bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/30'
                               : isStarted
@@ -174,19 +174,19 @@ export default function ProTrackPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         {mastery === 'mastered' ? (
-                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40">
+                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40">
                             Mastered
                           </span>
                         ) : mastery === 'practiced' ? (
-                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
+                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
                             Practiced
                           </span>
                         ) : mastery === 'introduced' ? (
-                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-mono bg-[var(--pro-bg-tertiary)] text-[var(--pro-text-muted)] border border-[var(--pro-border)]">
+                          <span className="inline-block px-2 py-0.5 rounded text-[11px] bg-[var(--pro-bg-tertiary)] text-[var(--pro-text-muted)] border border-[var(--pro-border)]">
                             Introduced
                           </span>
                         ) : (
-                          <span className="text-[var(--pro-text-subtle)] font-mono text-[11px]">
+                          <span className="text-[var(--pro-text-subtle)] text-[11px]">
                             —
                           </span>
                         )}

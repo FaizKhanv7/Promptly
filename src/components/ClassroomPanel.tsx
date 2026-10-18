@@ -161,7 +161,7 @@ export default function ClassroomPanel() {
                   <Link key={assignment.id} to={assignmentHref(assignment)} className="flex items-center gap-3 py-3 transition hover:bg-white/[0.035]">
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-300/10 text-sky-200"><CalendarDays className="h-4 w-4" /></span>
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm text-white">{assignment.title}</span><span className="mt-0.5 block text-xs text-white/40">{assignment.module_id ? 'Module' : 'Professional lab'}</span></span>
-                    <span className="text-xs text-amber-200">Due {formatDue(assignment.due_date)}</span>
+                    <span className="text-xs text-sky-200">Due {formatDue(assignment.due_date)}</span>
                   </Link>
                 ))}</div> : <p className="mt-3 text-sm text-white/45">No assigned work yet.</p>}
               </div>
