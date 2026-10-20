@@ -41,7 +41,7 @@ export default function ProLayout() {
   const { xp } = useProgress();
   const location = useLocation();
   // The hub and the modules page are full-bleed landings; every other pro page is the 3-column docs layout.
-  const isHub = location.pathname === '/pro' || location.pathname === '/pro/modules';
+  const isHub = ['/pro', '/pro/modules', '/pro/dashboard'].includes(location.pathname);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [outlineHeadings, setOutlineHeadings] = useState<OutlineHeading[]>([]);
@@ -176,6 +176,18 @@ export default function ProLayout() {
             <span>XP: {xp.toLocaleString()}</span>
           </div>
 
+          {/* same spot as Standard's "My Dashboard" pill: just left of the mode switch */}
+          <NavLink
+            to="/pro/dashboard"
+            className={({ isActive }) =>
+              `bg-white text-black text-sm font-medium px-5 py-2 rounded-full hover:bg-white/90 transition-all shadow-sm ${
+                isActive ? 'ring-2 ring-sky-400/70' : ''
+              }`
+            }
+          >
+            My Dashboard
+          </NavLink>
+
           <ModeSwitch />
         </div>
       </header>
@@ -280,7 +292,7 @@ export default function ProLayout() {
               className={({ isActive }) =>
                 `group flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-xs font-semibold transition-all ${
                   isActive
-                    ? 'border-[var(--pro-accent)] bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] shadow-[0_0_18px_rgba(88,166,255,0.12)]'
+                    ? 'border-[var(--pro-accent)] bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] shadow-[0_0_18px_rgba(62, 234, 128,0.12)]'
                     : 'border-[var(--pro-accent-muted)]/50 bg-[var(--pro-bg-secondary)] text-[var(--pro-text)] hover:border-[var(--pro-accent)] hover:bg-[var(--pro-accent-bg)]'
                 }`
               }
@@ -431,7 +443,7 @@ export default function ProLayout() {
       {/* Footer */}
       <footer
         className="relative z-10 border-t border-white/10 text-[var(--pro-text-subtle)] py-5 px-6 text-center text-xs"
-        style={{ background: 'linear-gradient(to bottom, #060b1c 0%, #000 70%)' }}
+        style={{ background: 'linear-gradient(to bottom, #04100a 0%, #000 70%)' }}
       >
         Promptly Professional Track © {new Date().getFullYear()} — Advanced LLM Engineering Curriculum
       </footer>

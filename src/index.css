@@ -418,8 +418,8 @@ html.pro-mode {
 
   /* Surface colors */
   --pro-bg: #000000;
-  --pro-bg-secondary: rgba(8, 14, 30, 0.62);
-  --pro-bg-tertiary: #0a1226;
+  --pro-bg-secondary: rgba(6, 22, 13, 0.62);
+  --pro-bg-tertiary: #08180f;
   --pro-border: rgba(255, 255, 255, 0.12);
   --pro-border-subtle: rgba(255, 255, 255, 0.07);
 
@@ -429,9 +429,9 @@ html.pro-mode {
   --pro-text-subtle: rgba(255, 255, 255, 0.42);
 
   /* Accent: neuron's sky blue */
-  --pro-accent: #38bdf8;
-  --pro-accent-muted: #0ea5e9;
-  --pro-accent-bg: rgba(14, 40, 84, 0.55);
+  --pro-accent: #3EEA80;
+  --pro-accent-muted: #26d46b;
+  --pro-accent-bg: rgba(10, 64, 34, 0.55);
 
   /* Success / warning */
   --pro-success: #34d399;
@@ -440,7 +440,7 @@ html.pro-mode {
   --pro-warning-bg: rgba(48, 32, 4, 0.6);
 
   /* Code surfaces */
-  --pro-code-bg: rgba(6, 11, 24, 0.85);
+  --pro-code-bg: rgba(4, 16, 9, 0.85);
   --pro-code-border: rgba(255, 255, 255, 0.12);
 }
 
@@ -450,19 +450,19 @@ html.pro-mode body {
 }
 
 html.pro-mode ::selection {
-  background: rgba(59, 130, 246, 0.4);
+  background: rgba(62, 234, 128, 0.4);
   color: #fff;
 }
 
 html.pro-mode ::-webkit-scrollbar-track {
-  background: #05070f;
+  background: #030a06;
 }
 html.pro-mode ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border: 2px solid #05070f;
+  background: #14281d;
+  border: 2px solid #030a06;
 }
 html.pro-mode ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #1f3d2c;
 }
 
 /* Frosted glass, neuron-style: every panel that uses the secondary surface
@@ -525,7 +525,7 @@ html.pro-mode textarea::placeholder {
 html.pro-mode input:not(footer input):not(.bg-transparent):not([class*='bg-transparent']):focus,
 html.pro-mode textarea:not(footer textarea):not(.bg-transparent):not([class*='bg-transparent']):focus {
   border-color: var(--pro-accent) !important;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22) !important;
+  box-shadow: 0 0 0 2px rgba(62, 234, 128, 0.22) !important;
 }
 
 /* Pro code blocks */

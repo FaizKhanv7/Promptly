@@ -25,11 +25,13 @@ export default function Home() {
 
           <BrainScene />
 
-          {/* "AI" forms out of particles inside/over the brain on hover */}
-          <div className="absolute inset-0 flex items-center justify-center">
+          {/* "AI" forms out of particles inside/over the brain as the page loads;
+              the left padding centres it on the brain, which BrainScene parks at
+              70% of the width on wide screens */}
+          <div className="absolute inset-0 flex items-center justify-center lg:pl-[40%]">
             <ParticleText
               text="AI"
-              trigger="hover"
+              trigger="mount"
               color="#241814"
               highlightColor="#317F4F"
               fontSize="clamp(4rem, 16vw, 11rem)"

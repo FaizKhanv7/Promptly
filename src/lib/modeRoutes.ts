@@ -5,10 +5,12 @@
 export function toProPath(pathname: string): string {
   if (pathname === '/modules' || pathname.startsWith('/modules/')) return '/pro/modules';
   if (pathname.startsWith('/companion')) return '/pro/experiment';
+  if (pathname === '/dashboard') return '/pro/dashboard';
   return '/pro';
 }
 
 export function toStandardPath(pathname: string): string {
   if (pathname === '/pro/modules' || pathname.startsWith('/pro/track/')) return '/modules';
+  if (pathname === '/pro/dashboard') return '/dashboard';
   return '/';
 }

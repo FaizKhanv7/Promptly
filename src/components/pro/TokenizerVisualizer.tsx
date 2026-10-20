@@ -20,7 +20,7 @@ const PRESETS: Preset[] = [
   },
   {
     label: 'Numbers',
-    text: 'Invoice #004281 costs $1,234.56; 17 × 29 = 493.',
+    text: 'Invoice #0C6F32 costs $1,234.56; 17 × 29 = 493.',
     note: 'Numbers, commas, decimals, and symbols can break apart in surprising places. This is one reason arithmetic from language models can be fragile.',
   },
   {
@@ -41,7 +41,7 @@ const PRESETS: Preset[] = [
 ];
 
 const TOKEN_COLORS = [
-  '#58a6ff', '#3fb950', '#d29922', '#f778ba', '#a371f7', '#39c5cf', '#ff9b68', '#79c0ff', '#7ee787', '#ffa657',
+  '#3EEA80', '#3fb950', '#d29922', '#f778ba', '#BBF7D2', '#67EE9B', '#ff9b68', '#84F1AE', '#7ee787', '#ffa657',
 ];
 
 function visibleWhitespace(value: string) {

@@ -29,12 +29,12 @@ export interface Orb {
   destroy(): void;
 }
 
-// Chosen once per orb. Standard mode is mint green; professional mode
-// (html.pro-mode) is neuron's blue, matching the site's pro theme.
+// Chosen once per orb. Both modes are green: Standard's sage-mint, and
+// professional mode's (html.pro-mode) brighter brain mint, #3EEA80.
 function orbPalette() {
   const pro = typeof document !== 'undefined' && document.documentElement.classList.contains('pro-mode');
   return pro
-    ? { core: 0x38bdf8, navy: 0x0a1e4d, spark: 0xbae6fd, alertNode: 0x7dd3fc, alertLine: 0x1d4ed8, midNode: 0x60a5fa }
+    ? { core: 0x3eea80, navy: 0x0a3d1f, spark: 0xbbf7d2, alertNode: 0x84f1ae, alertLine: 0x188f46, midNode: 0x67ee9b }
     : { core: 0x46ea85, navy: 0x094e23, spark: 0xbff8d5, alertNode: 0x87f2b0, alertLine: 0x18dc64, midNode: 0x6bef9e };
 }
 

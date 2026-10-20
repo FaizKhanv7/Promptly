@@ -137,9 +137,28 @@ const INTERIOR_SIZE = 0.024;
 const LINK_OPACITY = 0.26;
 const INTERIOR_LINK_OPACITY = 0.22;
 
-export default function NeuronBrain() {
+// Optional live fade: the hero dive flies the camera through the brain, so
+// the shell (surface) and core (interior points and links) are faded out
+// separately as it passes. Absent, the brain renders exactly as before.
+export type BrainFade = { current: { shell: number; core: number } };
+
+type FadeMaterial = THREE.Material & { opacity: number };
+
+export default function NeuronBrain({ fade }: { fade?: BrainFade }) {
   const groupRef = useRef<THREE.Group>(null);
   const clockRef = useRef(0);
+  const shellMats = useRef<FadeMaterial[]>([]);
+  const coreMats = useRef<FadeMaterial[]>([]);
+  const baseOpacity = useRef(new Map<FadeMaterial, number>());
+  const shellGroup = useRef<THREE.Group>(null);
+  const coreGroup = useRef<THREE.Group>(null);
+
+  const track = (m: THREE.Material | null, list: FadeMaterial[]) => {
+    const mat = m as FadeMaterial | null;
+    if (!mat || list.includes(mat)) return;
+    baseOpacity.current.set(mat, mat.opacity);
+    list.push(mat);
+  };
 
   const brainGeometry = useMemo(() => buildBrainGeometry(), []);
   const linkGeometry = useMemo(() => buildLinkGeometry(brainGeometry, 260, 0.55), [brainGeometry]);
@@ -148,6 +167,15 @@ export default function NeuronBrain() {
 
   useFrame((_, delta) => {
     clockRef.current += delta;
+    if (fade) {
+      const apply = (mats: FadeMaterial[], k: number) => {
+        for (const m of mats) m.opacity = (baseOpacity.current.get(m) ?? 1) * k;
+      };
+      apply(shellMats.current, fade.current.shell);
+      apply(coreMats.current, fade.current.core);
+      if (shellGroup.current) shellGroup.current.visible = fade.current.shell > 0.005;
+      if (coreGroup.current) coreGroup.current.visible = fade.current.core > 0.005;
+    }
     if (groupRef.current) {
       groupRef.current.rotation.y += delta * 0.15;
       const breathe = 1 + Math.sin(clockRef.current * 0.6) * 0.015;
@@ -157,76 +185,86 @@ export default function NeuronBrain() {
 
   return (
     <group ref={groupRef}>
-      {/* faint lit shell: gives the folded surface actual shading instead
-          of being a hollow wire cage, and lets everything inside show through */}
-      <mesh geometry={brainGeometry}>
-        <meshStandardMaterial
-          color="#1d4ed8"
-          transparent
-          opacity={SHELL_OPACITY}
-          roughness={1}
-          metalness={0}
-          side={THREE.DoubleSide}
-          depthWrite={false}
-        />
-      </mesh>
+      <group ref={shellGroup}>
+        {/* faint lit shell: gives the folded surface actual shading instead
+            of being a hollow wire cage, and lets everything inside show through */}
+        <mesh geometry={brainGeometry}>
+          <meshStandardMaterial
+            ref={(m) => track(m, shellMats.current)}
+            color="#1F8549"
+            transparent
+            opacity={SHELL_OPACITY}
+            roughness={1}
+            metalness={0}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
 
-      <mesh geometry={brainGeometry}>
-        <meshBasicMaterial
-          color="#3b82f6"
-          wireframe
-          transparent
-          opacity={WIRE_OPACITY}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </mesh>
+        <mesh geometry={brainGeometry}>
+          <meshBasicMaterial
+            ref={(m) => track(m, shellMats.current)}
+            color="#3EEA80"
+            wireframe
+            transparent
+            opacity={WIRE_OPACITY}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
 
-      <points geometry={brainGeometry}>
-        <pointsMaterial
-          color="#7dd3fc"
-          size={POINT_SIZE}
-          sizeAttenuation
-          transparent
-          opacity={0.85}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </points>
+        <points geometry={brainGeometry}>
+          <pointsMaterial
+            ref={(m) => track(m, shellMats.current)}
+            color="#84F1AE"
+            size={POINT_SIZE}
+            sizeAttenuation
+            transparent
+            opacity={0.85}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </points>
 
-      <lineSegments geometry={linkGeometry}>
-        <lineBasicMaterial
-          color="#60a5fa"
-          transparent
-          opacity={LINK_OPACITY}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </lineSegments>
+        <lineSegments geometry={linkGeometry}>
+          <lineBasicMaterial
+            ref={(m) => track(m, shellMats.current)}
+            color="#67EE9B"
+            transparent
+            opacity={LINK_OPACITY}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </lineSegments>
+      </group>
 
-      {/* interior "stuff": a volume of glowing points and their links,
-          visible through the translucent shell */}
-      <points geometry={interiorGeometry}>
-        <pointsMaterial
-          color="#bfe4ff"
-          size={INTERIOR_SIZE}
-          sizeAttenuation
-          transparent
-          opacity={0.6}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </points>
+      <group ref={coreGroup}>
+        {/* interior "stuff": a volume of glowing points and their links,
+            visible through the translucent shell */}
+        <points geometry={interiorGeometry}>
+          <pointsMaterial
+            ref={(m) => track(m, coreMats.current)}
+            color="#BBF7D2"
+            size={INTERIOR_SIZE}
+            sizeAttenuation
+            transparent
+            opacity={0.6}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </points>
 
-      <lineSegments geometry={interiorLinkGeometry}>
-        <lineBasicMaterial
-          color="#93c5fd"
-          transparent
-          opacity={INTERIOR_LINK_OPACITY}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </lineSegments>
+        <lineSegments geometry={interiorLinkGeometry}>
+          <lineBasicMaterial
+            ref={(m) => track(m, coreMats.current)}
+            color="#BBF7D2"
+            transparent
+            opacity={INTERIOR_LINK_OPACITY}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </lineSegments>
+      </group>
     </group>
   );
 }

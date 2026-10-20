@@ -1,8 +1,26 @@
 import { Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import Brain from './Brain';
+
+// On wide screens the brain sits at about 70% of the width, clear of the
+// headline on the left. (The "AI" particle text in Home is padded to the same
+// spot.) Narrow screens keep it centred behind the copy.
+function Staging() {
+  const aspect = useThree((s) => s.size.width / s.size.height);
+  const wide = useThree((s) => s.size.width >= 1024);
+  const x = wide ? 1.28 * aspect : 0;
+  return (
+    <>
+      <pointLight position={[x + 5, 5, 5]} intensity={1} color="#3EEA80" />
+      <group position={[x, 0, 0]}>
+        <Brain />
+        <Sparkles count={80} scale={[9, 7, 9]} size={2} speed={0.3} color="#3EEA80" opacity={0.6} />
+      </group>
+    </>
+  );
+}
 
 export default function BrainScene() {
   return (
@@ -21,11 +39,9 @@ export default function BrainScene() {
           transparent so CodeBackdrop's drifting code/binary animation shows
           through behind the brain instead of being painted over. */}
       <ambientLight intensity={0.25} />
-      <pointLight position={[5, 5, 5]} intensity={1} color="#3EEA80" />
 
       <Suspense fallback={null}>
-        <Brain />
-        <Sparkles count={80} scale={[9, 7, 9]} size={2} speed={0.3} color="#3EEA80" opacity={0.6} />
+        <Staging />
       </Suspense>
 
       <EffectComposer multisampling={0}>

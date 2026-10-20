@@ -33,9 +33,9 @@ const HEIGHT = 650;
 const CENTER_X = WIDTH / 2;
 const CENTER_Y = HEIGHT / 2;
 const CATEGORY_COLORS: Record<TrainingCategoryId, string> = {
-  prompts: '#38BDF8',
-  bias: '#818CF8',
-  hallucination: '#22D3EE',
+  prompts: '#3EEA80',
+  bias: '#84F1AE',
+  hallucination: '#67EE9B',
 };
 
 function promptKey(categoryId: string, text: string, label: 0 | 1) {
@@ -186,7 +186,7 @@ function AllTrainingNetwork({
                 y1={hub.screenY}
                 x2={point.screenX}
                 y2={point.screenY}
-                stroke={highlighted ? '#38BDF8' : '#1E293B'}
+                stroke={highlighted ? '#3EEA80' : '#14281d'}
                 strokeWidth={highlighted ? 1.8 : 0.72}
                 opacity={highlighted ? 0.9 : 0.46}
               />
@@ -195,7 +195,7 @@ function AllTrainingNetwork({
                 y1={point.screenY}
                 x2={outcome.screenX}
                 y2={outcome.screenY}
-                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#162033'}
+                stroke={highlighted ? CATEGORY_COLORS[point.category.id] : '#10231a'}
                 strokeWidth={highlighted ? 2.2 : 0.82}
                 opacity={highlighted ? 1 : 0.55}
               />
@@ -245,7 +245,7 @@ function AllTrainingNetwork({
               width={highlighted ? size + 5 : size}
               height={highlighted ? size + 5 : size}
               rx="1"
-              fill={highlighted ? '#38BDF8' : CATEGORY_COLORS[point.category.id]}
+              fill={highlighted ? '#3EEA80' : CATEGORY_COLORS[point.category.id]}
               stroke={highlighted ? '#FFFFFF' : '#FFFFFF'}
               strokeWidth={highlighted ? 2 : 1}
               opacity={0.68 + ((point.depth + 1) / 2) * 0.32}
@@ -262,7 +262,7 @@ function AllTrainingNetwork({
         width="16"
         height="16"
         rx="1"
-        fill="#38BDF8"
+        fill="#3EEA80"
         stroke="#FFFFFF"
         strokeWidth="2"
       >
@@ -297,12 +297,12 @@ function CategoryNetwork({
     >
       <title id="category-network-title">{category.title} training connections</title>
       <desc id="category-network-description">Each center node is a prompt labeled in the sandbox, linked to the outcome selected for it.</desc>
-      <text x="110" y={centerY - 34} textAnchor="middle" fill="#38BDF8" fontSize="16" fontWeight="500">{category.title}</text>
-      <circle cx="110" cy={centerY} r="25" fill="#0D1E36" stroke="#0EA5E9" strokeWidth="2" />
-      <text x="110" y={centerY + 5} textAnchor="middle" fill="#38BDF8" fontSize="12">training</text>
+      <text x="110" y={centerY - 34} textAnchor="middle" fill="#3EEA80" fontSize="16" fontWeight="500">{category.title}</text>
+      <circle cx="110" cy={centerY} r="25" fill="#0b2415" stroke="#26d46b" strokeWidth="2" />
+      <text x="110" y={centerY + 5} textAnchor="middle" fill="#3EEA80" fontSize="12">training</text>
 
       <circle cx="880" cy={positiveY} r="31" fill="#06281E" stroke="#34D399" strokeWidth="2" />
-      <circle cx="880" cy={negativeY} r="31" fill="#0A1226" stroke="#FBBF24" strokeWidth="2" />
+      <circle cx="880" cy={negativeY} r="31" fill="#08180f" stroke="#FBBF24" strokeWidth="2" />
       <text x="880" y={positiveY + 4} textAnchor="middle" fill="#34D399" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
       <text x="880" y={negativeY + 4} textAnchor="middle" fill="#FBBF24" fontSize="10" fontWeight="500">{category.negativeLabel}</text>
 
@@ -313,9 +313,9 @@ function CategoryNetwork({
         const hovered = prompt.key === hoveredKey;
         return (
           <g key={prompt.key} onPointerEnter={() => onHover(prompt.key)} onPointerLeave={() => onHover(null)}>
-            <line x1="135" y1={centerY} x2="440" y2={y} stroke="#1E293B" strokeWidth="1.5" opacity="0.7" />
-            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#38BDF8' : '#FBBF24'} strokeWidth="2" opacity="0.72" />
-            <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#38BDF8' : CATEGORY_COLORS[category.id]} stroke="#FFFFFF" strokeWidth="2">
+            <line x1="135" y1={centerY} x2="440" y2={y} stroke="#14281d" strokeWidth="1.5" opacity="0.7" />
+            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#3EEA80' : '#FBBF24'} strokeWidth="2" opacity="0.72" />
+            <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#3EEA80' : CATEGORY_COLORS[category.id]} stroke="#FFFFFF" strokeWidth="2">
               <title>{`${shorten(prompt.text)} → ${positive ? category.positiveLabel : category.negativeLabel}`}</title>
             </circle>
             <text x="466" y={y + 4} fill="#FFFFFF" fontSize="12">{shorten(prompt.text, 46)}</text>

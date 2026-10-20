@@ -1,13 +1,11 @@
-import colors from 'tailwindcss/colors';
 import plugin from 'tailwindcss/plugin';
 
 /** @type {import('tailwindcss').Config} */
 
-// Standard mode remaps every blue-ish Tailwind family to one green ramp.
-// Professional mode (html.pro-mode, see ThemeContext) uses the neuron design,
-// where those families are just Tailwind's stock palettes (sky/cyan/blue stay
-// blue). The remapped families read CSS variables so one class like
-// `text-sky-400` resolves per mode; the plugin below emits both sets.
+// Both modes remap every blue-ish Tailwind family to a green ramp (Standard's
+// sage ramp, Professional's brain-mint ramp; see html.pro-mode in ThemeContext).
+// The remapped families read CSS variables so one class like `text-sky-400`
+// resolves per mode; the plugin below emits both sets.
 
 const GREEN = {
   50: '#F0FBF4',
@@ -21,6 +19,22 @@ const GREEN = {
   800: '#1B673B',
   900: '#174F31',
   950: '#0B2A1A',
+};
+
+// Professional mode is green too: every blue-ish family resolves to this ramp,
+// centred on the brain's mint (#3EEA80, the 400 shade).
+const PRO_GREEN = {
+  50: '#F0FDF5',
+  100: '#DDFBE8',
+  200: '#BBF7D2',
+  300: '#84F1AE',
+  400: '#3EEA80',
+  500: '#26D46B',
+  600: '#1FB85A',
+  700: '#188F46',
+  800: '#136E37',
+  900: '#0F5230',
+  950: '#062C18',
 };
 
 const REMAPPED_FAMILIES = ['green', 'emerald', 'lime', 'teal', 'sky', 'blue', 'cyan', 'indigo'];
@@ -43,9 +57,9 @@ const standardVars = {
 };
 
 const professionalVars = {
-  ...Object.assign({}, ...REMAPPED_FAMILIES.map((family) => rampVars(family, colors[family]))),
-  // "neuron" theme: deep royal blue fading to black
-  '--c-neuron': hexToRgb('#0A1E4D'),
+  ...Object.assign({}, ...REMAPPED_FAMILIES.map((family) => rampVars(family, PRO_GREEN))),
+  // "neuron" theme: deep green fading to black
+  '--c-neuron': hexToRgb('#0A3D1F'),
   '--c-neuron-black': hexToRgb('#000000'),
 };
 
