@@ -13,5 +13,5 @@ cpSync(path.join(here, '..', 'supabase'), path.join(work, 'supabase'), {
 });
 copyFileSync(path.join(here, 'stub_migration.sql'), path.join(work, 'supabase', 'migrations', '202610140001_stub_legacy_tables.sql'));
 // Fake credentials for arena-login; never real secrets.
-writeFileSync(path.join(work, 'fn.env'), 'ARENA_DEMO_USERNAME=sectest-demo\nARENA_DEMO_PASSWORD=sectest-not-a-real-password\n');
+writeFileSync(path.join(work, 'fn.env'), 'ARENA_DEMO_USERNAME=sectest-demo\nARENA_DEMO_PASSWORD=sectest-not-a-real-password\nALLOWED_ORIGINS=https://allowed.example.test\n');
 console.log('workdir ready:', work);

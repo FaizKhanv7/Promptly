@@ -63,3 +63,11 @@ of the production site (home, modules, a lesson of each step type, arena, /pro, 
 2. Redeploy and re-check the console. If something legitimate breaks, add its origin to the matching directive (or revert step 1).
 3. Optional: replace `https://*.supabase.co` with your exact project host, and add `report-uri`/`report-to` to collect violations from real users while still in report-only mode.
 `'unsafe-inline'` remains in `style-src` (inline styles from Tailwind/animation libraries); removing it needs a nonce-based setup. Self-hosting the two font providers would let you drop them from the policy.
+
+## CORS for the edge functions
+
+Browsers are allowed to call the functions only from origins listed in the `ALLOWED_ORIGINS` secret (comma-separated, exact match, e.g.
+`https://promptly.example,https://promptly-git-main.vercel.app`). When it is unset only `localhost`/`127.0.0.1` dev ports (5173, 4173, 3000) are allowed.
+`setup.mjs` writes `ALLOWED_ORIGINS=https://allowed.example.test` into the local `fn.env` so the suite can check allowed vs. other origins.
+The local gateway (Kong) overrides CORS headers, so the CORS checks run `curl` from a throwaway `curlimages/curl` container straight against the edge runtime
+(`supabase_edge_runtime_<project_id>:8081`) over the Supabase docker network; Docker must be able to pull that image the first time.
