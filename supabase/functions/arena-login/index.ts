@@ -1,9 +1,9 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
+import { corsHeaders } from '../_shared/cors.ts';
 import { adminClient, hashArenaValue } from '../_shared/arenaAuth.ts';
 import { declaredTooLarge, readJsonLimited } from '../_shared/http.ts';
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
-function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: CORS }); }
+const ALLOW_HEADERS = 'authorization, x-client-info, apikey, content-type';
 const MAX_BODY_BYTES = 4 * 1024;
 // Client IP for the per-IP throttle. `cf-connecting-ip` is set by Cloudflare in front of
 // Supabase Edge Functions and overwrites any client-sent value, so it cannot be spoofed
@@ -22,7 +22,9 @@ function sameSecret(a: string, b: string) {
 }
 
 serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const headers = corsHeaders(req, ALLOW_HEADERS);
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return json({ error: 'Use POST to sign in.' }, 405);
   if (declaredTooLarge(req, MAX_BODY_BYTES)) return json({ error: 'Request is too large.' }, 413);
   try {
