@@ -95,6 +95,15 @@ export async function joinClassroom(joinCode: string) {
   const client = requireClient();
   const { data, error } = await client.rpc('join_classroom', { p_join_code: joinCode.trim().toUpperCase() });
   if (error) throw error;
+  // The database returns null for any unknown or expired code (deliberately uniform).
+  if (!data) throw new Error('That join code did not work. Check it, or ask your teacher for a new one.');
+  return data as string;
+}
+
+export async function regenerateJoinCode(classroomId: string) {
+  const client = requireClient();
+  const { data, error } = await client.rpc('regenerate_join_code', { p_classroom_id: classroomId });
+  if (error) throw error;
   return data as string;
 }
 

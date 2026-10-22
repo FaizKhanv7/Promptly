@@ -10,7 +10,9 @@ export default function ProfileSettings() {
   const { profile, loading, createProfile, updateProfile } = useProfile();
   const [displayName, setDisplayName] = useState('');
   const [avatarColor, setAvatarColor] = useState(AVATAR_COLORS[0]);
-  const [role, setRole] = useState<Profile['role']>('student');
+  const [role, setRole] = useState<Profile['role']>('student'); // 'teacher' here means "request teacher access"
+  const isVerifiedTeacher = profile?.role === 'teacher' && profile.teacher_verified === true;
+  const teacherPending = !isVerifiedTeacher && (profile?.teacher_requested === true || profile?.role === 'teacher');
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
   const [message, setMessage] = useState('');
 
@@ -18,7 +20,7 @@ export default function ProfileSettings() {
     if (!profile) return;
     setDisplayName(profile.display_name);
     setAvatarColor(profile.avatar_color);
-    setRole(profile.role ?? 'student');
+    setRole(profile.role === 'teacher' || profile.teacher_requested ? 'teacher' : 'student');
   }, [profile]);
 
   const save = async (event: React.FormEvent) => {
@@ -31,14 +33,14 @@ export default function ProfileSettings() {
     setStatus('saving');
     setMessage('');
     const result = profile
-      ? await updateProfile({ display_name: displayName.trim(), avatar_color: avatarColor, role })
+      ? await updateProfile({ display_name: displayName.trim(), avatar_color: avatarColor, ...(isVerifiedTeacher ? {} : { teacher_requested: role === 'teacher' }) })
       : await createProfile(displayName.trim(), avatarColor, role);
     if (result.error) {
       setStatus('error');
       setMessage(result.error);
       return;
     }
-    navigate(role === 'teacher' ? '/teacher' : '/dashboard', { replace: true });
+    navigate(isVerifiedTeacher ? '/teacher' : '/dashboard', { replace: true });
   };
 
   if (!isConfigured || !user) {
@@ -82,16 +84,17 @@ export default function ProfileSettings() {
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {([
               ['student', 'Student', 'Join classes, complete assigned work, and view your class leaderboard.'],
-              ['teacher', 'Teacher', 'Create classrooms, assign work, and view only your enrolled students’ progress.'],
+              ['teacher', isVerifiedTeacher ? 'Teacher' : 'Request teacher access', isVerifiedTeacher ? 'Create classrooms, assign work, and view only your enrolled students’ progress.' : 'An administrator verifies teachers before they can create classrooms. You keep student access until then.'],
             ] as const).map(([value, label, detail]) => (
               <label key={value} className={`cursor-pointer rounded-2xl border p-4 transition ${role === value ? 'border-[#317F4F] bg-[#F4FAF6]' : 'border-[#E5E7EB]'}`}>
-                <input className="sr-only" type="radio" name="role" checked={role === value} onChange={() => setRole(value)} />
+                <input className="sr-only" type="radio" name="role" checked={role === value} disabled={isVerifiedTeacher} onChange={() => setRole(value)} />
                 <span className="flex items-center gap-2 text-sm font-semibold"><GraduationCap className="h-4 w-4 text-[#317F4F]" />{label}</span>
                 <span className="mt-1.5 block text-xs leading-relaxed text-[#75675A]">{detail}</span>
               </label>
             ))}
           </div>
         </fieldset>
+        {teacherPending && role === 'teacher' && <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Teacher access requested — pending verification. Until an administrator approves your account you can use Neuron as a student.</p>}
 
         <div className="mt-6">
           <p className="text-sm font-medium text-[#4D4037]">Avatar color</p>
