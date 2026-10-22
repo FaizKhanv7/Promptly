@@ -123,13 +123,13 @@ export default function ClassroomPanel({ variant = 'standard' }: { variant?: 'st
             Join with your teacher’s code to see due dates and your private class leaderboard.
           </p>
         </div>
-        {profile?.role === 'teacher' ? (
+        {profile?.role === 'teacher' && profile.teacher_verified ? (
           <Link to="/teacher" className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ${pro ? 'bg-sky-300 text-[#04140a]' : 'keep-white bg-[#241814] text-white'}`}>
             Open teacher dashboard <Crown className="h-4 w-4" />
           </Link>
         ) : (
           <form onSubmit={join} className="flex w-full max-w-sm gap-2">
-            <input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={6} placeholder="Join code" className={`min-w-0 flex-1 rounded-xl border border-white/15 bg-[#06160d] px-3 py-2.5 text-sm uppercase tracking-[.16em] text-white outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-white/30 ${pro ? 'focus:border-sky-300' : 'focus:border-emerald-400'}`} />
+            <input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={8} placeholder="Join code" className={`min-w-0 flex-1 rounded-xl border border-white/15 bg-[#06160d] px-3 py-2.5 text-sm uppercase tracking-[.16em] text-white outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-white/30 ${pro ? 'focus:border-sky-300' : 'focus:border-emerald-400'}`} />
             <button disabled={state === 'joining'} className={`rounded-xl px-4 py-2.5 text-sm font-medium disabled:opacity-50 ${pro ? 'bg-white text-[#07140b]' : 'keep-white bg-[#241814] text-white'}`}>Join</button>
           </form>
         )}
@@ -156,7 +156,7 @@ export default function ClassroomPanel({ variant = 'standard' }: { variant?: 'st
                     <p className="text-sm font-medium text-white">{classroom.name}</p>
                     <p className="mt-1 text-xs text-white/40">Joined classroom · {usingDemo ? 'presentation data' : 'syncing privately'}</p>
                   </button>
-                )) : <p className="mt-3 text-sm text-white/45">No classes yet. Enter a six-character code above.</p>}
+                )) : <p className="mt-3 text-sm text-white/45">No classes yet. Enter your teacher’s join code above.</p>}
               </div>
               <div className={`rounded-2xl border border-white/10 p-4 ${pro ? 'bg-[#06160d]/70' : 'bg-white'}`}>
                 <p className="text-xs uppercase tracking-widest text-white/35">Due next</p>
