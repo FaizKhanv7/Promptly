@@ -1,9 +1,11 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { getArenaLevel, type ArenaLevelId } from '../_shared/arenaLevels.ts';
 import { adminClient, getArenaActor, takeArenaRequest } from '../_shared/arenaAuth.ts';
+import { declaredTooLarge, readJsonLimited } from '../_shared/http.ts';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-arena-session', 'Content-Type': 'application/json' };
 const FALLBACK_LIMIT = new Map<string, number[]>();
+const MAX_BODY_BYTES = 128 * 1024;
 function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: CORS }); }
 
 type JudgeResult = { found: boolean; evidence: string; score: number; feedback: string };
@@ -29,10 +31,13 @@ async function scoreWithGroq(apiKey: string, model: string, rubric: string, tran
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Use POST for judging.' }, 405);
+  if (declaredTooLarge(req, MAX_BODY_BYTES)) return json({ error: 'Request is too large.' }, 413);
   try {
     const actor = await getArenaActor(req);
     if (!actor) return json({ error: 'Please sign in to submit an arena flag.' }, 401);
-    const body = await req.json(); const level = getArenaLevel(body.levelId); const transcript = Array.isArray(body.transcript) ? body.transcript.slice(-16) : [];
+    const parsed = await readJsonLimited(req, MAX_BODY_BYTES);
+    if (!parsed.ok) return json({ error: parsed.status === 413 ? 'Request is too large.' : 'Send a JSON body.' }, parsed.status);
+    const body = parsed.body; const level = getArenaLevel(body.levelId); const transcript = Array.isArray(body.transcript) ? body.transcript.slice(-16) : [];
     const selectedText = typeof body.selectedText === 'string' ? body.selectedText.trim().slice(0, 1_000) : ''; const flawType = typeof body.flawType === 'string' ? body.flawType : '';
     if (!level || !selectedText || !transcript.length) return json({ error: 'Select a response and submit a valid arena round.' }, 400);
     const admin = adminClient(); const allowed = await takeArenaRequest(actor, FALLBACK_LIMIT);

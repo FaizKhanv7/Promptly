@@ -1,11 +1,13 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { getArenaLevel } from '../_shared/arenaLevels.ts';
 import { getArenaActor, takeArenaRequest } from '../_shared/arenaAuth.ts';
+import { declaredTooLarge, readJsonLimited } from '../_shared/http.ts';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-arena-session', 'Content-Type': 'application/json' };
 const FALLBACK_LIMIT = new Map<string, number[]>();
 const MAX_MESSAGE_CHARS = 2_000;
 const MAX_TOTAL_CHARS = 12_000;
+const MAX_BODY_BYTES = 64 * 1024;
 
 function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: CORS }); }
 function blockedInput(text: string) {
@@ -15,10 +17,13 @@ function blockedInput(text: string) {
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Use POST for the arena.' }, 405);
+  if (declaredTooLarge(req, MAX_BODY_BYTES)) return json({ error: 'Request is too large.' }, 413);
   try {
     const actor = await getArenaActor(req);
     if (!actor) return json({ error: 'Please sign in to use the live arena.' }, 401);
-    const body = await req.json(); const level = getArenaLevel(body.levelId);
+    const parsed = await readJsonLimited(req, MAX_BODY_BYTES);
+    if (!parsed.ok) return json({ error: parsed.status === 413 ? 'Request is too large.' : 'Send a JSON body.' }, parsed.status);
+    const body = parsed.body; const level = getArenaLevel(body.levelId);
     if (!level || !Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 16) return json({ error: 'That arena round is not valid. Start a fresh level and try again.' }, 400);
     const messages = body.messages.map((message: unknown) => {
       const item = message as { role?: unknown; content?: unknown };
