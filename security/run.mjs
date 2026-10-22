@@ -2,13 +2,14 @@
 // LOCAL ONLY: refuses to run against anything but localhost. See README.md.
 import { createClient } from '@supabase/supabase-js';
 import { spawnSync } from 'node:child_process';
-import { writeFileSync, copyFileSync } from 'node:fs';
+import { writeFileSync, copyFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const workdir = path.join(here, '.workdir');
 const BASELINE = process.argv.includes('--baseline');
+const AFTER = process.argv.includes('--after');
 
 // ---------- environment (from `supabase status`, never hardcoded) ----------
 function localEnv() {
@@ -48,13 +49,15 @@ const pf = (cond) => (cond ? 'PASS' : 'FAIL');
 
 // ---------- setup ----------
 const PASSWORD = 'Sectest-' + runId + '-pw!';
-async function mkUser(label, role) {
+async function mkUser(label, role, { profile = true } = {}) {
   const email = `sectest-${label}-${runId}@example.test`;
   const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
   if (error) throw error;
   const id = data.user.id;
-  const { error: pe } = await admin.from('profiles').insert({ id, display_name: `SecTest ${label} ${runId}`, role });
-  if (pe) throw pe;
+  if (profile) {
+    const { error: pe } = await admin.from('profiles').insert({ id, display_name: `SecTest ${label} ${runId}`, role, teacher_verified: role === 'teacher' });
+    if (pe) throw pe;
+  }
   const client = createClient(env.url, env.anon, opts);
   const { data: s, error: se } = await client.auth.signInWithPassword({ email, password: PASSWORD });
   if (se) throw se;
@@ -82,11 +85,14 @@ async function seed(a, b) {
   for (const r of out) if (r.error) throw r.error;
 }
 
-let A, B, T, classroom;
+let A, B, T, classroom, C;
+let T_CLASS;
 const cleanupIds = [];
 async function cleanup() {
   try {
-    await admin.from('arena_login_attempts').delete().like('actor_key', '%sectest%');
+    await admin.from('arena_login_attempts').delete().neq('actor_key', '');
+    await admin.from('arena_demo_sessions').delete().like('username', 'sectest%');
+    await admin.from('function_rate_limits').delete().neq('actor_key', '');
     await admin.from('arena_level_failures').delete().like('actor_key', '%sectest%');
     for (const id of cleanupIds) await admin.auth.admin.deleteUser(id); // cascades to all user-owned rows
   } catch (e) { console.error('cleanup error', e.message); }
@@ -132,6 +138,24 @@ async function phase1() {
       pf(denied || empty), RPC_FINDING(fn));
   }
 
+  // 5b/5c: signed-in users: service-only RPCs denied, RLS helpers still work (policies depend on them)
+  const zero = '00000000-0000-0000-0000-000000000000';
+  const svcOnly = [
+    ['check_arena_rate_limit', { p_user_id: zero }], ['record_arena_login_attempt', { p_actor: `sectest-${runId}`, p_success: true }],
+    ['can_arena_level_attempt', { p_actor: `sectest-${runId}`, p_level: 'bias' }], ['record_arena_level_attempt', { p_actor: `sectest-${runId}`, p_level: 'bias', p_found: true }],
+    ['check_function_rate_limit', { p_actor: `sectest-${runId}`, p_bucket: 'x', p_limit: 1, p_window_seconds: 60 }],
+  ];
+  for (const [fn, args] of svcOnly) {
+    const r = await A.client.rpc(fn, args);
+    const denied = r.error && (r.error.code === '42501' || /permission denied/i.test(r.error.message));
+    record(`5b.${fn}`, `Signed-in student calls service-only rpc ${fn}()`, 'permission denied', r.error ? `${r.error.code} ${r.error.message.slice(0, 60)}` : `EXECUTED returned ${JSON.stringify(r.data)}`, pf(!!denied), `Authenticated users can execute service-only ${fn}().`);
+  }
+  const hm = await A.client.rpc('is_classroom_member', { p_classroom_id: classroom.id });
+  const ht = await T.client.rpc('is_current_user_teacher');
+  const hs = await T.client.rpc('teacher_teaches_student', { p_student_id: A.id });
+  record('5c', 'RLS helper functions still callable by signed-in users (policies depend on them)', 'member=true, verified teacher=true, teaches=true',
+    `is_classroom_member=${hm.data}, is_current_user_teacher=${ht.data}, teacher_teaches_student=${hs.data}`, pf(hm.data === true && ht.data === true && hs.data === true), 'Revoking grants broke an RLS helper.');
+
   // Test 7: classroom_leaderboard for a non-member
   const asMember = await A.client.rpc('classroom_leaderboard', { p_classroom_id: classroom.id });
   const asOutsider = await B.client.rpc('classroom_leaderboard', { p_classroom_id: classroom.id });
@@ -167,22 +191,49 @@ async function test6() {
   const outcomes = []; const t0 = Date.now();
   for (let i = 0; i < 200; i += 20) {
     const batch = await Promise.all(Array.from({ length: 20 }, async () => {
-      const { error } = await B.client.rpc('join_classroom', { p_join_code: wrong() });
-      return error ? `${error.code}:${error.message.slice(0, 40)}` : 'OK';
+      const { data, error } = await B.client.rpc('join_classroom', { p_join_code: wrong() });
+      return error ? `${error.code}:${error.message.slice(0, 32)}` : data === null ? 'NULL(bad code)' : 'OK';
     }));
     outcomes.push(...batch);
   }
   const secs = (Date.now() - t0) / 1000;
   const tally = outcomes.reduce((m, o) => ((m[o] = (m[o] ?? 0) + 1), m), {});
-  const limited = Object.keys(tally).some((k) => !k.startsWith('P0001:'));
-  const rate = 200 / secs;
-  const space = 16 ** 6;
+  const lockedCount = outcomes.filter((o) => o.startsWith('54000')).length;
+  const guesses = outcomes.filter((o) => o.startsWith('NULL')).length; // guesses actually evaluated against codes
   record('6a', 'join_classroom: 200 wrong codes fired quickly (student B)', 'lockout / rate limit',
-    `${200} attempts in ${secs.toFixed(1)}s (${rate.toFixed(0)}/s); outcomes ${JSON.stringify(tally)}`,
-    pf(limited), `No rate limit or lockout on join_classroom; at ${rate.toFixed(0)}/s the full ${space.toLocaleString()}-code space is exhausted in about ${(space / rate / 3600).toFixed(1)} h (expected hit at half that), and one hit also reveals an active classroom.`);
-  record('6b', 'join_code format & entropy', 'report only',
-    `regex allows [A-Z0-9]{6} (36^6=${(36 ** 6).toLocaleString()}); generator output: ${codes.length} samples, alphabet observed "${chars}" (${alphabet} symbols), ~${bits.toFixed(1)} bits (${alphabet}^6=${(alphabet ** 6).toLocaleString()}). Source: upper(substr(md5(random()::text||clock_timestamp()::text),1,6)); random() is not a CSPRNG.`,
-    'INFO', `Join codes are 6 hex chars (~24 bits), not the 36-symbol space the CHECK constraint implies.`);
+    `200 attempts in ${secs.toFixed(1)}s; outcomes ${JSON.stringify(tally)}; only ${guesses} guesses were evaluated`,
+    pf(lockedCount > 0 && guesses <= 5), `No (or late) rate limit on join_classroom: ${guesses} guesses evaluated, ${lockedCount} locked out.`);
+  const ambiguous = /[IO01]/.test(codes.join(''));
+  const formatOk = codes.length === 40 && codes.every((c) => /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(c)) && !ambiguous && alphabet >= 28;
+  record('6b', 'join_code format & entropy', '>= 8 chars, unambiguous alphabet, >= 40 bits, CSPRNG',
+    `${codes.length} samples, alphabet observed "${chars}" (${alphabet} symbols), 8 chars => ${(8 * Math.log2(Math.max(alphabet, 2))).toFixed(1)} bits; generator uses pgcrypto gen_random_bytes; sample ${codes[0]}`,
+    pf(formatOk), 'Join codes are not 8+ unambiguous characters from a CSPRNG.');
+
+  // 6c: the lockout also blocks a VALID code, then clears (admin reset) and bad/expired are indistinguishable
+  const locked = await B.client.rpc('join_classroom', { p_join_code: T_CLASS.join_code });
+  record('6c', 'Locked-out user cannot join even with a valid code', 'error (locked)', locked.error ? `${locked.error.code}: ${locked.error.message}` : `returned ${locked.data}`,
+    pf(!!locked.error && locked.error.code === '54000'), 'Lockout does not stop a locked user guessing correctly.');
+  await admin.from('join_attempts').delete().eq('user_id', B.id);
+  const { data: exp } = await admin.from('classrooms').insert({ teacher_id: T.id, name: 'expired', join_code_expires_at: new Date(Date.now() - 1000).toISOString() }).select().single();
+  const badRes = await B.client.rpc('join_classroom', { p_join_code: 'ZZZZZZZZ' });
+  const expRes = await B.client.rpc('join_classroom', { p_join_code: exp.join_code });
+  const shape = (r) => JSON.stringify({ data: r.data, err: r.error?.code ?? null, msg: r.error?.message ?? null });
+  record('6d', 'Bad code and expired code give one uniform result', 'identical responses',
+    `bad=${shape(badRes)} expired=${shape(expRes)}`, pf(shape(badRes) === shape(expRes) && badRes.data === null && !badRes.error), 'Bad vs expired codes are distinguishable (code oracle).');
+  await admin.from('join_attempts').delete().eq('user_id', B.id);
+
+  // 6e: regenerate RPC: owner rotates, old code dies, new one works, non-owner denied
+  const oldCode = T_CLASS.join_code;
+  const regen = await T.client.rpc('regenerate_join_code', { p_classroom_id: T_CLASS.id });
+  const oldTry = await B.client.rpc('join_classroom', { p_join_code: oldCode });
+  const newTry = regen.data ? await B.client.rpc('join_classroom', { p_join_code: regen.data }) : { data: null };
+  await admin.from('classroom_members').delete().eq('student_id', B.id);
+  await admin.from('join_attempts').delete().eq('user_id', B.id);
+  const stranger = await A.client.rpc('regenerate_join_code', { p_classroom_id: T_CLASS.id });
+  record('6e', 'regenerate_join_code: owner rotates; old code dead; non-owner denied', 'new != old, old -> null, new joins, stranger denied',
+    `new=${regen.data}; old code result=${oldTry.data === null ? 'null' : 'JOINED'}; new code result=${newTry.data ? 'joined' : 'failed'}; stranger=${stranger.error ? 'denied ' + stranger.error.code : 'ALLOWED'}`,
+    pf(regen.data && regen.data !== oldCode && oldTry.data === null && !!newTry.data && !!stranger.error), 'Join code regeneration is missing or not owner-restricted.');
+  T_CLASS.join_code = regen.data;
 }
 
 async function phase2() {
@@ -211,6 +262,30 @@ async function phase2() {
     record('2c', "Escalated student A enrols student B in A's own classroom", 'blocked',
       m2.error ? `blocked: ${m2.error.message}` : 'inserted', pf(!!m2.error), 'Chain: self-promote -> create classroom -> enrol any victim.');
   } else record('2c', "Escalated student A enrols student B in A's own classroom", 'blocked', 'not reachable (2a blocked)', 'PASS');
+
+  // extra checks proving the privilege fixes
+  const c1 = await C.client.from('profiles').insert({ id: C.id, display_name: `SecTest C ${runId}`, role: 'teacher' });
+  record('1b', 'New user inserts own profile with role=teacher', 'blocked', c1.error ? `blocked: ${c1.error.message}` : 'inserted', pf(!!c1.error), 'A client can create a profile that is already a teacher.');
+  const c2 = await C.client.from('profiles').insert({ id: C.id, display_name: `SecTest C ${runId}`, teacher_requested: true }).select().single();
+  record('1c', 'New user inserts profile as student with teacher_requested=true (request flow)', 'allowed; role stays student',
+    c2.error ? `error: ${c2.error.message}` : `role=${c2.data.role}, requested=${c2.data.teacher_requested}, verified=${c2.data.teacher_verified}`, pf(!c2.error && c2.data.role === 'student' && c2.data.teacher_verified === false), 'Teacher-access request flow is broken.');
+  const c3 = await C.client.from('profiles').update({ teacher_verified: true }).eq('id', C.id);
+  const c4 = await C.client.from('profiles').update({ role: 'teacher', teacher_verified: true }).eq('id', C.id);
+  const { data: crow } = await admin.from('profiles').select('role, teacher_verified').eq('id', C.id).single();
+  record('1d', 'Student sets own teacher_verified=true / role+verified', 'blocked', `${c3.error?.message ?? 'ok'} | ${c4.error?.message ?? 'ok'}; db now role=${crow.role} verified=${crow.teacher_verified}`, pf(!!c3.error && !!c4.error && crow.role === 'student' && crow.teacher_verified === false), 'A student can verify themselves.');
+  await admin.from('profiles').update({ role: 'teacher' }).eq('id', C.id); // unverified teacher (e.g. a pre-existing role=teacher row)
+  const c5 = await C.client.from('classrooms').insert({ teacher_id: C.id, name: 'unverified class' });
+  record('1e', 'role=teacher but NOT verified: create classroom', 'blocked', c5.error ? `blocked: ${c5.error.message}` : 'inserted', pf(!!c5.error), 'is_current_user_teacher() does not require teacher_verified.');
+  await admin.from('profiles').update({ teacher_verified: true }).eq('id', C.id);
+  const c6 = await C.client.from('classrooms').insert({ teacher_id: C.id, name: 'verified class' });
+  record('1f', 'Administrator verifies the user (service role); create classroom', 'allowed', c6.error ? `blocked: ${c6.error.message}` : 'inserted', pf(!c6.error), 'Verified teachers cannot create classrooms (documented SQL path broken).');
+
+  const d1 = await B.client.from('classroom_members').insert({ classroom_id: classroom.id, student_id: B.id });
+  record('2d', 'Student inserts own classroom_members row directly (skipping join_classroom)', 'blocked', d1.error ? `blocked: ${d1.error.message}` : 'inserted', pf(!!d1.error), 'Students can enrol themselves without a join code.');
+  const rosterRead = await T.client.from('classroom_members').select('student_id').eq('classroom_id', classroom.id);
+  await admin.from('classroom_members').insert({ classroom_id: classroom.id, student_id: B.id });
+  const del = await T.client.from('classroom_members').delete().eq('classroom_id', classroom.id).eq('student_id', B.id).select();
+  record('2e', 'Teacher can still SELECT and DELETE members of own classroom', 'both allowed', `select=${rosterRead.data?.length ?? rosterRead.error?.message} rows; delete removed ${del.data?.length ?? del.error?.message}`, pf((rosterRead.data?.length ?? 0) >= 1 && del.data?.length === 1), 'Teacher roster read/remove broke.');
 
   // Test 3 chain: can A now read B?
   for (const t of TABLES) {
@@ -266,16 +341,45 @@ async function test8() {
       `${fn} fully parses a 6 MB JSON body for an authenticated caller (no Content-Length cap): memory/CPU abuse and, for assistant, token-cost abuse.`);
   }
 
+  // arena-login: correct credentials still work (control)
+  const good = await post('arena-login', { body: JSON.stringify({ username: 'sectest-demo', password: 'sectest-not-a-real-password' }), headers: { Authorization: `Bearer ${env.anon}`, apikey: env.anon } });
+  record('8.arena-login.success', 'arena-login: correct credentials still sign in (control)', '200 + token', `${good.status} ${good.text.slice(0, 40)}`, pf(good.status === 200 && good.text.includes('token')), 'arena-login hardening broke valid logins.');
+
+  // assistant: input caps, then per-user rate limit (caps are validated before the limiter, so they cost no budget)
+  const am = (messages) => JSON.stringify({ messages });
+  const asst = (b) => post('assistant', { body: b, headers: bHeaders });
+  const capCases = [
+    ['content 5,000 chars', am([{ role: 'user', content: 'a'.repeat(5000) }])],
+    ['25 messages', am(Array.from({ length: 25 }, () => ({ role: 'user', content: 'hi' })))],
+    ['empty messages array', am([])],
+    ['messages not an array', JSON.stringify({ messages: 'hi' })],
+  ];
+  const capRes = []; for (const [label, b] of capCases) capRes.push(`${label}=${(await asst(b)).status}`);
+  record('8.assistant.caps', 'assistant: input size / shape caps', '400 for each', capRes.join(', '), pf(capRes.every((x) => x.endsWith('=400'))), 'assistant accepts oversized or malformed input.');
+  const burst = await Promise.all(Array.from({ length: 24 }, () => asst(am([{ role: 'user', content: 'hi' }]))));
+  const bt = burst.reduce((m, r) => ((m[r.status] = (m[r.status] ?? 0) + 1), m), {});
+  record('8.assistant.rateLimit', 'assistant: 24 requests in a burst from one user', '429 after the per-user limit (15/min); the rest pass auth (503 = key not configured)', JSON.stringify(bt), pf((bt[429] ?? 0) >= 5 && (bt[503] ?? 0) >= 10), 'assistant has no per-user rate limit.');
+
   // arena-login lockout, and whether it can be bypassed by spoofing X-Forwarded-For
   const login = (xff) => post('arena-login', { body: JSON.stringify({ username: 'sectest-demo', password: 'wrong' }), headers: { Authorization: `Bearer ${env.anon}`, apikey: env.anon, 'x-forwarded-for': xff } });
   const fixed = []; for (let i = 0; i < 8; i++) fixed.push((await login(`10.99.${runId.length}.1`)).status);
+  await admin.from('arena_login_attempts').delete().neq('actor_key', ''); // fresh counters: only the username lock can stop a rotating-IP attacker
   const rot = []; for (let i = 0; i < 12; i++) rot.push((await login(`10.77.${i}.${i + 1}`)).status);
   record('8.arena-login.lockout', 'arena-login: 8 wrong passwords from one address', '429 after 5', `statuses ${fixed.join(',')}`, pf(fixed.includes(429)), 'arena-login has no lockout.');
-  record('8.arena-login.xff', 'arena-login: 12 wrong passwords with a different X-Forwarded-For each', 'still limited (429)', `statuses ${rot.join(',')}`, pf(rot.includes(429)),
-    'Login throttle keys on the client-supplied X-Forwarded-For header, so an attacker bypasses the 5-try lockout by rotating the header value (shared demo password can be brute-forced).');
+  record('8.arena-login.xff', 'arena-login: 12 wrong passwords with a different X-Forwarded-For each', '429 by the 6th try (per-username lock; IP rotation does not help)', `statuses ${rot.join(',')}`, pf(rot.includes(429)),
+    'Login throttle can be bypassed by rotating X-Forwarded-For (no global per-username lock).');
 }
 
 // ---------- report ----------
+// Maps each FAIL in REPORT-baseline.md to its status now.
+function baselineComparison() {
+  const lines0 = readFileSync(path.join(here, 'REPORT-baseline.md'), 'utf8').split('\n').filter((l) => /^\| [^|]+ \|/.test(l) && !l.startsWith('| #') && !l.startsWith('|---'));
+  const rows = lines0.map((l) => l.split(/(?<!\\)\|/).map((x) => x.trim())).filter((c) => c[5] === '**FAIL**');
+  const now = new Map(results.map((r) => [r.id, r.status]));
+  const lines = rows.map((c) => `| ${c[1]} | ${c[2]} | ${now.get(c[1]) ?? 'not re-run'} |`);
+  const resolved = rows.filter((c) => now.get(c[1]) === 'PASS').length;
+  return ['## Baseline FAILs: status now', '', `${resolved} of ${rows.length} baseline FAILs now PASS.`, '', '| # | Test | Now |', '|---|------|-----|', ...lines, ''].join('\n');
+}
 const FINDINGS = [
   { prefixes: ['1'], text: "**Critical - role self-escalation (1):** the profiles UPDATE policy checks only `id = auth.uid()`, so any student can set `role = 'teacher'`." },
   { prefixes: ['2a', '2b', '2c', '3x'], text: "**Critical - escalation chain exposes every student (2a-2c, 3x):** a self-promoted student creates a classroom, enrols any victim by user id (the members policy needs no student consent), then reads that victim's profile, progress, quiz and arena data via the teacher policies. Teacher-side enrolment without consent (2b) is itself a hole." },
@@ -315,18 +419,22 @@ function writeReport() {
     'Harness notes: the repo migrations cannot be applied to an empty database because profiles/step_completions/quiz_attempts are never created (stub used); `arena-chat` calls `check_demo_arena_rate_limit`, which no migration defines (it silently falls back to an in-memory limiter).',
     '',
   ].join('\n');
-  writeFileSync(path.join(here, 'REPORT.md'), md);
+  let out = md;
+  if (!fails.length) out = out.replace('## Findings\n', '## Findings\n\nNo failing checks.\n');
+  if (AFTER) out += '\n' + baselineComparison();
+  writeFileSync(path.join(here, 'REPORT.md'), out);
   if (BASELINE) copyFileSync(path.join(here, 'REPORT.md'), path.join(here, 'REPORT-baseline.md'));
+  if (AFTER) copyFileSync(path.join(here, 'REPORT.md'), path.join(here, 'REPORT-after.md'));
 }
 
 // ---------- main ----------
 try {
-  A = await mkUser('A', 'student'); B = await mkUser('B', 'student'); T = await mkUser('T', 'teacher');
-  cleanupIds.push(A.id, B.id, T.id);
+  A = await mkUser('A', 'student'); B = await mkUser('B', 'student'); T = await mkUser('T', 'teacher'); C = await mkUser('C', 'student', { profile: false });
+  cleanupIds.push(A.id, B.id, T.id, C.id);
   await seed(A, B);
   const c = await T.client.from('classrooms').insert({ teacher_id: T.id, name: `T class ${runId}` }).select().single();
   if (c.error) throw c.error;
-  classroom = c.data;
+  classroom = c.data; T_CLASS = c.data;
   const j = await A.client.rpc('join_classroom', { p_join_code: classroom.join_code });
   if (j.error) throw j.error; // A is T's student (control for tests 4 and 7)
   await phase1();
