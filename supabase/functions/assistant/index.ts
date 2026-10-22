@@ -17,6 +17,7 @@
 // Supabase's Deno runtime, not part of the Vite/npm build.
 // @ts-expect-error - remote Deno import, not resolved by the Node/Vite toolchain
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
+import { corsHeaders } from '../_shared/cors.ts';
 import { declaredTooLarge, getSignedInUser, readJsonLimited, takeRateLimit } from '../_shared/http.ts';
 
 // Fast, capable, and on Groq's free tier as of writing. Swap freely — see
@@ -43,17 +44,12 @@ const MAX_CONTEXT_CHARS = 120;
 const RATE_LIMIT = 15; // requests per user per minute
 const FALLBACK_LIMIT = new Map<string, number[]>();
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-function reply(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
-}
+const ALLOW_HEADERS = 'authorization, x-client-info, apikey, content-type';
 
 serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
+  const headers = corsHeaders(req, ALLOW_HEADERS);
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
   if (declaredTooLarge(req, MAX_BODY_BYTES)) return reply({ error: 'Request is too large.' }, 413);
 

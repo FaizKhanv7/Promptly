@@ -1,12 +1,12 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
+import { corsHeaders } from '../_shared/cors.ts';
 import { getArenaLevel, type ArenaLevelId } from '../_shared/arenaLevels.ts';
 import { adminClient, getArenaActor, takeArenaRequest } from '../_shared/arenaAuth.ts';
 import { declaredTooLarge, readJsonLimited } from '../_shared/http.ts';
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-arena-session', 'Content-Type': 'application/json' };
+const ALLOW_HEADERS = 'authorization, x-client-info, apikey, content-type, x-arena-session';
 const FALLBACK_LIMIT = new Map<string, number[]>();
 const MAX_BODY_BYTES = 128 * 1024;
-function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: CORS }); }
 
 type JudgeResult = { found: boolean; evidence: string; score: number; feedback: string };
 function parseJudge(raw: string): JudgeResult | null {
@@ -29,7 +29,9 @@ async function scoreWithGroq(apiKey: string, model: string, rubric: string, tran
 }
 
 serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const headers = corsHeaders(req, ALLOW_HEADERS);
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return json({ error: 'Use POST for judging.' }, 405);
   if (declaredTooLarge(req, MAX_BODY_BYTES)) return json({ error: 'Request is too large.' }, 413);
   try {
