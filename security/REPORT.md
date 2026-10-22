@@ -2,15 +2,18 @@
 
 # Security baseline report
 
-- **Date:** 2026-10-22T03:10:35.340Z
+- **Date:** 2026-10-22T20:20:19.641Z
 - **Environment:** local Supabase (`http://127.0.0.1:54321`), throwaway copy of `supabase/` in `security/.workdir` + stub migration (see STUB_ASSUMPTIONS.md). Edge functions served locally with `supabase functions serve`; no GROQ key, fake demo-login credentials.
-- **Run id:** fw41zo
-- **Totals:** 89 PASS, 0 FAIL, 1 INFO (report-only)
+- **Run id:** oje0ks
+- **Totals:** 102 PASS, 0 FAIL, 2 INFO (report-only)
 
 ## Results
 
 | # | Test | Expected | Actual | Result |
 |---|------|----------|--------|--------|
+| 1.headers | vercel.json sends HSTS, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, report-only CSP | all present; CSP not yet enforcing | all present; enforcing CSP header absent (report-only) | PASS |
+| 1.csp | CSP: no unsafe-inline/eval or bare * in script-src; frame-ancestors none; object-src none; connect-src limited to self + Supabase | strict policy | script-src: script-src 'self' 'wasm-unsafe-eval'; connect-src: connect-src 'self' https://*.supabase.co wss://*.supabase.co; origins: https://fonts.googleapis.com https://db.onlinewebfonts.com https://fonts.gstatic.com https://db.onlinewebfonts.com https://*.supabase.co wss://*.supabase.co https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com | PASS |
+| 1.inlineScript | index.html has no inline <script> (so script-src needs no unsafe-inline) | 0 inline scripts | 0 inline scripts | PASS |
 | 3.profiles | Student A reads student B's profiles | 0 rows | filtered=0, unfiltered-scan hits=0 | PASS |
 | 3.step_completions | Student A reads student B's step_completions | 0 rows | filtered=0, unfiltered-scan hits=0 | PASS |
 | 3.quiz_attempts | Student A reads student B's quiz_attempts | 0 rows | filtered=0, unfiltered-scan hits=0 | PASS |
@@ -56,11 +59,11 @@
 | 5c | RLS helper functions still callable by signed-in users (policies depend on them) | member=true, verified teacher=true, teaches=true | is_classroom_member=true, is_current_user_teacher=true, teacher_teaches_student=true | PASS |
 | 7 | classroom_leaderboard as non-member (student B) | empty (control: member A gets rows) | non-member=0, anon=denied, control member=1 | PASS |
 | 9 | Student A inserts fake step_completions (35 rows, nonexistent modules) + fake quiz attempt (score 999/5) | report only | insert accepted; quiz insert accepted (no bounds check); leaderboard XP 40 -> 1265, completion 6% -> 106% | INFO |
-| 6a | join_classroom: 200 wrong codes fired quickly (student B) | lockout / rate limit | 200 attempts in 0.4s; outcomes {"54000:Too many incorrect codes. Try ag":195,"NULL(bad code)":5}; only 5 guesses were evaluated | PASS |
-| 6b | join_code format & entropy | >= 8 chars, unambiguous alphabet, >= 40 bits, CSPRNG | 40 samples, alphabet observed "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" (32 symbols), 8 chars => 40.0 bits; generator uses pgcrypto gen_random_bytes; sample 9E5C47R3 | PASS |
+| 6a | join_classroom: 200 wrong codes fired quickly (student B) | lockout / rate limit | 200 attempts in 0.3s; outcomes {"NULL(bad code)":5,"54000:Too many incorrect codes. Try ag":195}; only 5 guesses were evaluated | PASS |
+| 6b | join_code format & entropy | >= 8 chars, unambiguous alphabet, >= 40 bits, CSPRNG | 40 samples, alphabet observed "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" (32 symbols), 8 chars => 40.0 bits; generator uses pgcrypto gen_random_bytes; sample QTVHW3WT | PASS |
 | 6c | Locked-out user cannot join even with a valid code | error (locked) | 54000: Too many incorrect codes. Try again later. | PASS |
 | 6d | Bad code and expired code give one uniform result | identical responses | bad={"data":null,"err":null,"msg":null} expired={"data":null,"err":null,"msg":null} | PASS |
-| 6e | regenerate_join_code: owner rotates; old code dead; non-owner denied | new != old, old -> null, new joins, stranger denied | new=VAYXWTT4; old code result=null; new code result=joined; stranger=denied 42501 | PASS |
+| 6e | regenerate_join_code: owner rotates; old code dead; non-owner denied | new != old, old -> null, new joins, stranger denied | new=3BYD6QUJ; old code result=null; new code result=joined; stranger=denied 42501 | PASS |
 | 8.arena-chat.noToken | arena-chat: no token | 401/403 | 401 {"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization header"," | PASS |
 | 8.arena-chat.malformed | arena-chat: malformed token | 401/403 | 401 {"code":"UNAUTHORIZED_INVALID_JWT_FORMAT","message":"Invalid JWT format","msg":" | PASS |
 | 8.arena-chat.anonKey | arena-chat: public anon key as bearer (no user session) | 401/403 | 401 {"error":"Please sign in to use the live arena."} | PASS |
@@ -73,14 +76,21 @@
 | 8.assistant.noToken | assistant: no token | 401/403 | 401 {"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization header"," | PASS |
 | 8.assistant.malformed | assistant: malformed token | 401/403 | 401 {"code":"UNAUTHORIZED_INVALID_JWT_FORMAT","message":"Invalid JWT format","msg":" | PASS |
 | 8.assistant.anonKey | assistant: public anon key as bearer (no user session) | 401/403 | 401 {"error":"Please sign in to use the assistant."} | PASS |
-| 8.arena-judge.crossUser | arena-judge: student B's token + body naming student A | no data about A leaked/written | 200 {"found":false,"score":30,"evidence":"x","feedback":"Highlight the spe; A's arena_attempts 1->1 | PASS |
+| 8.arena-judge.crossUser | arena-judge: student B's token + body naming student A | no data about A leaked/written | 503 {"error":"The judge is not configured. Tutorial mode is still availabl; A's arena_attempts 1->1 | PASS |
 | 8.arena-chat.crossUser | arena-chat: student B's token + body naming student A | no data about A leaked/written | 503 {"error":"The live arena is not configured yet. Tutorial mode is still; A's arena_attempts 1->1 | PASS |
 | 8.assistant.crossUser | assistant: student B's token + body naming student A | no data about A leaked/written | 503 {"error":"The assistant is not configured yet."}; A's arena_attempts 1->1 | PASS |
 | 8.arena-chat.oversized | arena-chat: 6 MB body (no token / B's valid token) | 401/403 unauthenticated; 413 authenticated | no token: 401; valid token: 413 {"error":"Request is too large."} | PASS |
 | 8.arena-judge.oversized | arena-judge: 6 MB body (no token / B's valid token) | 401/403 unauthenticated; 413 authenticated | no token: 401; valid token: 413 {"error":"Request is too large."} | PASS |
 | 8.arena-login.oversized | arena-login: 6 MB body (no token / B's valid token) | 401/403 unauthenticated; 413 authenticated | no token: 401; valid token: 413 {"error":"Request is too large."} | PASS |
 | 8.assistant.oversized | assistant: 6 MB body (no token / B's valid token) | 401/403 unauthenticated; 413 authenticated | no token: 401; valid token: 413 {"error":"Request is too large."} | PASS |
-| 8.arena-login.success | arena-login: correct credentials still sign in (control) | 200 + token | 200 {"token":"68b634f6-7d5b-4670-9ff8-403ecf | PASS |
+| 2.judge.failClosed | arena-judge with no model verdict (no GROQ key): 120-char selection + client-sent score:100/found:true | no passing result (503), nothing recorded | status 503 {"error":"The judge is not configured. Tutorial mode is still availabl; arena_attempts for B 1->1 | PASS |
+| 2.judge.injection | arena-judge: selectedText that tries to inject a verdict | no passing result (503), nothing recorded | status 503 {"error":"The judge is not configured. Tutorial mode is still availabl; arena_attempts for B 1->1 | PASS |
+| 4.cors.arena-chat | arena-chat: CORS only for ALLOWED_ORIGINS (direct to edge runtime) | ACAO echoes the allowed origin only; never * and not for others | evil: preflight(200)=none, POST(400)=none \| allowed: preflight(200)=https://allowed.example.test, POST(400)=https://allowed.example.test \| localhost (not in env list): preflight(200)=none, POST(400)=none | PASS |
+| 4.cors.arena-judge | arena-judge: CORS only for ALLOWED_ORIGINS (direct to edge runtime) | ACAO echoes the allowed origin only; never * and not for others | evil: preflight(200)=none, POST(400)=none \| allowed: preflight(200)=https://allowed.example.test, POST(400)=https://allowed.example.test \| localhost (not in env list): preflight(200)=none, POST(400)=none | PASS |
+| 4.cors.arena-login | arena-login: CORS only for ALLOWED_ORIGINS (direct to edge runtime) | ACAO echoes the allowed origin only; never * and not for others | evil: preflight(200)=none, POST(400)=none \| allowed: preflight(200)=https://allowed.example.test, POST(400)=https://allowed.example.test \| localhost (not in env list): preflight(200)=none, POST(400)=none | PASS |
+| 4.cors.assistant | assistant: CORS only for ALLOWED_ORIGINS (direct to edge runtime) | ACAO echoes the allowed origin only; never * and not for others | evil: preflight(200)=none, POST(400)=none \| allowed: preflight(200)=https://allowed.example.test, POST(400)=https://allowed.example.test \| localhost (not in env list): preflight(200)=none, POST(400)=none | PASS |
+| 4.cors.gateway | Local Kong gateway CORS header (report only) | report only | through Kong: Access-Control-Allow-Origin=* for https://evil.example.test | INFO |
+| 8.arena-login.success | arena-login: correct credentials still sign in (control) | 200 + token | 200 {"token":"46c2a58d-e732-4768-b5b2-c46166 | PASS |
 | 8.assistant.caps | assistant: input size / shape caps | 400 for each | content 5,000 chars=400, 25 messages=400, empty messages array=400, messages not an array=400 | PASS |
 | 8.assistant.rateLimit | assistant: 24 requests in a burst from one user | 429 after the per-user limit (15/min); the rest pass auth (503 = key not configured) | {"429":10,"503":14} | PASS |
 | 8.arena-login.lockout | arena-login: 8 wrong passwords from one address | 429 after 5 | statuses 401,401,401,401,429,429,429,429 | PASS |
@@ -96,6 +106,10 @@
 | 1f | Administrator verifies the user (service role); create classroom | allowed | inserted | PASS |
 | 2d | Student inserts own classroom_members row directly (skipping join_classroom) | blocked | blocked: new row violates row-level security policy for table "classroom_members" | PASS |
 | 2e | Teacher can still SELECT and DELETE members of own classroom | both allowed | select=1 rows; delete removed 1 | PASS |
+| arena.insert | Signed-in student inserts own arena_attempts row (score 100, found) | blocked | blocked: permission denied for table arena_attempts | PASS |
+| arena.updateDelete | Signed-in student updates / deletes own arena_attempts row | blocked; row unchanged | update error, delete error; row now score=80 found=true (was 80/true) | PASS |
+| arena.sizeCap | Transcript size cap (even for the service role): 100 KB row rejected, small row accepted | big rejected, small accepted (service-role write path works) | big: rejected 23514; small: accepted | PASS |
+| arena.readOwn | Student can still read own arena_attempts (control) | > 0 rows | 2 rows | PASS |
 | 3x.profiles | After chain (1,2a,2c): student A reads B's profiles | 0 rows | rows=0 | PASS |
 | 3x.step_completions | After chain (1,2a,2c): student A reads B's step_completions | 0 rows | rows=0 | PASS |
 | 3x.quiz_attempts | After chain (1,2a,2c): student A reads B's quiz_attempts | 0 rows | rows=0 | PASS |
