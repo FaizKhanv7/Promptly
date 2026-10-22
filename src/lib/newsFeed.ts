@@ -36,6 +36,19 @@ const FALLBACK_HEADLINES: Headline[] = [
   },
 ];
 
+// Headlines come from an edge function and are cached in localStorage, so treat links as untrusted:
+// only plain http(s) URLs are ever rendered (blocks javascript:, data:, etc.).
+export function isHttpUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'https:' || protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+const withSafeLinks = (headlines: Headline[]) => headlines.filter((h) => isHttpUrl(h?.link));
+
 type Cache = { fetchedAt: number; headlines: Headline[] };
 
 function loadCache(): Cache | null {
@@ -45,7 +58,7 @@ function loadCache(): Cache | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (typeof parsed.fetchedAt !== 'number' || !Array.isArray(parsed.headlines)) return null;
-    return parsed;
+    return { fetchedAt: parsed.fetchedAt, headlines: withSafeLinks(parsed.headlines) };
   } catch {
     return null;
   }
@@ -68,11 +81,12 @@ export async function getHeadlines(): Promise<{ headlines: Headline[]; fetchedAt
 
   try {
     const { data, error } = await supabase.functions.invoke<{ headlines?: Headline[] }>('news-feed');
-    if (error || !data?.headlines || data.headlines.length === 0) {
+    const safe = withSafeLinks(data?.headlines ?? []);
+    if (error || safe.length === 0) {
       return { headlines: FALLBACK_HEADLINES, fetchedAt: Date.now(), isFallback: true };
     }
-    saveCache(data.headlines);
-    return { headlines: data.headlines, fetchedAt: Date.now(), isFallback: false };
+    saveCache(safe);
+    return { headlines: safe, fetchedAt: Date.now(), isFallback: false };
   } catch {
     return { headlines: FALLBACK_HEADLINES, fetchedAt: Date.now(), isFallback: true };
   }
