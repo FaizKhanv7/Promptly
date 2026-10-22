@@ -48,3 +48,18 @@ update public.profiles
 (appended by the nearest proxy; the first entry is client-controlled and is ignored). Because the IP can still be shared or unknown, the
 real defence is a global lock per username (5 failures / 15 min); every non-matching username shares one bucket. Trade-off: someone can lock the
 shared demo username for 15 minutes with 5 bad guesses.
+
+## Security headers and the CSP (vercel.json)
+
+`vercel.json` sends HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and a
+**`Content-Security-Policy-Report-Only`** policy (which includes `frame-ancestors 'none'`; browsers ignore `frame-ancestors` in a report-only
+policy, so `X-Frame-Options` carries clickjacking protection until you enforce). The old inline theme script now lives in `public/theme-init.js`,
+so `script-src` needs no inline allowance. Origins allowed: `*.supabase.co` (https + wss), Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`),
+`db.onlinewebfonts.com` (third-party CSS/fonts), and the video iframe hosts (YouTube, YouTube-nocookie, Vimeo). The lesson videos in the repo are local files; remove the `frame-src` hosts you don't use.
+
+**Flip to enforcing** once the browser console (DevTools → Console, filter "Content Security Policy") shows no violations on a full click-through
+of the production site (home, modules, a lesson of each step type, arena, /pro, /teacher, login, 3D/TensorFlow pages):
+1. In `vercel.json` rename the header key `Content-Security-Policy-Report-Only` to `Content-Security-Policy`.
+2. Redeploy and re-check the console. If something legitimate breaks, add its origin to the matching directive (or revert step 1).
+3. Optional: replace `https://*.supabase.co` with your exact project host, and add `report-uri`/`report-to` to collect violations from real users while still in report-only mode.
+`'unsafe-inline'` remains in `style-src` (inline styles from Tailwind/animation libraries); removing it needs a nonce-based setup. Self-hosting the two font providers would let you drop them from the policy.
