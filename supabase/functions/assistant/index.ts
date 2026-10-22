@@ -17,6 +17,7 @@
 // Supabase's Deno runtime, not part of the Vite/npm build.
 // @ts-expect-error - remote Deno import, not resolved by the Node/Vite toolchain
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
+import { declaredTooLarge, getSignedInUser, readJsonLimited, takeRateLimit } from '../_shared/http.ts';
 
 // Fast, capable, and on Groq's free tier as of writing. Swap freely — see
 // https://console.groq.com/docs/models for the current model list.
@@ -34,39 +35,68 @@ submittable work for them. Concretely:
 - If you're not confident a factual claim is correct, say so rather than inventing a confident-sounding answer.
 - Keep responses concise and conversational, appropriate for a student chat panel, not an essay.`;
 
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_MESSAGES = 20;
+const MAX_MESSAGE_CHARS = 2_000;
+const MAX_TOTAL_CHARS = 12_000;
+const MAX_CONTEXT_CHARS = 120;
+const RATE_LIMIT = 15; // requests per user per minute
+const FALLBACK_LIMIT = new Map<string, number[]>();
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function reply(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+}
+
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
+  if (req.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
+  if (declaredTooLarge(req, MAX_BODY_BYTES)) return reply({ error: 'Request is too large.' }, 413);
 
   try {
-    const { messages, context } = await req.json();
+    // The gateway accepts the public anon key, so verify a real signed-in user here.
+    const user = await getSignedInUser(req);
+    if (!user) return reply({ error: 'Please sign in to use the assistant.' }, 401);
 
-    const apiKey = Deno.env.get('GROQ_API_KEY');
-    if (!apiKey) {
-      return new Response(JSON.stringify({ error: 'GROQ_API_KEY is not configured.' }), {
-        status: 500,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-      });
+    const parsed = await readJsonLimited(req, MAX_BODY_BYTES);
+    if (!parsed.ok) return reply({ error: parsed.status === 413 ? 'Request is too large.' : 'Send a JSON body.' }, parsed.status);
+    const { messages: rawMessages, context } = parsed.body ?? {};
+
+    if (!Array.isArray(rawMessages) || rawMessages.length < 1 || rawMessages.length > MAX_MESSAGES) {
+      return reply({ error: 'Send between 1 and 20 messages.' }, 400);
+    }
+    // Only user/assistant roles: a client-supplied "system" message would override the prompt.
+    const messages = rawMessages.map((m: { role?: unknown; content?: unknown }) => ({
+      role: m?.role === 'assistant' ? 'assistant' : 'user',
+      content: typeof m?.content === 'string' ? m.content.trim() : '',
+    }));
+    if (messages.some((m) => !m.content || m.content.length > MAX_MESSAGE_CHARS) || messages.reduce((n, m) => n + m.content.length, 0) > MAX_TOTAL_CHARS) {
+      return reply({ error: 'Keep each message under 2,000 characters and the chat concise.' }, 400);
+    }
+    const clip = (v: unknown) => (typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').slice(0, MAX_CONTEXT_CHARS) : '');
+    const moduleTitle = clip(context?.moduleTitle);
+    const sectionHeading = clip(context?.sectionHeading);
+
+    if (!(await takeRateLimit(user.id, 'assistant', RATE_LIMIT, 60, FALLBACK_LIMIT))) {
+      return reply({ error: 'You have reached the assistant limit (15 requests per minute). Please wait a moment.' }, 429);
     }
 
-    const contextLine = context?.moduleTitle
-      ? `\n\nThe student is currently in the "${context.moduleTitle}" module${
-          context.sectionHeading ? `, section "${context.sectionHeading}"` : ''
-        }.`
+    const apiKey = Deno.env.get('GROQ_API_KEY');
+    if (!apiKey) return reply({ error: 'The assistant is not configured yet.' }, 503);
+
+    const contextLine = moduleTitle
+      ? `\n\nThe student is currently in the "${moduleTitle}" module${sectionHeading ? `, section "${sectionHeading}"` : ''}.`
       : '';
 
     // Groq speaks the OpenAI chat-completions shape: system prompt is a
     // regular message in the array, not a separate top-level field.
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${apiKey}`,
-      },
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: GROQ_MODEL,
         max_tokens: 1024,
@@ -75,23 +105,14 @@ serve(async (req: Request) => {
     });
 
     if (!response.ok) {
-      const detail = await response.text();
-      return new Response(JSON.stringify({ error: `Groq API error: ${detail}` }), {
-        status: 502,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-      });
+      console.error('assistant upstream error', response.status, await response.text());
+      return reply({ error: 'The assistant is taking a break. Please try again shortly.' }, 502);
     }
 
     const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content ?? '';
-
-    return new Response(JSON.stringify({ reply }), {
-      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-    });
+    return reply({ reply: data.choices?.[0]?.message?.content ?? '' });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 400,
-      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-    });
+    console.error('assistant', err);
+    return reply({ error: 'The assistant could not process that request.' }, 500);
   }
 });
