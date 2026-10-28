@@ -71,3 +71,18 @@ Browsers are allowed to call the functions only from origins listed in the `ALLO
 `setup.mjs` writes `ALLOWED_ORIGINS=https://allowed.example.test` into the local `fn.env` so the suite can check allowed vs. other origins.
 The local gateway (Kong) overrides CORS headers, so the CORS checks run `curl` from a throwaway `curlimages/curl` container straight against the edge runtime
 (`supabase_edge_runtime_<project_id>:8081`) over the Supabase docker network; Docker must be able to pull that image the first time.
+
+## Assistant guardrails and the mocked-model tests
+
+The `assistant` function layers cheap, local checks (all in `supabase/functions/_shared/guard.ts`, no extra model call, so no added cost or latency):
+role whitelist (`user`/`assistant` only) and the conversation must end with a user turn (blocks prefill); length caps; context fields
+(`moduleTitle`, `sectionHeading`) are stripped of control characters, capped at 80 characters, dropped if they read like an instruction, and
+JSON-encoded into the prompt as labelled untrusted data; obvious instruction-extraction and finished-homework requests get a fixed reply without
+calling the model; the model's reply is replaced if it reproduces 9 consecutive words of the system prompt. There is **no moderation model call**, so
+nothing can time out or fail open; if the main model call errors the user gets a generic 502 (the 20 s timeout and 500 handling are covered by test M6 for the error case only).
+Known limits: the pattern lists catch obvious phrasings only; the output filter is verbatim, so a paraphrased leak passes (suite row M2c reports this).
+
+`GROQ_BASE_URL` (default `https://api.groq.com/openai/v1`) is read by `assistant`, `arena-chat` and `arena-judge`. `setup.mjs` writes a fake `GROQ_API_KEY`
+and points `GROQ_BASE_URL` at `http://host.docker.internal:54990/openai/v1`; `run.mjs` starts a fake Groq server there that records what the functions send
+and answers from simple rules (including a deliberately "leaky" model). Rows tagged **[mocked model]** (M0-M6) therefore test the function's guardrails and prompt
+construction. They do **not** show how a real model resists jailbreaks. On Windows, allow `node` through the firewall if the container cannot reach the fake server.

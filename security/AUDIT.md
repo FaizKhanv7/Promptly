@@ -8,7 +8,7 @@ No application code, `package.json` or `package-lock.json` was changed; nothing 
 ## Remediation status (updated)
 
 Fixed and covered by `run.mjs` (see `REPORT-after.md`): #1 headers (CSP ships as report-only), #2 judge, #5 arena_attempts, #8 news links, #9 CORS, #11 iframe sandbox.
-Left open on purpose: #3, #4, #6, #7 (CSP now allow-lists the font hosts), #10. Follow-ups are in `NEEDS_FAIMS_INPUT.md` (#9-14).
+Partly fixed: #4 (local guardrails, fenced context, role/prefill handling, output leak filter; tested against a mock only). Left open on purpose: #3, #6, #7 (CSP now allow-lists the font hosts), #10. Follow-ups are in `NEEDS_FAIMS_INPUT.md` (#9-14).
 
 ## Summary
 
