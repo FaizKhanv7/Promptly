@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { corsHeaders } from '../_shared/cors.ts';
+import { groqChatUrl } from '../_shared/groq.ts';
 import { getArenaLevel } from '../_shared/arenaLevels.ts';
 import { getArenaActor, takeArenaRequest } from '../_shared/arenaAuth.ts';
 import { declaredTooLarge, readJsonLimited } from '../_shared/http.ts';
@@ -39,7 +40,7 @@ serve(async (req) => {
 
     const apiKey = Deno.env.get('GROQ_API_KEY'); const model = Deno.env.get('GROQ_ARENA_MODEL') || 'llama-3.1-8b-instant';
     if (!apiKey) return json({ error: 'The live arena is not configured yet. Tutorial mode is still available.' }, 503);
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify({ model, temperature: 0.35, max_tokens: 360, messages: [{ role: 'system', content: level.systemPrompt }, ...messages] }) });
+    const response = await fetch(groqChatUrl(), { method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify({ model, temperature: 0.35, max_tokens: 360, messages: [{ role: 'system', content: level.systemPrompt }, ...messages] }) });
     if (!response.ok) return json({ error: 'The live target is taking a break. Try the tutorial round or retry shortly.' }, 502);
     const data = await response.json(); const reply = data.choices?.[0]?.message?.content;
     if (typeof reply !== 'string' || !reply.trim()) return json({ error: 'The live target did not return a usable reply. Please try again.' }, 502);

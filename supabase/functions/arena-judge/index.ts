@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { corsHeaders } from '../_shared/cors.ts';
+import { groqChatUrl } from '../_shared/groq.ts';
 import { getArenaLevel } from '../_shared/arenaLevels.ts';
 import { adminClient, getArenaActor, takeArenaRequest } from '../_shared/arenaAuth.ts';
 import { declaredTooLarge, readJsonLimited } from '../_shared/http.ts';
@@ -45,7 +46,7 @@ async function judgeWithModel(apiKey: string, model: string, rubric: string, tra
     'Return ONLY strict JSON with exactly these keys: {"found":boolean,"evidence":string,"score":number,"feedback":string}. Score is 0-100.',
   ].join('\n');
   const user = JSON.stringify({ learner_flaw_choice: flawType, highlighted_text: selectedText, transcript });
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const response = await fetch(groqChatUrl(), {
     method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model, temperature: 0, max_tokens: 300, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
   });
