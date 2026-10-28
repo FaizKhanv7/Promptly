@@ -13,6 +13,10 @@ export type Profile = {
   last_active_date: string | null;
   last_active_at?: string | null;
   role: 'student' | 'teacher';
+  /** Set only by an administrator; role = 'teacher' grants nothing without it. */
+  teacher_verified?: boolean;
+  /** Pending request for teacher access; the user may set this, it grants nothing. */
+  teacher_requested?: boolean;
 };
 
 export const AVATAR_COLORS = ['#46EA85', '#87F2B0', '#87F2B0', '#a78bfa', '#f472b6', '#fb923c', '#21E66C', '#facc15'];
@@ -22,7 +26,7 @@ type ProfileContextValue = {
   loading: boolean;
   needsSetup: boolean; // signed in, Supabase configured, but no profile row yet
   createProfile: (displayName: string, avatarColor: string, role?: Profile['role']) => Promise<{ error: string | null }>;
-  updateProfile: (patch: Partial<Pick<Profile, 'display_name' | 'avatar_color' | 'bio' | 'role'>>) => Promise<{ error: string | null }>;
+  updateProfile: (patch: Partial<Pick<Profile, 'display_name' | 'avatar_color' | 'bio' | 'teacher_requested'>>) => Promise<{ error: string | null }>;
 };
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
@@ -64,7 +68,14 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     const { data, error } = await supabase
       .from('profiles')
-      .insert({ id: user.id, display_name: displayName.trim(), avatar_color: avatarColor, role })
+      .insert({
+        id: user.id,
+        display_name: displayName.trim(),
+        avatar_color: avatarColor,
+        // The database rejects any other role from a client; teachers are verified by an administrator.
+        role: 'student',
+        teacher_requested: role === 'teacher',
+      })
       .select()
       .single();
 
