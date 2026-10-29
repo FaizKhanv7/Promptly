@@ -296,13 +296,17 @@ function TowerMarker({ towerKey, tower }: { towerKey: TowerKey; tower: TowerStat
       style={{ left: `${tower.x}%`, top: `${tower.y}%` }}
     >
       <div
-        className={`rounded-full flex items-center justify-center border transition-opacity ${isKing ? 'w-9 h-9' : 'w-7 h-7'} ${
-          tower.alive ? (isPlayer ? 'bg-sky-400/10 border-sky-400/40' : 'bg-red-400/10 border-red-400/40') : 'bg-white/5 border-white/10 opacity-30'
+        className={`keep-white rounded-xl flex items-center justify-center border-2 shadow-md transition-opacity ${isKing ? 'w-12 h-12' : 'w-10 h-10'} ${
+          tower.alive
+            ? isPlayer
+              ? 'bg-[#2E9E5B] border-[#1F7A43] text-white'
+              : 'bg-[#D9534F] border-[#A93A36] text-white'
+            : 'bg-[#E5E7EB] border-[#D1D5DB] text-[#9CA3AF] opacity-60'
         }`}
       >
-        <Castle className={`${isKing ? 'w-4 h-4' : 'w-3 h-3'} ${isPlayer ? 'text-sky-300' : 'text-red-300'}`} strokeWidth={1.5} />
+        <Castle className={isKing ? 'w-6 h-6' : 'w-5 h-5'} strokeWidth={1.75} />
       </div>
-      <div className="h-1 w-10 rounded-full bg-white/10 overflow-hidden">
+      <div className="h-1.5 w-12 rounded-full bg-black/15 overflow-hidden">
         <div
           className={`h-full rounded-full ${isPlayer ? 'bg-sky-400' : 'bg-red-400'}`}
           style={{ width: `${Math.max(0, (tower.hp / tower.maxHp) * 100)}%` }}
@@ -321,12 +325,12 @@ function UnitMarker({ unit }: { unit: Unit }) {
       style={{ left: `${unit.x}%`, top: `${unit.y}%`, transition: `left ${TICK_MS}ms linear, top ${TICK_MS}ms linear` }}
     >
       <div
-        className="w-6 h-6 rounded-full flex items-center justify-center border"
-        style={{ backgroundColor: `${card.color}22`, borderColor: `${card.color}66` }}
+        className="w-8 h-8 rounded-full flex items-center justify-center border-2 bg-white shadow-sm"
+        style={{ borderColor: card.color }}
       >
-        <Icon className="w-3 h-3" style={{ color: card.color }} strokeWidth={1.75} />
+        <Icon className="w-4 h-4" style={{ color: card.color }} strokeWidth={2} />
       </div>
-      <div className="h-[3px] w-6 rounded-full bg-black/40 overflow-hidden">
+      <div className="h-1 w-8 rounded-full bg-black/15 overflow-hidden">
         <div className="h-full rounded-full" style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%`, backgroundColor: card.color }} />
       </div>
     </div>
@@ -593,11 +597,14 @@ export default function RoyaleGame({
         <div className="flex-1 min-w-0">
           <div
             onClick={handleFieldClick}
-            className={`relative h-[440px] rounded-2xl liquid-glass overflow-hidden ${selectedHandIndex !== null ? 'cursor-crosshair' : ''}`}
+            className={`relative h-[440px] rounded-2xl border border-[#CFE9D9] overflow-hidden bg-[#F3FBF6] ${selectedHandIndex !== null ? 'cursor-crosshair' : ''}`}
           >
-            <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-white/10" />
+            {/* The two sides of the field, and the river between them */}
+            <div className="absolute inset-x-0 top-0 h-1/2 bg-[#FDF1F0]" />
+            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[#EAF8EF]" />
+            <div className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 bg-[#CDEBF7] border-y border-[#A9DBEF]" />
             {selectedHandIndex !== null && getCard(playerQueue[selectedHandIndex]).kind === 'troop' && (
-              <div className="absolute inset-x-0 bottom-0 top-1/2 bg-sky-400/[0.04]" />
+              <div className="absolute inset-x-0 bottom-0 top-1/2 bg-sky-400/[0.12] ring-2 ring-inset ring-sky-400/40" />
             )}
 
             {(Object.keys(towers) as TowerKey[]).map((key) => (
@@ -641,7 +648,7 @@ export default function RoyaleGame({
                         ? 'border-sky-400/60 bg-sky-400/10'
                         : affordable
                           ? 'border-white/10 hover:border-white/25 hover:bg-white/5'
-                          : 'border-white/5 opacity-35 cursor-not-allowed'
+                          : 'border-white/10 opacity-60 cursor-not-allowed'
                     }`}
                   >
                     <Icon className="w-4 h-4" style={{ color: card.color }} strokeWidth={1.5} />

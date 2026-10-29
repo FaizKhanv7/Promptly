@@ -11,8 +11,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { useAccessibility } from '../../context/AccessibilityContext';
 import ProBackdrop from '../../components/pro/ProBackdrop';
 import ModeSwitch from '../../components/ModeSwitch';
+import ThemeToggle from '../../components/ThemeToggle';
 import { useProgress } from '../../context/ProgressContext';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, getMastery, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
@@ -39,6 +41,7 @@ export function useProOutlet() {
 export default function ProLayout() {
   const { setMode } = useTheme();
   const { xp } = useProgress();
+  const { t } = useAccessibility();
   const location = useLocation();
   // The hub and the modules page are full-bleed landings; every other pro page is the 3-column docs layout.
   const isHub = ['/pro', '/pro/modules', '/pro/dashboard'].includes(location.pathname);
@@ -149,9 +152,9 @@ export default function ProLayout() {
         <div className="flex items-center gap-3">
           <nav aria-label="Professional sections" className="hidden xl:flex items-center gap-1 mr-2">
           {[
-            { to: '/pro', label: 'Home', end: true },
-            { to: '/pro/modules', label: 'Modules', end: false },
-            { to: '/pro/experiment', label: 'Lab', end: false },
+            { to: '/pro', label: t('nav.home'), end: true },
+            { to: '/pro/modules', label: t('nav.modules'), end: false },
+            { to: '/pro/experiment', label: t('nav.lab'), end: false },
           ].map((item) => (
             <NavLink
               key={item.to}
@@ -185,9 +188,10 @@ export default function ProLayout() {
               }`
             }
           >
-            My Dashboard
+            {t('nav.dashboard')}
           </NavLink>
 
+          <ThemeToggle className="border border-white/15 text-white/70 hover:text-white hover:border-white/30" />
           <ModeSwitch />
         </div>
       </header>
@@ -442,8 +446,7 @@ export default function ProLayout() {
 
       {/* Footer */}
       <footer
-        className="relative z-10 border-t border-white/10 text-[var(--pro-text-subtle)] py-5 px-6 text-center text-xs"
-        style={{ background: 'linear-gradient(to bottom, #04100a 0%, #000 70%)' }}
+        className="pro-footer relative z-10 border-t border-white/10 text-[var(--pro-text-subtle)] py-5 px-6 text-center text-xs"
       >
         Promptly Professional Track © {new Date().getFullYear()} — Advanced LLM Engineering Curriculum
       </footer>

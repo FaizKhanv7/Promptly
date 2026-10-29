@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, RotateCw, CheckCircle2, Circle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle2, Circle } from 'lucide-react';
 import type { Flashcard } from '../../data/modules';
 import { getSource } from '../../data/sources';
 
@@ -37,6 +37,15 @@ export default function FlashcardsStep({ cards, complete, onComplete }: Flashcar
     setReviewed((prev) => new Set(prev).add(index));
     setFlipped(false);
     setIndex((i) => Math.min(cards.length - 1, i + 1));
+  };
+
+  // The last card has no "next", so finishing it is what counts it as
+  // reviewed, and once every card is reviewed the step completes right away.
+  const finishDeck = () => {
+    const next = new Set(reviewed).add(index);
+    setReviewed(next);
+    setFlipped(false);
+    if (next.size >= cards.length && !complete) onComplete();
   };
 
   const goPrev = () => {
@@ -120,14 +129,12 @@ export default function FlashcardsStep({ cards, complete, onComplete }: Flashcar
         ) : (
           <button
             type="button"
-            onClick={() => {
-              setReviewed((prev) => new Set(prev).add(index));
-              setFlipped(false);
-            }}
-            className="inline-flex items-center gap-1 text-white/50 hover:text-white text-sm transition-colors"
+            onClick={finishDeck}
+            disabled={complete}
+            className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 text-sm transition-colors disabled:text-white/40"
           >
-            <RotateCw className="w-3.5 h-3.5" />
-            Mark reviewed
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            {complete ? 'Deck finished' : 'Finish deck'}
           </button>
         )}
       </div>

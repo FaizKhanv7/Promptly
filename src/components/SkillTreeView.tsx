@@ -80,7 +80,13 @@ function PipMoment({ src, message, delay }: { src: string; message: string; dela
       whileHover={reduceMotion ? undefined : { y: -5, scale: 1.03 }}
       className="rounded-3xl border border-[#BEF0D1] bg-[#FDFEF9]/90 p-3 shadow-[0_12px_32px_rgba(30, 159, 79,0.1)]"
     >
-      <img src={src} alt="Pip" className="mx-auto h-24 w-24 object-contain" />
+      <motion.img
+        src={src}
+        alt="Pip"
+        className="mx-auto h-24 w-24 object-contain"
+        animate={reduceMotion ? undefined : { y: [0, -7, 0], rotate: [-3, 3, -3] }}
+        transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut', delay: delay * 4 }}
+      />
       <p className="mt-1 text-center text-xs font-semibold leading-relaxed text-[#1D8F49]">{message}</p>
     </motion.div>
   );

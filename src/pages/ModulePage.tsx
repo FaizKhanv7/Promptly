@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Undo2 } from 'lucide-react';
-import { MODULES, getModule, XP, STEP_ORDER, type StepId } from '../data/modules';
+import { MODULES, getModule, XP, STEP_ORDER, STEP_LABELS, type StepId } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
 import ProgressBar from '../components/ProgressBar';
 import StepSidebar from '../components/lesson/StepSidebar';
@@ -30,6 +30,12 @@ export default function ModulePage() {
     setGameMode(null);
   }, [moduleId]);
 
+  const goToStep = (step: StepId) => {
+    setCurrentStep(step);
+    setGameMode(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   if (!mod) {
     return (
       <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
@@ -51,6 +57,8 @@ export default function ModulePage() {
   const bestAttempt = quizAttempts[mod.id];
 
   const stepComplete = (step: StepId) => isStepComplete(mod.id, step);
+  const nextStep = STEP_ORDER[STEP_ORDER.indexOf(currentStep) + 1];
+  const nextStepLocked = nextStep === 'quiz' && !quizUnlocked;
   const xpEarned = STEP_ORDER.reduce((sum, step) => sum + (stepComplete(step) ? XP[step] : 0), 0) + (progress?.isComplete ? XP.moduleBonus : 0);
 
   return (
@@ -80,10 +88,7 @@ export default function ModulePage() {
             moduleTitle={mod.title}
             ModuleIcon={Icon}
             currentStep={currentStep}
-            onSelectStep={(step) => {
-              setCurrentStep(step);
-              setGameMode(null);
-            }}
+            onSelectStep={goToStep}
             isStepComplete={stepComplete}
             isQuizUnlocked={quizUnlocked}
             completedCount={progress?.completed ?? 0}
@@ -175,6 +180,21 @@ export default function ModulePage() {
                 bestAttempt={bestAttempt}
                 onSubmit={(score, total, responses) => submitQuiz(mod.id, score, total, mod.steps.quiz.passingScore, responses)}
               />
+            )}
+
+            {nextStep && (
+              <div className="mt-10 flex items-center justify-end gap-3">
+                {nextStepLocked && <p className="text-white/40 text-xs">Finish the first four steps to unlock the quiz.</p>}
+                <button
+                  type="button"
+                  onClick={() => goToStep(nextStep)}
+                  disabled={nextStepLocked}
+                  className="inline-flex items-center gap-2 text-sm px-5 py-2.5 rounded-full border border-white/15 text-white/80 hover:text-white hover:border-white/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Next: {STEP_LABELS[nextStep]}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             )}
           </div>
         </div>

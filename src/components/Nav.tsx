@@ -6,6 +6,7 @@ import AuthWidget from './AuthWidget';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { TranslationKey } from '../lib/i18n';
 import ModeSwitch from './ModeSwitch';
+import ThemeToggle from './ThemeToggle';
 
 const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.home', to: '/' },
@@ -39,8 +40,17 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
       }
       lastScrollY.current = currentY;
     };
+    // Pointing at the top edge also brings it back, so you don't have to
+    // scroll up just to reach the links.
+    const handlePointer = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.clientY < 72) setHidden(false);
+    };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('pointermove', handlePointer, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('pointermove', handlePointer);
+    };
   }, [isOpen]);
 
   return (
@@ -79,6 +89,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           >
             <Accessibility className="w-4 h-4" />
           </Link>
+          <ThemeToggle className="text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]" />
           <button
             type="button"
             onClick={onOpenTutorial}
@@ -95,11 +106,12 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             to="/dashboard"
             className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
           >
-            My Dashboard
+            {t('nav.dashboard')}
           </Link>
           <ModeSwitch className="ml-3" />
         </div>
 
+        <ThemeToggle className="lg:hidden ml-auto mr-1 text-[#241C18] hover:bg-[#F3F4F6]" />
         <button
           className="lg:hidden relative z-[60] w-10 h-10 flex items-center justify-center text-[#241C18]"
           onClick={() => setIsOpen((prev) => !prev)}
@@ -180,7 +192,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                   onClick={() => setIsOpen(false)}
                   className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-medium px-8 py-3 rounded-full mt-4 shadow-md"
                 >
-                  My Dashboard
+                  {t('nav.dashboard')}
                 </Link>
               </motion.div>
               <motion.div

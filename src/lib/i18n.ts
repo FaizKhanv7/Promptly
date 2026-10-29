@@ -23,11 +23,29 @@ export type TranslationKey =
   | 'nav.leaderboard'
   | 'nav.reference'
   | 'nav.arena'
+  | 'nav.lab'
+  | 'nav.dashboard'
   | 'hero.line1'
   | 'hero.line2'
   | 'hero.line3'
   | 'hero.subtitle'
   | 'hero.startLearning'
+  | 'hero.goToDashboard'
+  | 'hero.free'
+  | 'hero.noAccount'
+  | 'hero.sourced'
+  | 'news.heading'
+  | 'pro.eyebrow'
+  | 'pro.line1'
+  | 'pro.line2'
+  | 'pro.line3'
+  | 'pro.subtitle'
+  | 'pro.continue'
+  | 'pro.openLab'
+  | 'pro.replayIntro'
+  | 'settings.title'
+  | 'settings.subtitle'
+  | 'settings.languageScope'
   | 'settings.accessibility'
   | 'settings.lightMode'
   | 'settings.lightModeHint'
@@ -50,6 +68,8 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
   'nav.leaderboard': { en: 'Leaderboard', es: 'Clasificación', zh: '排行榜', hi: 'लीडरबोर्ड' },
   'nav.reference': { en: 'Reference', es: 'Referencia', zh: '参考资料', hi: 'संदर्भ' },
   'nav.arena': { en: 'Arena', es: 'Arena', zh: '竞技场', hi: 'अरेना' },
+  'nav.lab': { en: 'Lab', es: 'Laboratorio', zh: '实验室', hi: 'लैब' },
+  'nav.dashboard': { en: 'My Dashboard', es: 'Mi panel', zh: '我的仪表板', hi: 'मेरा डैशबोर्ड' },
 
   'hero.line1': { en: 'Understand AI.', es: 'Comprende la IA.', zh: '理解人工智能。', hi: 'एआई को समझें।' },
   'hero.line2': { en: 'Use it wisely.', es: 'Úsala con sabiduría.', zh: '明智地使用它。', hi: 'इसका समझदारी से उपयोग करें।' },
@@ -61,14 +81,47 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
     hi: 'हाई स्कूल के छात्रों के लिए एक मुफ़्त, इंटरैक्टिव एआई साक्षरता कोर्स, जिसमें बुनियादी बातें, व्यावहारिक उपकरण और नैतिक उपयोग शामिल हैं। किसी कोडिंग या पूर्व अनुभव की आवश्यकता नहीं है।',
   },
   'hero.startLearning': { en: 'Start Learning', es: 'Empezar a aprender', zh: '开始学习', hi: 'सीखना शुरू करें' },
+  'hero.goToDashboard': { en: 'Go to Dashboard', es: 'Ir al panel', zh: '前往仪表板', hi: 'डैशबोर्ड पर जाएँ' },
+  'hero.free': { en: '100% Free & Open', es: '100% gratis y abierto', zh: '100% 免费开放', hi: '100% मुफ़्त और खुला' },
+  'hero.noAccount': { en: 'No Account Required', es: 'Sin cuenta', zh: '无需注册账号', hi: 'खाते की ज़रूरत नहीं' },
+  'hero.sourced': { en: 'Sourced & Non-profit', es: 'Con fuentes y sin fines de lucro', zh: '有据可查 · 非营利', hi: 'स्रोत-आधारित और गैर-लाभकारी' },
+  'news.heading': { en: 'AI in the news', es: 'La IA en las noticias', zh: '人工智能新闻', hi: 'ख़बरों में एआई' },
+
+  'pro.eyebrow': { en: 'Professional track', es: 'Ruta profesional', zh: '专业课程', hi: 'प्रोफ़ेशनल ट्रैक' },
+  'pro.line1': { en: 'Understand LLMs.', es: 'Comprende los LLM.', zh: '理解大语言模型。', hi: 'एलएलएम को समझें।' },
+  'pro.line2': { en: 'Train them well.', es: 'Entrénalos bien.', zh: '把它们训练好。', hi: 'उन्हें अच्छी तरह प्रशिक्षित करें।' },
+  'pro.line3': { en: 'Ship them wisely.', es: 'Despliégalos con criterio.', zh: '明智地发布它们。', hi: 'उन्हें समझदारी से लॉन्च करें।' },
+  'pro.subtitle': {
+    en: 'In-depth technical curricula for AI engineers, researchers, and systems architects: the mathematics of transformers, dataset engineering, evaluation pipelines, and rigorous deployment governance.',
+    es: 'Currículos técnicos en profundidad para ingenieros de IA, investigadores y arquitectos de sistemas: las matemáticas de los transformers, la ingeniería de datos, los procesos de evaluación y una gobernanza rigurosa del despliegue.',
+    zh: '面向 AI 工程师、研究人员和系统架构师的深度技术课程:Transformer 的数学原理、数据集工程、评估流程以及严谨的部署治理。',
+    hi: 'एआई इंजीनियरों, शोधकर्ताओं और सिस्टम आर्किटेक्ट्स के लिए गहन तकनीकी पाठ्यक्रम: ट्रांसफ़ॉर्मर का गणित, डेटासेट इंजीनियरिंग, मूल्यांकन पाइपलाइन और सख़्त डिप्लॉयमेंट गवर्नेंस।',
+  },
+  'pro.continue': { en: 'Continue learning', es: 'Seguir aprendiendo', zh: '继续学习', hi: 'सीखना जारी रखें' },
+  'pro.openLab': { en: 'Open the lab', es: 'Abrir el laboratorio', zh: '打开实验室', hi: 'लैब खोलें' },
+  'pro.replayIntro': { en: 'Replay intro', es: 'Repetir introducción', zh: '重播开场', hi: 'इंट्रो फिर से चलाएँ' },
+
+  'settings.title': { en: 'Make it work for you', es: 'Adáptalo a ti', zh: '按你的需要设置', hi: 'इसे अपने अनुसार बनाएँ' },
+  'settings.subtitle': {
+    en: 'These preferences are saved on this device and apply across the whole site right away.',
+    es: 'Estas preferencias se guardan en este dispositivo y se aplican en todo el sitio de inmediato.',
+    zh: '这些偏好保存在此设备上,并立即应用于整个网站。',
+    hi: 'ये प्राथमिकताएँ इसी डिवाइस पर सहेजी जाती हैं और तुरंत पूरी साइट पर लागू होती हैं।',
+  },
+  'settings.languageScope': {
+    en: 'Lesson articles, flashcards and quizzes stay in English for now; translating them accurately needs human review.',
+    es: 'Los artículos, tarjetas y cuestionarios siguen en inglés por ahora; traducirlos con precisión requiere revisión humana.',
+    zh: '课程文章、抽认卡和测验暂时仍为英文;准确翻译它们需要人工审校。',
+    hi: 'पाठ, फ़्लैशकार्ड और क्विज़ अभी अंग्रेज़ी में ही हैं; इनका सटीक अनुवाद करने के लिए मानवीय समीक्षा ज़रूरी है।',
+  },
 
   'settings.accessibility': { en: 'Accessibility', es: 'Accesibilidad', zh: '无障碍功能', hi: 'सुगम्यता' },
   'settings.lightMode': { en: 'Light Mode', es: 'Modo claro', zh: '浅色模式', hi: 'लाइट मोड' },
   'settings.lightModeHint': {
-    en: 'A light background instead of the default dark theme.',
-    es: 'Un fondo claro en lugar del tema oscuro predeterminado.',
-    zh: '使用浅色背景,而不是默认的深色主题。',
-    hi: 'डिफ़ॉल्ट डार्क थीम की जगह हल्की पृष्ठभूमि।',
+    en: 'On by default. Turn it off for a dark theme that is easier on the eyes at night.',
+    es: 'Activado por defecto. Desactívalo para usar un tema oscuro, más cómodo de noche.',
+    zh: '默认开启。关闭后使用深色主题,夜间阅读更舒适。',
+    hi: 'डिफ़ॉल्ट रूप से चालू। रात में आँखों के लिए आरामदायक डार्क थीम के लिए इसे बंद करें।',
   },
   'settings.highContrast': { en: 'High Contrast Mode', es: 'Modo de alto contraste', zh: '高对比度模式', hi: 'हाई कॉन्ट्रास्ट मोड' },
   'settings.highContrastHint': {

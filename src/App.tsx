@@ -54,6 +54,13 @@ function App() {
   // The Arena, Pro mode, and teacher workspace have dedicated navigation/header shells.
   const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute;
 
+  // A new page starts at the top. Without this the browser keeps the old
+  // scroll offset, so jumping between lessons lands mid-article.
+  useEffect(() => {
+    if (location.hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname, location.hash]);
+
   useEffect(() => {
     if (location.pathname !== '/modules') {
       setTutorialOpen(false);

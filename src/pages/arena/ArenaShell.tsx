@@ -60,6 +60,11 @@ function Frame() {
             <p className="text-lg font-extrabold tracking-wide text-[#FFE9A8]">Glitch Arena</p>
           </div>
 
+          {/* Every tab shows the same partner picker until one is chosen, so
+              the tabs only appear once there's something different behind them. */}
+          {save.pets.length === 0 ? (
+            <p className="mx-auto text-sm font-bold text-[#F7E7B6]">Pick a partner to begin</p>
+          ) : (
           <nav aria-label="Arena sections" className="mx-auto flex min-w-0 gap-1.5 overflow-x-auto">
             {TABS.map((tab) => (
               <NavLink
@@ -78,6 +83,7 @@ function Frame() {
               </NavLink>
             ))}
           </nav>
+          )}
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <span className="hidden rounded-xl border-2 border-[#65E897]/60 bg-[#17482A] px-2.5 py-1 text-sm font-bold text-[#B2F6CC] sm:inline" aria-label={`Engineer level ${trainer.level}`}>

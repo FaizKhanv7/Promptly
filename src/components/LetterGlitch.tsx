@@ -198,6 +198,7 @@ export default function LetterGlitch({
       <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
       {outerVignette && (
         <div
+          className="letter-glitch-vignette"
           style={{
             position: 'absolute',
             inset: 0,
@@ -208,6 +209,7 @@ export default function LetterGlitch({
       )}
       {centerVignette && (
         <div
+          className="letter-glitch-vignette letter-glitch-vignette--center"
           style={{
             position: 'absolute',
             inset: 0,

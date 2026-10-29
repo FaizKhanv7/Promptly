@@ -1,20 +1,22 @@
-// Client side of the AI news strip: calls the `news-feed` Supabase Edge
-// Function (server-side RSS fetch, avoids browser CORS), caches the
-// result in localStorage for an hour so a page full of visitors doesn't
-// hammer the source feeds on every load, and falls back to a small set
-// of real, verified headlines if the feed or the function is ever
-// unreachable. Never a fabricated headline under a real outlet's name.
+// Client side of the AI news strip: pulls the last few days of popular
+// AI stories from the Hacker News search API (public, no key, and it
+// allows browser requests), keeps the ones from established news outlets,
+// caches the result in localStorage for an hour so a page full of visitors
+// doesn't hammer the API on every load, and falls back to a small set of
+// real, verified headlines if the API is ever unreachable. Every headline
+// links to the outlet's own article; nothing is generated.
 
-import { supabase } from './supabase';
 import { MODULES } from '../data/modules';
 
 export type Headline = { title: string; link: string; pubDate: string; source: string };
 
-const CACHE_KEY = 'neuron-news-cache-v1';
+const CACHE_KEY = 'neuron-news-cache-v2';
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const LOOKBACK_DAYS = 4;
+const MAX_HEADLINES = 6;
 
-// Verified directly (fetched, not generated). See the session that
-// added this feature. Only used if the live function is unreachable.
+// Verified directly (fetched, not generated). Only used if the live
+// source is unreachable.
 const FALLBACK_HEADLINES: Headline[] = [
   {
     title: 'Situational Awareness, star AI hedge fund that nearly imploded, now being probed by the SEC',
@@ -36,7 +38,7 @@ const FALLBACK_HEADLINES: Headline[] = [
   },
 ];
 
-// Headlines come from an edge function and are cached in localStorage, so treat links as untrusted:
+// Headlines come from a third-party API and are cached in localStorage, so treat links as untrusted:
 // only plain http(s) URLs are ever rendered (blocks javascript:, data:, etc.).
 export function isHttpUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
@@ -48,6 +50,105 @@ export function isHttpUrl(value: unknown): value is string {
   }
 }
 const withSafeLinks = (headlines: Headline[]) => headlines.filter((h) => isHttpUrl(h?.link));
+
+// Newsrooms with editors, so a student clicking through lands on reporting
+// rather than someone's repo or personal blog. Other sites only fill in
+// when there aren't enough of these.
+const OUTLETS: Record<string, string> = {
+  'techcrunch.com': 'TechCrunch',
+  'arstechnica.com': 'Ars Technica',
+  'theverge.com': 'The Verge',
+  'wired.com': 'Wired',
+  'reuters.com': 'Reuters',
+  'apnews.com': 'AP News',
+  'bbc.com': 'BBC',
+  'bbc.co.uk': 'BBC',
+  'npr.org': 'NPR',
+  'nytimes.com': 'The New York Times',
+  'washingtonpost.com': 'The Washington Post',
+  'theguardian.com': 'The Guardian',
+  'theatlantic.com': 'The Atlantic',
+  'economist.com': 'The Economist',
+  'ft.com': 'Financial Times',
+  'wsj.com': 'The Wall Street Journal',
+  'bloomberg.com': 'Bloomberg',
+  'axios.com': 'Axios',
+  'cnbc.com': 'CNBC',
+  'cnn.com': 'CNN',
+  'businessinsider.com': 'Business Insider',
+  'technologyreview.com': 'MIT Technology Review',
+  'spectrum.ieee.org': 'IEEE Spectrum',
+  'nature.com': 'Nature',
+  'science.org': 'Science',
+  'scientificamerican.com': 'Scientific American',
+  '404media.co': '404 Media',
+  'restofworld.org': 'Rest of World',
+  'niemanlab.org': 'Nieman Lab',
+  'engadget.com': 'Engadget',
+  'gizmodo.com': 'Gizmodo',
+  'futurism.com': 'Futurism',
+  'theregister.com': 'The Register',
+  'zdnet.com': 'ZDNET',
+  'venturebeat.com': 'VentureBeat',
+  'fortune.com': 'Fortune',
+  'time.com': 'TIME',
+  'vox.com': 'Vox',
+  'politico.com': 'Politico',
+  'tomshardware.com': "Tom's Hardware",
+  'semafor.com': 'Semafor',
+};
+
+const AI_TITLE = /\b(AI|A\.I\.|AGI|LLMs?|GPT[\w.-]*|ChatGPT|OpenAI|Anthropic|Claude|Gemini|DeepMind|Copilot|chatbots?|machine learning|neural|deepfakes?|artificial intelligence)\b/i;
+
+type HnHit = { title?: string; url?: string; created_at?: string; points?: number };
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
+
+function outletName(host: string): string | null {
+  const match = Object.keys(OUTLETS).find((domain) => host === domain || host.endsWith(`.${domain}`));
+  return match ? OUTLETS[match] : null;
+}
+
+async function fetchLiveHeadlines(): Promise<Headline[]> {
+  const since = Math.floor(Date.now() / 1000) - LOOKBACK_DAYS * 24 * 60 * 60;
+  const params = new URLSearchParams({
+    query: 'AI',
+    tags: 'story',
+    hitsPerPage: '100',
+    numericFilters: `points>20,created_at_i>${since}`,
+  });
+  const res = await fetch(`https://hn.algolia.com/api/v1/search_by_date?${params}`);
+  if (!res.ok) throw new Error(`News request failed: ${res.status}`);
+  const { hits } = (await res.json()) as { hits: HnHit[] };
+
+  const candidates = hits
+    .filter((h) => h.title && h.url && h.created_at && AI_TITLE.test(h.title) && !/^(Show|Ask|Tell) HN/i.test(h.title))
+    .map((h) => {
+      const host = hostOf(h.url!);
+      return { hit: h, host, outlet: host ? outletName(host) : null };
+    })
+    .filter((c) => c.host && c.host !== 'github.com')
+    // Most-discussed first, so the strip shows the stories people are talking about.
+    .sort((a, b) => (b.hit.points ?? 0) - (a.hit.points ?? 0));
+
+  const fromOutlets = candidates.filter((c) => c.outlet);
+  const picked = fromOutlets.length >= 3 ? fromOutlets : [...fromOutlets, ...candidates.filter((c) => !c.outlet)];
+
+  return withSafeLinks(
+    picked.slice(0, MAX_HEADLINES).map(({ hit, host, outlet }) => ({
+      title: hit.title!,
+      link: hit.url!,
+      pubDate: hit.created_at!,
+      source: outlet ?? host!,
+    })),
+  );
+}
 
 type Cache = { fetchedAt: number; headlines: Headline[] };
 
@@ -66,7 +167,11 @@ function loadCache(): Cache | null {
 
 function saveCache(headlines: Headline[]) {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), headlines }));
+  try {
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), headlines }));
+  } catch {
+    // Storage full or disabled: the next visit just fetches again.
+  }
 }
 
 export async function getHeadlines(): Promise<{ headlines: Headline[]; fetchedAt: number; isFallback: boolean }> {
@@ -75,19 +180,16 @@ export async function getHeadlines(): Promise<{ headlines: Headline[]; fetchedAt
     return { headlines: cached.headlines, fetchedAt: cached.fetchedAt, isFallback: false };
   }
 
-  if (!supabase) {
-    return { headlines: FALLBACK_HEADLINES, fetchedAt: Date.now(), isFallback: true };
-  }
-
   try {
-    const { data, error } = await supabase.functions.invoke<{ headlines?: Headline[] }>('news-feed');
-    const safe = withSafeLinks(data?.headlines ?? []);
-    if (error || safe.length === 0) {
-      return { headlines: FALLBACK_HEADLINES, fetchedAt: Date.now(), isFallback: true };
-    }
-    saveCache(safe);
-    return { headlines: safe, fetchedAt: Date.now(), isFallback: false };
+    const headlines = await fetchLiveHeadlines();
+    if (headlines.length === 0) throw new Error('No headlines');
+    saveCache(headlines);
+    return { headlines, fetchedAt: Date.now(), isFallback: false };
   } catch {
+    // An expired cache is still fresher than the hard-coded fallback.
+    if (cached && cached.headlines.length > 0) {
+      return { headlines: cached.headlines, fetchedAt: cached.fetchedAt, isFallback: false };
+    }
     return { headlines: FALLBACK_HEADLINES, fetchedAt: Date.now(), isFallback: true };
   }
 }

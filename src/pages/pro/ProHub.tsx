@@ -5,6 +5,7 @@ import { BookOpen, ArrowRight, FlaskConical, RotateCcw } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
 import { useProOutlet } from './ProLayout';
+import { useAccessibility } from '../../context/AccessibilityContext';
 import LetterGlitch from '../../components/LetterGlitch';
 import ParticleText from '../../components/ParticleText';
 
@@ -43,6 +44,8 @@ function markIntroSeen() {
 // Full-bleed: ProLayout drops the docs sidebars for this route.
 export default function ProHub() {
   const { setOutlineHeadings, setBreadcrumbs } = useProOutlet();
+  // `t` is taken by the track loop variables below.
+  const { t: tr, proLightMode } = useAccessibility();
   const [proProgress, setProProgress] = useState<ProProgressMap>(loadProProgress);
 
   const reduced = useReducedMotion() ?? false;
@@ -150,7 +153,7 @@ export default function ProHub() {
     <div>
       {/* ── Hero: brain -> through it -> neurons, played once ────────────── */}
       <section ref={heroRef} className="relative isolate min-h-[calc(100vh-69px)] overflow-hidden flex flex-col justify-center">
-        <motion.div className="absolute inset-0 -z-10 bg-[#020d07]" style={{ opacity: washOpacity }} />
+        <motion.div className="pro-hero-wash absolute inset-0 -z-10" style={{ opacity: washOpacity }} />
         <div
           className="absolute inset-0 -z-10 pointer-events-none"
           style={{ background: 'radial-gradient(60% 70% at 70% 50%, rgba(62, 234, 128, 0.14), transparent 70%)' }}
@@ -166,10 +169,10 @@ export default function ProHub() {
         </div>
 
         {/* keeps the headline legible over the thick dendrites */}
-        <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(to_right,rgba(2,13,7,0.7),transparent_55%)]" />
+        <div className="pro-hero-legibility absolute inset-0 pointer-events-none" />
 
         {/* Fade to solid black before the hero's hard bottom edge. */}
-        <div className="absolute inset-x-0 bottom-0 h-[30%] pointer-events-none bg-[linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.6)_60%,#000_100%)]" />
+        <div className="pro-hero-fade absolute inset-x-0 bottom-0 h-[30%] pointer-events-none" />
 
         {/* the headline: appears once the dive has settled (or at once when skipped) */}
         <motion.div
@@ -178,24 +181,23 @@ export default function ProHub() {
         >
           <div className="max-w-7xl mx-auto w-full">
             <div className="max-w-2xl">
-              <p className="text-sky-400 text-xs tracking-widest uppercase mb-5">Professional track</p>
+              <p className="text-sky-400 text-xs tracking-widest uppercase mb-5">{tr('pro.eyebrow')}</p>
               <h1 className="text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-light leading-[1.1] tracking-tight">
-                Understand LLMs.
+                {tr('pro.line1')}
                 <br />
-                Train them well.
+                {tr('pro.line2')}
                 <br />
-                Ship them wisely.
+                {tr('pro.line3')}
               </h1>
               <p className="text-white/60 text-sm mt-6 font-light max-w-md leading-relaxed">
-                In-depth technical curricula for AI engineers, researchers, and systems architects: the mathematics of
-                transformers, dataset engineering, evaluation pipelines, and rigorous deployment governance.
+                {tr('pro.subtitle')}
               </p>
               <div className="flex flex-wrap items-center gap-3 mt-8">
                 <Link
                   to={`/pro/track/${resumeTrack.id}/${resumeLesson.id}`}
                   className="inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-6 py-3 rounded-full hover:bg-white/90 transition-colors"
                 >
-                  {totalCompleted === 0 ? 'Start learning' : 'Continue learning'}
+                  {totalCompleted === 0 ? tr('hero.startLearning') : tr('pro.continue')}
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
@@ -203,7 +205,7 @@ export default function ProHub() {
                   className="inline-flex items-center gap-2 text-white/60 hover:text-white text-sm px-4 py-3 transition-colors"
                 >
                   <FlaskConical className="w-4 h-4" />
-                  Open the lab
+                  {tr('pro.openLab')}
                 </Link>
                 {!reduced && (
                   <button
@@ -212,7 +214,7 @@ export default function ProHub() {
                     className="inline-flex items-center gap-2 text-white/40 hover:text-white text-sm px-2 py-3 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    Replay intro
+                    {tr('pro.replayIntro')}
                   </button>
                 )}
               </div>
@@ -233,7 +235,7 @@ export default function ProHub() {
                 key={runId}
                 text="AI"
                 trigger="mount"
-                color="#d9ffe8"
+                color={proLightMode ? '#1FB85A' : '#d9ffe8'}
                 highlightColor="#3EEA80"
                 fontSize="clamp(4rem, 16vw, 11rem)"
                 fontWeight={700}
@@ -348,7 +350,7 @@ export default function ProHub() {
       {/* ── Lab CTA: neuron's hand-built navy/blue gradient ──────────────── */}
       <section className="relative px-6 sm:px-8 md:px-12 py-28 md:py-36 overflow-hidden">
         <div
-          className="absolute inset-0"
+          className="pro-cta-bg absolute inset-0"
           style={{
             background: `
               radial-gradient(60% 90% at 100% 15%, rgba(132, 241, 174, 0.35), transparent 60%),
@@ -358,7 +360,7 @@ export default function ProHub() {
             `,
           }}
         />
-        <div className="absolute inset-x-0 bottom-0 h-40" style={{ background: 'linear-gradient(to bottom, transparent, #04100a)' }} />
+        <div className="pro-cta-fade absolute inset-x-0 bottom-0 h-40" />
         <div className="relative max-w-3xl mx-auto text-center">
           <h2 className="text-white text-3xl sm:text-4xl font-light tracking-tight">Train a model of your own</h2>
           <p className="text-white/60 text-sm font-light mt-4 max-w-md mx-auto">

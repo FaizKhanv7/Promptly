@@ -115,6 +115,20 @@ body {
   }
 }
 
+/* Accessibility: dark mode for the standard site (Light Mode off).
+   Standard is written light-first with fixed colours, so dark mode inverts
+   the whole page and rotates hues back, then inverts photos, video and 3D
+   canvases a second time so they keep their real colours. Filtering the
+   root element keeps position: fixed working. (Pro's light mode is a real
+   palette instead; see "Professional Mode: light" below.) */
+html.dark-mode {
+  filter: invert(1) hue-rotate(180deg);
+  background-color: #FFFFFF;
+}
+html.dark-mode :is(img, video, canvas, iframe) {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 /* Accessibility: Lexend font */
 html.dyslexia-font body {
   font-family: 'Lexend', sans-serif;
@@ -195,6 +209,18 @@ html:not(.pro-mode) :is([class*='border-sky-400']):not(footer):not(footer *) {
 }
 html:not(.pro-mode) :is([class*='bg-sky-400/10']):not(footer):not(footer *) {
   background-color: rgba(103, 185, 134, 0.15) !important;
+}
+
+/* Right / wrong / streak feedback was picked for the old dark theme
+   (pale -200/-300 text) and washes out on white. */
+html:not(.pro-mode) :is([class*='text-emerald-100'], [class*='text-emerald-200'], [class*='text-emerald-300'], [class*='text-green-200'], [class*='text-green-300']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
+  color: #1F8549 !important;
+}
+html:not(.pro-mode) :is([class*='text-red-100'], [class*='text-red-200'], [class*='text-red-300'], [class*='text-rose-200'], [class*='text-rose-300']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
+  color: #B42318 !important;
+}
+html:not(.pro-mode) :is([class*='text-amber-200'], [class*='text-amber-300']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
+  color: #9A6700 !important;
 }
 
 /* Inputs, textareas, and selects:
@@ -518,6 +544,13 @@ html.pro-mode select:not(footer select) {
   color: var(--pro-text) !important;
   border-color: var(--pro-border) !important;
 }
+/* The open dropdown list is drawn by the browser, which ignores the
+   translucent fill above but keeps the white text: white on white. */
+html.pro-mode select option {
+  background-color: #08180f;
+  color: #ffffff;
+}
+
 html.pro-mode input::placeholder,
 html.pro-mode textarea::placeholder {
   color: var(--pro-text-subtle) !important;
@@ -531,4 +564,165 @@ html.pro-mode textarea:not(footer textarea):not(.bg-transparent):not([class*='bg
 /* Pro code blocks */
 .pro-code-block {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Pro surfaces that were inline gradients, so the light palette can reach them. */
+.pro-footer {
+  background: linear-gradient(to bottom, #04100a 0%, #000 70%);
+}
+.pro-hero-wash {
+  background-color: #020d07;
+}
+.pro-hero-legibility {
+  background: linear-gradient(to right, rgba(2, 13, 7, 0.7), transparent 55%);
+}
+.pro-hero-fade {
+  background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 60%, #000 100%);
+}
+.pro-cta-fade {
+  background: linear-gradient(to bottom, transparent, #04100a);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Professional Mode: light
+   Same green, white instead of black. The --pro-* tokens carry most of it;
+   the rest are the hard-coded white-on-black utilities, flipped to
+   ink-on-white. Small accent-coloured text uses a deeper step of the same
+   green ramp, because #3EEA80 text on white is too faint to read; fills,
+   borders, icons and glows keep #3EEA80 itself.
+   ────────────────────────────────────────────────────────────────────────── */
+html.pro-mode.pro-light {
+  color-scheme: light;
+
+  --pro-bg: #ffffff;
+  --pro-bg-secondary: rgba(255, 255, 255, 0.82);
+  --pro-bg-tertiary: #f1fbf5;
+  --pro-surface: #f7fcf9;
+  --pro-border: rgba(10, 40, 22, 0.13);
+  --pro-border-subtle: rgba(10, 40, 22, 0.07);
+
+  --pro-text: #0b1a12;
+  --pro-text-muted: rgba(11, 26, 18, 0.68);
+  --pro-text-subtle: rgba(11, 26, 18, 0.48);
+
+  --pro-accent: #3EEA80;
+  --pro-accent-muted: #26d46b;
+  --pro-accent-bg: rgba(62, 234, 128, 0.16);
+  --pro-accent-text: #1FB85A;
+
+  --pro-success: #1FB85A;
+  --pro-success-bg: rgba(62, 234, 128, 0.14);
+  --pro-warning: #b7791f;
+  --pro-warning-bg: rgba(251, 191, 36, 0.16);
+
+  --pro-code-bg: #f4faf6;
+  --pro-code-border: rgba(10, 40, 22, 0.12);
+}
+
+html.pro-mode.pro-light ::selection {
+  background: rgba(62, 234, 128, 0.35);
+  color: #0b1a12;
+}
+html.pro-mode.pro-light ::-webkit-scrollbar-track {
+  background: #f1fbf5;
+}
+html.pro-mode.pro-light ::-webkit-scrollbar-thumb {
+  background: #c5ead3;
+  border: 2px solid #f1fbf5;
+}
+html.pro-mode.pro-light select option {
+  background-color: #ffffff;
+  color: #0b1a12;
+}
+
+html.pro-mode.pro-light .liquid-glass {
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 4px 20px -4px rgba(10, 60, 30, 0.08), inset 0 0 0 1px rgba(10, 40, 22, 0.1);
+}
+html.pro-mode.pro-light .liquid-glass::before {
+  display: none;
+}
+
+/* Accent-coloured text */
+html.pro-mode.pro-light :is([class*='text-[var(--pro-accent)]'], [class*='text-sky-'], [class*='text-cyan-'], [class*='text-emerald-'], [class*='text-green-']) {
+  color: var(--pro-accent-text) !important;
+}
+
+/* White text -> ink */
+html.pro-mode.pro-light :is([class^='text-white'], [class*=' text-white']) {
+  color: #0b1a12;
+}
+html.pro-mode.pro-light :is([class*='text-white/9'], [class*='text-white/8']) {
+  color: rgba(11, 26, 18, 0.85);
+}
+html.pro-mode.pro-light :is([class*='text-white/7'], [class*='text-white/6']) {
+  color: rgba(11, 26, 18, 0.7);
+}
+html.pro-mode.pro-light :is([class*='text-white/5'], [class*='text-white/4']) {
+  color: rgba(11, 26, 18, 0.56);
+}
+html.pro-mode.pro-light :is([class*='text-white/3'], [class*='text-white/2'], [class*='text-white/1']) {
+  color: rgba(11, 26, 18, 0.42);
+}
+html.pro-mode.pro-light [class*='hover:text-white']:hover {
+  color: #0b1a12;
+}
+
+/* Hairlines and faint fills */
+html.pro-mode.pro-light [class*='border-white/'] {
+  border-color: rgba(10, 40, 22, 0.13) !important;
+}
+html.pro-mode.pro-light :is([class*='bg-white/5'], [class*='bg-white/10'], [class*='bg-white/15'], [class*='bg-white/['], [class*='hover:bg-white/5']:hover, [class*='hover:bg-white/10']:hover) {
+  background-color: rgba(10, 60, 30, 0.05) !important;
+}
+
+/* Black glass (header, sidebar, scrims) -> white glass */
+html.pro-mode.pro-light :is([class*='bg-black/']) {
+  background-color: rgba(255, 255, 255, 0.82) !important;
+}
+html.pro-mode.pro-light [class*='bg-black/60'] {
+  background-color: rgba(10, 30, 18, 0.3) !important;
+}
+
+/* White pill buttons would vanish on white: make them ink pills. */
+html.pro-mode.pro-light :is([class*='bg-white'][class*='text-black']) {
+  background-color: #0b1a12 !important;
+  color: #ffffff !important;
+}
+html.pro-mode.pro-light :is([class*='bg-white'][class*='text-black']) * {
+  color: inherit;
+}
+
+/* The inline gradients */
+html.pro-mode.pro-light .pro-footer {
+  background: linear-gradient(to bottom, #f1fbf5 0%, #ffffff 70%);
+}
+html.pro-mode.pro-light .pro-hero-wash {
+  background-color: #ffffff;
+}
+html.pro-mode.pro-light .pro-hero-legibility {
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.75), transparent 55%);
+}
+html.pro-mode.pro-light .pro-hero-fade {
+  background: linear-gradient(to bottom, transparent 0%, rgba(255, 255, 255, 0.6) 60%, #ffffff 100%);
+}
+html.pro-mode.pro-light .pro-cta-bg {
+  background:
+    radial-gradient(60% 90% at 100% 15%, rgba(132, 241, 174, 0.45), transparent 60%),
+    radial-gradient(45% 65% at 92% 60%, rgba(62, 234, 128, 0.35), transparent 65%),
+    radial-gradient(35% 45% at 78% 88%, rgba(62, 234, 128, 0.25), transparent 70%),
+    linear-gradient(155deg, #ffffff 0%, #f6fdf9 40%, #e9faf0 70%, #d6f7e3 100%) !important;
+}
+html.pro-mode.pro-light .pro-cta-fade {
+  background: linear-gradient(to bottom, transparent, #ffffff);
+}
+html.pro-mode.pro-light .letter-glitch-vignette {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 1) 100%) !important;
+}
+html.pro-mode.pro-light .letter-glitch-vignette--center {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 60%) !important;
+}
+/* The drifting-code backdrop is meant to be barely there. */
+html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
+  color: rgba(31, 184, 90, 0.14) !important;
 }

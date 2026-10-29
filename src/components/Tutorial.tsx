@@ -7,31 +7,37 @@ export const TUTORIAL_STORAGE_KEY = 'promptly-tutorial-seen-v1';
 const STEPS = [
   {
     Icon: Compass,
+    pip: '/jollypip.png',
     title: 'Welcome to Promptly',
     body: 'A free, self-paced AI literacy course. Here’s a 30-second tour of how everything fits together.',
   },
   {
     Icon: Layers,
+    pip: '/readingpip.png',
     title: 'Seven modules',
     body: 'The curriculum is seven modules, from AI fundamentals to the future of the field. Work through them in order, or jump around from the Modules page.',
   },
   {
     Icon: ListChecks,
+    pip: '/computerpip.png',
     title: 'Five steps per module',
     body: 'Each module is one unit: Article, Flashcards, Video, Mini-game, then Quiz. The checklist on the left of every module page tracks exactly where you are.',
   },
   {
     Icon: Award,
+    pip: '/cheerpip.png',
     title: 'XP and 3D badges',
     body: 'Every step earns XP. Pass a module’s quiz at 80%+ to master it and unlock a unique, procedurally generated 3D badge.',
   },
   {
     Icon: Trophy,
+    pip: '/musicpip.png',
     title: 'Leaderboard & profile',
     body: 'Set up a display name (never your email) on your Profile page to appear on the Leaderboard and show off your badges.',
   },
   {
     Icon: MessageCircle,
+    pip: '/edupip.png',
     title: 'AI homework helper',
     body: 'The floating assistant button explains how AI works and coaches your homework: it won’t just hand you finished answers.',
   },
@@ -109,7 +115,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
             <motion.div
               layout
               transition={{ duration: 0.45, ease: 'easeOut' }}
-              className={showStepContent ? 'mb-5 overflow-hidden rounded-2xl bg-[#E5E7EB] shadow-inner' : 'h-full w-full'}
+              className={showStepContent ? 'relative mb-5 overflow-hidden rounded-2xl bg-[#E5E7EB] shadow-inner' : 'h-full w-full'}
             >
               <video
                 ref={videoRef}
@@ -123,6 +129,37 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                 className={showStepContent ? 'aspect-video w-full object-cover' : 'h-full w-full object-cover'}
                 aria-label="Promptly introduction video"
               />
+              {/* Once the intro has played, Pip stays alive: a different pose
+                  per slide that pops in and keeps bobbing, instead of the
+                  video's frozen last frame. */}
+              {showStepContent && (
+                <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(circle_at_50%_45%,#F2FCF6_0%,#D7F0E1_55%,#B9E3C9_100%)]">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={index}
+                      className="absolute inset-0 flex items-center justify-center"
+                      initial={reduceMotion ? false : { scale: 0.5, opacity: 0, y: 24 }}
+                      animate={{ scale: 1, opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { scale: 0.6, opacity: 0, y: -16 }}
+                      transition={{ type: 'spring', damping: 14, stiffness: 260 }}
+                    >
+                      <motion.img
+                        src={step.pip}
+                        alt=""
+                        draggable={false}
+                        className="h-[62%] w-auto select-none drop-shadow-[0_10px_14px_rgba(35,105,62,0.22)]"
+                        animate={reduceMotion ? undefined : { y: [0, -10, 0], rotate: [-3, 3, -3] }}
+                        transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+                  <motion.div
+                    className="absolute inset-x-0 bottom-[12%] mx-auto h-2.5 w-24 rounded-full bg-[#23693E]/15 blur-[2px]"
+                    animate={reduceMotion ? undefined : { scaleX: [1, 0.8, 1], opacity: [0.9, 0.6, 0.9] }}
+                    transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                  />
+                </div>
+              )}
             </motion.div>
 
             <AnimatePresence initial={false}>
