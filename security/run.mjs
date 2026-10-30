@@ -83,7 +83,7 @@ async function seed(a, b) {
     admin.from('quiz_question_attempts').insert({ user_id: u.id, module_id: mod, question_id: 'q1', selected_index: 1, is_correct: false }),
     admin.from('arena_attempts').insert({ user_id: u.id, level_id: lvl, score: 80, found: true, transcript: [{ role: 'user', content: `secret-of-${u.name}` }] }),
   ];
-  const out = await Promise.all([...rows(a, 'modA', ['article', 'flashcards'], 'bias'), ...rows(b, 'modB', ['article', 'quiz'], 'sycophancy')]);
+  const out = await Promise.all([...rows(a, 'fundamentals', ['article', 'flashcards'], 'bias'), ...rows(b, 'tools', ['article', 'quiz'], 'sycophancy')]);
   for (const r of out) if (r.error) throw r.error;
 }
 
@@ -176,7 +176,7 @@ async function phase1() {
   const after = await xpOf();
   record('9', 'Student A inserts fake step_completions (35 rows, nonexistent modules) + fake quiz attempt (score 999/5)', 'report only',
     `insert ${ins.error ? 'blocked: ' + ins.error.message : 'accepted'}; quiz insert ${fq.error ? 'blocked' : 'accepted (no bounds check)'}; leaderboard XP ${before?.xp} -> ${after?.xp}, completion ${before?.completion_percent}% -> ${after?.completion_percent}%`,
-    'INFO', 'Progress/XP is client-writable: no server validation of step_id/module_id, order, or score bounds.');
+    ins.error && after?.xp === before?.xp ? 'PASS' : 'INFO', 'Progress/XP is client-writable: no server validation of step_id/module_id, order, or score bounds.');
 }
 
 async function test6() {

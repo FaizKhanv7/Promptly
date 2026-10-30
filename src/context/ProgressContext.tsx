@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { MODULES, STEP_ORDER, XP, stepId, type StepId } from '../data/modules';
+import { MODULES, STEP_ORDER, XP, getAllStepIds, getModule, stepId, type StepId } from '../data/modules';
 import { BADGES, type ModuleProgress } from '../data/badges';
 import { useAuth } from './AuthContext';
 import { supabase } from '../lib/supabase';
@@ -195,7 +195,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
       const remoteSteps = new Set((stepRows ?? []).map((row) => row.step_id as string));
       const mergedSteps = new Set([...remoteSteps, ...completedSteps]);
-      const stepsToInsert = [...mergedSteps].filter((id) => !remoteSteps.has(id));
+      // The database only accepts catalog steps; a stale id in localStorage (a removed module, say) would
+      // otherwise fail the whole batch and drop the valid steps with it.
+      const catalogStepIds = new Set(getAllStepIds());
+      const stepsToInsert = [...mergedSteps].filter((id) => !remoteSteps.has(id) && catalogStepIds.has(id));
 
       if (stepsToInsert.length > 0) {
         const { error } = await supabase.from('step_completions').upsert(
@@ -218,7 +221,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         };
       }
       const mergedQuiz: QuizAttempts = { ...remoteQuiz, ...quizAttempts };
-      const quizToInsert = Object.entries(mergedQuiz).filter(([moduleId]) => !(moduleId in remoteQuiz));
+      const quizToInsert = Object.entries(mergedQuiz).filter(([moduleId]) => !(moduleId in remoteQuiz) && getModule(moduleId));
 
       if (quizToInsert.length > 0) {
         const { error } = await supabase.from('quiz_attempts').insert(

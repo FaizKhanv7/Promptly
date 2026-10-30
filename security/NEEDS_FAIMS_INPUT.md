@@ -9,7 +9,7 @@ Things the hardening deliberately did **not** do, or that need production knowle
 5. **Seed file.** `supabase/seed_demo_classroom.sql` creates a `role = 'teacher'` demo profile and the `DEMO42` code; after this migration that profile is unverified and `DEMO42` no longer matches the code format. It was left untouched.
 6. **Signup abuse residual.** Join attempts are limited per user (5 failures / 15 min), but signup is open with email confirmations off, so one person can farm accounts. Consider enabling confirmations / CAPTCHA and tightening `[auth.rate_limit]`, or adding a global failed-join budget.
 7. **Hosted-project checks.** Confirm in production (read-only queries): `select proname, proacl from pg_proc where pronamespace = 'public'::regnamespace;` shows no `anon=X`/`authenticated=X` on the arena RPCs after the migration, and that the Edge Functions were deployed with `verify_jwt` on and the new `_shared/http.ts`.
-8. **XP forging is unchanged** (report only, per instructions): `step_completions` / `quiz_attempts` inserts are not validated.
+8. **XP forging with invented module/step ids is fixed** by `202610230001_lesson_catalog_integrity.sql` (foreign keys to a catalog seeded from `src/data/modules.ts`, `NOT VALID` so existing rows are not scanned). Rows forged before the migration still count until cleaned: run the query at the bottom of that migration on production, delete what is forged, then `VALIDATE CONSTRAINT`. Not fixed: a student can still mark *real* steps complete without doing them (no ordering or proof-of-work check); `security/xp-forging.test.mjs` covers only invented ids. New modules need a migration inserting into `lesson_modules` (`security/catalog-drift.test.mjs` catches a mismatch).
 
 ## Added after the AUDIT.md fixes
 
