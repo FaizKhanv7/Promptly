@@ -149,7 +149,8 @@ export async function createAssignment(input: Omit<ClassroomAssignment, 'id' | '
 export async function getTeacherClassroomSnapshot(classroomId: string): Promise<ClassroomSnapshot> {
   const client = requireClient();
   const [{ data: memberships, error: membershipError }, { data: assignments, error: assignmentError }] = await Promise.all([
-    client.from('classroom_members').select('student_id, profiles ( display_name, last_active_at )').eq('classroom_id', classroomId),
+    // No embed: classroom_members and profiles both reference auth.users, so PostgREST sees no relationship between them.
+    client.from('classroom_members').select('student_id').eq('classroom_id', classroomId),
     client.from('assignments').select('*').eq('classroom_id', classroomId).order('due_date', { ascending: true, nullsFirst: false }),
   ]);
   if (membershipError) throw membershipError;
@@ -159,17 +160,25 @@ export async function getTeacherClassroomSnapshot(classroomId: string): Promise<
     return { students: [], assignments: (assignments ?? []) as ClassroomAssignment[], questionAttempts: [], arenaAttempts: [] };
   }
 
-  const [{ data: progressRows, error: progressError }, { data: questions, error: questionError }, { data: arena, error: arenaError }] = await Promise.all([
+  const [
+    { data: profileRows, error: profileError },
+    { data: progressRows, error: progressError },
+    { data: questions, error: questionError },
+    { data: arena, error: arenaError },
+  ] = await Promise.all([
+    client.from('profiles').select('id, display_name, last_active_at').in('id', studentIds),
     client.from('step_completions').select('user_id, module_id, step_id, completed_at').in('user_id', studentIds),
     client.from('quiz_question_attempts').select('user_id, module_id, question_id, is_correct').in('user_id', studentIds),
     client.from('arena_attempts').select('user_id, level_id, found').in('user_id', studentIds),
   ]);
+  if (profileError) throw profileError;
   if (progressError) throw progressError;
   if (questionError) throw questionError;
   if (arenaError) throw arenaError;
 
+  const profiles = new Map((profileRows ?? []).map((row) => [row.id as string, row as { display_name: string; last_active_at: string | null }]));
   const students = (memberships ?? []).map((member) => {
-    const profile = member.profiles as unknown as { display_name: string; last_active_at: string | null } | null;
+    const profile = profiles.get(member.student_id as string);
     const rows = (progressRows ?? []).filter((row) => row.user_id === member.student_id);
     const progress = calculateProgress(rows);
     return {
