@@ -137,7 +137,7 @@ export default function AiTour() {
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
-  const frame = useMemo(() => (vw >= 1024 ? { x: pos.chapter === 8 ? 0.2 : 0.17, y: 0 } : { x: 0, y: 0.2 }), [vw, pos.chapter]);
+  const frame = useMemo(() => (vw >= 1024 ? { x: pos.chapter === 8 ? 0.2 : 0.17, y: 0 } : { x: 0, y: pos.chapter === 0 ? 0.28 : 0.2 }), [vw, pos.chapter]);
   const controls = useMemo(
     () => ({ headIndex, temperature, rollKey, replayKey, onPick: setPicked }),
     [headIndex, temperature, rollKey, replayKey],

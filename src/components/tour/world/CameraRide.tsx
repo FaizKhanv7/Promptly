@@ -72,6 +72,13 @@ export default function CameraRide({ t, frame, reduced, onFlying }: Props) {
       look.lerp(ahead, Math.min(0.85, speed));
     }
 
+    // Portrait screens are narrow: step back from each sight so all of it fits.
+    const aspect = state.size.width / Math.max(1, state.size.height);
+    if (aspect < 1) {
+      const back = 1 / Math.pow(aspect, 0.75);
+      pos.sub(look).multiplyScalar(back).add(look);
+    }
+
     const time = state.clock.elapsedTime;
     const p = pointer.current;
     p.sx += (p.x - p.sx) * 0.05;
