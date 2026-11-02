@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, CheckCircle2, User } from 'lucide-react';
+import { ArrowRight, Sparkles, CheckCircle2, User, Rocket } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import FAQ, { type FAQItem } from './FAQ';
 import HowItWorksShowcase from './HowItWorksShowcase';
@@ -88,19 +88,26 @@ export default function HeroContent() {
                 className="inline-flex items-center gap-2 bg-white/85 hover:bg-white text-[#241C18] border border-[#E5E7EB] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
               >
                 <User className="w-4 h-4 text-[#317F4F]" />
-                Go to Dashboard
+                {t('hero.goToDashboard')}
+              </Link>
+              <Link
+                to="/tour"
+                className="group inline-flex items-center gap-2 bg-[#DEFBE9] hover:bg-[#C8F5DA] text-[#1B673B] border border-[#8BE3AE] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
+              >
+                <Rocket className="w-4 h-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                {t('hero.takeTour')}
               </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-6 mt-10 pt-6 border-t border-[#E5E7EB]/70 text-xs text-[#75685B]">
               <span className="inline-flex items-center gap-1.5 font-medium text-[#317F4F]">
-                <CheckCircle2 className="w-4 h-4" /> 100% Free & Open
+                <CheckCircle2 className="w-4 h-4" /> {t('hero.free')}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#317F4F]" /> No Account Required
+                <CheckCircle2 className="w-4 h-4 text-[#317F4F]" /> {t('hero.noAccount')}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#317F4F]" /> Sourced & Non-profit
+                <CheckCircle2 className="w-4 h-4 text-[#317F4F]" /> {t('hero.sourced')}
               </span>
             </div>
           </div>
@@ -233,7 +240,7 @@ export default function HeroContent() {
               to="/modules"
               className="inline-flex items-center gap-2 bg-[#241814] text-[#FFFFFF] text-sm font-medium px-8 py-3.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-md"
             >
-              Start Learning
+              {t('hero.startLearning')}
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
@@ -241,7 +248,7 @@ export default function HeroContent() {
               className="inline-flex items-center gap-2 bg-white text-[#241C18] border border-[#E5E7EB] text-sm font-medium px-7 py-3.5 rounded-full hover:bg-[#FFFFFF] transition-all shadow-xs"
             >
               <User className="w-4 h-4 text-[#317F4F]" />
-              Go to Dashboard
+              {t('hero.goToDashboard')}
             </Link>
           </div>
         </div>

@@ -165,14 +165,16 @@ export default function GameStep({ prompt, buckets, cards, complete, onComplete 
                   Source: {source.title}
                 </a>
               )}
-              <button
-                type="button"
-                onClick={handleNext}
-                className="inline-flex items-center gap-1.5 mt-4 bg-white text-black text-sm px-4 py-2 rounded-full hover:bg-white/90 transition-colors"
-              >
-                {isLast ? 'See results' : 'Next'}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex justify-end mt-6">
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="inline-flex items-center gap-1.5 bg-white text-black text-sm px-5 py-2 rounded-full hover:bg-white/90 transition-colors"
+                >
+                  {isLast ? 'See results' : 'Next'}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
         </motion.div>

@@ -29,9 +29,9 @@ export default function AccessibilitySettings() {
     <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
       <div className="max-w-3xl mx-auto">
         <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">{t('settings.accessibility')}</p>
-        <h1 className="text-white text-3xl sm:text-4xl font-light leading-tight tracking-tight">Make it work for you</h1>
+        <h1 className="text-white text-3xl sm:text-4xl font-light leading-tight tracking-tight">{t('settings.title')}</h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          These preferences are saved on this device and apply across the whole site right away.
+          {t('settings.subtitle')}
         </p>
 
         <div className="mt-10 divide-y divide-white/10 border-t border-b border-white/10">
@@ -72,6 +72,7 @@ export default function AccessibilitySettings() {
               </button>
             ))}
           </div>
+          <p className="text-white/40 text-xs font-light mt-3 max-w-xl">{t('settings.languageScope')}</p>
         </div>
 
         <div className="mt-10 pt-8 border-t border-white/10">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Nav from './components/Nav';
 import Tutorial, { TUTORIAL_STORAGE_KEY } from './components/Tutorial';
@@ -44,6 +44,9 @@ import ProTrackPage from './pages/pro/ProTrackPage';
 import ProLessonPage from './pages/pro/ProLessonPage';
 import ProfileSettings from './pages/ProfileSettings';
 
+// The tour is heavy on animation code; keep it out of the main bundle.
+const AiTour = lazy(() => import('./pages/AiTour'));
+
 function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
@@ -53,6 +56,13 @@ function App() {
   const isTeacherRoute = location.pathname.startsWith('/teacher');
   // The Arena, Pro mode, and teacher workspace have dedicated navigation/header shells.
   const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute;
+
+  // A new page starts at the top. Without this the browser keeps the old
+  // scroll offset, so jumping between lessons lands mid-article.
+  useEffect(() => {
+    if (location.hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     if (location.pathname !== '/modules') {
@@ -110,6 +120,14 @@ function App() {
         <Route path="/settings" element={<AccessibilitySettings />} />
         <Route path="/accessibility-guide" element={<AccessibilityGuide />} />
         <Route path="/blasts" element={<Blasts />} />
+        <Route
+          path="/tour"
+          element={
+            <Suspense fallback={<div className="min-h-screen" />}>
+              <AiTour />
+            </Suspense>
+          }
+        />
         <Route path="/login" element={<ArenaLogin />} />
         <Route path="/signin" element={<Navigate to="/login" replace />} />
         <Route path="/sign-in" element={<Navigate to="/login" replace />} />

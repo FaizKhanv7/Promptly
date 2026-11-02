@@ -179,13 +179,15 @@ export default function QuizStep({ questions, passingScore, unlocked, bestAttemp
                   Source: {source.title}
                 </a>
               )}
-              <button
-                type="button"
-                onClick={handleNext}
-                className="inline-flex items-center gap-2 mt-4 bg-white text-black text-sm px-5 py-2 rounded-full hover:bg-white/90 transition-colors"
-              >
-                {isLast ? 'Finish quiz' : 'Next question'}
-              </button>
+              <div className="flex justify-end mt-6">
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="inline-flex items-center gap-2 bg-white text-black text-sm px-5 py-2 rounded-full hover:bg-white/90 transition-colors"
+                >
+                  {isLast ? 'Finish quiz' : 'Next question'}
+                </button>
+              </div>
             </div>
           )}
         </motion.div>

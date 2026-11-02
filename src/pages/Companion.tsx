@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, FlaskConical, MessagesSquare, Network, Pencil, RotateCcw, Send, X } from 'lucide-react';
+import { ArrowRight, Check, FlaskConical, MessagesSquare, Network, Pencil, RotateCcw, Send, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { TRAINING_CATEGORIES, type TrainingCategoryId, type TrainingExample } from '../data/training';
@@ -275,6 +275,29 @@ export function CompanionSandbox() {
         </header>
 
         <div className="flex min-h-0 w-full max-w-4xl flex-1 flex-col self-center px-4 py-5 sm:px-7 sm:py-7">
+          <div role="radiogroup" aria-label="Training type" className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-[11px] uppercase tracking-widest text-[var(--pro-text-subtle)]">Training type</span>
+            {TRAINING_CATEGORIES.map((item) => {
+              const active = item.id === categoryId;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setCategoryId(item.id)}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+                    active
+                      ? 'border-[var(--pro-accent)] bg-[var(--pro-accent-bg)] text-[var(--pro-accent)]'
+                      : 'border-[var(--pro-border)] text-[var(--pro-text-muted)] hover:border-[var(--pro-accent-muted)] hover:text-[var(--pro-text)]'
+                  }`}
+                >
+                  {item.title}
+                </button>
+              );
+            })}
+          </div>
+
           <div ref={scrollContainer} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 py-5 sm:px-3">
             <div className="self-start max-w-[88%] text-xs leading-relaxed text-[var(--pro-text-muted)]">
               Label the message <span className="text-[var(--pro-accent)]">“{category.positiveLabel}”</span> or <span className="text-[var(--pro-accent)]">“{category.negativeLabel}”</span> to train {identity.name}.
@@ -330,20 +353,6 @@ export function CompanionSandbox() {
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-[11px] text-[var(--pro-text-subtle)]">Enter to send · Shift + Enter for a new line</p>
                   <div className="flex items-center gap-2">
-                    <div className="relative">
-                      <label className="sr-only" htmlFor="training-type">Training type</label>
-                      <select
-                        id="training-type"
-                        value={categoryId}
-                        onChange={(event) => setCategoryId(event.target.value as TrainingCategoryId)}
-                        className="appearance-none rounded-md !border-[var(--pro-border)] !bg-[var(--pro-bg-secondary)] py-1.5 pl-3 pr-8 text-xs !text-[var(--pro-text)] outline-none focus:!border-[var(--pro-accent)]"
-                      >
-                        {TRAINING_CATEGORIES.map((item) => (
-                          <option key={item.id} value={item.id}>{item.title}</option>
-                        ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pro-accent)]" />
-                    </div>
                     <button
                       type="submit"
                       disabled={!input.trim()}

@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, Newspaper } from 'lucide-react';
 import { getHeadlines, tagHeadline, timeAgo, type Headline } from '../lib/newsFeed';
+import { useAccessibility } from '../context/AccessibilityContext';
 
 export default function NewsFeedStrip() {
   const [headlines, setHeadlines] = useState<Headline[] | null>(null);
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
+  const [isFallback, setIsFallback] = useState(false);
+  const { t } = useAccessibility();
 
   useEffect(() => {
     let cancelled = false;
@@ -13,6 +16,7 @@ export default function NewsFeedStrip() {
       if (cancelled) return;
       setHeadlines(result.headlines);
       setFetchedAt(result.fetchedAt);
+      setIsFallback(result.isFallback);
     });
     return () => {
       cancelled = true;
@@ -25,15 +29,18 @@ export default function NewsFeedStrip() {
     <div className="w-full">
       <div className="flex items-center gap-2 mb-4">
         <Newspaper className="w-4 h-4 text-sky-300" />
-        <p className="text-white/50 text-xs uppercase tracking-widest">AI in the news</p>
-        <span className="inline-flex items-center gap-1.5 text-[10px] text-emerald-300/80">
-          <span className="relative flex h-1.5 w-1.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+        <p className="text-white/50 text-xs uppercase tracking-widest">{t('news.heading')}</p>
+        {/* "Live" only when these really are today's headlines, not the saved fallback. */}
+        {!isFallback && (
+          <span className="inline-flex items-center gap-1.5 text-[10px] text-emerald-300/80">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+            </span>
+            Live
           </span>
-          Live
-        </span>
-        {fetchedAt && <span className="text-white/25 text-[10px]">Updated {timeAgo(new Date(fetchedAt).toISOString())}</span>}
+        )}
+        {fetchedAt && !isFallback && <span className="text-white/25 text-[10px]">Updated {timeAgo(new Date(fetchedAt).toISOString())}</span>}
       </div>
 
       <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1" style={{ scrollbarWidth: 'thin' }}>
