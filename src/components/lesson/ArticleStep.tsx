@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Circle, Play, Pause, Square, Volume2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle, Play, Pause, Square, Volume2 } from 'lucide-react';
 import type { ArticleSection } from '../../data/modules';
 import { getSource } from '../../data/sources';
 import { speak, stopSpeaking } from '../../lib/speechPulse';
@@ -9,11 +9,14 @@ type ArticleStepProps = {
   sections: ArticleSection[];
   complete: boolean;
   onComplete: () => void;
+  /** Moves on to the next lesson step. Omitted when there's nowhere to go (or it's locked). */
+  onNext?: () => void;
+  nextLabel?: string;
 };
 
 const sectionText = (s: ArticleSection) => `${s.heading}. ${s.paragraphs.join(' ')}`;
 
-export default function ArticleStep({ sections, complete, onComplete }: ArticleStepProps) {
+export default function ArticleStep({ sections, complete, onComplete, onNext, nextLabel }: ArticleStepProps) {
   // A real audio-first path through the article, not a novelty: reads
   // section by section using the same browser TTS as the assistant. A
   // session counter guards against speechSynthesis.cancel()'s onend/onerror
@@ -72,6 +75,12 @@ export default function ArticleStep({ sections, complete, onComplete }: ArticleS
     stopSpeaking();
     setReadingIndex(null);
     setIsPaused(false);
+  };
+
+  const handleFinish = () => {
+    if (complete) return;
+    onComplete();
+    onNext?.(); // unmounting this step also stops any audio still playing
   };
 
   return (
@@ -143,10 +152,13 @@ export default function ArticleStep({ sections, complete, onComplete }: ArticleS
         ))}
       </div>
 
+      {/* Finishing the article and moving on is one click: it completes the
+          step and goes straight to the next one. Once it's complete, the
+          page-level "Next" button just below takes over for revisits. */}
       <div className="mt-10 pt-8 border-t border-white/10">
         <button
           type="button"
-          onClick={onComplete}
+          onClick={handleFinish}
           disabled={complete}
           className={`inline-flex items-center gap-2 text-sm px-5 py-2.5 rounded-full transition-colors ${
             complete
@@ -155,7 +167,8 @@ export default function ArticleStep({ sections, complete, onComplete }: ArticleS
           }`}
         >
           {complete ? <CheckCircle2 className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
-          {complete ? 'Article complete' : 'Mark article complete'}
+          {complete ? 'Article complete' : onNext ? `Complete & continue to ${nextLabel}` : 'Mark article complete'}
+          {!complete && onNext && <ArrowRight className="w-3.5 h-3.5" />}
         </button>
       </div>
     </div>
