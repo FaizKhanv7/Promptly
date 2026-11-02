@@ -1,24 +1,25 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
-import { PRESETS } from '../tourModel';
-import type { ChapterProps } from '../types';
+import { PRESETS } from './tourModel';
 
-// The prompt box. It lives in the guide column; when sent, its letters fly
-// off toward the AI model and the camera dives in after them.
-export default function Ignition({ beat, draft, setDraft, next, reduced }: ChapterProps) {
+
+// The prompt box. When sent, its letters fly off into the AI model and the
+// camera dives in after them.
+type Props = { draft: string; setDraft: (v: string) => void; onLaunch: () => void; reduced: boolean };
+
+export default function PromptTray({ draft, setDraft, onLaunch, reduced }: Props) {
   const [launching, setLaunching] = useState(false);
-  if (beat < 1) return null;
 
   const launch = () => {
     if (launching) return;
     if (!draft.trim()) setDraft(PRESETS[0].prompt);
     if (reduced) {
-      next();
+      onLaunch();
       return;
     }
     setLaunching(true);
-    window.setTimeout(next, 900);
+    window.setTimeout(onLaunch, 800);
   };
 
   const letters = draft.slice(0, 60).split('');

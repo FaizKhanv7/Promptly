@@ -1,22 +1,8 @@
-import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { TourData } from './tourModel';
 import type { CoreMood } from './scene/AiCore';
 
 export type PipPose = 'edupip' | 'readingpip' | 'computerpip' | 'jollypip' | 'cheerpip' | 'musicpip';
-
-export type ChapterProps = {
-  data: TourData;
-  beat: number;
-  reduced: boolean;
-  /** Draft prompt (only the Ignition chapter edits it). */
-  draft: string;
-  setDraft: (value: string) => void;
-  /** Advance the tour, as if the learner pressed Next. */
-  next: () => void;
-  /** Back to the very first chapter. */
-  restart: () => void;
-};
 
 export type ChapterDef = {
   id: string;
@@ -31,5 +17,4 @@ export type ChapterDef = {
   mood: CoreMood;
   icon: LucideIcon;
   beats: (data: TourData) => string[];
-  Component: ComponentType<ChapterProps>;
 };
