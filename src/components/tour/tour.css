@@ -1,37 +1,6 @@
 /* Keyframes for the AI Tour. Kept in CSS (not JS) where the loop is constant,
    so long-running ambient motion costs nothing on the main thread. */
 
-@keyframes tour-nebula-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(6%, 4%, 0) scale(1.12); }
-}
-.tour-nebula { animation: tour-nebula-drift 22s ease-in-out infinite; }
-.tour-nebula-b { animation-duration: 28s; animation-direction: reverse; }
-
-@keyframes tour-border-spin { to { --tour-angle: 360deg; } }
-@property --tour-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-.tour-glow-border {
-  position: relative;
-  isolation: isolate;
-}
-.tour-glow-border::before {
-  content: '';
-  position: absolute;
-  inset: -1.5px;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: conic-gradient(from var(--tour-angle), #3EEA80, #A78BFA, #5EEAD4, #F7B955, #3EEA80);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: tour-border-spin 5s linear infinite;
-  z-index: -1;
-}
-
 /* Layer stack: a packet climbs, each plate flares as it passes. */
 @keyframes tour-packet-rise {
   0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
@@ -40,25 +9,17 @@
   100% { transform: translate(-50%, var(--tour-rise)) scale(1.15); opacity: 0; }
 }
 @keyframes tour-plate-flare {
-  0%, 100% { box-shadow: 0 0 0 rgba(62, 234, 128, 0); border-color: rgba(62, 234, 128, 0.25); background-color: rgba(10, 40, 24, 0.35); }
-  6% { box-shadow: 0 0 46px rgba(62, 234, 128, 0.65), inset 0 0 30px rgba(62, 234, 128, 0.35); border-color: rgba(187, 247, 210, 0.95); background-color: rgba(30, 120, 70, 0.55); }
-  22% { box-shadow: 0 0 0 rgba(62, 234, 128, 0); border-color: rgba(62, 234, 128, 0.25); background-color: rgba(10, 40, 24, 0.35); }
+  0%, 100% { box-shadow: 0 14px 22px -16px rgba(36, 28, 24, 0.35); border-color: #D9EEE1; background-color: #FFFFFF; }
+  6% { box-shadow: 0 0 0 4px rgba(139, 227, 174, 0.45), 0 18px 30px -14px rgba(38, 167, 92, 0.55); border-color: #6FD69A; background-color: #DEFBE9; }
+  24% { box-shadow: 0 14px 22px -16px rgba(36, 28, 24, 0.35); border-color: #D9EEE1; background-color: #FFFFFF; }
 }
 
 @keyframes tour-neuron-fire {
-  0%, 100% { opacity: 0.12; }
+  0%, 100% { opacity: 0.18; }
   10% { opacity: 1; }
-  30% { opacity: 0.12; }
+  30% { opacity: 0.18; }
 }
 
 @keyframes tour-caret { 50% { opacity: 0; } }
 .tour-caret { animation: tour-caret 0.9s step-end infinite; }
 
-@keyframes tour-scan {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tour-nebula, .tour-glow-border::before { animation: none; }
-}

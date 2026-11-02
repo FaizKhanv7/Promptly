@@ -54,9 +54,8 @@ function App() {
   const isArena = location.pathname.startsWith('/arena');
   const isProRoute = location.pathname.startsWith('/pro');
   const isTeacherRoute = location.pathname.startsWith('/teacher');
-  const isTour = location.pathname.startsWith('/tour');
   // The Arena, Pro mode, and teacher workspace have dedicated navigation/header shells.
-  const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute || isTour;
+  const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute;
 
   // A new page starts at the top. Without this the browser keeps the old
   // scroll offset, so jumping between lessons lands mid-article.
@@ -124,7 +123,7 @@ function App() {
         <Route
           path="/tour"
           element={
-            <Suspense fallback={<div className="fixed inset-0 z-[60] bg-[#02060A]" />}>
+            <Suspense fallback={<div className="min-h-screen" />}>
               <AiTour />
             </Suspense>
           }

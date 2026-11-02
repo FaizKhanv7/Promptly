@@ -40,9 +40,9 @@ function Training({ reduced }: { reduced: boolean }) {
 
   return (
     <div className="flex w-full max-w-4xl flex-col items-center gap-8 md:flex-row md:items-stretch">
-      <div className="flex-1 rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#3EEA80]">Training: guess the next word</div>
-        <div className="mt-5 font-mono text-lg text-white sm:text-2xl">
+      <div className="flex-1 rounded-3xl border border-[#CDEFD9] bg-[#FCFEFC] p-6 shadow-[0_10px_30px_-22px_rgba(35,105,62,0.45)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#317F4F]">Training: guess the next word</div>
+        <div className="mt-5 text-xl font-light text-[#241C18] sm:text-2xl">
           {d.text}{' '}
           <AnimatePresence mode="wait">
             <motion.span
@@ -50,37 +50,37 @@ function Training({ reduced }: { reduced: boolean }) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className={`inline-flex items-center gap-1 rounded-lg px-2 ${correct ? 'bg-[#3EEA80]/20 text-[#3EEA80]' : 'bg-[#F87171]/15 text-[#FCA5A5]'}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-3 py-0.5 font-medium ${correct ? 'border-[#8BE3AE] bg-[#DEFBE9] text-[#1B673B]' : 'border-[#F5C2C0] bg-[#FDECEC] text-[#B42318]'}`}
             >
               {d.guesses[shownGuess]}
               {correct ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
             </motion.span>
           </AnimatePresence>
         </div>
-        <p className="mt-4 text-sm text-white/55">
+        <p className="mt-4 text-sm font-light text-[#63564A]">
           {correct ? 'Right! Weights get a tiny nudge to make this more likely.' : 'Wrong. Every weight gets a tiny nudge toward the right answer.'}
         </p>
       </div>
 
-      <div className="w-full flex-1 rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#A78BFA]">Error over training</div>
+      <div className="w-full flex-1 rounded-3xl border border-[#E5E7EB] bg-[#FFFFFF] p-6">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#75685B]">Error over training</div>
         <svg viewBox="0 0 300 180" className="mt-3 w-full" aria-label="A line chart where the error falls steeply then levels off as training goes on">
           {[40, 80, 120, 160].map((y) => (
-            <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="#fff" strokeOpacity="0.06" />
+            <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="#E5E7EB" />
           ))}
           <motion.path
             d={LOSS_PATH}
             fill="none"
-            stroke="#A78BFA"
+            stroke="#26A75C"
             strokeWidth="3"
             strokeLinecap="round"
             initial={{ pathLength: reduced ? 1 : 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: 3.5, ease: 'easeOut' }}
-            style={{ filter: 'drop-shadow(0 0 6px #A78BFA)' }}
+            style={{ filter: 'drop-shadow(0 6px 6px rgba(38,167,92,0.25))' }}
           />
-          <text x="0" y="176" fill="#fff" fillOpacity="0.4" fontSize="10">start</text>
-          <text x="300" y="176" fill="#fff" fillOpacity="0.4" fontSize="10" textAnchor="end">trillions of guesses later</text>
+          <text x="0" y="176" fill="#9C8E80" fontSize="10">start</text>
+          <text x="300" y="176" fill="#9C8E80" fontSize="10" textAnchor="end">trillions of guesses later</text>
         </svg>
       </div>
     </div>
@@ -101,13 +101,13 @@ function Hallucination({ reduced }: { reduced: boolean }) {
 
   return (
     <div className="w-full max-w-xl space-y-3">
-      <div className="ml-auto w-fit rounded-2xl rounded-br-md bg-white/10 px-4 py-2.5 text-sm text-white">Who won the 2031 World Cup?</div>
+      <div className="ml-auto w-fit rounded-3xl rounded-br-lg bg-[#F3F4F6] px-4 py-2.5 text-sm text-[#241C18]">Who won the 2031 World Cup?</div>
       <motion.div
-        animate={done ? { borderColor: 'rgba(248,113,113,0.7)', boxShadow: '0 0 40px rgba(248,113,113,0.25)' } : {}}
-        className="w-fit max-w-[92%] rounded-2xl rounded-bl-md border border-[#3EEA80]/30 bg-[#06120C]/80 px-4 py-3 text-sm text-white/90 sm:text-base"
+        animate={done ? { borderColor: '#F5C2C0', boxShadow: '0 0 0 4px rgba(253,236,236,1)' } : {}}
+        className="w-fit max-w-[92%] rounded-3xl rounded-bl-lg border border-[#CDEFD9] bg-[#FFFFFF] px-4 py-3 text-sm font-light text-[#241C18] sm:text-base"
       >
         {words.slice(0, count).join('')}
-        {!done && <span className="tour-caret ml-0.5 inline-block h-4 w-2 translate-y-0.5 bg-[#3EEA80]" />}
+        {!done && <span className="tour-caret ml-0.5 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-[#26A75C]" />}
       </motion.div>
       <AnimatePresence>
         {done && (
@@ -115,11 +115,11 @@ function Hallucination({ reduced }: { reduced: boolean }) {
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-            className="flex items-start gap-3 rounded-2xl border border-[#F87171]/40 bg-[#F87171]/10 p-4 text-sm text-[#FECACA]"
+            className="flex items-start gap-3 rounded-3xl border border-[#F5C2C0] bg-[#FDECEC] p-4 text-sm font-light text-[#7A271A]"
           >
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#F87171]" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#D92D20]" />
             <p>
-              <span className="font-semibold text-white">Hallucination.</span> That tournament hasn’t happened. The model just continued the pattern of a sports answer, and it sounded completely sure.
+              <span className="font-semibold text-[#B42318]">Hallucination.</span> That tournament hasn’t happened. The model just continued the pattern of a sports answer, and it sounded completely sure.
             </p>
           </motion.div>
         )}
@@ -130,7 +130,7 @@ function Hallucination({ reduced }: { reduced: boolean }) {
 
 export default function Limits({ beat, reduced }: ChapterProps) {
   return (
-    <div className="flex h-full w-full items-center justify-center px-4">
+    <div className="flex h-full w-full items-center justify-center px-5 py-6 sm:px-8">
       <AnimatePresence mode="wait">
         <motion.div
           key={beat >= 2 ? 'h' : 't'}

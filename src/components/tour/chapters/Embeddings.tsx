@@ -127,19 +127,22 @@ export default function Embeddings({ data, beat, reduced }: ChapterProps) {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="absolute top-2 z-10 rounded-full border border-white/15 bg-black/40 px-5 py-2 font-mono text-sm text-white backdrop-blur sm:top-6 sm:text-lg"
+          className="absolute top-3 z-10 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-5 py-2 text-sm font-light text-[#241C18] shadow-[0_10px_24px_-18px_rgba(36,28,24,0.45)] sm:top-5 sm:text-lg"
         >
-          <span className="text-[#F472B6]">king</span> − <span className="text-[#F472B6]">man</span> +{' '}
-          <span className="text-[#F472B6]">woman</span> ≈ <span className="font-bold text-[#3EEA80]">queen</span>
+          <span className="font-medium text-[#BE185D]">king</span> − <span className="font-medium text-[#BE185D]">man</span> +{' '}
+          <span className="font-medium text-[#BE185D]">woman</span> ≈ <span className="font-semibold text-[#1F8549]">queen</span>
         </motion.div>
       )}
-      <svg viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`} className="h-full max-h-[78vh] w-full max-w-[900px]" role="img" aria-label="Your tokens placed in a 3D meaning space">
+      <svg viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`} className="h-full w-full max-w-[760px]" role="img" aria-label="Your tokens placed in a 3D meaning space">
         <defs>
-          {['A78BFA', '3EEA80'].map((c) => (
+          {['7C5CE0', '26A75C'].map((c) => (
             <marker key={c} id={`arrow-${c}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill={`#${c}`} />
             </marker>
           ))}
+          <filter id="emb-shadow" x="-30%" y="-30%" width="160%" height="180%">
+            <feDropShadow dx="0" dy="0.012" stdDeviation="0.014" floodColor="#241C18" floodOpacity="0.16" />
+          </filter>
           <filter id="emb-glow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="0.02" result="b" />
             <feMerge>
@@ -153,7 +156,7 @@ export default function Embeddings({ data, beat, reduced }: ChapterProps) {
         {grid.map(([a, b], i) => {
           const pa = project({ x: a[0], y: a[1], z: a[2] }, angle, tilt);
           const pb = project({ x: b[0], y: b[1], z: b[2] }, angle, tilt);
-          return <line key={i} x1={pa.sx} y1={-pa.sy} x2={pb.sx} y2={-pb.sy} stroke="#3EEA80" strokeOpacity={0.12} strokeWidth={0.004} />;
+          return <line key={i} x1={pa.sx} y1={-pa.sy} x2={pb.sx} y2={-pb.sy} stroke="#9FCDB0" strokeOpacity={0.45} strokeWidth={0.004} />;
         })}
 
         {/* Cluster halos and names */}
@@ -162,8 +165,8 @@ export default function Embeddings({ data, beat, reduced }: ChapterProps) {
           const p = project({ x: info.center[0], y: info.center[1], z: info.center[2] }, angle, tilt);
           return (
             <g key={c} opacity={analogy && c !== 'people' ? 0.25 : 1} style={{ transition: 'opacity 0.6s' }}>
-              <circle cx={p.sx} cy={-p.sy} r={0.26 * p.scale} fill={info.color} opacity={0.07} />
-              <text x={p.sx} y={-p.sy - 0.24 * p.scale} textAnchor="middle" fontSize={0.05 * p.scale} fill={info.color} opacity={0.75} letterSpacing="0.01" style={{ textTransform: 'uppercase', fontWeight: 600 }}>
+              <circle cx={p.sx} cy={-p.sy} r={0.26 * p.scale} fill={info.color} opacity={0.06} />
+              <text x={p.sx} y={-p.sy - 0.24 * p.scale} textAnchor="middle" fontSize={0.05 * p.scale} fill={info.color} opacity={0.85} letterSpacing="0.012" style={{ textTransform: 'uppercase', fontWeight: 500 }}>
                 {info.label}
               </text>
             </g>
@@ -195,9 +198,9 @@ export default function Embeddings({ data, beat, reduced }: ChapterProps) {
 
         {analogy && (
           <>
-            {arrow('man', 'woman', '#A78BFA', 0.2)}
-            {arrow('king', 'queen', '#3EEA80', 1)}
-            {arrow('man', 'king', '#A78BFA', 0.6)}
+            {arrow('man', 'woman', '#7C5CE0', 0.2)}
+            {arrow('king', 'queen', '#26A75C', 1)}
+            {arrow('man', 'king', '#7C5CE0', 0.6)}
           </>
         )}
 
@@ -210,7 +213,7 @@ export default function Embeddings({ data, beat, reduced }: ChapterProps) {
             return (
               <g key={`r-${item.r.label}`} opacity={dim ? 0.15 : fade * (hl ? 1 : 0.7)} style={{ transition: 'opacity 0.6s' }}>
                 <circle cx={sx} cy={-sy} r={(hl ? 0.022 : 0.012) * scale} fill={item.r.color} filter={hl ? 'url(#emb-glow)' : undefined} />
-                <text x={sx + 0.025 * scale} y={-sy + 0.012 * scale} fontSize={(hl ? 0.07 : 0.048) * scale} fill={hl ? '#FFFFFF' : '#CBD5E1'} fontFamily="JetBrains Mono, monospace">
+                <text x={sx + 0.025 * scale} y={-sy + 0.012 * scale} fontSize={(hl ? 0.07 : 0.048) * scale} fill={hl ? '#241C18' : '#75685B'} fontWeight={hl ? 500 : 400}>
                   {item.r.label}
                 </text>
               </g>
@@ -222,8 +225,8 @@ export default function Embeddings({ data, beat, reduced }: ChapterProps) {
           const h = 0.095 * scale;
           return (
             <g key={`u-${point.tokenIndex}`} opacity={(analogy ? 0.2 : 1) * Math.min(1, t * 1.5)} style={{ transition: 'opacity 0.6s' }}>
-              <rect x={sx - w / 2} y={-sy - h / 2} width={w} height={h} rx={0.02 * scale} fill="#02060A" fillOpacity={0.85} stroke={point.color} strokeWidth={0.006} filter="url(#emb-glow)" />
-              <text x={sx} y={-sy + h * 0.2} textAnchor="middle" fontSize={0.064 * scale} fill={point.color} fontFamily="JetBrains Mono, monospace" fontWeight={600}>
+              <rect x={sx - w / 2} y={-sy - h / 2} width={w} height={h} rx={0.02 * scale} fill="#FFFFFF" stroke={point.color} strokeWidth={0.006} filter="url(#emb-shadow)" />
+              <text x={sx} y={-sy + h * 0.2} textAnchor="middle" fontSize={0.064 * scale} fill={point.color} fontWeight={500}>
                 {label}
               </text>
             </g>
@@ -231,7 +234,7 @@ export default function Embeddings({ data, beat, reduced }: ChapterProps) {
         })}
         </g>
       </svg>
-      <p className="pointer-events-none absolute bottom-1 text-center text-[10px] uppercase tracking-[0.25em] text-white/35 sm:text-xs">
+      <p className="pointer-events-none absolute bottom-3 text-center text-[10px] uppercase tracking-[0.2em] text-[#9C8E80] sm:text-[11px]">
         Toy 3-D map · real embeddings use thousands of dimensions
       </p>
     </div>
