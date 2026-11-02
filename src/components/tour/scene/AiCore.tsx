@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 // The AI model at the heart of the tour: a cloud of thousands of "neurons"
 // wired by connections that fire as it thinks. It's the lab's CARVIS orb
-// redrawn for a light page: deep greens with normal blending (additive glow
+// redrawn for a light page: the brain's mint greens with normal blending (additive glow
 // disappears on white) and soft round points.
 
 export type CoreMood = {
@@ -16,7 +16,8 @@ export type CoreMood = {
   flow: 'in' | 'out' | 'none';
 };
 
-const POINT_COLORS = ['#0F5230', '#1B673B', '#1F8549', '#26A75C', '#36C672', '#5ADC8C', '#8BE3AE'];
+const BRAIN_GREEN = '#3EEA80';
+const POINT_COLORS = [BRAIN_GREEN, '#67EE9B', '#84F1AE', '#BBF7D2'];
 
 const pointVertex = /* glsl */ `
   attribute float aSize;
@@ -52,6 +53,7 @@ const pointFragment = /* glsl */ `
     if (d > 0.5) discard;
     float a = smoothstep(0.5, 0.2, d) * vAlpha;
     gl_FragColor = vec4(vColor, a);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -74,14 +76,15 @@ const lineVertex = /* glsl */ `
 `;
 
 const lineFragment = /* glsl */ `
+  uniform vec3 uColor;
   uniform float uEnergy;
   varying float vFire;
   varying float vEnd;
   void main() {
     float pulse = smoothstep(0.22, 0.0, abs(vEnd - vFire));
     float a = 0.08 + 0.16 * uEnergy + pulse * (0.45 + 0.5 * uEnergy);
-    vec3 col = mix(vec3(0.55, 0.85, 0.68), vec3(0.08, 0.45, 0.24), pulse);
-    gl_FragColor = vec4(col, a);
+    gl_FragColor = vec4(uColor, a);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -101,11 +104,12 @@ const rayVertex = /* glsl */ `
   }
 `;
 const rayFragment = /* glsl */ `
+  uniform vec3 uColor;
   uniform float uEnergy;
   varying float vA;
   void main() {
-    vec3 col = mix(vec3(0.55, 0.88, 0.68), vec3(0.09, 0.47, 0.26), vA);
-    gl_FragColor = vec4(col, vA * (0.22 + 0.45 * uEnergy));
+    gl_FragColor = vec4(uColor, vA * (0.22 + 0.45 * uEnergy));
+    #include <colorspace_fragment>
   }
 `;
 
@@ -220,7 +224,7 @@ export default function AiCore({ mood, stationRef, reduced }: { mood: CoreMood; 
       new THREE.ShaderMaterial({
         vertexShader: lineVertex,
         fragmentShader: lineFragment,
-        uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 } },
+        uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 }, uColor: { value: new THREE.Color(BRAIN_GREEN) } },
         transparent: true,
         depthWrite: false,
       }),
@@ -231,7 +235,7 @@ export default function AiCore({ mood, stationRef, reduced }: { mood: CoreMood; 
       new THREE.ShaderMaterial({
         vertexShader: rayVertex,
         fragmentShader: rayFragment,
-        uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 } },
+        uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 }, uColor: { value: new THREE.Color(BRAIN_GREEN) } },
         transparent: true,
         depthWrite: false,
       }),
@@ -325,12 +329,12 @@ export default function AiCore({ mood, stationRef, reduced }: { mood: CoreMood; 
         {Array.from({ length: 6 }, (_, i) => (
           <mesh key={i} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[3.6 - Math.abs(i - 2.5) * 0.25, 0.025, 8, 120]} />
-            <meshBasicMaterial color="#26A75C" transparent opacity={0} depthWrite={false} />
+            <meshBasicMaterial color={BRAIN_GREEN} transparent opacity={0} depthWrite={false} />
           </mesh>
         ))}
       </group>
       <points ref={flow} geometry={flowData.g}>
-        <pointsMaterial color="#26A75C" size={0.09} sizeAttenuation transparent opacity={0} depthWrite={false} />
+        <pointsMaterial color={BRAIN_GREEN} size={0.09} sizeAttenuation transparent opacity={0} depthWrite={false} />
       </points>
     </>
   );
