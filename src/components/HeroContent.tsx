@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, CheckCircle2, User } from 'lucide-react';
+import { ArrowRight, Sparkles, CheckCircle2, User, Rocket } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import FAQ, { type FAQItem } from './FAQ';
 import HowItWorksShowcase from './HowItWorksShowcase';
@@ -89,6 +89,13 @@ export default function HeroContent() {
               >
                 <User className="w-4 h-4 text-[#317F4F]" />
                 {t('hero.goToDashboard')}
+              </Link>
+              <Link
+                to="/tour"
+                className="group inline-flex items-center gap-2 bg-[#DEFBE9] hover:bg-[#C8F5DA] text-[#1B673B] border border-[#8BE3AE] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
+              >
+                <Rocket className="w-4 h-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                {t('hero.takeTour')}
               </Link>
             </div>
 
