@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf } from 'lucide-react';
+import { Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Flame } from 'lucide-react';
 import { MODULES } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
+import { useProfile } from '../context/ProfileContext';
 import { getMasteryLevel, type MasteryLevel } from '../lib/mastery';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
@@ -46,42 +47,82 @@ function CircularProgress({ percent, color }: { percent: number; color: string }
   );
 }
 
-function TreasureChest({ top }: { top: number }) {
+// Chests sit beside the path, clear of the module nodes.
+const CHEST_POSITIONS = [
+  { x: 20, y: 420 },
+  { x: 82, y: 680 },
+];
+
+function TreasureChest({ x, y }: { x: number; y: number }) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <motion.div
-      className="group absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
-      style={{ top }}
-      initial={reduceMotion ? false : { opacity: 0, scale: 0.7 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: 0.55, type: 'spring', stiffness: 320, damping: 20 }}
-      whileHover={reduceMotion ? undefined : { y: -5, scale: 1.06 }}
+    <div
+      className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+      style={{ left: `clamp(44px, ${x}%, calc(100% - 44px))`, top: y }}
     >
-      <div className="relative h-14 w-[72px] drop-shadow-[0_8px_8px_rgba(112,77,20,0.22)]" role="img" aria-label="Course reward chest">
-        <div className="absolute bottom-0 h-9 w-full rounded-b-[10px] border-2 border-[#A96916] bg-[#D89121] shadow-[inset_0_-7px_0_rgba(128,73,12,0.17)]" />
-        <div className="absolute bottom-0 left-1/2 h-9 w-3 -translate-x-1/2 border-x-2 border-[#A96916] bg-[#F5C34B]" />
-        <div className="absolute top-1 h-7 w-full origin-bottom rounded-t-[13px] border-2 border-[#A96916] bg-[#F7C94D] shadow-[inset_0_-5px_0_rgba(184,121,19,0.2)] transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-[-4deg]" />
-        <div className="absolute top-5 left-1/2 z-10 h-4 w-4 -translate-x-1/2 rounded-sm border-2 border-[#A96916] bg-[#FFF1A8]" />
-      </div>
-      <span className="sr-only">Reward chest</span>
-    </motion.div>
+      <motion.div
+        className="group"
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.7 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 0.55, type: 'spring', stiffness: 320, damping: 20 }}
+        whileHover={reduceMotion ? undefined : { y: -5, scale: 1.06 }}
+      >
+        <div className="relative h-14 w-[72px] drop-shadow-[0_8px_8px_rgba(112,77,20,0.22)]" role="img" aria-label="Course reward chest">
+          <div className="absolute bottom-0 h-9 w-full rounded-b-[10px] border-2 border-[#A96916] bg-[#D89121] shadow-[inset_0_-7px_0_rgba(128,73,12,0.17)]" />
+          <div className="absolute bottom-0 left-1/2 h-9 w-3 -translate-x-1/2 border-x-2 border-[#A96916] bg-[#F5C34B]" />
+          <div className="absolute top-1 h-7 w-full origin-bottom rounded-t-[13px] border-2 border-[#A96916] bg-[#F7C94D] shadow-[inset_0_-5px_0_rgba(184,121,19,0.2)] transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-[-4deg]" />
+          <div className="absolute top-5 left-1/2 z-10 h-4 w-4 -translate-x-1/2 rounded-sm border-2 border-[#A96916] bg-[#FFF1A8]" />
+        </div>
+        <span className="sr-only">Reward chest</span>
+      </motion.div>
+    </div>
   );
 }
 
-function PipMoment({ src, message, delay }: { src: string; message: string; delay: number }) {
+function PipMoment({ src, delay }: { src: string; delay: number }) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <motion.div
+    <motion.img
+      src={src}
+      alt=""
       initial={reduceMotion ? false : { opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay, ease: 'easeOut' }}
-      whileHover={reduceMotion ? undefined : { y: -5, scale: 1.03 }}
-      className="rounded-3xl border border-[#BEF0D1] bg-[#FDFEF9]/90 p-3 shadow-[0_12px_32px_rgba(30, 159, 79,0.1)]"
+      whileHover={reduceMotion ? undefined : { y: -5, scale: 1.05 }}
+      className="h-28 w-28 object-contain"
+    />
+  );
+}
+
+// Pip at the top of the path, with the daily streak where a level's stars would be.
+function StreakPip() {
+  const { profile } = useProfile();
+  const reduceMotion = useReducedMotion();
+  const streak = profile?.current_streak ?? 0;
+  const litFlames = Math.min(streak, 3);
+
+  return (
+    <motion.div
+      className="mx-auto flex w-max flex-col items-center"
+      initial={reduceMotion ? false : { opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: 'easeOut' }}
     >
-      <img src={src} alt="Pip" className="mx-auto h-24 w-24 object-contain" />
-      <p className="mt-1 text-center text-xs font-semibold leading-relaxed text-[#1D8F49]">{message}</p>
+      <img src="/cheerpip.png" alt="Pip cheering you on" className="h-28 w-28 object-contain" />
+      <div className="mt-1 flex items-end gap-1" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <Flame
+            key={i}
+            className={`${i === 1 ? 'h-8 w-8' : 'h-7 w-7'} ${i < litFlames ? 'fill-[#FFB23E] text-[#F27A1A]' : 'fill-[#E6EBE8] text-[#C9D2CD]'}`}
+            strokeWidth={2}
+          />
+        ))}
+      </div>
+      <p className={`mt-1 text-sm font-bold ${streak > 0 ? 'text-[#E06A12]' : 'text-[#9AA8A0]'}`}>
+        {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
+      </p>
     </motion.div>
   );
 }
@@ -93,89 +134,94 @@ export default function SkillTreeView() {
 
   return (
     <div className="grid items-start gap-8 xl:grid-cols-[minmax(128px,1fr)_440px_minmax(128px,1fr)] xl:gap-12">
-      <aside className="hidden gap-36 pt-36 xl:grid" aria-label="Pip encouragement">
-        <PipMoment src="/readingpip.png" message="Start small. Pip is rooting for you!" delay={0.15} />
-        <PipMoment src="/musicpip.png" message="Keep the learning rhythm going." delay={0.3} />
+      <aside className="hidden justify-items-end gap-48 pt-80 xl:grid" aria-label="Pip encouragement">
+        <PipMoment src="/readingpip.png" delay={0.15} />
+        <PipMoment src="/musicpip.png" delay={0.3} />
       </aside>
 
-      <div className="relative mx-auto h-[1010px] w-full max-w-[440px]" aria-label="Module learning path">
-        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 1010" preserveAspectRatio="none" aria-hidden="true">
-          <path
-            d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
-            fill="none"
-            stroke="#98F1BA"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray="1 18"
-          />
-          <path
-            d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
-            fill="none"
-            stroke="#E1FCEB"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeDasharray="1 18"
-          />
-        </svg>
+      <div>
+        <StreakPip />
 
-        <TreasureChest top={430} />
-        <TreasureChest top={716} />
+        <div className="relative mx-auto mt-2 h-[1010px] w-full max-w-[440px]" aria-label="Module learning path">
+          <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 1010" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
+              fill="none"
+              stroke="#98F1BA"
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray="1 18"
+            />
+            <path
+              d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
+              fill="none"
+              stroke="#E1FCEB"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeDasharray="1 18"
+            />
+          </svg>
 
-        {MODULES.map((module, index) => {
-          const Icon = ICONS[module.icon];
-          const progress = moduleProgress[module.id]?.percent ?? 0;
-          const mastery = getMasteryLevel(module.id, completedSteps);
-          const colors = NODE_COLORS[mastery];
-          const position = NODE_POSITIONS[index];
-          const isNext = index === nextModuleIndex;
+          {CHEST_POSITIONS.map((chest) => (
+            <TreasureChest key={chest.y} x={chest.x} y={chest.y} />
+          ))}
 
-          return (
-            <div
-              key={module.id}
-              className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${position.x}%`, top: position.y }}
-            >
-              <motion.div
-                initial={reduceMotion ? false : { opacity: 0, y: 22, scale: 0.82 }}
-                animate={reduceMotion || !isNext ? { opacity: 1, y: 0, scale: 1 } : { opacity: 1, y: [0, -6, 0], scale: 1 }}
-                transition={
-                  isNext && !reduceMotion
-                    ? { opacity: { duration: 0.35, delay: index * 0.08 }, y: { duration: 2.3, repeat: Infinity, ease: 'easeInOut' }, scale: { duration: 0.35 } }
-                    : { duration: 0.42, delay: index * 0.08, ease: 'easeOut' }
-                }
-                whileHover={reduceMotion ? undefined : { y: -7, scale: 1.08 }}
-                whileTap={{ scale: 0.95 }}
+          {MODULES.map((module, index) => {
+            const Icon = ICONS[module.icon];
+            const progress = moduleProgress[module.id]?.percent ?? 0;
+            const mastery = getMasteryLevel(module.id, completedSteps);
+            const colors = NODE_COLORS[mastery];
+            const position = NODE_POSITIONS[index];
+            const isNext = index === nextModuleIndex;
+
+            return (
+              <div
+                key={module.id}
+                className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${position.x}%`, top: position.y }}
               >
-                <Link
-                  to={`/modules/${module.id}`}
-                  aria-label={`${module.title}, ${progress}% complete`}
-                  className="group relative block h-24 w-24 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#2BE271]/35"
+                <motion.div
+                  initial={reduceMotion ? false : { opacity: 0, y: 22, scale: 0.82 }}
+                  animate={reduceMotion || !isNext ? { opacity: 1, y: 0, scale: 1 } : { opacity: 1, y: [0, -6, 0], scale: 1 }}
+                  transition={
+                    isNext && !reduceMotion
+                      ? { opacity: { duration: 0.35, delay: index * 0.08 }, y: { duration: 2.3, repeat: Infinity, ease: 'easeInOut' }, scale: { duration: 0.35 } }
+                      : { duration: 0.42, delay: index * 0.08, ease: 'easeOut' }
+                  }
+                  whileHover={reduceMotion ? undefined : { y: -7, scale: 1.08 }}
+                  whileTap={{ scale: 0.95 }}
                 >
-                  <CircularProgress percent={progress} color={colors.ring} />
-                  <span
-                    className="absolute inset-[8px] flex items-center justify-center rounded-full border-2 border-white/80 shadow-[0_7px_0_var(--node-shadow)] transition-shadow duration-200 group-hover:shadow-[0_10px_0_var(--node-shadow)]"
-                    style={{ backgroundColor: colors.fill, color: colors.icon, '--node-shadow': colors.shadow } as CSSProperties}
+                  <Link
+                    to={`/modules/${module.id}`}
+                    aria-label={`${module.title}, ${progress}% complete`}
+                    className="group relative block h-24 w-24 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#2BE271]/35"
                   >
-                    <Icon className="h-8 w-8" strokeWidth={2.1} aria-hidden="true" />
-                  </span>
-                  <span className="keep-white pointer-events-none absolute left-1/2 top-[calc(100%+12px)] z-30 w-max max-w-[180px] -translate-x-1/2 rounded-xl bg-[#0D6E32] px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-1 group-hover:opacity-100 group-focus-visible:translate-y-1 group-focus-visible:opacity-100">
-                    {module.title}
-                  </span>
-                </Link>
-              </motion.div>
-            </div>
-          );
-        })}
+                    <CircularProgress percent={progress} color={colors.ring} />
+                    <span
+                      className="absolute inset-[8px] flex items-center justify-center rounded-full border-2 border-white/80 shadow-[0_7px_0_var(--node-shadow)] transition-shadow duration-200 group-hover:shadow-[0_10px_0_var(--node-shadow)]"
+                      style={{ backgroundColor: colors.fill, color: colors.icon, '--node-shadow': colors.shadow } as CSSProperties}
+                    >
+                      <Icon className="h-8 w-8" strokeWidth={2.1} aria-hidden="true" />
+                    </span>
+                    <span className="keep-white pointer-events-none absolute left-1/2 top-[calc(100%+12px)] z-30 w-max max-w-[180px] -translate-x-1/2 rounded-xl bg-[#0D6E32] px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-1 group-hover:opacity-100 group-focus-visible:translate-y-1 group-focus-visible:opacity-100">
+                      {module.title}
+                    </span>
+                  </Link>
+                </motion.div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      <aside className="hidden gap-36 pt-56 xl:grid" aria-label="Pip encouragement">
-        <PipMoment src="/computerpip.png" message="Try every tool with curiosity." delay={0.24} />
-        <PipMoment src="/jollypip.png" message="A chest of rewards is waiting!" delay={0.38} />
+      <aside className="hidden justify-items-start gap-48 pt-[30rem] xl:grid" aria-label="Pip encouragement">
+        <PipMoment src="/computerpip.png" delay={0.24} />
+        <PipMoment src="/jollypip.png" delay={0.38} />
       </aside>
 
       <div className="flex justify-center gap-3 xl:hidden">
-        <img src="/cheerpip.png" alt="Pip cheering you on" className="h-20 w-20 object-contain" />
-        <img src="/jollypip.png" alt="Pip celebrating your progress" className="h-20 w-20 object-contain" />
+        <img src="/readingpip.png" alt="" className="h-20 w-20 object-contain" />
+        <img src="/jollypip.png" alt="" className="h-20 w-20 object-contain" />
       </div>
     </div>
   );
