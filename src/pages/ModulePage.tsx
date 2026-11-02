@@ -59,6 +59,10 @@ export default function ModulePage() {
   const stepComplete = (step: StepId) => isStepComplete(mod.id, step);
   const nextStep = STEP_ORDER[STEP_ORDER.indexOf(currentStep) + 1];
   const nextStepLocked = nextStep === 'quiz' && !quizUnlocked;
+  // Steps that finish with their own "continue" action use this, so the
+  // user doesn't have to finish a step and then go find the Next button.
+  const goNext = nextStep && !nextStepLocked ? () => goToStep(nextStep) : undefined;
+  const nextLabel = nextStep ? STEP_LABELS[nextStep] : undefined;
   const xpEarned = STEP_ORDER.reduce((sum, step) => sum + (stepComplete(step) ? XP[step] : 0), 0) + (progress?.isComplete ? XP.moduleBonus : 0);
 
   return (
@@ -96,18 +100,27 @@ export default function ModulePage() {
           />
 
           <div className="flex-1 min-w-0">
+            {/* Keyed by module so moving to the next module remounts these:
+                otherwise the old card index can point past the new deck,
+                and article audio keeps reading the previous module. */}
             {currentStep === 'article' && (
               <ArticleStep
+                key={mod.id}
                 sections={mod.steps.article.sections}
                 complete={stepComplete('article')}
                 onComplete={() => completeStep(mod.id, 'article')}
+                onNext={goNext}
+                nextLabel={nextLabel}
               />
             )}
             {currentStep === 'flashcards' && (
               <FlashcardsStep
+                key={mod.id}
                 cards={mod.steps.flashcards.cards}
                 complete={stepComplete('flashcards')}
                 onComplete={() => completeStep(mod.id, 'flashcards')}
+                onNext={goNext}
+                nextLabel={nextLabel}
               />
             )}
             {currentStep === 'video' && (
