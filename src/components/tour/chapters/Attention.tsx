@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { MAX_TOUR_TOKENS } from '../tourModel';
+import { MAX_TOUR_TOKENS, tokenTheme } from '../tourModel';
 import type { ChapterProps } from '../types';
 
 type Box = { x: number; top: number; bottom: number };
@@ -84,7 +84,7 @@ export default function Attention({ data, beat, reduced }: ChapterProps) {
   const weightsFor = (j: number) => heads.map((h) => h.weights[focus]?.[j] ?? 0);
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-6 px-4">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-6 px-4 py-6 sm:px-8">
       <div className="flex flex-wrap justify-center gap-2">
         {data.heads.map((head, i) => {
           const active = multi || headIndex === i;
@@ -94,18 +94,18 @@ export default function Attention({ data, beat, reduced }: ChapterProps) {
               type="button"
               onClick={() => setHeadIndex(i)}
               disabled={multi}
-              className="group rounded-xl border px-3 py-2 text-left transition-all disabled:cursor-default"
+              className="group rounded-2xl border px-3.5 py-2 text-left transition-all disabled:cursor-default"
               style={{
-                borderColor: active ? head.color : 'rgba(255,255,255,0.12)',
-                backgroundColor: active ? `${head.color}18` : 'rgba(255,255,255,0.03)',
-                opacity: active ? 1 : 0.6,
+                borderColor: active ? head.color : '#E5E7EB',
+                backgroundColor: active ? `${head.color}12` : '#FFFFFF',
+                opacity: active ? 1 : 0.75,
               }}
             >
-              <div className="flex items-center gap-2 text-xs font-semibold sm:text-sm" style={{ color: head.color }}>
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: head.color, boxShadow: `0 0 10px ${head.color}` }} />
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] sm:text-xs" style={{ color: head.color }}>
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: head.color }} />
                 {head.name}
               </div>
-              {(multi || headIndex === i) && <div className="mt-0.5 hidden max-w-[220px] text-[11px] text-white/55 sm:block">{head.blurb}</div>}
+              {(multi || headIndex === i) && <div className="mt-0.5 hidden max-w-[220px] text-[11px] font-light text-[#63564A] sm:block">{head.blurb}</div>}
             </button>
           );
         })}
@@ -115,7 +115,7 @@ export default function Attention({ data, beat, reduced }: ChapterProps) {
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={size.w} height={size.h} aria-hidden="true">
           <defs>
             <filter id="att-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="3" result="b" />
+              <feGaussianBlur stdDeviation="2" result="b" />
               <feMerge>
                 <feMergeNode in="b" />
                 <feMergeNode in="SourceGraphic" />
@@ -128,8 +128,8 @@ export default function Attention({ data, beat, reduced }: ChapterProps) {
               d={arc.d}
               fill="none"
               stroke={arc.color}
-              strokeWidth={1 + arc.w * 14}
-              strokeOpacity={0.25 + arc.w * 0.75}
+              strokeWidth={1.2 + arc.w * 11}
+              strokeOpacity={0.3 + arc.w * 0.6}
               strokeLinecap="round"
               filter="url(#att-glow)"
               initial={reduced ? { opacity: 0 } : { pathLength: 0, opacity: 0 }}
@@ -140,7 +140,7 @@ export default function Attention({ data, beat, reduced }: ChapterProps) {
           {/* Light pulses travelling along each beam */}
           {!reduced &&
             arcs.map((arc) => (
-              <circle key={`p-${focus}-${arc.key}`} r={2 + arc.w * 4} fill="#FFFFFF" opacity={0.9}>
+              <circle key={`p-${focus}-${arc.key}`} r={2 + arc.w * 3.5} fill={arc.color} opacity={0.95}>
                 <animateMotion dur="1.4s" repeatCount="indefinite" path={arc.d} keyPoints="1;0" keyTimes="0;1" calcMode="linear" />
               </circle>
             ))}
@@ -165,23 +165,27 @@ export default function Attention({ data, beat, reduced }: ChapterProps) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: j > focus ? 0.35 : 1, y: 0, scale: isFocus ? 1.12 : 1 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 22, delay: reduced ? 0 : 0 }}
-                className="relative rounded-xl border px-2.5 py-1.5 font-mono text-base sm:px-3 sm:py-2 sm:text-xl"
+                className="relative rounded-2xl border px-3 py-1.5 text-base font-light sm:px-3.5 sm:py-2 sm:text-xl"
                 style={{
-                  color: isFocus ? '#02130A' : token.color,
-                  borderColor: isFocus ? token.color : `${token.color}66`,
-                  backgroundColor: isFocus ? token.color : `${token.color}${Math.round(10 + total * 120).toString(16).padStart(2, '0')}`,
-                  boxShadow: isFocus ? `0 0 34px ${token.color}aa` : total > 0.15 ? `0 0 ${20 * total + 6}px ${token.color}66` : 'none',
+                  color: isFocus ? '#FFFFFF' : tokenTheme(j).fg,
+                  borderColor: isFocus ? tokenTheme(j).fg : tokenTheme(j).border,
+                  backgroundColor: isFocus ? tokenTheme(j).fg : tokenTheme(j).bg,
+                  boxShadow: isFocus
+                    ? `0 12px 26px -12px ${tokenTheme(j).fg}`
+                    : total > 0.12
+                      ? `0 0 0 ${Math.round(2 + total * 6)}px ${tokenTheme(j).border}88`
+                      : 'none',
                 }}
                 aria-label={`Token ${body}`}
               >
                 {body || '·'}
                 {j < focus && total >= 0.05 && (
-                  <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] text-white/60 sm:text-xs">
+                  <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-medium text-[#75685B] sm:text-xs">
                     {Math.round(total * 100)}%
                   </span>
                 )}
                 {isFocus && (
-                  <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                  <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1F8549]">
                     thinking
                   </span>
                 )}
@@ -191,7 +195,7 @@ export default function Attention({ data, beat, reduced }: ChapterProps) {
         </div>
       </div>
       {data.tokens.length > MAX_TOUR_TOKENS && (
-        <p className="text-xs text-white/40">Showing the first {MAX_TOUR_TOKENS} tokens.</p>
+        <p className="text-xs text-[#9C8E80]">Showing the first {MAX_TOUR_TOKENS} tokens.</p>
       )}
     </div>
   );

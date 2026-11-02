@@ -1,124 +1,101 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowRight, FlaskConical, RotateCcw } from 'lucide-react';
+import { ArrowRight, Binary, Dices, Layers3, Orbit, RotateCcw, Rocket, Sparkles, User, Waypoints } from 'lucide-react';
 import { useProgress } from '../../../context/ProgressContext';
 import type { ChapterProps } from '../types';
 
 const STAGES = [
-  { label: 'Prompt', color: '#3EEA80' },
-  { label: 'Tokens', color: '#A78BFA' },
-  { label: 'Embeddings', color: '#5EEAD4' },
-  { label: 'Attention', color: '#F7B955' },
-  { label: 'Layers', color: '#86EFAC' },
-  { label: 'Prediction', color: '#F472B6' },
-  { label: 'Generation', color: '#FB923C' },
+  { label: 'Your prompt goes in', icon: Rocket },
+  { label: 'Text becomes tokens', icon: Binary },
+  { label: 'Tokens become meaning', icon: Orbit },
+  { label: 'Words pay attention', icon: Waypoints },
+  { label: 'Layers refine the idea', icon: Layers3 },
+  { label: 'The next token is predicted', icon: Dices },
+  { label: 'Repeat, one token at a time', icon: Sparkles },
 ];
 
 export const TOUR_XP_AWARD_ID = 'ai-tour-complete';
 
+// The recap reads like the Dashboard's "Module mastery" list, every row full.
 export default function Finale({ beat, reduced, restart }: ChapterProps) {
   const { awardXp } = useProgress();
 
   useEffect(() => {
     awardXp(TOUR_XP_AWARD_ID, 50, 'AI Tour complete');
-    // award once on arrival
+    // Award once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const R = 172;
-  const nodes = STAGES.map((s, i) => {
-    const a = (i / STAGES.length) * Math.PI * 2 - Math.PI / 2;
-    return { ...s, x: Math.cos(a) * R, y: Math.sin(a) * R };
-  });
-
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-6 px-4">
-      <div className="relative h-[300px] w-[300px] sm:h-[380px] sm:w-[380px]">
-        <svg viewBox="-200 -200 400 400" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
-          {nodes.map((n, i) => {
-            const m = nodes[(i + 1) % nodes.length];
-            return (
-              <motion.line
-                key={n.label}
-                x1={n.x}
-                y1={n.y}
-                x2={m.x}
-                y2={m.y}
-                stroke={n.color}
-                strokeWidth={2}
-                strokeOpacity={0.7}
-                initial={{ pathLength: reduced ? 1 : 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ delay: 0.3 + i * 0.25, duration: 0.5 }}
-              />
-            );
-          })}
-          {nodes.map((n, i) => (
-            <motion.line
-              key={`c-${n.label}`}
-              x1={0}
-              y1={0}
-              x2={n.x}
-              y2={n.y}
-              stroke={n.color}
-              strokeOpacity={0.18}
-              strokeDasharray="4 6"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 2.2 + i * 0.05 }}
-            />
-          ))}
-        </svg>
-        {nodes.map((n, i) => (
-          <div
-            key={n.label}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${50 + (n.x / 400) * 100}%`, top: `${50 + (n.y / 400) * 100}%` }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 + i * 0.25, type: 'spring', stiffness: 300, damping: 18 }}
-              className="whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-semibold sm:text-xs"
-              style={{ color: n.color, borderColor: n.color, backgroundColor: '#02060Acc', boxShadow: `0 0 20px ${n.color}55` }}
-            >
-              {n.label}
-            </motion.div>
-          </div>
-        ))}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-        <motion.div
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 2, type: 'spring', stiffness: 200, damping: 14 }}
-          className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[radial-gradient(circle,#BBF7D2_0%,#3EEA80_40%,#052E16_100%)] text-center shadow-[0_0_80px_rgba(62,234,128,0.6)]"
-        >
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#02130A]">Tour</span>
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#02130A]">complete</span>
-          <span className="mt-1 font-mono text-sm font-bold text-[#02130A]">+50 XP</span>
-        </motion.div>
+    <div className="flex h-full w-full flex-col justify-center px-6 py-6 sm:px-10">
+      <div className="flex items-end justify-between">
+        <div>
+          <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#75685B]">What you just saw</div>
+          <div className="mt-1 text-2xl font-light text-[#241C18]">How an AI answers you</div>
         </div>
+        <motion.div
+          initial={reduced ? false : { scale: 0, rotate: -12 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ delay: 2.3, type: 'spring', stiffness: 320, damping: 14 }}
+          className="rounded-full border border-[#8BE3AE] bg-[#DEFBE9] px-4 py-1.5 text-sm font-semibold text-[#1B673B]"
+        >
+          +50 XP
+        </motion.div>
       </div>
 
+      <ul className="mt-6 space-y-3.5">
+        {STAGES.map(({ label, icon: Icon }, i) => (
+          <motion.li
+            key={label}
+            initial={reduced ? false : { opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 + i * 0.22, duration: 0.4 }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-3 text-sm text-[#241C18] sm:text-base">
+                <Icon className="h-4 w-4 text-[#26A75C]" strokeWidth={1.8} />
+                {label}
+              </span>
+              <motion.span
+                initial={reduced ? false : { opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.5 + i * 0.22 }}
+                className="rounded-full border border-[#8BE3AE] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-[#1F8549]"
+              >
+                Learned
+              </motion.span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#F3F4F6]">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-[#5ADC8C] to-[#26A75C]"
+                initial={{ width: reduced ? '100%' : '0%' }}
+                animate={{ width: '100%' }}
+                transition={{ delay: 0.15 + i * 0.22, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </div>
+          </motion.li>
+        ))}
+      </ul>
+
       {beat >= 1 && (
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap justify-center gap-3">
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mt-7 flex flex-wrap gap-3">
           <Link
             to="/modules"
-            className="inline-flex items-center gap-2 rounded-full bg-[#3EEA80] px-6 py-3 text-sm font-semibold text-[#02130A] shadow-[0_0_40px_rgba(62,234,128,0.4)] transition-transform hover:scale-105"
+            className="inline-flex items-center gap-2.5 rounded-full bg-[#241814] px-6 py-3 text-sm font-medium text-[#FFFFFF] shadow-sm transition-all hover:bg-[#3D2C24] hover:shadow-md"
           >
-            Start the modules <ArrowRight className="h-4 w-4" />
+            Start Learning <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
-            to="/pro/experiment"
-            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+            to="/dashboard"
+            className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#241C18] transition-all hover:bg-[#F9FAFB]"
           >
-            <FlaskConical className="h-4 w-4" /> Try the AI lab
+            <User className="h-4 w-4 text-[#317F4F]" /> Go to Dashboard
           </Link>
           <button
             type="button"
             onClick={restart}
-            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+            className="inline-flex items-center gap-2 rounded-full border border-[#8BE3AE] bg-[#DEFBE9] px-5 py-3 text-sm font-medium text-[#1B673B] transition-all hover:bg-[#C8F5DA]"
           >
             <RotateCcw className="h-4 w-4" /> Take it again
           </button>

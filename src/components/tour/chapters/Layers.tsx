@@ -45,15 +45,15 @@ function NeuronNet({ reduced }: { reduced: boolean }) {
           y1={e.y1}
           x2={e.x2}
           y2={e.y2}
-          stroke="#3EEA80"
-          strokeWidth={0.8}
+          stroke="#26A75C"
+          strokeWidth={0.9}
           style={reduced ? { opacity: 0.25 } : { animation: `tour-neuron-fire 1.9s ${e.delay}s infinite` }}
         />
       ))}
       {nodes.map((n) => (
         <g key={n.id}>
-          <circle cx={n.x} cy={n.y} r={6} fill="#02130A" stroke="#3EEA80" strokeOpacity={0.5} />
-          <circle cx={n.x} cy={n.y} r={4} fill="#BBF7D2" style={reduced ? { opacity: 0.5 } : { animation: `tour-neuron-fire 1.9s ${n.delay}s infinite` }} />
+          <circle cx={n.x} cy={n.y} r={6} fill="#FFFFFF" stroke="#8BE3AE" />
+          <circle cx={n.x} cy={n.y} r={4} fill="#26A75C" style={reduced ? { opacity: 0.5 } : { animation: `tour-neuron-fire 1.9s ${n.delay}s infinite` }} />
         </g>
       ))}
     </svg>
@@ -68,7 +68,7 @@ export default function Layers({ data, beat, reduced }: ChapterProps) {
   const rise = -(LAYER_NAMES.length * spacing + 30);
 
   return (
-    <div className="flex h-full w-full items-center justify-center gap-6 px-4 sm:gap-14">
+    <div className="flex h-full w-full items-center justify-center gap-6 px-4 py-6 sm:gap-12">
       {/* The stack */}
       <div className={`relative transition-transform duration-700 ${showLabels ? 'max-sm:-translate-x-12' : ''}`} style={{ width: 300, height: LAYER_NAMES.length * spacing + 120, perspective: 900 }}>
         {LAYER_NAMES.map((name, i) => {
@@ -87,21 +87,22 @@ export default function Layers({ data, beat, reduced }: ChapterProps) {
                 style={
                   {
                     transform: 'rotateX(64deg) rotateZ(-38deg)',
-                    background: 'linear-gradient(135deg, rgba(62,234,128,0.18), rgba(167,139,250,0.08))',
-                    borderColor: 'rgba(62,234,128,0.3)',
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#D9EEE1',
+                    boxShadow: '0 14px 22px -16px rgba(36,28,24,0.35)',
                     animation: reduced ? undefined : `tour-plate-flare ${CYCLE}s ${(i / LAYER_NAMES.length) * CYCLE * 0.9}s infinite`,
                   } as CSSProperties
                 }
               >
-                <div className="absolute inset-2 rounded-xl border border-white/5 [background-image:linear-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:14px_14px]" />
+                <div className="absolute inset-2 rounded-xl [background-image:radial-gradient(circle,#B9E3C9_1.4px,transparent_1.8px)] [background-size:14px_14px]" />
               </div>
-              <span className="absolute -left-12 top-1/2 -translate-y-1/2 font-mono text-[10px] text-white/40 sm:-left-16 sm:text-xs">L{i + 1}</span>
+              <span className="absolute -left-12 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[#9C8E80] sm:-left-16 sm:text-xs">L{i + 1}</span>
               {showLabels && (
                 <motion.span
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.15 }}
-                  className="absolute left-[calc(100%+4px)] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-white/10 bg-black/50 px-2.5 py-1 text-[10px] font-medium text-[#BBF7D2] backdrop-blur sm:text-xs"
+                  className="absolute left-[calc(100%+4px)] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-[#CDEFD9] bg-[#FFFFFF] px-2.5 py-1 text-[10px] font-medium text-[#1B673B] shadow-[0_6px_14px_-10px_rgba(35,105,62,0.6)] sm:text-xs"
                 >
                   {name}
                 </motion.span>
@@ -122,8 +123,8 @@ export default function Layers({ data, beat, reduced }: ChapterProps) {
             } as CSSProperties
           }
         >
-          <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[radial-gradient(circle,#FFFFFF_0%,#3EEA80_45%,rgba(62,234,128,0)_72%)] shadow-[0_0_50px_rgba(62,234,128,0.8)]">
-            <span className="max-w-[84px] truncate rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-white">{lastToken}</span>
+          <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[radial-gradient(circle,#BBF7D2_0%,#5ADC8C_55%,rgba(90,220,140,0)_74%)] shadow-[0_10px_30px_-8px_rgba(38,167,92,0.7)]">
+            <span className="max-w-[84px] truncate rounded-full bg-[#241814] px-2 py-0.5 text-[10px] font-medium text-[#FFFFFF]">{lastToken}</span>
           </div>
         </div>
       </div>
@@ -135,24 +136,24 @@ export default function Layers({ data, beat, reduced }: ChapterProps) {
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         className="hidden overflow-hidden md:block"
       >
-        <div className="w-[300px] rounded-3xl border border-white/10 bg-black/40 p-5 backdrop-blur">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#3EEA80]">Inside one layer</div>
-          <div className="mt-3 flex items-center gap-2 text-xs text-white/70">
-            <span className="rounded-md border border-[#A78BFA]/50 bg-[#A78BFA]/10 px-2 py-1 text-[#C4B5FD]">Attention</span>
+        <div className="w-[290px] rounded-3xl border border-[#CDEFD9] bg-[#FCFEFC] p-5 shadow-[0_10px_30px_-22px_rgba(35,105,62,0.45)]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#317F4F]">Inside one layer</div>
+          <div className="mt-3 flex items-center gap-2 text-xs text-[#75685B]">
+            <span className="rounded-full border border-[#C9BCF7] bg-[#EEE9FE] px-2.5 py-1 font-medium text-[#5B3FC4]">Attention</span>
             <span>→</span>
-            <span className="rounded-md border border-[#3EEA80]/50 bg-[#3EEA80]/10 px-2 py-1 text-[#BBF7D2]">Neuron network</span>
+            <span className="rounded-full border border-[#8BE3AE] bg-[#DEFBE9] px-2.5 py-1 font-medium text-[#1B673B]">Neuron network</span>
           </div>
           <div className="mt-2 h-48">
             <NeuronNet reduced={reduced} />
           </div>
           <div className="mt-1 grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl bg-white/5 p-2">
-              <div className="font-mono text-lg text-white">96</div>
-              <div className="text-[10px] text-white/50">layers in GPT-3</div>
+            <div className="rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-2.5">
+              <div className="text-2xl font-light text-[#241C18]">96</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] text-[#75685B]">layers · GPT-3</div>
             </div>
-            <div className="rounded-xl bg-white/5 p-2">
-              <div className="font-mono text-lg text-white">175B</div>
-              <div className="text-[10px] text-white/50">weights in GPT-3</div>
+            <div className="rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-2.5">
+              <div className="text-2xl font-light text-[#241C18]">175B</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] text-[#75685B]">weights · GPT-3</div>
             </div>
           </div>
         </div>
