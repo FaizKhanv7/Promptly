@@ -17,6 +17,7 @@ export const LANGUAGES: { code: Language; label: string; nativeLabel: string }[]
 export type TranslationKey =
   | 'nav.home'
   | 'nav.modules'
+  | 'nav.tour'
   | 'nav.blasts'
   | 'nav.companion'
   | 'nav.challenges'
@@ -30,6 +31,7 @@ export type TranslationKey =
   | 'hero.line3'
   | 'hero.subtitle'
   | 'hero.startLearning'
+  | 'hero.takeTour'
   | 'hero.goToDashboard'
   | 'hero.free'
   | 'hero.noAccount'
@@ -62,6 +64,7 @@ export type TranslationKey =
 const DICT: Record<TranslationKey, Record<Language, string>> = {
   'nav.home': { en: 'Home', es: 'Inicio', zh: '首页', hi: 'होम' },
   'nav.modules': { en: 'Modules', es: 'Módulos', zh: '模块', hi: 'मॉड्यूल' },
+  'nav.tour': { en: 'AI Tour', es: 'Tour de IA', zh: 'AI 之旅', hi: 'एआई टूर' },
   'nav.blasts': { en: 'Blasts', es: 'Blasts', zh: '快讯', hi: 'ब्लास्ट्स' },
   'nav.companion': { en: 'Companion', es: 'Compañero', zh: 'AI 伙伴', hi: 'साथी' },
   'nav.challenges': { en: 'Challenges', es: 'Desafíos', zh: '挑战', hi: 'चुनौतियाँ' },
@@ -80,6 +83,7 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
     zh: '一门面向高中生的免费互动式人工智能素养课程,涵盖基础知识、实用工具和道德使用。无需编程或事先经验。',
     hi: 'हाई स्कूल के छात्रों के लिए एक मुफ़्त, इंटरैक्टिव एआई साक्षरता कोर्स, जिसमें बुनियादी बातें, व्यावहारिक उपकरण और नैतिक उपयोग शामिल हैं। किसी कोडिंग या पूर्व अनुभव की आवश्यकता नहीं है।',
   },
+  'hero.takeTour': { en: 'Take the AI tour', es: 'Haz el tour de IA', zh: '开启 AI 之旅', hi: 'एआई टूर शुरू करें' },
   'hero.startLearning': { en: 'Start Learning', es: 'Empezar a aprender', zh: '开始学习', hi: 'सीखना शुरू करें' },
   'hero.goToDashboard': { en: 'Go to Dashboard', es: 'Ir al panel', zh: '前往仪表板', hi: 'डैशबोर्ड पर जाएँ' },
   'hero.free': { en: '100% Free & Open', es: '100% gratis y abierto', zh: '100% 免费开放', hi: '100% मुफ़्त और खुला' },

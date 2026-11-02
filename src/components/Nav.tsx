@@ -11,6 +11,7 @@ import ThemeToggle from './ThemeToggle';
 const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.home', to: '/' },
   { key: 'nav.modules', to: '/modules' },
+  { key: 'nav.tour', to: '/tour' },
   { key: 'nav.blasts', to: '/blasts' },
   { key: 'nav.arena', to: '/arena' },
   { key: 'nav.leaderboard', to: '/leaderboard' },
