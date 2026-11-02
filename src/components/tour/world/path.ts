@@ -61,8 +61,8 @@ const POSES: Pose[] = [
   { pos: v(-4, 23, -223), look: v(0, 13.5, -244), chapter: 7, beat: 1 },
   { pos: v(1, 19.5, -238), look: v(14, 17, -262), chapter: 7, beat: 2 },
   // 8 · Recap: pull right out and look back at the whole route
-  { pos: v(62, 52, -40), look: v(0, 8, -120), chapter: 8, beat: 0 },
-  { pos: v(48, 34, -58), look: v(0, 8, -128), chapter: 8, beat: 1 },
+  { pos: v(92, 74, -40), look: v(0, 6, -128), chapter: 8, beat: 0 },
+  { pos: v(78, 58, -55), look: v(-4, 6, -130), chapter: 8, beat: 1 },
 ];
 
 export const CURVE = new THREE.CatmullRomCurve3(

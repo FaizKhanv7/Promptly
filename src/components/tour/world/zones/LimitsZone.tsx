@@ -126,7 +126,7 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
       <Label3D text="Low error" height={0.42} position={[1.5, height(1.5, -1.2) + 1.4, -1.2]} billboard style={{ fg: '#1B673B', bg: '#DEFBE9', weight: 500 }} />
 
       {!halluc && (
-        <group position={[0, 6.2, -2]}>
+        <group position={[0, 4.4, -3]}>
           <Label3D text="Training: guess the next word, get nudged when wrong" height={0.42} position={[0, 1, 0]} style={{ fg: '#317F4F', weight: 500 }} />
           <Label3D
             key={`${drill.d}-${drill.g}`}
