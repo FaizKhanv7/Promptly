@@ -237,6 +237,7 @@ export default function AiTour() {
           controls={controls}
           onFlying={setFlying}
           frame={frame}
+          showCore={pos.chapter === 0 || pos.chapter === 8 || (pos.chapter === 1 && flying)}
         />
       </div>
       {/* Soft light behind the narration so it stays readable over the scene */}
