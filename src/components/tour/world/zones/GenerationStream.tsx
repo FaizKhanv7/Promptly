@@ -7,7 +7,7 @@ import { ZONES } from '../path';
 import type { TourData } from '../../tourModel';
 
 const H = 0.62;
-const LINE_W = 10.5;
+const LINE_W = 8.6;
 const CORE = new THREE.Vector3(-6.8, 0.6, 0);
 
 // Stop 6: generation. A token fires out of the model, takes its place in
@@ -34,7 +34,7 @@ export default function GenerationStream({ data, beat, active, reduced, replayKe
       }
       const cx = x + (x > 0 ? space : 0) + w / 2;
       x = cx + w / 2;
-      return { text, pos: new THREE.Vector3(-3.6 + cx, 2.2 - line * 0.95, 0) };
+      return { text, pos: new THREE.Vector3(-2.8 + cx, 2 - line * 1.0, 0) };
     });
   }, [data.reply]);
 
@@ -73,7 +73,7 @@ export default function GenerationStream({ data, beat, active, reduced, replayKe
 
   return (
     <group position={ZONES.generate}>
-      <Label3D text={promptLine} height={0.52} position={[3.2, 4.2, 0]} style={{ fg: '#241C18', bg: '#F3F4F6', weight: 400 }} />
+      <Label3D text={promptLine} height={0.52} position={[2.6, 3.6, 0]} style={{ fg: '#241C18', bg: '#F3F4F6', weight: 400 }} />
       <group position={CORE}>
         <group ref={core}>
           <mesh>

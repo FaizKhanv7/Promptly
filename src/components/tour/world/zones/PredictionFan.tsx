@@ -7,7 +7,7 @@ import { ZONES } from '../path';
 import { applyTemperature, sampleIndex, type TourData } from '../../tourModel';
 
 const BASE = -3.2;
-const MAXH = 7;
+const MAXH = 5.6;
 const LOW = new THREE.Color('#CDEFD9');
 const HIGH = new THREE.Color('#1F8549');
 
@@ -119,8 +119,8 @@ export default function PredictionFan({
       <Label3D
         key={pickedWord}
         text={`${data.tokens.length > 5 ? '…' : ''}${tail}${data.replySource === 'curated' ? '  →  AI:' : ''}  ${pickedWord}`}
-        height={0.62}
-        position={[0, 6.4, -1]}
+        height={0.85}
+        position={[0, 4.1, -1.5]}
         style={{ fg: '#241C18', bg: '#FFFFFF', border: picked !== null ? '#8BE3AE' : '#E5E7EB', weight: 400, shadow: true }}
       />
       {dist.map((c, i) => (

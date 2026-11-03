@@ -82,7 +82,7 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
   const trailLine = useMemo(() => new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: '#1F8549' })), [trailGeo]);
 
   const fakePath = useMemo(
-    () => FAKE.map((_, i) => new THREE.Vector3(5 + i * 1.75, 4.2 + Math.sin(i * 0.6) * 0.4, -7 - i * 2.4)),
+    () => FAKE.map((_, i) => new THREE.Vector3(4 + i * 1.6, 5 + Math.sin(i * 0.6) * 0.35, -9 - i * 2.2)),
     [],
   );
 
@@ -126,7 +126,7 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
       <Label3D text="Low error" height={0.42} position={[1.5, height(1.5, -1.2) + 1.4, -1.2]} billboard style={{ fg: '#1B673B', bg: '#DEFBE9', weight: 500 }} />
 
       {!halluc && (
-        <group position={[0, 6.2, -2]}>
+        <group position={[0, 4.4, -3]}>
           <Label3D text="Training: guess the next word, get nudged when wrong" height={0.42} position={[0, 1, 0]} style={{ fg: '#317F4F', weight: 500 }} />
           <Label3D
             key={`${drill.d}-${drill.g}`}
@@ -138,7 +138,7 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
       )}
 
       {halluc && (
-        <Label3D text="Who won the 2031 World Cup?" height={0.6} position={[4.2, 5.6, -5]} billboard style={{ fg: '#241C18', bg: '#F3F4F6', weight: 400 }} />
+        <Label3D text="Who won the 2031 World Cup?" height={0.6} position={[3.2, 6.2, -7]} billboard style={{ fg: '#241C18', bg: '#F3F4F6', weight: 400 }} />
       )}
       {FAKE.map((w, i) => (
         <group
@@ -152,7 +152,7 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
           <Label3D text={w} height={0.62} billboard style={{ fg: '#1B673B', bg: '#FFFFFF', border: '#CDEFD9', weight: 400 }} />
         </group>
       ))}
-      <group ref={warning} position={[9, 6.8, -12]} visible={false}>
+      <group ref={warning} position={[9.5, 6.6, -16]} visible={false}>
         <Label3D text="⚠ Hallucination: it sounds sure, but this never happened" height={0.6} billboard style={{ fg: '#B42318', bg: '#FDECEC', border: '#F5C2C0', weight: 500, shadow: true }} />
       </group>
     </group>
