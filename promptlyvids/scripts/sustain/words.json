@@ -1,0 +1,2017 @@
+[
+ {
+  "text": "When",
+  "para": 0,
+  "firstInPara": true
+ },
+ {
+  "text": "you",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "ask",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "an",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "question,",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "answer",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "appears",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "on",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "screen.",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "But",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "behind",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "answer",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "are",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "physical",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "computers",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "using",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "electricity.",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "So",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "what",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "does",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "actually",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "cost",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "run?",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "First,",
+  "para": 1,
+  "firstInPara": true
+ },
+ {
+  "text": "separate",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "training",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "from",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "inference.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "Training",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "builds",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "model",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "by",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "adjusting",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "it",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "using",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "huge",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "amounts",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "data.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "It",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "require",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "many",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "specialized",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "chips",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "working",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "for",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "days",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "or",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "weeks.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "Inference",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "happens",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "later,",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "when",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "trained",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "model",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "answers",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "your",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "request.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "One",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "response",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "usually",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "costs",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "far",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "less",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "than",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "training,",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "but",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "millions",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "responses",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "add",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "up.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "Electricity",
+  "para": 2,
+  "firstInPara": true
+ },
+ {
+  "text": "use",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "also",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "affects",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "AI’s",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "carbon",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "footprint:",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "greenhouse",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "gas",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "emissions",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "associated",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "with",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "power",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "used",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "train",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "run",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "it.",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "In",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "2019",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "study,",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "researchers",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "estimated",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "training",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "large",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "Transformer",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "with",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "an",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "extensive",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "search",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "for",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "best",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "design",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "produced",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "emissions",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "comparable",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "roughly",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "five",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "average",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "cars",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "over",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "their",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "lifetimes.",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "That",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "was",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "one",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "particularly",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "demanding",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "experiment,",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "not",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "footprint",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "every",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "model.",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "Where",
+  "para": 3,
+  "firstInPara": true
+ },
+ {
+  "text": "does",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "this",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "computing",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "happen?",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "Often",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "in",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "data",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "center:",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "real",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "building",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "filled",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "with",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "servers",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "need",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "power",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "cooling.",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "“cloud”",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "has",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "physical",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "address.",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 4,
+  "firstInPara": true
+ },
+ {
+  "text": "International",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "Energy",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "Agency,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "or",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "IEA,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "studies",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "energy",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "use",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "around",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "world.",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "In",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "2025",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "report,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "it",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "projected",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "data",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "centers’",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "electricity",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "use",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "could",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "more",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "than",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "double",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "by",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "2030,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "reaching",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "around",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "945",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "terawatt-hours.",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "A",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "separate",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "study",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "prepared",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "for",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "IEA",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "estimated",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "AI’s",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "share",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "data-center",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "energy",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "use",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "could",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "rise",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "from",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "roughly",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "five",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "fifteen",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "percent",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "in",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "2023",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "thirty-five",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "fifty",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "percent",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "by",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "2030.",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "Those",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "are",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "projections,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "not",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "guarantees.",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 5,
+  "firstInPara": true
+ },
+ {
+  "text": "size",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "model",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "matters",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "too.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "Parameters",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "are",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "adjustable",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "values",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "model",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "learns",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "during",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "training.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "A",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "larger",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "model",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "generally",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "takes",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "more",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "computation",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "train",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "run,",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "though",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "exact",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "cost",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "also",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "depends",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "on",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "its",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "design,",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "hardware,",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "task.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "For",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "simple",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "job,",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "smaller",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "model",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "may",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "be",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "enough.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "Researchers",
+  "para": 6,
+  "firstInPara": true
+ },
+ {
+  "text": "are",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "also",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "exploring",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "more",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "efficient",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "hardware.",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "Neuromorphic",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "computing",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "designs",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "chips",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "inspired",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "by",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "biological",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "neurons",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "synapses.",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "Intel’s",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "experimental",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "Loihi",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "chip",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "one",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "example.",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "To",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "compare",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "chips,",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "researchers",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "sometimes",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "use",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "energy-delay",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "product:",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "energy",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "used",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "multiplied",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "by",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "time",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "needed",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "finish",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "same",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "task.",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "A",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "lower",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "result",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "means",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "better",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "combination",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "energy",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "use",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "speed.",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "A",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "chip’s",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "advantage",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "on",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "one",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "test",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "does",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "not",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "mean",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "it",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "will",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "be",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "better",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "at",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "every",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "task.",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "Here’s",
+  "para": 7,
+  "firstInPara": true
+ },
+ {
+  "text": "the",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "practical",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "idea:",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "be",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "useful,",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "its",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "resources",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "are",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "real.",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "Ask",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "whether",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "task",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "needs",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "AI,",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "whether",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "smaller",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "tool",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "do",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "it,",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "whether",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "answer",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "worth",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "checking",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "before",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "asking",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "for",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "more.",
+  "para": 7,
+  "firstInPara": false
+ }
+]

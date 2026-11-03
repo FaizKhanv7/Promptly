@@ -1,16 +1,15 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { MODULES, STEP_ORDER, XP, stepId, type StepId } from '../data/modules';
 import { BADGES, type ModuleProgress } from '../data/badges';
 import { useAuth } from './AuthContext';
 import { supabase } from '../lib/supabase';
+import { accountStorageKey } from '../lib/accountStorage';
 import { getLevel, type Level } from '../lib/level';
 import { TRAINING_CATEGORIES } from '../data/training';
 import { COMPANION_UPDATED_EVENT, getMasteredCompanionCount } from '../lib/companion';
 import { ARENA_SAVE_KEY, ARENA_UPDATED_EVENT } from '../arena/lib/saveEvents';
 import type { QuizResponse } from '../components/lesson/QuizStep';
 
-const STEPS_STORAGE_KEY = 'neuron-progress-v2';
-const QUIZ_STORAGE_KEY = 'neuron-quiz-v1';
 const BADGE_DATES_STORAGE_KEY = 'neuron-badge-dates-v1';
 const BONUS_XP_STORAGE_KEY = 'neuron-bonus-xp-v1';
 
@@ -39,12 +38,12 @@ type ProgressContextValue = {
   /** First-earned ISO timestamp per badge id, recorded the moment each badge's check first passes. */
   badgeEarnedAt: Record<string, string>;
   resetProgress: () => void;
-  syncState: 'local' | 'syncing' | 'synced';
+  syncState: 'local' | 'syncing' | 'synced' | 'error';
 };
 
 function readArenaCleared(): string[] {
   try {
-    const raw = window.localStorage.getItem(ARENA_SAVE_KEY);
+    const raw = window.localStorage.getItem(accountStorageKey(ARENA_SAVE_KEY));
     const parsed = raw ? JSON.parse(raw) : null;
     return Array.isArray(parsed?.cleared) ? parsed.cleared.filter((x: unknown) => typeof x === 'string') : [];
   } catch {
@@ -55,7 +54,7 @@ function readArenaCleared(): string[] {
 function loadBadgeDates(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = window.localStorage.getItem(BADGE_DATES_STORAGE_KEY);
+    const raw = window.localStorage.getItem(accountStorageKey(BADGE_DATES_STORAGE_KEY));
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return typeof parsed === 'object' && parsed !== null ? parsed : {};
@@ -66,34 +65,10 @@ function loadBadgeDates(): Record<string, string> {
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
-function loadSteps(): Set<string> {
-  if (typeof window === 'undefined') return new Set();
-  try {
-    const raw = window.localStorage.getItem(STEPS_STORAGE_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    return new Set(Array.isArray(parsed) ? parsed : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function loadQuizAttempts(): QuizAttempts {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 function loadBonusXp(): BonusXpAwards {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = window.localStorage.getItem(BONUS_XP_STORAGE_KEY);
+    const raw = window.localStorage.getItem(accountStorageKey(BONUS_XP_STORAGE_KEY));
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return {};
@@ -109,12 +84,11 @@ function loadBonusXp(): BonusXpAwards {
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [completedSteps, setCompletedSteps] = useState<Set<string>>(loadSteps);
-  const [quizAttempts, setQuizAttempts] = useState<QuizAttempts>(loadQuizAttempts);
+  const [completedSteps, setCompletedSteps] = useState<Set<string>>(() => new Set());
+  const [quizAttempts, setQuizAttempts] = useState<QuizAttempts>({});
   const [bonusXp, setBonusXp] = useState<BonusXpAwards>(loadBonusXp);
   const [xpCelebration, setXpCelebration] = useState<XpCelebration | null>(null);
-  const [syncState, setSyncState] = useState<'local' | 'syncing' | 'synced'>('local');
-  const syncedUserId = useRef<string | null>(null);
+  const [syncState, setSyncState] = useState<'local' | 'syncing' | 'synced' | 'error'>(user ? 'syncing' : 'local');
 
   // Companion training state lives in its own localStorage keys (see
   // lib/companion.ts), written directly by the Companion page rather than
@@ -148,36 +122,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    window.localStorage.setItem(STEPS_STORAGE_KEY, JSON.stringify(Array.from(completedSteps)));
-  }, [completedSteps]);
-
-  useEffect(() => {
-    window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(quizAttempts));
-  }, [quizAttempts]);
-
-  useEffect(() => {
-    window.localStorage.setItem(BONUS_XP_STORAGE_KEY, JSON.stringify(bonusXp));
+    window.localStorage.setItem(accountStorageKey(BONUS_XP_STORAGE_KEY), JSON.stringify(bonusXp));
   }, [bonusXp]);
 
-  // On sign-in: pull this account's remote progress, merge with whatever
-  // guest progress exists in this browser, and push the merge back up. On
-  // sign-out: fall back to localStorage so a previous account's data
-  // doesn't linger.
+  // Signed-in lesson progress comes only from this account's Supabase rows.
+  // Browser caches from older versions must never be uploaded to a new account.
   useEffect(() => {
-    if (!supabase) return;
-
-    if (!user) {
-      if (syncedUserId.current !== null) {
-        setCompletedSteps(loadSteps());
-        setQuizAttempts(loadQuizAttempts());
-        syncedUserId.current = null;
-        setSyncState('local');
-      }
-      return;
-    }
-
-    if (syncedUserId.current === user.id) return;
-    syncedUserId.current = user.id;
+    if (!supabase || !user) return;
+    let cancelled = false;
     setSyncState('syncing');
 
     (async () => {
@@ -190,23 +142,15 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           .order('attempted_at', { ascending: true }),
       ]);
 
-      if (stepErr) console.error('Failed to load step completions from Supabase', stepErr);
-      if (quizErr) console.error('Failed to load quiz attempts from Supabase', quizErr);
+      if (cancelled) return;
+      if (stepErr || quizErr) {
+        if (stepErr) console.error('Failed to load step completions from Supabase', stepErr);
+        if (quizErr) console.error('Failed to load quiz attempts from Supabase', quizErr);
+        setSyncState('error');
+        return;
+      }
 
       const remoteSteps = new Set((stepRows ?? []).map((row) => row.step_id as string));
-      const mergedSteps = new Set([...remoteSteps, ...completedSteps]);
-      const stepsToInsert = [...mergedSteps].filter((id) => !remoteSteps.has(id));
-
-      if (stepsToInsert.length > 0) {
-        const { error } = await supabase.from('step_completions').upsert(
-          stepsToInsert.map((step) => ({
-            user_id: user.id,
-            step_id: step,
-            module_id: step.split('-').slice(0, -1).join('-'),
-          })),
-        );
-        if (error) console.error('Failed to sync local step completions to Supabase', error);
-      }
 
       const remoteQuiz: QuizAttempts = {};
       for (const row of quizRows ?? []) {
@@ -217,28 +161,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           attemptedAt: row.attempted_at as string,
         };
       }
-      const mergedQuiz: QuizAttempts = { ...remoteQuiz, ...quizAttempts };
-      const quizToInsert = Object.entries(mergedQuiz).filter(([moduleId]) => !(moduleId in remoteQuiz));
-
-      if (quizToInsert.length > 0) {
-        const { error } = await supabase.from('quiz_attempts').insert(
-          quizToInsert.map(([moduleId, attempt]) => ({
-            user_id: user.id,
-            module_id: moduleId,
-            score: attempt.score,
-            total: attempt.total,
-            passed: attempt.passed,
-          })),
-        );
-        if (error) console.error('Failed to sync local quiz attempts to Supabase', error);
-      }
-
-      setCompletedSteps(mergedSteps);
-      setQuizAttempts(mergedQuiz);
+      // Keep steps completed while the request was in flight.
+      setCompletedSteps((current) => new Set([...remoteSteps, ...current]));
+      setQuizAttempts((current) => ({ ...remoteQuiz, ...current }));
       setSyncState('synced');
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   const isStepComplete = (moduleId: string, step: StepId) => completedSteps.has(stepId(moduleId, step));
 
@@ -391,7 +320,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       const next = { ...prev };
       const now = new Date().toISOString();
       for (const id of newlyEarned) next[id] = now;
-      window.localStorage.setItem(BADGE_DATES_STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(accountStorageKey(BADGE_DATES_STORAGE_KEY), JSON.stringify(next));
       return next;
     });
   }, [earnedBadgeIds]);
@@ -402,8 +331,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setBonusXp({});
     setXpCelebration(null);
     setBadgeEarnedAt({});
-    window.localStorage.removeItem(BADGE_DATES_STORAGE_KEY);
-    window.localStorage.removeItem(BONUS_XP_STORAGE_KEY);
+    window.localStorage.removeItem(accountStorageKey(BADGE_DATES_STORAGE_KEY));
+    window.localStorage.removeItem(accountStorageKey(BONUS_XP_STORAGE_KEY));
     if (supabase && user) {
       supabase
         .from('step_completions')

@@ -87,7 +87,7 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
   'hero.startLearning': { en: 'Start Learning', es: 'Empezar a aprender', zh: '开始学习', hi: 'सीखना शुरू करें' },
   'hero.goToDashboard': { en: 'Go to Dashboard', es: 'Ir al panel', zh: '前往仪表板', hi: 'डैशबोर्ड पर जाएँ' },
   'hero.free': { en: '100% Free & Open', es: '100% gratis y abierto', zh: '100% 免费开放', hi: '100% मुफ़्त और खुला' },
-  'hero.noAccount': { en: 'No Account Required', es: 'Sin cuenta', zh: '无需注册账号', hi: 'खाते की ज़रूरत नहीं' },
+  'hero.noAccount': { en: 'Account Required', es: 'Cuenta necesaria', zh: '需要账号', hi: 'खाता ज़रूरी है' },
   'hero.sourced': { en: 'Sourced & Non-profit', es: 'Con fuentes y sin fines de lucro', zh: '有据可查 · 非营利', hi: 'स्रोत-आधारित और गैर-लाभकारी' },
   'news.heading': { en: 'AI in the news', es: 'La IA en las noticias', zh: '人工智能新闻', hi: 'ख़बरों में एआई' },
 
@@ -107,10 +107,10 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
 
   'settings.title': { en: 'Make it work for you', es: 'Adáptalo a ti', zh: '按你的需要设置', hi: 'इसे अपने अनुसार बनाएँ' },
   'settings.subtitle': {
-    en: 'These preferences are saved on this device and apply across the whole site right away.',
-    es: 'Estas preferencias se guardan en este dispositivo y se aplican en todo el sitio de inmediato.',
-    zh: '这些偏好保存在此设备上,并立即应用于整个网站。',
-    hi: 'ये प्राथमिकताएँ इसी डिवाइस पर सहेजी जाती हैं और तुरंत पूरी साइट पर लागू होती हैं।',
+    en: 'These preferences are saved for your account on this device and apply across the whole site right away.',
+    es: 'Estas preferencias se guardan para tu cuenta en este dispositivo y se aplican en todo el sitio de inmediato.',
+    zh: '这些偏好会按账户保存在此设备上，并立即应用于整个网站。',
+    hi: 'ये प्राथमिकताएँ इस डिवाइस पर आपके खाते के लिए सहेजी जाती हैं और तुरंत पूरी साइट पर लागू होती हैं।',
   },
   'settings.languageScope': {
     en: 'Lesson articles, flashcards and quizzes stay in English for now; translating them accurately needs human review.',

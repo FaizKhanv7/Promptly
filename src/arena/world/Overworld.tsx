@@ -21,6 +21,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { accountStorageKey } from '../../lib/accountStorage';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gift, Hand, Map as MapIcon, Navigation2, PawPrint, ScrollText, ShoppingBag, X } from 'lucide-react';
 import { useArena } from '../ArenaContext';
@@ -74,7 +75,7 @@ const STEP_MS = 230;
 
 function loadPos(gates: Gates): { x: number; y: number } {
   try {
-    const raw = window.localStorage.getItem(POS_KEY);
+    const raw = window.localStorage.getItem(accountStorageKey(POS_KEY));
     if (raw) {
       const p = JSON.parse(raw);
       if (Number.isInteger(p?.x) && Number.isInteger(p?.y) && inBounds(p.x, p.y) && !tileBlocked(p.x, p.y, gates) && !entityAt(p.x, p.y)) {
@@ -578,14 +579,14 @@ export default function Overworld() {
   // Level-up celebration when returning from a battle that levelled the engineer.
   useEffect(() => {
     try {
-      const last = Number(window.localStorage.getItem(LEVEL_KEY) ?? trainer.level);
+      const last = Number(window.localStorage.getItem(accountStorageKey(LEVEL_KEY)) ?? trainer.level);
       if (trainer.level > last) {
         setLevelUp(trainer.level);
         window.setTimeout(() => fxRef.current?.confetti(), 400);
         playSfx('levelup', save.sound);
         window.setTimeout(() => setLevelUp(null), 4200);
       }
-      window.localStorage.setItem(LEVEL_KEY, String(trainer.level));
+      window.localStorage.setItem(accountStorageKey(LEVEL_KEY), String(trainer.level));
     } catch {
       // celebration is optional
     }
@@ -622,7 +623,7 @@ export default function Overworld() {
 
   const savePos = () => {
     try {
-      window.localStorage.setItem(POS_KEY, JSON.stringify(posRef.current));
+      window.localStorage.setItem(accountStorageKey(POS_KEY), JSON.stringify(posRef.current));
     } catch {
       // not fatal: you'll just restart at the plaza
     }

@@ -1,0 +1,15 @@
+When you ask an AI a question, the answer appears on a screen. But behind that answer are physical computers using electricity. So what does AI actually cost to run?
+
+First, separate training from inference. Training builds a model by adjusting it using huge amounts of data. It can require many specialized chips working for days or weeks. Inference happens later, when the trained model answers your request. One response usually costs far less than training, but millions of responses add up.
+
+Electricity use also affects AI’s carbon footprint: the greenhouse gas emissions associated with the power used to train and run it. In a 2019 study, researchers estimated that training a large Transformer with an extensive search for the best design produced emissions comparable to roughly five average cars over their lifetimes. That was one particularly demanding experiment, not the footprint of every AI model.
+
+Where does this computing happen? Often in a data center: a real building filled with servers that need power and cooling. The “cloud” has a physical address.
+
+The International Energy Agency, or IEA, studies energy use around the world. In a 2025 report, it projected that data centers’ electricity use could more than double by 2030, reaching around 945 terawatt-hours. A separate study prepared for the IEA estimated that AI’s share of data-center energy use could rise from roughly five to fifteen percent in 2023 to thirty-five to fifty percent by 2030. Those are projections, not guarantees.
+
+The size of a model matters too. Parameters are adjustable values the model learns during training. A larger model generally takes more computation to train and run, though the exact cost also depends on its design, hardware, and task. For a simple job, a smaller model may be enough.
+
+Researchers are also exploring more efficient hardware. Neuromorphic computing designs chips inspired by biological neurons and synapses. Intel’s experimental Loihi chip is one example. To compare chips, researchers sometimes use the energy-delay product: energy used multiplied by the time needed to finish the same task. A lower result means a better combination of energy use and speed. A chip’s advantage on one test does not mean it will be better at every AI task.
+
+Here’s the practical idea: AI can be useful, and its resources are real. Ask whether the task needs AI, whether a smaller tool can do it, and whether the answer is worth checking before asking for more.

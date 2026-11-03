@@ -43,6 +43,8 @@ function SyncStatus() {
     );
   }
 
+  if (syncState === 'error') return <span className="inline-flex items-center gap-1.5 text-xs text-red-700"><CloudOff className="h-3.5 w-3.5" />Could not load progress. Refresh to retry.</span>;
+
   return (
     <span className="inline-flex items-center gap-1.5 text-sky-300/80 text-xs">
       <Cloud className="w-3.5 h-3.5" />
@@ -190,16 +192,16 @@ export default function Dashboard() {
 
         <ClassroomPanel />
 
-        <section className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-sky-300/20 bg-sky-300/[0.05] p-5 sm:flex-row sm:items-center">
+        {profile?.role === 'teacher' && profile.teacher_verified && <section className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-sky-300/20 bg-sky-300/[0.05] p-5 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-medium text-white">Presentation dashboard switch</p>
-            <p className="mt-1 text-xs leading-relaxed text-white/50">Preview the sample student classroom or its matching Professional teacher workspace without turning the Arena access credential into a full account.</p>
+            <p className="mt-1 text-xs leading-relaxed text-white/50">Switch between your learning dashboard and a sample teacher workspace.</p>
           </div>
           <div className="flex shrink-0 gap-2">
             <Link to="/dashboard" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white/70 hover:text-white">Student view</Link>
             <Link to="/teacher?demo=1" className="rounded-lg bg-sky-300 px-3 py-2 text-xs font-semibold text-[#07111f]">Teacher view</Link>
           </div>
-        </section>
+        </section>}
 
         <button
           onClick={handleReset}

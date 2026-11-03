@@ -1,0 +1,25 @@
+AI isn’t only a chatbot. It shows up in laboratories, hospitals, cars, shopping apps, and banks. What it does—and who makes the final decision—depends on the setting.
+
+Start with science. Proteins do important jobs in living things, and their three-dimensional shapes matter. AlphaFold, developed by Google DeepMind, predicts a protein’s shape from its sequence. The work behind it earned Demis Hassabis and John Jumper half of the 2024 Nobel Prize in Chemistry.
+
+In healthcare, AI might flag an area on a scan for closer review. That’s assistive AI: it helps a trained professional notice or process something. A clinician still evaluates the result and makes the medical decision. An AI flag is not a diagnosis by itself.
+
+Now let’s look at cars. The SAE J3016 standard describes six levels of driving automation, from Level Zero to Level Five.
+
+Automatic emergency braking that intervenes only for a moment is Level Zero. It doesn’t continuously drive the car.
+
+Adaptive cruise control alone is Level One because it helps control speed while the driver steers. Lane-centering alone is also Level One: it helps steer while the driver controls speed.
+
+When a car assists with steering and speed together, that’s Level Two. The driver must still watch the road and be ready to act.
+
+At Level Three, a system can drive under specific conditions, and the driver may stop monitoring until the system asks them to take over. A driverless robotaxi that operates only in a mapped zone is Level Four. Level Five would mean driving under all conditions without a human driver.
+
+The key question is not what a feature is called. It’s what the system actually controls—and what the human still has to do.
+
+AI also shapes what you see online. A recommendation system uses patterns in activity to predict which video, song, or product you might want next. Those suggestions can be useful, but they also influence what gets your attention.
+
+In finance, algorithmic lending uses models to help evaluate credit applications. A computer’s decision is not automatically fair or self-explanatory. In the United States, lenders using complex AI models still have to give specific, accurate reasons when they deny credit.
+
+Who works on these systems? A data scientist prepares and analyzes data, studies patterns, and helps test whether a model works as intended. Doctors, engineers, designers, and policy experts bring knowledge from their own fields, too.
+
+Across every industry, ask three questions: What is the AI doing? How do we check its result? And which human is responsible for the decision?

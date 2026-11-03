@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
+import { accountStorageKey } from '../lib/accountStorage';
 
 export type AppMode = 'standard' | 'professional';
 
@@ -13,7 +14,7 @@ function loadMode(): AppMode {
     if (window.location.pathname.startsWith('/pro')) {
       return 'professional';
     }
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(accountStorageKey(STORAGE_KEY));
     if (raw === 'professional' || raw === 'standard') {
       return raw;
     }
@@ -41,14 +42,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, mode);
+      window.localStorage.setItem(accountStorageKey(STORAGE_KEY), mode);
     } catch {
       // Storage unavailable / private browsing: preference won't persist locally.
     }
-
-    // Note: Supabase sync would go here when user is signed in:
-    // e.g., supabase.from('user_preferences').upsert({ user_id: user.id, mode })
-    // For now we persist via localStorage only.
 
     const root = document.documentElement;
     if (mode === 'professional' && onProRoute) {

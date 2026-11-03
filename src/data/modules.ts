@@ -800,7 +800,7 @@ export const MODULES: Module[] = [
       },
       video: {
         title: 'AI in the Real World',
-        embedUrl: null,
+        embedUrl: '/videos/ai-in-the-real-world.mp4',
         description: 'Real examples of AI in healthcare, transportation, and finance: and the careers behind building it responsibly.',
       },
       game: {
@@ -978,7 +978,7 @@ export const MODULES: Module[] = [
       },
       video: {
         title: 'AI & Creativity',
-        embedUrl: null,
+        embedUrl: '/videos/ai-and-creativity.mp4',
         description: 'A visual explanation of diffusion models and the current legal landscape around AI-generated creative work.',
       },
       game: {
@@ -1157,7 +1157,7 @@ export const MODULES: Module[] = [
       },
       video: {
         title: 'The Future of AI',
-        embedUrl: null,
+        embedUrl: '/videos/the-future-of-ai.mp4',
         description: 'Current research frontiers, the AGI debate among experts, and why AI safety is a serious, active research field.',
       },
       game: {
@@ -1302,20 +1302,20 @@ export const MODULES: Module[] = [
             heading: 'The Data Center Boom',
             paragraphs: [
               'AI doesn’t run in an abstract "cloud". It runs in data centers: large, physical buildings full of servers that consume real power and need real cooling. According to the International Energy Agency, data centers used just over 1% of global electricity in 2024, and that consumption has grown by roughly 12% a year since 2017, well outpacing electricity demand growth overall.',
-              'The IEA projects data-center electricity use will more than double by 2030, reaching around 945 terawatt-hours. AI is a major driver of that growth specifically: the agency estimates AI has accounted for roughly 5-15% of data-center power use in recent years, but projects that could rise to 35-50% by 2030 as AI workloads keep expanding.',
+              'The IEA projects data-center electricity use will more than double by 2030, reaching around 945 terawatt-hours. AI is a major driver of that growth specifically: a separate 2025 study prepared for the IEA 4E technology collaboration estimates that AI accounted for roughly 5-15% of global data-center energy use in 2023, and projects that it could rise to 35-50% by 2030 as AI workloads keep expanding.',
             ],
-            sourceIds: ['iea-energy-ai-2025'],
+            sourceIds: ['iea-energy-ai-2025', 'iea-4e-data-centre-2025'],
             checkpoint: {
               id: 'check-ai-share',
-              prompt: 'According to the IEA, how is AI’s share of data-center electricity use expected to change by 2030?',
+              prompt: 'According to a 2025 study prepared for IEA 4E, how is AI’s share of data-center energy use expected to change by 2030?',
               choices: [
                 'Stay exactly the same as today',
-                'Rise from roughly 5-15% today to a projected 35-50%',
+                'Rise from roughly 5-15% in 2023 to a projected 35-50%',
                 'Drop to nearly 0%',
               ],
               correctIndex: 1,
-              explanation: 'The IEA projects AI-specific power use growing substantially faster than data-center demand overall.',
-              sourceId: 'iea-energy-ai-2025',
+              explanation: 'The study projects AI-specific energy use growing substantially faster than data-center demand overall.',
+              sourceId: 'iea-4e-data-centre-2025',
             },
           },
           {
@@ -1370,7 +1370,7 @@ export const MODULES: Module[] = [
       },
       video: {
         title: 'Sustainable & Efficient AI',
-        embedUrl: null,
+        embedUrl: '/videos/sustainable-efficient-ai.mp4',
         description: 'Covers the real energy and carbon cost of training and running AI models, and research into more efficient hardware.',
       },
       game: {
@@ -1381,7 +1381,7 @@ export const MODULES: Module[] = [
           { id: 'g1', text: 'Training a single large AI model can produce a carbon footprint comparable to several cars\' lifetime emissions.', bucket: 'True', why: 'Researchers estimated one training run at roughly 5x an average car\'s lifetime footprint.', sourceId: 'strubell-mit-2019' },
           { id: 'g2', text: 'Using an AI chatbot has no real-world energy cost, since it "just runs in the cloud."', bucket: 'Misconception', why: 'The cloud is physical data centers that consume real electricity.', sourceId: 'iea-energy-ai-2025' },
           { id: 'g3', text: 'Data centers currently use more than half of the world\'s electricity.', bucket: 'Misconception', why: 'It\'s just over 1% today, per the IEA, though growing quickly.', sourceId: 'iea-energy-ai-2025' },
-          { id: 'g4', text: 'AI\'s share of data-center electricity use is projected to grow significantly by 2030.', bucket: 'True', why: 'The IEA projects a rise from roughly 5-15% today to 35-50% by 2030.', sourceId: 'iea-energy-ai-2025' },
+          { id: 'g4', text: 'AI\'s share of data-center electricity use is projected to grow significantly by 2030.', bucket: 'True', why: 'A 2025 study prepared for IEA 4E projects a rise from roughly 5-15% in 2023 to 35-50% by 2030.', sourceId: 'iea-4e-data-centre-2025' },
           { id: 'g5', text: 'All AI models, big or small, use roughly the same amount of energy per response.', bucket: 'Misconception', why: 'Larger models generally require more computation, and more energy, per response.' },
           { id: 'g6', text: 'Some researchers are designing brain-inspired chips specifically to cut AI\'s energy use.', bucket: 'True', why: 'Neuromorphic chips like Loihi and TrueNorth are real, active research directions.', sourceId: 'loihi-open-neuromorphic' },
           { id: 'g7', text: 'Neuromorphic chips like Loihi and TrueNorth are already the standard hardware powering most AI today.', bucket: 'Misconception', why: 'They remain research hardware, not mainstream deployed infrastructure.', sourceId: 'truenorth-open-neuromorphic' },
@@ -1416,11 +1416,11 @@ export const MODULES: Module[] = [
           },
           {
             id: 'q4',
-            prompt: 'What share of data-center power use is AI projected to reach by 2030, per the IEA?',
-            choices: ['35-50%, up from roughly 5-15% today', 'Exactly 100%', 'It will drop to 1%'],
+            prompt: 'What share of data-center energy use is AI projected to reach by 2030, per a 2025 study prepared for IEA 4E?',
+            choices: ['35-50%, up from roughly 5-15% in 2023', 'Exactly 100%', 'It will drop to 1%'],
             correctIndex: 0,
-            explanation: 'A substantial projected increase in AI\'s specific share of data-center power.',
-            sourceId: 'iea-energy-ai-2025',
+            explanation: 'A substantial projected increase in AI\'s specific share of data-center energy use.',
+            sourceId: 'iea-4e-data-centre-2025',
           },
           {
             id: 'q5',
