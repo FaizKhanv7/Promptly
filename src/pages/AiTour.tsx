@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Dices, Pause, Play, RotateCcw, Thermometer, User } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Pause, Play, RotateCcw, Thermometer, User, X } from 'lucide-react';
 import ChapterPath from '../components/tour/ChapterPath';
 import PromptTray from '../components/tour/PromptTray';
 import useTypewriter from '../components/tour/useTypewriter';
@@ -243,7 +243,7 @@ export default function AiTour() {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-[radial-gradient(ellipse_at_12%_100%,rgba(255,255,255,0.97)_0%,rgba(255,255,255,0.85)_32%,rgba(255,255,255,0)_68%)] lg:h-full lg:bg-[radial-gradient(ellipse_at_0%_78%,rgba(255,255,255,0.96)_0%,rgba(255,255,255,0.8)_30%,rgba(255,255,255,0)_58%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.9),rgba(255,255,255,0))]" />
 
-      <div className="pointer-events-none relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col px-4 pb-4 pt-[4.6rem] sm:px-8 sm:pb-8 md:px-12">
+      <div className="pointer-events-none relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col px-4 pb-4 pt-4 sm:px-8 sm:pb-8 md:px-12">
         <div className="pointer-events-auto">
           <ChapterPath chapters={CHAPTERS} current={pos.chapter} progress={(pos.beat + 1) / beats.length} onSelect={(i) => goTo(i)} />
         </div>
@@ -252,47 +252,16 @@ export default function AiTour() {
           <div className="pointer-events-auto w-full max-w-[460px]">
             <AnimatePresence mode="wait">
               <motion.div key={chapter.id} exit={{ opacity: 0, y: -10, transition: { duration: 0.25 } }}>
-                <div className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-[#317F4F] sm:text-xs">
-                  <span>Inside the AI</span>
-                  <span className="h-1 w-1 rounded-full bg-[#8BE3AE]" />
-                  <span className="text-[#75685B]">
-                    Stop {String(pos.chapter + 1).padStart(2, '0')} of {String(CHAPTERS.length).padStart(2, '0')}
-                  </span>
-                </div>
                 <Headline lead={chapter.headline.lead} bold={chapter.headline.bold} reduced={reduced} big={isIntro} />
               </motion.div>
             </AnimatePresence>
 
             {/* Pip narrates */}
-            <div className="mt-4 rounded-3xl border border-[#CDEFD9] bg-[rgba(252,254,252,0.94)] p-3.5 shadow-[0_14px_40px_-26px_rgba(35,105,62,0.55)] backdrop-blur-sm sm:mt-5 sm:p-4">
-              <div className="flex items-start gap-3 sm:gap-4">
-                <div className="relative h-14 w-14 shrink-0 sm:h-16 sm:w-16">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.img
-                      key={chapter.pose}
-                      src={`/${chapter.pose}.png`}
-                      alt=""
-                      draggable={false}
-                      className="absolute inset-0 h-full w-full select-none object-contain drop-shadow-[0_8px_10px_rgba(35,105,62,0.2)]"
-                      initial={reduced ? { opacity: 0 } : { scale: 0.4, opacity: 0, rotate: -12, y: 10 }}
-                      animate={reduced ? { opacity: 1 } : { scale: 1, opacity: 1, rotate: [-3, 3, -3], y: [0, -5, 0] }}
-                      exit={reduced ? { opacity: 0, transition: { duration: 0.15 } } : { scale: 0.5, opacity: 0, y: -10, rotate: 0, transition: { duration: 0.2 } }}
-                      transition={
-                        reduced
-                          ? { duration: 0.2 }
-                          : {
-                              scale: { type: 'spring', damping: 12, stiffness: 260 },
-                              opacity: { duration: 0.2 },
-                              rotate: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
-                              y: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
-                            }
-                      }
-                    />
-                  </AnimatePresence>
-                </div>
-                <div className="min-w-0 flex-1">
+            <div className="mt-4 relative sm:mt-5">
+              <div className="relative">
+                <div className="absolute -left-3 bottom-4 h-6 w-6 bg-[rgba(252,254,252,0.94)]" style={{ clipPath: 'polygon(100% 0, 0 50%, 100% 100%)' }} />
+                <div className="rounded-2xl border border-[#CDEFD9] bg-[rgba(252,254,252,0.94)] p-4 shadow-[0_14px_40px_-26px_rgba(35,105,62,0.55)] backdrop-blur-sm">
                   <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#26A75C] sm:text-[11px]">
-                    Pip says
                     {flying && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#DEFBE9] px-2 py-0.5 text-[9px] tracking-[0.16em] text-[#1B673B]">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#26A75C]" /> travelling
@@ -309,6 +278,30 @@ export default function AiTour() {
                     </span>
                   </p>
                 </div>
+              </div>
+              <div className="absolute -left-12 bottom-0 h-14 w-14 shrink-0 sm:-left-14 sm:h-16 sm:w-16">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.img
+                    key={chapter.pose}
+                    src={`/${chapter.pose}.png`}
+                    alt=""
+                    draggable={false}
+                    className="absolute inset-0 h-full w-full select-none object-contain drop-shadow-[0_8px_10px_rgba(35,105,62,0.2)]"
+                    initial={reduced ? { opacity: 0 } : { scale: 0.4, opacity: 0, rotate: -12, y: 10 }}
+                    animate={reduced ? { opacity: 1 } : { scale: 1, opacity: 1, rotate: [-3, 3, -3], y: [0, -5, 0] }}
+                    exit={reduced ? { opacity: 0, transition: { duration: 0.15 } } : { scale: 0.5, opacity: 0, y: -10, rotate: 0, transition: { duration: 0.2 } }}
+                    transition={
+                      reduced
+                        ? { duration: 0.2 }
+                        : {
+                            scale: { type: 'spring', damping: 12, stiffness: 260 },
+                            opacity: { duration: 0.2 },
+                            rotate: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
+                            y: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
+                          }
+                    }
+                  />
+                </AnimatePresence>
               </div>
             </div>
 
@@ -361,6 +354,12 @@ export default function AiTour() {
                   />
                 ))}
               </div>
+            </div>
+
+            <div className="mt-4 sm:mt-6">
+              <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-[#75685B] hover:text-[#241C18] transition-colors">
+                <X className="h-4 w-4" /> Exit tour
+              </Link>
             </div>
           </div>
         </div>

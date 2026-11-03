@@ -6,12 +6,9 @@ import AuthWidget from './AuthWidget';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { TranslationKey } from '../lib/i18n';
 import ModeSwitch from './ModeSwitch';
-import ThemeToggle from './ThemeToggle';
 
 const NAV_LINKS: { key: TranslationKey; to: string }[] = [
-  { key: 'nav.home', to: '/' },
   { key: 'nav.modules', to: '/modules' },
-  { key: 'nav.tour', to: '/tour' },
   { key: 'nav.blasts', to: '/blasts' },
   { key: 'nav.arena', to: '/arena' },
   { key: 'nav.leaderboard', to: '/leaderboard' },
@@ -23,6 +20,14 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   const lastScrollY = useRef(0);
   const location = useLocation();
   const { t } = useAccessibility();
+
+  // Auto-hide navbar on tour page
+  const isTourPage = location.pathname === '/tour';
+  useEffect(() => {
+    if (isTourPage) {
+      setHidden(true);
+    }
+  }, [isTourPage]);
 
   const isActive = (to: string) =>
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
@@ -90,7 +95,6 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           >
             <Accessibility className="w-4 h-4" />
           </Link>
-          <ThemeToggle className="text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]" />
           <button
             type="button"
             onClick={onOpenTutorial}
@@ -112,7 +116,6 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           <ModeSwitch className="ml-3" />
         </div>
 
-        <ThemeToggle className="lg:hidden ml-auto mr-1 text-[#241C18] hover:bg-[#F3F4F6]" />
         <button
           className="lg:hidden relative z-[60] w-10 h-10 flex items-center justify-center text-[#241C18]"
           onClick={() => setIsOpen((prev) => !prev)}

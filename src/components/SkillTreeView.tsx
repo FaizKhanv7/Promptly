@@ -46,13 +46,13 @@ function CircularProgress({ percent, color }: { percent: number; color: string }
   );
 }
 
-function TreasureChest({ top }: { top: number }) {
+function TreasureChest({ top, side }: { top: number; side: 'left' | 'right' }) {
   const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
-      className="group absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
-      style={{ top }}
+      className="group absolute z-5 -translate-y-1/2"
+      style={{ top, left: side === 'left' ? '25%' : '75%' }}
       initial={reduceMotion ? false : { opacity: 0, scale: 0.7 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: 0.55, type: 'spring', stiffness: 320, damping: 20 }}
@@ -78,7 +78,7 @@ function PipMoment({ src, message, delay }: { src: string; message: string; dela
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay, ease: 'easeOut' }}
       whileHover={reduceMotion ? undefined : { y: -5, scale: 1.03 }}
-      className="rounded-3xl border border-[#BEF0D1] bg-[#FDFEF9]/90 p-3 shadow-[0_12px_32px_rgba(30, 159, 79,0.1)]"
+      className="bg-transparent"
     >
       <motion.img
         src={src}
@@ -124,8 +124,8 @@ export default function SkillTreeView() {
           />
         </svg>
 
-        <TreasureChest top={430} />
-        <TreasureChest top={716} />
+        <TreasureChest top={430} side="right" />
+        <TreasureChest top={716} side="left" />
 
         {MODULES.map((module, index) => {
           const Icon = ICONS[module.icon];

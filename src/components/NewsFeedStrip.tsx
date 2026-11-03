@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, Newspaper } from 'lucide-react';
 import { getHeadlines, tagHeadline, timeAgo, type Headline } from '../lib/newsFeed';
@@ -9,6 +9,8 @@ export default function NewsFeedStrip() {
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [isFallback, setIsFallback] = useState(false);
   const { t } = useAccessibility();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const isHovered = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -22,6 +24,25 @@ export default function NewsFeedStrip() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!scrollRef.current || !headlines || headlines.length === 0) return;
+
+    const scrollContainer = scrollRef.current;
+    const scrollAmount = 1;
+    const scrollInterval = 30;
+
+    const interval = setInterval(() => {
+      if (!isHovered.current && scrollContainer) {
+        scrollContainer.scrollLeft += scrollAmount;
+        if (scrollContainer.scrollLeft >= scrollContainer.scrollWidth - scrollContainer.clientWidth) {
+          scrollContainer.scrollLeft = 0;
+        }
+      }
+    }, scrollInterval);
+
+    return () => clearInterval(interval);
+  }, [headlines]);
 
   if (!headlines || headlines.length === 0) return null;
 
@@ -43,7 +64,13 @@ export default function NewsFeedStrip() {
         {fetchedAt && !isFallback && <span className="text-white/25 text-[10px]">Updated {timeAgo(new Date(fetchedAt).toISOString())}</span>}
       </div>
 
-      <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1" style={{ scrollbarWidth: 'thin' }}>
+      <div
+        ref={scrollRef}
+        className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1"
+        style={{ scrollbarWidth: 'none' }}
+        onMouseEnter={() => { isHovered.current = true; }}
+        onMouseLeave={() => { isHovered.current = false; }}
+      >
         {headlines.map((h, i) => {
           const tag = tagHeadline(h.title);
           return (
