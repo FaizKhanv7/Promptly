@@ -14,6 +14,7 @@
 //     worse classifier. Mastery can regress because the model can.
 
 import type { TrainingCategory, TrainingExample } from '../data/training';
+import { accountStorageKey } from './accountStorage';
 
 export type Weights = Record<string, number>;
 
@@ -227,7 +228,7 @@ export type CompanionTrainingRecord = {
 const EMPTY_STATE: CompanionState = { weights: {}, labelsCount: 0, peakAccuracy: 0, trainingHistory: [] };
 
 function storageKey(categoryId: string) {
-  return `neuron-companion-${categoryId}-v1`;
+  return accountStorageKey(`neuron-companion-${categoryId}-v1`);
 }
 
 export const COMPANION_UPDATED_EVENT = 'neuron-companion-updated';

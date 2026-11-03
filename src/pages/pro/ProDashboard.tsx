@@ -82,6 +82,7 @@ function SyncStatus() {
       </span>
     );
   }
+  if (syncState === 'error') return <span className="inline-flex items-center gap-1.5 text-xs text-red-300"><CloudOff className="h-3.5 w-3.5" />Could not load progress. Refresh to retry.</span>;
   return (
     <span className="inline-flex items-center gap-1.5 text-sky-300/80 text-xs">
       <Cloud className="w-3.5 h-3.5" />
@@ -275,7 +276,7 @@ export default function ProDashboard() {
 
         <ClassroomPanel variant="pro" />
 
-        <section className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-sky-300/20 bg-sky-300/[0.05] p-5 sm:flex-row sm:items-center">
+        {profile?.role === 'teacher' && profile.teacher_verified && <section className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-sky-300/20 bg-sky-300/[0.05] p-5 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-medium text-white">Teacher workspace</p>
             <p className="mt-1 text-xs leading-relaxed text-white/50">
@@ -288,7 +289,7 @@ export default function ProDashboard() {
           >
             Teacher view <ArrowRight className="w-3.5 h-3.5" />
           </Link>
-        </section>
+        </section>}
 
         <button onClick={handleReset} className="inline-flex items-center gap-2 mt-8 text-white/30 hover:text-white/60 text-xs transition-colors">
           <RotateCcw className="w-3.5 h-3.5" />

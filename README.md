@@ -1,5 +1,30 @@
 # Neuron
 
+## Account sign-in
+
+Promptly uses Supabase Auth for email/password accounts. New users choose a
+display name during sign-up, confirm their email, and then finish profile setup.
+Existing users who previously signed in with an email link can use **Forgot
+password?** to set a password. Learning pages require a signed-in account and
+profile; teacher classroom access additionally requires administrator
+verification.
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (a browser-safe
+publishable key) in the app environment. In Supabase Authentication → URL
+Configuration, set the production Site URL and allow the production and local
+`/portal` and `/reset-password` URLs. For local Vite development, these are
+`http://localhost:5173/portal` and
+`http://localhost:5173/reset-password`.
+
+Google sign-in appears automatically when the Google provider is enabled in
+Supabase Authentication → Providers. It requires a Google OAuth client ID and
+secret, with the Supabase callback URL registered in Google Cloud. The app
+uses `/portal` after the provider returns.
+
+Supabase's built-in email sender is for testing with project team addresses
+and has a project-wide limit of two messages per hour. Configure a custom SMTP
+sender in Supabase Authentication before inviting students or teachers.
+
 ## Red Team Arena setup
 
 The app runs in safe scripted tutorial mode until Supabase is connected. To
@@ -8,8 +33,7 @@ enable authenticated live rounds:
 1. Create/link a Supabase project, then apply the migration:
    `supabase db push`
 2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` locally from
-   [`.env.example`](.env.example). Enable an auth provider (email OTP works
-   with the existing sign-in widget).
+   [`.env.example`](.env.example). Enable email/password Auth.
 3. Set the server-only secrets and deploy the login plus both arena functions:
    ```sh
    supabase secrets set GROQ_API_KEY=... GROQ_ARENA_MODEL=llama-3.1-8b-instant ARENA_DEMO_USERNAME=classroom ARENA_DEMO_PASSWORD=choose-a-long-password
@@ -43,9 +67,9 @@ normal `supabase db push` flow. It adds student/teacher roles, classroom join
 codes, assignments, per-question quiz telemetry, and RLS rules that scope a
 teacher to students enrolled in that teacher’s classrooms.
 
-The existing username/password form is an Arena access gate, not Supabase
-Auth. For a presentation without setting up Auth, use **Teacher view** on the
-dashboard (or `/teacher?demo=1`); it loads a local class of 25 sample learners.
+The separate username/password form at `/arena/login` is an Arena access gate,
+not a Supabase account. Verified teachers can use `/teacher?demo=1` for a
+presentation with a local class of 25 sample learners.
 For database-backed demo records, run:
 
 ```sh
@@ -53,8 +77,8 @@ supabase db execute --file supabase/seed_demo_classroom.sql
 ```
 
 Those seed accounts deliberately have unusable placeholder passwords. Configure
-Supabase email OTP (or another Auth provider), then use **Profile settings** to
-create a saved profile and choose Student or Teacher for real classroom data.
+Supabase email/password Auth (or another provider), then use **Profile settings**
+to create a saved profile and request teacher access for real classroom data.
 
 ## React + TypeScript + Vite
 

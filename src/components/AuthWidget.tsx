@@ -26,6 +26,8 @@ export default function AuthWidget({ variant = 'desktop', onNavigate }: AuthWidg
       clearArenaSession();
       setArenaSession(null);
     }
+    onNavigate?.();
+    window.location.replace('/login');
   };
 
   const displayName = user?.email || arenaSession?.username;
@@ -55,10 +57,7 @@ export default function AuthWidget({ variant = 'desktop', onNavigate }: AuthWidg
         <span className="text-[#615448] text-base font-medium">{displayName}</span>
         <button
           type="button"
-          onClick={() => {
-            handleSignOut();
-            onNavigate?.();
-          }}
+          onClick={handleSignOut}
           className="flex items-center gap-1.5 text-[#8C7C6D] hover:text-[#241C18] text-sm transition-colors px-3 py-1.5 rounded-full hover:bg-[#F3F4F6]"
         >
           <LogOut className="w-4 h-4" />

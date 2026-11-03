@@ -326,7 +326,15 @@ export const SOURCE_GROUPS: { module: string; sources: Source[] }[] = [
         publisher: 'Carbon Brief',
         year: '2025',
         url: 'https://www.carbonbrief.org/ai-five-charts-that-put-data-centre-energy-use-and-emissions-into-context',
-        note: 'Data centres: just over 1% of global electricity in 2024, growing ~12%/year since 2017, projected to reach 945 TWh by 2030; AI\'s share of data-centre power projected to rise from 5-15% to 35-50% by 2030.',
+        note: 'Data centres: just over 1% of global electricity in 2024, growing ~12%/year since 2017, projected to reach 945 TWh by 2030.',
+      },
+      {
+        id: 'iea-4e-data-centre-2025',
+        title: 'Data Centre Energy Use: Critical Review of Models and Results',
+        publisher: 'IEA 4E TCP (EDNA platform); G. Kamiya & V. C. Coroamă',
+        year: '2025',
+        url: 'https://www.iea-4e.org/wp-content/uploads/2025/05/Data-Centre-Energy-Use-Critical-Review-of-Models-and-Results.pdf',
+        note: 'AI-related energy use estimated at roughly 5-15% of global data-centre energy use in 2023, with a plausible 35-50% by 2030 (the authors\' projection; the report\'s conclusions section gives 10-15% for 2023). The 4E TCP operates under IEA auspices; the report\'s views are the authors\' and do not necessarily represent the IEA Secretariat.',
       },
       {
         id: 'loihi-open-neuromorphic',

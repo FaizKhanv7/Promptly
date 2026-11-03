@@ -1,0 +1,25 @@
+You’ve probably used AI today without thinking about it. Maybe your email filtered spam, your phone suggested the next word, or an app recommended something to watch.
+
+But what is AI? And what can it actually do?
+
+Let’s start with a useful distinction. Almost all AI we use today is narrow AI. It’s built to do a particular kind of task, like recognizing speech, recommending videos, or spotting spam. It can be impressive at that job without understanding everything around it.
+
+General AI, or AGI, would be different: a system able to reason broadly across many kinds of tasks at a human level. That’s still hypothetical. Nobody has built it, and experts disagree about whether or when it might happen.
+
+So how does today’s AI get good at its jobs?
+
+One common approach is machine learning. Instead of writing a separate rule for every possible situation, developers give a system examples. The system adjusts itself to find patterns in those examples. A spam filter, for instance, can learn from emails labeled “spam” and “not spam.”
+
+A neural network is one type of machine learning model. It passes information through layers of connected units. During training, the connections change as the model gets feedback on its guesses. No single unit understands an email or a picture; useful patterns emerge from the network working together.
+
+That brings us to large language models, or LLMs. They’re neural networks trained on enormous amounts of text. They generate a response piece by piece, predicting what text is likely to come next. That’s why they can write explanations, stories, and code that sound remarkably natural.
+
+But sounding confident is not the same as being correct. An AI hallucination is an answer that seems plausible but contains false information. If a fact matters, check it against a reliable source.
+
+People have been asking whether machines can think for a long time. In 1950, Alan Turing proposed a famous conversation-based test: could a person tell whether they were talking to a machine or another human? The Turing Test raised a powerful question, though passing a conversation test would not, by itself, prove a machine understands the world.
+
+Much later, a design called the transformer helped make modern LLMs possible. Introduced in 2017, it gave models an effective way to use relationships between different parts of a sequence. It’s a major reason today’s language tools can work with long, complex prompts.
+
+Here’s the big picture: today’s AI learns patterns from data and can be incredibly useful. It can also make mistakes, and it isn’t the same as human understanding.
+
+The best question to ask isn’t just, “Can AI do this?” It’s also, “How does it work, and when should I check its answer?”

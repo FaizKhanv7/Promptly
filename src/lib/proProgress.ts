@@ -1,3 +1,5 @@
+import { accountStorageKey } from './accountStorage';
+
 export const PRO_PROGRESS_KEY = 'neuron-pro-progress-v1';
 export const PRO_PROGRESS_UPDATED_EVENT = 'promptly:pro-progress-updated';
 
@@ -15,7 +17,7 @@ export type MasteryLevel = 'introduced' | 'practiced' | 'mastered';
 export function loadProProgress(): ProProgressMap {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = window.localStorage.getItem(PRO_PROGRESS_KEY);
+    const raw = window.localStorage.getItem(accountStorageKey(PRO_PROGRESS_KEY));
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return typeof parsed === 'object' && parsed !== null ? parsed : {};
@@ -27,7 +29,7 @@ export function loadProProgress(): ProProgressMap {
 export function saveProProgress(progress: ProProgressMap): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(PRO_PROGRESS_KEY, JSON.stringify(progress));
+    window.localStorage.setItem(accountStorageKey(PRO_PROGRESS_KEY), JSON.stringify(progress));
     window.dispatchEvent(new CustomEvent(PRO_PROGRESS_UPDATED_EVENT, { detail: progress }));
   } catch {
     // Private mode / storage quota exceeded

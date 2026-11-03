@@ -1,0 +1,2242 @@
+[
+ {
+  "text": "AI",
+  "para": 0,
+  "firstInPara": true
+ },
+ {
+  "text": "tools",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "keep",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "changing.",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "So",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "instead",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "trying",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "memorize",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "every",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "new",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "product,",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "it",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "helps",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "understand",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "directions",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "technology",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "moving",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "questions",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "stay",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "important.",
+  "para": 0,
+  "firstInPara": false
+ },
+ {
+  "text": "One",
+  "para": 1,
+  "firstInPara": true
+ },
+ {
+  "text": "direction",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "multimodal",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "AI.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "A",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "multimodal",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "system",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "work",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "across",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "text,",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "images,",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "audio,",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "video.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "Imagine",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "asking",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "about",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "photograph,",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "then",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "discussing",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "it",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "by",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "voice",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "while",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "system",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "also",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "reads",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "document.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "goal",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "connect",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "those",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "different",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "kinds",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "information",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "in",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "one",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "task.",
+  "para": 1,
+  "firstInPara": false
+ },
+ {
+  "text": "Another",
+  "para": 2,
+  "firstInPara": true
+ },
+ {
+  "text": "direction",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "agent.",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "A",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "chatbot",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "mainly",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "responds",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "question.",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "An",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "agent",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "take",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "series",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "steps",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "toward",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "goal.",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "Search",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "for",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "information,",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "use",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "software",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "tool,",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "run",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "code,",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "check",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "result,",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "continue.",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "That",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "be",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "useful,",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "but",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "each",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "action",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "creates",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "another",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "chance",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "for",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "an",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "error,",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "so",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "people",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "still",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "need",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "review",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "what",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "agent",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "did.",
+  "para": 2,
+  "firstInPara": false
+ },
+ {
+  "text": "Then",
+  "para": 3,
+  "firstInPara": true
+ },
+ {
+  "text": "there’s",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "on-device",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "AI.",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "Smaller,",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "efficient",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "models",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "run",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "on",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "phone",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "or",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "laptop",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "instead",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "sending",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "every",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "task",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "distant",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "server.",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "This",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "make",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "some",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "tasks",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "faster",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "improve",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "privacy",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "when",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "data",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "stays",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "on",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "device.",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "trade-off",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "smaller,",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "local",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "model",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "may",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "not",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "handle",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "every",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "task",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "as",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "well",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "as",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "larger",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "system.",
+  "para": 3,
+  "firstInPara": false
+ },
+ {
+  "text": "What",
+  "para": 4,
+  "firstInPara": true
+ },
+ {
+  "text": "about",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "artificial",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "general",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "intelligence,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "or",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "AGI?",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "AGI",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "would",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "be",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "system",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "with",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "broad,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "flexible",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "reasoning",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "across",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "many",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "different",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "tasks",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "at",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "human",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "level.",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "It",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "remains",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "hypothetical,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "researchers",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "disagree",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "about",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "whether",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "or",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "when",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "it",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "might",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "exist.",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "In",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "2025",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "survey",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "associated",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "with",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "AAAI",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "presidential",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "panel,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "76%",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "respondents",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "said",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "simply",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "scaling",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "up",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "current",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "approaches",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "was",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "unlikely",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "produce",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "AGI.",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "That’s",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "survey",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "result,",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "not",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "prediction",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "settles",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "debate.",
+  "para": 4,
+  "firstInPara": false
+ },
+ {
+  "text": "A",
+  "para": 5,
+  "firstInPara": true
+ },
+ {
+  "text": "different",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "question",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "how",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "make",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "do",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "what",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "people",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "actually",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "intend.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "This",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "called",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "alignment.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "Picture",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "video",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "app",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "told",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "maximize",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "watch",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "time.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "It",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "might",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "promote",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "content",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "keeps",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "people",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "scrolling,",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "even",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "if",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "that",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "content",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "isn’t",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "useful",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "them.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "system",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "followed",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "its",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "measured",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "goal,",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "but",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "missed",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "broader",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "purpose.",
+  "para": 5,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 6,
+  "firstInPara": true
+ },
+ {
+  "text": "International",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "Safety",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "Report",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "brings",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "experts",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "from",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "many",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "countries",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "together",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "assess",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "capabilities",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "risks.",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "It",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "helps",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "people",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "compare",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "evidence",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "uncertainties",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "rather",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "than",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "treating",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "one",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "confident",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "forecast",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "as",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "fact.",
+  "para": 6,
+  "firstInPara": false
+ },
+ {
+  "text": "Rules",
+  "para": 7,
+  "firstInPara": true
+ },
+ {
+  "text": "are",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "changing",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "too.",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "European",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "Union’s",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "Act",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "uses",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "risk-based",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "approach,",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "with",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "different",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "requirements",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "for",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "different",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "kinds",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "of",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "systems.",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "Its",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "provisions",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "take",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "effect",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "in",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "stages.",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "details",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "will",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "keep",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "evolving,",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "so",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "check",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "current",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "official",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "source",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "when",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "rule",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "matters.",
+  "para": 7,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 8,
+  "firstInPara": true
+ },
+ {
+  "text": "most",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "durable",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "AI",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "skill",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "curiosity",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "with",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "judgment.",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "Ask",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "what",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "a",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "system",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "do,",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "what",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "evidence",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "supports",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "the",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "claim,",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "where",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "it",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "can",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "fail,",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "who",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "benefits,",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "who",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "might",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "be",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "harmed.",
+  "para": 8,
+  "firstInPara": false
+ },
+ {
+  "text": "The",
+  "para": 9,
+  "firstInPara": true
+ },
+ {
+  "text": "future",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "is",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "uncertain.",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "Staying",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "AI-literate",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "means",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "being",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "ready",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "to",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "learn,",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "check,",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "and",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "update",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "what",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "you",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "think",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "you",
+  "para": 9,
+  "firstInPara": false
+ },
+ {
+  "text": "know.",
+  "para": 9,
+  "firstInPara": false
+ }
+]

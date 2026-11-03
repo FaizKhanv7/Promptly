@@ -34,6 +34,7 @@ export default function FlashcardsStep({ cards, complete, onComplete, onNext, ne
   const [flipped, setFlipped] = useState(false);
   const [reviewed, setReviewed] = useState<Set<number>>(new Set());
   const deckRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLButtonElement>(null);
 
   const card = cards[index];
   const source = card.sourceId ? getSource(card.sourceId) : undefined;
@@ -63,6 +64,14 @@ export default function FlashcardsStep({ cards, complete, onComplete, onNext, ne
     setReviewed(next);
     if (next.size >= cards.length && !complete) onComplete();
   }, [reviewed, index, cards.length, complete, onComplete]);
+
+  // Back/Next live outside the card. After using one with the mouse, hand focus
+  // back to the card so Space flips the new card instead of re-pressing the
+  // button (which would skip straight past it).
+  const stepBy = (move: () => void) => {
+    move();
+    cardRef.current?.focus({ preventScroll: true });
+  };
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -98,9 +107,10 @@ export default function FlashcardsStep({ cards, complete, onComplete, onNext, ne
       </p>
 
       <button
+        ref={cardRef}
         type="button"
         onClick={() => setFlipped((f) => !f)}
-        className="w-full h-64 block"
+        className="relative z-0 w-full block rounded-2xl"
         aria-label={flipped ? 'Showing definition, click to show term' : 'Showing term, click to show definition'}
       >
         <AnimatePresence mode="wait" initial={false} custom={direction}>
@@ -112,31 +122,35 @@ export default function FlashcardsStep({ cards, complete, onComplete, onNext, ne
             animate="center"
             exit="exit"
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="w-full h-full [perspective:1200px]"
+            className="w-full [perspective:1200px]"
           >
+            {/* Both faces share one grid cell, so the card is as tall as the
+                taller face (never less than min-h-64). It grows for long
+                definitions instead of overflowing, and stays the same height
+                when flipping between term and definition. */}
             <motion.div
-              className="relative w-full h-full [transform-style:preserve-3d]"
+              className="grid grid-cols-[minmax(0,1fr)] min-h-64 w-full [transform-style:preserve-3d]"
               initial={false}
               animate={{ rotateY: flipped ? 180 : 0 }}
               transition={{ duration: 0.45, ease: 'easeInOut' }}
             >
-              <div className="absolute inset-0 rounded-2xl liquid-glass flex flex-col items-center justify-center p-8 text-center [backface-visibility:hidden]">
+              <div className="[grid-area:1/1] rounded-2xl liquid-glass flex flex-col items-center justify-center px-8 pt-8 pb-10 text-center [backface-visibility:hidden]">
                 <p className="text-white/30 text-xs uppercase tracking-widest mb-4">Term</p>
-                <p className="text-white text-2xl font-normal">{card.term}</p>
+                <p className="text-white text-2xl font-normal [overflow-wrap:anywhere] max-w-full">{card.term}</p>
               </div>
               <div
-                className="absolute inset-0 rounded-2xl liquid-glass flex flex-col items-center justify-center p-8 text-center [backface-visibility:hidden]"
+                className="[grid-area:1/1] rounded-2xl liquid-glass flex flex-col items-center justify-center px-8 pt-8 pb-10 text-center [backface-visibility:hidden]"
                 style={{ transform: 'rotateY(180deg)' }}
               >
                 <p className="text-white/30 text-xs uppercase tracking-widest mb-4">Definition</p>
-                <p className="text-white/80 text-sm font-light leading-relaxed">{card.definition}</p>
+                <p className="text-white/80 text-sm font-light leading-relaxed [overflow-wrap:anywhere] max-w-full">{card.definition}</p>
                 {source && (
                   <a
                     href={source.url}
                     target="_blank"
                     rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="text-sky-400/80 hover:text-sky-300 text-xs mt-4 transition-colors"
+                    className="text-sky-400/80 hover:text-sky-300 text-xs mt-4 transition-colors [overflow-wrap:anywhere] max-w-full"
                   >
                     Source: {source.title}
                   </a>
@@ -147,18 +161,22 @@ export default function FlashcardsStep({ cards, complete, onComplete, onNext, ne
         </AnimatePresence>
       </button>
 
-      <div className="flex items-center justify-between mt-5">
+      {/* Controls are in normal flow below the card, so a taller card pushes them
+          down and they can never overlap it. Equal outer columns keep the dots
+          centered between Previous and Next; on narrow screens the dots drop to
+          their own row so decks of any size fit. */}
+      <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-4 mt-6">
         <button
           type="button"
-          onClick={goPrev}
+          onClick={() => stepBy(goPrev)}
           disabled={index === 0}
-          className="inline-flex items-center gap-1 text-white/50 hover:text-white text-sm disabled:opacity-30 disabled:hover:text-white/50 transition-colors"
+          className="justify-self-start inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-full border border-white/15 text-white/80 hover:text-white hover:border-white/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-white/80 disabled:hover:border-white/15"
         >
           <ChevronLeft className="w-4 h-4" />
-          Back
+          Previous
         </button>
 
-        <div className="flex gap-1">
+        <div className="flex flex-wrap justify-center gap-1 order-last col-span-2 sm:order-none sm:col-span-1">
           {cards.map((_, i) => (
             <span
               key={i}
@@ -169,11 +187,12 @@ export default function FlashcardsStep({ cards, complete, onComplete, onNext, ne
           ))}
         </div>
 
+        <div className="justify-self-end">
         {!isLast ? (
           <button
             type="button"
-            onClick={goNext}
-            className="inline-flex items-center gap-1 text-white/50 hover:text-white text-sm transition-colors"
+            onClick={() => stepBy(goNext)}
+            className="inline-flex items-center gap-1.5 text-sm px-5 py-2 rounded-full border border-white/15 text-white/80 hover:text-white hover:border-white/30 transition-colors"
           >
             Next
             <ChevronRight className="w-4 h-4" />
@@ -204,6 +223,7 @@ export default function FlashcardsStep({ cards, complete, onComplete, onNext, ne
             Deck finished
           </span>
         )}
+        </div>
       </div>
 
       <div className="mt-8 pt-6 border-t border-white/10 text-xs">

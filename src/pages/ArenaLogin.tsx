@@ -61,7 +61,7 @@ export default function ArenaLogin() {
                 <span className="font-semibold text-[#2C6D45]">Think critically.</span>
               </h1>
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#615448]">
-                Your access pass unlocks live Groq rounds. Tutorial scenarios remain available without signing in.
+                Your classroom access pass unlocks live Groq rounds. Sign in to your Promptly account for lessons and tutorials.
               </p>
             </div>
           </div>

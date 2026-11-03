@@ -1,0 +1,21 @@
+AI tools can help you write, research, design, code, and study. A chatbot might explain a difficult concept. A study tool might turn your notes into practice questions. But these tools are assistants, not shortcuts around learning.
+
+Before you use one for schoolwork, check your teacher’s or school’s AI policy. The rules can change by class and assignment. An AI tool being available does not mean your teacher allows it for that task.
+
+Once you know what’s allowed, the next skill is asking well.
+
+A prompt is the instruction you give an AI tool. Compare these two prompts: “Write about photosynthesis,” and “Explain photosynthesis to a ninth grader in three short paragraphs. Focus on sunlight and chlorophyll, and include one everyday analogy.”
+
+The second one gives the AI a clear task, audience, focus, and format. Writing prompts this way is called prompt engineering. You don’t need a complicated formula. Give the tool the context it needs, say what you want, and set useful limits.
+
+And your first prompt doesn’t have to be perfect. Iterating means replying with follow-up instructions. Try: “Make that simpler,” “Give me an example,” or “Shorten it to four sentences.” You can guide the answer instead of starting over.
+
+For school, one of the best approaches is study partner use. Ask AI to quiz you, explain something another way, brainstorm possible essay angles, or critique a draft you wrote. Then do the thinking yourself. If you couldn’t explain the result to your teacher in your own words, you probably need to work through it more before using it.
+
+There’s one more habit that matters: verification. AI can sound certain while getting a name, date, statistic, or quote wrong. Before relying on a factual claim, check it against a source you trust.
+
+Be especially careful with citations. A fabricated citation is a source that an AI invents, even though it looks real. Don’t copy a reference just because the AI supplied it. Find the actual source, confirm it exists, and check that it really supports the claim.
+
+So here’s the practical routine: check the AI policy, write a clear prompt, refine the response, use it to strengthen your own thinking, and verify the facts.
+
+AI is most useful when you stay in charge of the work.

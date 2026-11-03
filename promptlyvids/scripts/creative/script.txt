@@ -1,0 +1,17 @@
+Type a description into an image generator, and a picture appears. It can feel like magic. But how does the image form, and where does the human creator fit in?
+
+Many image generators use a diffusion model. During training, the model learns to reverse a process that adds noise to images. When generating, it begins with random noise and changes it step by step, guided by the prompt, until an image emerges. It isn’t simply searching the internet for a matching picture or pasting together pieces of photos.
+
+A refinement called latent diffusion makes this process more efficient by working in a compressed representation of an image. Text can guide the steps, helping turn a description into a visual result. Because image generators learn visual patterns rather than anatomy or spelling rules, they can struggle with details like hands and text inside an image.
+
+Creative AI can also suggest melodies, chord progressions, story ideas, and rough drafts. But an option from a tool is only a starting point. In human-AI collaboration, a person chooses what to keep, what to change, and what the finished work should express. A songwriter might try several suggested chord progressions, then write their own melody over the one that sparks an idea.
+
+These systems learn patterns from training data: collections of existing images, music, and text. Some collections include copyrighted work. How that work was gathered and used raises questions about permission, payment, and fairness. Generating a new output does not make those questions disappear. Whether training on copyrighted work is legal is still an actively contested question.
+
+There’s also a separate question: can you copyright something an AI generated? That question is called copyrightability. According to the U.S. Copyright Office, a prompt alone generally does not give a person enough control over the resulting image to make them its author. A work can qualify for protection when a human determines enough of its creative expression. That depends on the actual human contribution, not merely how long the prompt was.
+
+This connects to the human authorship requirement: U.S. copyright law requires a human author. A federal appeals court affirmed that requirement in 2025. So if you use AI in a school or competition project, check the rules, explain your use when required, and make the meaningful creative decisions yourself.
+
+The useful question isn’t just, “Did AI help make this?” Ask, “What did the person choose, shape, and contribute?”
+
+AI can help you explore possibilities. Your judgment turns those possibilities into your work.

@@ -3,6 +3,8 @@
 // every AI-adjacent surface on this site) is one single blue, always, no
 // variants, no exceptions.
 
+import { accountStorageKey } from './accountStorage';
+
 export type CompanionIdentity = { name: string; voiceURI: string | null };
 
 const DEFAULT_IDENTITY: CompanionIdentity = { name: 'Companion', voiceURI: null };
@@ -11,7 +13,7 @@ const STORAGE_KEY = 'neuron-companion-identity-v1';
 export function loadCompanionIdentity(): CompanionIdentity {
   if (typeof window === 'undefined') return DEFAULT_IDENTITY;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(accountStorageKey(STORAGE_KEY));
     if (!raw) return DEFAULT_IDENTITY;
     const parsed = JSON.parse(raw);
     const name = typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim().slice(0, 24) : 'Companion';
@@ -24,5 +26,5 @@ export function loadCompanionIdentity(): CompanionIdentity {
 
 export function saveCompanionIdentity(identity: CompanionIdentity) {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(identity));
+  window.localStorage.setItem(accountStorageKey(STORAGE_KEY), JSON.stringify(identity));
 }

@@ -24,6 +24,8 @@ export const AVATAR_COLORS = ['#46EA85', '#87F2B0', '#87F2B0', '#a78bfa', '#f472
 type ProfileContextValue = {
   profile: Profile | null;
   loading: boolean;
+  error: string | null;
+  refreshProfile: () => void;
   needsSetup: boolean; // signed in, Supabase configured, but no profile row yet
   createProfile: (displayName: string, avatarColor: string, role?: Profile['role']) => Promise<{ error: string | null }>;
   updateProfile: (patch: Partial<Pick<Profile, 'display_name' | 'avatar_color' | 'bio' | 'teacher_requested'>>) => Promise<{ error: string | null }>;
@@ -35,16 +37,20 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (!supabase || !user) {
       setProfile(null);
+      setError(null);
       setLoading(false);
       return;
     }
 
     let cancelled = false;
     setLoading(true);
+    setError(null);
 
     supabase
       .from('profiles')
@@ -53,7 +59,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return;
-        if (error) console.error('Failed to load profile', error);
+        if (error) {
+          setError(error.message);
+          setLoading(false);
+          return;
+        }
         setProfile((data as Profile | null) ?? null);
         setLoading(false);
       });
@@ -61,7 +71,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, revision]);
 
   const createProfile = async (displayName: string, avatarColor: string, role: Profile['role'] = 'student') => {
     if (!supabase || !user) return { error: 'Sign-in is not configured for this deployment.' };
@@ -80,7 +90,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       .single();
 
     if (error) {
-      const message = error.code === '23505' ? 'That display name is already taken.' : error.message;
+      const message = error.code === '23505' ? 'That username is already taken.' : error.message;
       return { error: message };
     }
 
@@ -94,7 +104,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.from('profiles').update(patch).eq('id', user.id).select().single();
 
     if (error) {
-      const message = error.code === '23505' ? 'That display name is already taken.' : error.message;
+      const message = error.code === '23505' ? 'That username is already taken.' : error.message;
       return { error: message };
     }
 
@@ -105,7 +115,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const value: ProfileContextValue = {
     profile,
     loading,
-    needsSetup: !!user && !!supabase && !loading && !profile,
+    error,
+    refreshProfile: () => setRevision((value) => value + 1),
+    needsSetup: !!user && !!supabase && !loading && !error && !profile,
     createProfile,
     updateProfile,
   };

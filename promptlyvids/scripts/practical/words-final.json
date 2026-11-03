@@ -1,0 +1,4160 @@
+[
+ {
+  "text": "AI",
+  "para": 0,
+  "firstInPara": true,
+  "start": 60,
+  "end": 410,
+  "core": [
+   120,
+   320
+  ]
+ },
+ {
+  "text": "tools",
+  "para": 0,
+  "firstInPara": false,
+  "start": 410,
+  "end": 790,
+  "core": [
+   460,
+   740
+  ]
+ },
+ {
+  "text": "can",
+  "para": 0,
+  "firstInPara": false,
+  "start": 790,
+  "end": 960,
+  "core": [
+   800,
+   900
+  ]
+ },
+ {
+  "text": "help",
+  "para": 0,
+  "firstInPara": false,
+  "start": 960,
+  "end": 1070,
+  "core": [
+   960,
+   1060
+  ]
+ },
+ {
+  "text": "you",
+  "para": 0,
+  "firstInPara": false,
+  "start": 1070,
+  "end": 1250,
+  "core": [
+   1120,
+   1200
+  ]
+ },
+ {
+  "text": "write,",
+  "para": 0,
+  "firstInPara": false,
+  "start": 1250,
+  "end": 1500,
+  "core": [
+   1280,
+   1480
+  ]
+ },
+ {
+  "text": "research,",
+  "para": 0,
+  "firstInPara": false,
+  "start": 1740,
+  "end": 2330,
+  "core": [
+   1780,
+   2200
+  ]
+ },
+ {
+  "text": "design,",
+  "para": 0,
+  "firstInPara": false,
+  "start": 2530,
+  "end": 3070,
+  "core": [
+   2540,
+   2940
+  ]
+ },
+ {
+  "text": "code,",
+  "para": 0,
+  "firstInPara": false,
+  "start": 3350,
+  "end": 3790,
+  "core": [
+   3380,
+   3700
+  ]
+ },
+ {
+  "text": "and",
+  "para": 0,
+  "firstInPara": false,
+  "start": 4030,
+  "end": 4250,
+  "core": [
+   4100,
+   4180
+  ]
+ },
+ {
+  "text": "study.",
+  "para": 0,
+  "firstInPara": false,
+  "start": 4250,
+  "end": 4580,
+  "core": [
+   4260,
+   4520
+  ]
+ },
+ {
+  "text": "A",
+  "para": 0,
+  "firstInPara": false,
+  "start": 5770,
+  "end": 5910,
+  "core": [
+   5820,
+   5840
+  ]
+ },
+ {
+  "text": "chatbot",
+  "para": 0,
+  "firstInPara": false,
+  "start": 5910,
+  "end": 6440,
+  "core": [
+   5940,
+   6420
+  ]
+ },
+ {
+  "text": "might",
+  "para": 0,
+  "firstInPara": false,
+  "start": 6660,
+  "end": 6900,
+  "core": [
+   6700,
+   6860
+  ]
+ },
+ {
+  "text": "explain",
+  "para": 0,
+  "firstInPara": false,
+  "start": 6900,
+  "end": 7220,
+  "core": [
+   6900,
+   7160
+  ]
+ },
+ {
+  "text": "a",
+  "para": 0,
+  "firstInPara": false,
+  "start": 7220,
+  "end": 7270,
+  "core": [
+   7220,
+   7240
+  ]
+ },
+ {
+  "text": "difficult",
+  "para": 0,
+  "firstInPara": false,
+  "start": 7270,
+  "end": 7620,
+  "core": [
+   7280,
+   7620
+  ]
+ },
+ {
+  "text": "concept.",
+  "para": 0,
+  "firstInPara": false,
+  "start": 7660,
+  "end": 8230,
+  "core": [
+   7680,
+   8140
+  ]
+ },
+ {
+  "text": "A",
+  "para": 0,
+  "firstInPara": false,
+  "start": 8980,
+  "end": 9100,
+  "core": [
+   9020,
+   9060
+  ]
+ },
+ {
+  "text": "study",
+  "para": 0,
+  "firstInPara": false,
+  "start": 9100,
+  "end": 9470,
+  "core": [
+   9180,
+   9440
+  ]
+ },
+ {
+  "text": "tool",
+  "para": 0,
+  "firstInPara": false,
+  "start": 9470,
+  "end": 9720,
+  "core": [
+   9500,
+   9700
+  ]
+ },
+ {
+  "text": "might",
+  "para": 0,
+  "firstInPara": false,
+  "start": 9720,
+  "end": 9950,
+  "core": [
+   9800,
+   9940
+  ]
+ },
+ {
+  "text": "turn",
+  "para": 0,
+  "firstInPara": false,
+  "start": 9950,
+  "end": 10160,
+  "core": [
+   9980,
+   10140
+  ]
+ },
+ {
+  "text": "your",
+  "para": 0,
+  "firstInPara": false,
+  "start": 10160,
+  "end": 10300,
+  "core": [
+   10180,
+   10300
+  ]
+ },
+ {
+  "text": "notes",
+  "para": 0,
+  "firstInPara": false,
+  "start": 10300,
+  "end": 10530,
+  "core": [
+   10340,
+   10520
+  ]
+ },
+ {
+  "text": "into",
+  "para": 0,
+  "firstInPara": false,
+  "start": 10530,
+  "end": 10740,
+  "core": [
+   10580,
+   10720
+  ]
+ },
+ {
+  "text": "practice",
+  "para": 0,
+  "firstInPara": false,
+  "start": 10780,
+  "end": 11130,
+  "core": [
+   10780,
+   11100
+  ]
+ },
+ {
+  "text": "questions.",
+  "para": 0,
+  "firstInPara": false,
+  "start": 11130,
+  "end": 11700,
+  "core": [
+   11160,
+   11560
+  ]
+ },
+ {
+  "text": "But",
+  "para": 0,
+  "firstInPara": false,
+  "start": 12440,
+  "end": 12630,
+  "core": [
+   12480,
+   12600
+  ]
+ },
+ {
+  "text": "these",
+  "para": 0,
+  "firstInPara": false,
+  "start": 12630,
+  "end": 12870,
+  "core": [
+   12660,
+   12820
+  ]
+ },
+ {
+  "text": "tools",
+  "para": 0,
+  "firstInPara": false,
+  "start": 12870,
+  "end": 13120,
+  "core": [
+   12880,
+   13120
+  ]
+ },
+ {
+  "text": "are",
+  "para": 0,
+  "firstInPara": false,
+  "start": 13120,
+  "end": 13320,
+  "core": [
+   13160,
+   13260
+  ]
+ },
+ {
+  "text": "assistants,",
+  "para": 0,
+  "firstInPara": false,
+  "start": 13320,
+  "end": 13880,
+  "core": [
+   13320,
+   13760
+  ]
+ },
+ {
+  "text": "not",
+  "para": 0,
+  "firstInPara": false,
+  "start": 13910,
+  "end": 14160,
+  "core": [
+   14020,
+   14160
+  ]
+ },
+ {
+  "text": "shortcuts",
+  "para": 0,
+  "firstInPara": false,
+  "start": 14160,
+  "end": 14760,
+  "core": [
+   14240,
+   14700
+  ]
+ },
+ {
+  "text": "around",
+  "para": 0,
+  "firstInPara": false,
+  "start": 14810,
+  "end": 15100,
+  "core": [
+   14860,
+   15080
+  ]
+ },
+ {
+  "text": "learning.",
+  "para": 0,
+  "firstInPara": false,
+  "start": 15100,
+  "end": 15460,
+  "core": [
+   15140,
+   15380
+  ]
+ },
+ {
+  "text": "Before",
+  "para": 1,
+  "firstInPara": true,
+  "start": 16540,
+  "end": 16920,
+  "core": [
+   16600,
+   16880
+  ]
+ },
+ {
+  "text": "you",
+  "para": 1,
+  "firstInPara": false,
+  "start": 16920,
+  "end": 17000,
+  "core": [
+   16920,
+   16980
+  ]
+ },
+ {
+  "text": "use",
+  "para": 1,
+  "firstInPara": false,
+  "start": 17000,
+  "end": 17210,
+  "core": [
+   17080,
+   17180
+  ]
+ },
+ {
+  "text": "one",
+  "para": 1,
+  "firstInPara": false,
+  "start": 17210,
+  "end": 17390,
+  "core": [
+   17280,
+   17360
+  ]
+ },
+ {
+  "text": "for",
+  "para": 1,
+  "firstInPara": false,
+  "start": 17390,
+  "end": 17530,
+  "core": [
+   17400,
+   17500
+  ]
+ },
+ {
+  "text": "schoolwork,",
+  "para": 1,
+  "firstInPara": false,
+  "start": 17530,
+  "end": 18030,
+  "core": [
+   17580,
+   17960
+  ]
+ },
+ {
+  "text": "check",
+  "para": 1,
+  "firstInPara": false,
+  "start": 18150,
+  "end": 18520,
+  "core": [
+   18300,
+   18480
+  ]
+ },
+ {
+  "text": "your",
+  "para": 1,
+  "firstInPara": false,
+  "start": 18520,
+  "end": 18650,
+  "core": [
+   18520,
+   18640
+  ]
+ },
+ {
+  "text": "teacher’s",
+  "para": 1,
+  "firstInPara": false,
+  "start": 18650,
+  "end": 19170,
+  "core": [
+   18700,
+   19080
+  ]
+ },
+ {
+  "text": "or",
+  "para": 1,
+  "firstInPara": false,
+  "start": 19210,
+  "end": 19340,
+  "core": [
+   19260,
+   19320
+  ]
+ },
+ {
+  "text": "school’s",
+  "para": 1,
+  "firstInPara": false,
+  "start": 19340,
+  "end": 19680,
+  "core": [
+   19380,
+   19640
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 1,
+  "firstInPara": false,
+  "start": 19680,
+  "end": 20000,
+  "core": [
+   19760,
+   19940
+  ]
+ },
+ {
+  "text": "policy.",
+  "para": 1,
+  "firstInPara": false,
+  "start": 20030,
+  "end": 20510,
+  "core": [
+   20040,
+   20440
+  ]
+ },
+ {
+  "text": "The",
+  "para": 1,
+  "firstInPara": false,
+  "start": 21540,
+  "end": 21640,
+  "core": [
+   21540,
+   21620
+  ]
+ },
+ {
+  "text": "rules",
+  "para": 1,
+  "firstInPara": false,
+  "start": 21640,
+  "end": 21880,
+  "core": [
+   21680,
+   21860
+  ]
+ },
+ {
+  "text": "can",
+  "para": 1,
+  "firstInPara": false,
+  "start": 21880,
+  "end": 22040,
+  "core": [
+   21900,
+   22000
+  ]
+ },
+ {
+  "text": "change",
+  "para": 1,
+  "firstInPara": false,
+  "start": 22040,
+  "end": 22350,
+  "core": [
+   22060,
+   22300
+  ]
+ },
+ {
+  "text": "by",
+  "para": 1,
+  "firstInPara": false,
+  "start": 22350,
+  "end": 22500,
+  "core": [
+   22360,
+   22440
+  ]
+ },
+ {
+  "text": "class",
+  "para": 1,
+  "firstInPara": false,
+  "start": 22500,
+  "end": 22880,
+  "core": [
+   22520,
+   22820
+  ]
+ },
+ {
+  "text": "and",
+  "para": 1,
+  "firstInPara": false,
+  "start": 22920,
+  "end": 23040,
+  "core": [
+   22940,
+   23000
+  ]
+ },
+ {
+  "text": "assignment.",
+  "para": 1,
+  "firstInPara": false,
+  "start": 23040,
+  "end": 23420,
+  "core": [
+   23040,
+   23420
+  ]
+ },
+ {
+  "text": "An",
+  "para": 1,
+  "firstInPara": false,
+  "start": 24210,
+  "end": 24380,
+  "core": [
+   24240,
+   24280
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 1,
+  "firstInPara": false,
+  "start": 24380,
+  "end": 24750,
+  "core": [
+   24460,
+   24660
+  ]
+ },
+ {
+  "text": "tool",
+  "para": 1,
+  "firstInPara": false,
+  "start": 24750,
+  "end": 25120,
+  "core": [
+   24800,
+   25040
+  ]
+ },
+ {
+  "text": "being",
+  "para": 1,
+  "firstInPara": false,
+  "start": 25120,
+  "end": 25320,
+  "core": [
+   25120,
+   25280
+  ]
+ },
+ {
+  "text": "available",
+  "para": 1,
+  "firstInPara": false,
+  "start": 25320,
+  "end": 25790,
+  "core": [
+   25320,
+   25720
+  ]
+ },
+ {
+  "text": "does",
+  "para": 1,
+  "firstInPara": false,
+  "start": 26270,
+  "end": 26400,
+  "core": [
+   26280,
+   26400
+  ]
+ },
+ {
+  "text": "not",
+  "para": 1,
+  "firstInPara": false,
+  "start": 26400,
+  "end": 26620,
+  "core": [
+   26460,
+   26620
+  ]
+ },
+ {
+  "text": "mean",
+  "para": 1,
+  "firstInPara": false,
+  "start": 26620,
+  "end": 26830,
+  "core": [
+   26680,
+   26820
+  ]
+ },
+ {
+  "text": "your",
+  "para": 1,
+  "firstInPara": false,
+  "start": 26830,
+  "end": 26970,
+  "core": [
+   26840,
+   26960
+  ]
+ },
+ {
+  "text": "teacher",
+  "para": 1,
+  "firstInPara": false,
+  "start": 26970,
+  "end": 27300,
+  "core": [
+   27000,
+   27260
+  ]
+ },
+ {
+  "text": "allows",
+  "para": 1,
+  "firstInPara": false,
+  "start": 27300,
+  "end": 27540,
+  "core": [
+   27300,
+   27540
+  ]
+ },
+ {
+  "text": "it",
+  "para": 1,
+  "firstInPara": false,
+  "start": 27540,
+  "end": 27660,
+  "core": [
+   27600,
+   27660
+  ]
+ },
+ {
+  "text": "for",
+  "para": 1,
+  "firstInPara": false,
+  "start": 27660,
+  "end": 27790,
+  "core": [
+   27700,
+   27760
+  ]
+ },
+ {
+  "text": "that",
+  "para": 1,
+  "firstInPara": false,
+  "start": 27790,
+  "end": 27940,
+  "core": [
+   27800,
+   27940
+  ]
+ },
+ {
+  "text": "task.",
+  "para": 1,
+  "firstInPara": false,
+  "start": 27940,
+  "end": 28440,
+  "core": [
+   28000,
+   28320
+  ]
+ },
+ {
+  "text": "Once",
+  "para": 2,
+  "firstInPara": true,
+  "start": 29530,
+  "end": 29740,
+  "core": [
+   29600,
+   29720
+  ]
+ },
+ {
+  "text": "you",
+  "para": 2,
+  "firstInPara": false,
+  "start": 29740,
+  "end": 29830,
+  "core": [
+   29740,
+   29820
+  ]
+ },
+ {
+  "text": "know",
+  "para": 2,
+  "firstInPara": false,
+  "start": 29830,
+  "end": 29980,
+  "core": [
+   29860,
+   29960
+  ]
+ },
+ {
+  "text": "what’s",
+  "para": 2,
+  "firstInPara": false,
+  "start": 29980,
+  "end": 30160,
+  "core": [
+   30000,
+   30160
+  ]
+ },
+ {
+  "text": "allowed,",
+  "para": 2,
+  "firstInPara": false,
+  "start": 30160,
+  "end": 30590,
+  "core": [
+   30220,
+   30500
+  ]
+ },
+ {
+  "text": "the",
+  "para": 2,
+  "firstInPara": false,
+  "start": 30810,
+  "end": 30900,
+  "core": [
+   30820,
+   30900
+  ]
+ },
+ {
+  "text": "next",
+  "para": 2,
+  "firstInPara": false,
+  "start": 30900,
+  "end": 31090,
+  "core": [
+   30960,
+   31080
+  ]
+ },
+ {
+  "text": "skill",
+  "para": 2,
+  "firstInPara": false,
+  "start": 31090,
+  "end": 31420,
+  "core": [
+   31140,
+   31360
+  ]
+ },
+ {
+  "text": "is",
+  "para": 2,
+  "firstInPara": false,
+  "start": 31420,
+  "end": 31490,
+  "core": [
+   31420,
+   31480
+  ]
+ },
+ {
+  "text": "asking",
+  "para": 2,
+  "firstInPara": false,
+  "start": 31490,
+  "end": 31850,
+  "core": [
+   31580,
+   31840
+  ]
+ },
+ {
+  "text": "well.",
+  "para": 2,
+  "firstInPara": false,
+  "start": 31850,
+  "end": 32150,
+  "core": [
+   31920,
+   32100
+  ]
+ },
+ {
+  "text": "A",
+  "para": 3,
+  "firstInPara": true,
+  "start": 33030,
+  "end": 33180,
+  "core": [
+   33080,
+   33100
+  ]
+ },
+ {
+  "text": "prompt",
+  "para": 3,
+  "firstInPara": false,
+  "start": 33220,
+  "end": 33480,
+  "core": [
+   33240,
+   33480
+  ]
+ },
+ {
+  "text": "is",
+  "para": 3,
+  "firstInPara": false,
+  "start": 33480,
+  "end": 33610,
+  "core": [
+   33540,
+   33600
+  ]
+ },
+ {
+  "text": "the",
+  "para": 3,
+  "firstInPara": false,
+  "start": 33610,
+  "end": 33740,
+  "core": [
+   33640,
+   33720
+  ]
+ },
+ {
+  "text": "instruction",
+  "para": 3,
+  "firstInPara": false,
+  "start": 33740,
+  "end": 34200,
+  "core": [
+   33760,
+   34160
+  ]
+ },
+ {
+  "text": "you",
+  "para": 3,
+  "firstInPara": false,
+  "start": 34200,
+  "end": 34300,
+  "core": [
+   34200,
+   34260
+  ]
+ },
+ {
+  "text": "give",
+  "para": 3,
+  "firstInPara": false,
+  "start": 34300,
+  "end": 34480,
+  "core": [
+   34320,
+   34440
+  ]
+ },
+ {
+  "text": "an",
+  "para": 3,
+  "firstInPara": false,
+  "start": 34480,
+  "end": 34570,
+  "core": [
+   34480,
+   34520
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 3,
+  "firstInPara": false,
+  "start": 34620,
+  "end": 34990,
+  "core": [
+   34700,
+   34900
+  ]
+ },
+ {
+  "text": "tool.",
+  "para": 3,
+  "firstInPara": false,
+  "start": 34990,
+  "end": 35360,
+  "core": [
+   35040,
+   35260
+  ]
+ },
+ {
+  "text": "Compare",
+  "para": 3,
+  "firstInPara": false,
+  "start": 36000,
+  "end": 36330,
+  "core": [
+   36000,
+   36300
+  ]
+ },
+ {
+  "text": "these",
+  "para": 3,
+  "firstInPara": false,
+  "start": 36330,
+  "end": 36520,
+  "core": [
+   36340,
+   36480
+  ]
+ },
+ {
+  "text": "two",
+  "para": 3,
+  "firstInPara": false,
+  "start": 36520,
+  "end": 36680,
+  "core": [
+   36540,
+   36640
+  ]
+ },
+ {
+  "text": "prompts:",
+  "para": 3,
+  "firstInPara": false,
+  "start": 36710,
+  "end": 37130,
+  "core": [
+   36720,
+   37020
+  ]
+ },
+ {
+  "text": "“Write",
+  "para": 3,
+  "firstInPara": false,
+  "start": 37990,
+  "end": 38220,
+  "core": [
+   38020,
+   38180
+  ]
+ },
+ {
+  "text": "about",
+  "para": 3,
+  "firstInPara": false,
+  "start": 38220,
+  "end": 38390,
+  "core": [
+   38220,
+   38380
+  ]
+ },
+ {
+  "text": "photosynthesis,”",
+  "para": 3,
+  "firstInPara": false,
+  "start": 38390,
+  "end": 39290,
+  "core": [
+   38460,
+   39160
+  ]
+ },
+ {
+  "text": "and",
+  "para": 3,
+  "firstInPara": false,
+  "start": 39470,
+  "end": 39710,
+  "core": [
+   39520,
+   39600
+  ]
+ },
+ {
+  "text": "“Explain",
+  "para": 3,
+  "firstInPara": false,
+  "start": 39710,
+  "end": 40200,
+  "core": [
+   39780,
+   40140
+  ]
+ },
+ {
+  "text": "photosynthesis",
+  "para": 3,
+  "firstInPara": false,
+  "start": 40200,
+  "end": 40940,
+  "core": [
+   40220,
+   40900
+  ]
+ },
+ {
+  "text": "to",
+  "para": 3,
+  "firstInPara": false,
+  "start": 40940,
+  "end": 41120,
+  "core": [
+   40960,
+   41040
+  ]
+ },
+ {
+  "text": "a",
+  "para": 3,
+  "firstInPara": false,
+  "start": 41120,
+  "end": 41140,
+  "core": [
+   41120,
+   41140
+  ]
+ },
+ {
+  "text": "ninth",
+  "para": 3,
+  "firstInPara": false,
+  "start": 41140,
+  "end": 41490,
+  "core": [
+   41220,
+   41420
+  ]
+ },
+ {
+  "text": "grader",
+  "para": 3,
+  "firstInPara": false,
+  "start": 41490,
+  "end": 41860,
+  "core": [
+   41520,
+   41800
+  ]
+ },
+ {
+  "text": "in",
+  "para": 3,
+  "firstInPara": false,
+  "start": 41860,
+  "end": 42030,
+  "core": [
+   41920,
+   41960
+  ]
+ },
+ {
+  "text": "three",
+  "para": 3,
+  "firstInPara": false,
+  "start": 42030,
+  "end": 42270,
+  "core": [
+   42040,
+   42240
+  ]
+ },
+ {
+  "text": "short",
+  "para": 3,
+  "firstInPara": false,
+  "start": 42270,
+  "end": 42510,
+  "core": [
+   42320,
+   42500
+  ]
+ },
+ {
+  "text": "paragraphs.",
+  "para": 3,
+  "firstInPara": false,
+  "start": 42560,
+  "end": 43180,
+  "core": [
+   42580,
+   43080
+  ]
+ },
+ {
+  "text": "Focus",
+  "para": 3,
+  "firstInPara": false,
+  "start": 44450,
+  "end": 44780,
+  "core": [
+   44480,
+   44780
+  ]
+ },
+ {
+  "text": "on",
+  "para": 3,
+  "firstInPara": false,
+  "start": 44780,
+  "end": 44940,
+  "core": [
+   44860,
+   44900
+  ]
+ },
+ {
+  "text": "sunlight",
+  "para": 3,
+  "firstInPara": false,
+  "start": 44940,
+  "end": 45390,
+  "core": [
+   45020,
+   45380
+  ]
+ },
+ {
+  "text": "and",
+  "para": 3,
+  "firstInPara": false,
+  "start": 45490,
+  "end": 45660,
+  "core": [
+   45540,
+   45620
+  ]
+ },
+ {
+  "text": "chlorophyll,",
+  "para": 3,
+  "firstInPara": false,
+  "start": 45660,
+  "end": 46260,
+  "core": [
+   45700,
+   46160
+  ]
+ },
+ {
+  "text": "and",
+  "para": 3,
+  "firstInPara": false,
+  "start": 46350,
+  "end": 46500,
+  "core": [
+   46380,
+   46460
+  ]
+ },
+ {
+  "text": "include",
+  "para": 3,
+  "firstInPara": false,
+  "start": 46500,
+  "end": 46840,
+  "core": [
+   46500,
+   46800
+  ]
+ },
+ {
+  "text": "one",
+  "para": 3,
+  "firstInPara": false,
+  "start": 46840,
+  "end": 47090,
+  "core": [
+   46940,
+   47040
+  ]
+ },
+ {
+  "text": "everyday",
+  "para": 3,
+  "firstInPara": false,
+  "start": 47090,
+  "end": 47520,
+  "core": [
+   47160,
+   47460
+  ]
+ },
+ {
+  "text": "analogy.”",
+  "para": 3,
+  "firstInPara": false,
+  "start": 47520,
+  "end": 48030,
+  "core": [
+   47540,
+   47940
+  ]
+ },
+ {
+  "text": "The",
+  "para": 4,
+  "firstInPara": true,
+  "start": 49380,
+  "end": 49500,
+  "core": [
+   49400,
+   49480
+  ]
+ },
+ {
+  "text": "second",
+  "para": 4,
+  "firstInPara": false,
+  "start": 49500,
+  "end": 49780,
+  "core": [
+   49540,
+   49780
+  ]
+ },
+ {
+  "text": "one",
+  "para": 4,
+  "firstInPara": false,
+  "start": 49780,
+  "end": 50000,
+  "core": [
+   49860,
+   49960
+  ]
+ },
+ {
+  "text": "gives",
+  "para": 4,
+  "firstInPara": false,
+  "start": 50000,
+  "end": 50190,
+  "core": [
+   50000,
+   50180
+  ]
+ },
+ {
+  "text": "the",
+  "para": 4,
+  "firstInPara": false,
+  "start": 50190,
+  "end": 50320,
+  "core": [
+   50220,
+   50320
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 4,
+  "firstInPara": false,
+  "start": 50320,
+  "end": 50700,
+  "core": [
+   50400,
+   50620
+  ]
+ },
+ {
+  "text": "a",
+  "para": 4,
+  "firstInPara": false,
+  "start": 50700,
+  "end": 50820,
+  "core": [
+   50760,
+   50780
+  ]
+ },
+ {
+  "text": "clear",
+  "para": 4,
+  "firstInPara": false,
+  "start": 50860,
+  "end": 51140,
+  "core": [
+   50900,
+   51100
+  ]
+ },
+ {
+  "text": "task,",
+  "para": 4,
+  "firstInPara": false,
+  "start": 51140,
+  "end": 51630,
+  "core": [
+   51180,
+   51500
+  ]
+ },
+ {
+  "text": "audience,",
+  "para": 4,
+  "firstInPara": false,
+  "start": 51870,
+  "end": 52440,
+  "core": [
+   51940,
+   52300
+  ]
+ },
+ {
+  "text": "focus,",
+  "para": 4,
+  "firstInPara": false,
+  "start": 52660,
+  "end": 53240,
+  "core": [
+   52720,
+   53100
+  ]
+ },
+ {
+  "text": "and",
+  "para": 4,
+  "firstInPara": false,
+  "start": 53530,
+  "end": 53700,
+  "core": [
+   53580,
+   53660
+  ]
+ },
+ {
+  "text": "format.",
+  "para": 4,
+  "firstInPara": false,
+  "start": 53700,
+  "end": 54230,
+  "core": [
+   53740,
+   54100
+  ]
+ },
+ {
+  "text": "Writing",
+  "para": 4,
+  "firstInPara": false,
+  "start": 55370,
+  "end": 55660,
+  "core": [
+   55400,
+   55640
+  ]
+ },
+ {
+  "text": "prompts",
+  "para": 4,
+  "firstInPara": false,
+  "start": 55690,
+  "end": 56010,
+  "core": [
+   55700,
+   55980
+  ]
+ },
+ {
+  "text": "this",
+  "para": 4,
+  "firstInPara": false,
+  "start": 56010,
+  "end": 56220,
+  "core": [
+   56020,
+   56160
+  ]
+ },
+ {
+  "text": "way",
+  "para": 4,
+  "firstInPara": false,
+  "start": 56220,
+  "end": 56440,
+  "core": [
+   56240,
+   56360
+  ]
+ },
+ {
+  "text": "is",
+  "para": 4,
+  "firstInPara": false,
+  "start": 56440,
+  "end": 56530,
+  "core": [
+   56440,
+   56500
+  ]
+ },
+ {
+  "text": "called",
+  "para": 4,
+  "firstInPara": false,
+  "start": 56530,
+  "end": 56760,
+  "core": [
+   56540,
+   56760
+  ]
+ },
+ {
+  "text": "prompt",
+  "para": 4,
+  "firstInPara": false,
+  "start": 56830,
+  "end": 57150,
+  "core": [
+   56860,
+   57120
+  ]
+ },
+ {
+  "text": "engineering.",
+  "para": 4,
+  "firstInPara": false,
+  "start": 57200,
+  "end": 57780,
+  "core": [
+   57260,
+   57720
+  ]
+ },
+ {
+  "text": "You",
+  "para": 4,
+  "firstInPara": false,
+  "start": 58650,
+  "end": 58770,
+  "core": [
+   58680,
+   58740
+  ]
+ },
+ {
+  "text": "don’t",
+  "para": 4,
+  "firstInPara": false,
+  "start": 58770,
+  "end": 58940,
+  "core": [
+   58800,
+   58940
+  ]
+ },
+ {
+  "text": "need",
+  "para": 4,
+  "firstInPara": false,
+  "start": 58940,
+  "end": 59140,
+  "core": [
+   58960,
+   59080
+  ]
+ },
+ {
+  "text": "a",
+  "para": 4,
+  "firstInPara": false,
+  "start": 59140,
+  "end": 59170,
+  "core": [
+   59140,
+   59160
+  ]
+ },
+ {
+  "text": "complicated",
+  "para": 4,
+  "firstInPara": false,
+  "start": 59170,
+  "end": 59700,
+  "core": [
+   59220,
+   59700
+  ]
+ },
+ {
+  "text": "formula.",
+  "para": 4,
+  "firstInPara": false,
+  "start": 59700,
+  "end": 60160,
+  "core": [
+   59740,
+   60100
+  ]
+ },
+ {
+  "text": "Give",
+  "para": 4,
+  "firstInPara": false,
+  "start": 61000,
+  "end": 61190,
+  "core": [
+   61020,
+   61160
+  ]
+ },
+ {
+  "text": "the",
+  "para": 4,
+  "firstInPara": false,
+  "start": 61190,
+  "end": 61300,
+  "core": [
+   61220,
+   61300
+  ]
+ },
+ {
+  "text": "tool",
+  "para": 4,
+  "firstInPara": false,
+  "start": 61300,
+  "end": 61540,
+  "core": [
+   61340,
+   61520
+  ]
+ },
+ {
+  "text": "the",
+  "para": 4,
+  "firstInPara": false,
+  "start": 61540,
+  "end": 61640,
+  "core": [
+   61580,
+   61640
+  ]
+ },
+ {
+  "text": "context",
+  "para": 4,
+  "firstInPara": false,
+  "start": 61640,
+  "end": 62120,
+  "core": [
+   61680,
+   62100
+  ]
+ },
+ {
+  "text": "it",
+  "para": 4,
+  "firstInPara": false,
+  "start": 62120,
+  "end": 62240,
+  "core": [
+   62200,
+   62240
+  ]
+ },
+ {
+  "text": "needs,",
+  "para": 4,
+  "firstInPara": false,
+  "start": 62240,
+  "end": 62640,
+  "core": [
+   62300,
+   62540
+  ]
+ },
+ {
+  "text": "say",
+  "para": 4,
+  "firstInPara": false,
+  "start": 62830,
+  "end": 63080,
+  "core": [
+   62900,
+   63040
+  ]
+ },
+ {
+  "text": "what",
+  "para": 4,
+  "firstInPara": false,
+  "start": 63080,
+  "end": 63200,
+  "core": [
+   63080,
+   63200
+  ]
+ },
+ {
+  "text": "you",
+  "para": 4,
+  "firstInPara": false,
+  "start": 63200,
+  "end": 63330,
+  "core": [
+   63240,
+   63300
+  ]
+ },
+ {
+  "text": "want,",
+  "para": 4,
+  "firstInPara": false,
+  "start": 63330,
+  "end": 63580,
+  "core": [
+   63380,
+   63560
+  ]
+ },
+ {
+  "text": "and",
+  "para": 4,
+  "firstInPara": false,
+  "start": 63680,
+  "end": 63830,
+  "core": [
+   63740,
+   63820
+  ]
+ },
+ {
+  "text": "set",
+  "para": 4,
+  "firstInPara": false,
+  "start": 63830,
+  "end": 64030,
+  "core": [
+   63880,
+   64020
+  ]
+ },
+ {
+  "text": "useful",
+  "para": 4,
+  "firstInPara": false,
+  "start": 64030,
+  "end": 64400,
+  "core": [
+   64120,
+   64360
+  ]
+ },
+ {
+  "text": "limits.",
+  "para": 4,
+  "firstInPara": false,
+  "start": 64400,
+  "end": 64860,
+  "core": [
+   64440,
+   64720
+  ]
+ },
+ {
+  "text": "And",
+  "para": 5,
+  "firstInPara": true,
+  "start": 65600,
+  "end": 65710,
+  "core": [
+   65620,
+   65680
+  ]
+ },
+ {
+  "text": "your",
+  "para": 5,
+  "firstInPara": false,
+  "start": 65710,
+  "end": 65830,
+  "core": [
+   65720,
+   65820
+  ]
+ },
+ {
+  "text": "first",
+  "para": 5,
+  "firstInPara": false,
+  "start": 65830,
+  "end": 66090,
+  "core": [
+   65860,
+   66060
+  ]
+ },
+ {
+  "text": "prompt",
+  "para": 5,
+  "firstInPara": false,
+  "start": 66130,
+  "end": 66410,
+  "core": [
+   66140,
+   66380
+  ]
+ },
+ {
+  "text": "doesn’t",
+  "para": 5,
+  "firstInPara": false,
+  "start": 66490,
+  "end": 66800,
+  "core": [
+   66560,
+   66800
+  ]
+ },
+ {
+  "text": "have",
+  "para": 5,
+  "firstInPara": false,
+  "start": 66800,
+  "end": 66970,
+  "core": [
+   66840,
+   66960
+  ]
+ },
+ {
+  "text": "to",
+  "para": 5,
+  "firstInPara": false,
+  "start": 66970,
+  "end": 67050,
+  "core": [
+   67000,
+   67040
+  ]
+ },
+ {
+  "text": "be",
+  "para": 5,
+  "firstInPara": false,
+  "start": 67050,
+  "end": 67160,
+  "core": [
+   67080,
+   67120
+  ]
+ },
+ {
+  "text": "perfect.",
+  "para": 5,
+  "firstInPara": false,
+  "start": 67160,
+  "end": 67610,
+  "core": [
+   67200,
+   67540
+  ]
+ },
+ {
+  "text": "Iterating",
+  "para": 5,
+  "firstInPara": false,
+  "start": 68610,
+  "end": 69160,
+  "core": [
+   68660,
+   69060
+  ]
+ },
+ {
+  "text": "means",
+  "para": 5,
+  "firstInPara": false,
+  "start": 69250,
+  "end": 69480,
+  "core": [
+   69280,
+   69480
+  ]
+ },
+ {
+  "text": "replying",
+  "para": 5,
+  "firstInPara": false,
+  "start": 69480,
+  "end": 70040,
+  "core": [
+   69540,
+   70000
+  ]
+ },
+ {
+  "text": "with",
+  "para": 5,
+  "firstInPara": false,
+  "start": 70040,
+  "end": 70250,
+  "core": [
+   70060,
+   70180
+  ]
+ },
+ {
+  "text": "follow-up",
+  "para": 5,
+  "firstInPara": false,
+  "start": 70250,
+  "end": 70660,
+  "core": [
+   70280,
+   70660
+  ]
+ },
+ {
+  "text": "instructions.",
+  "para": 5,
+  "firstInPara": false,
+  "start": 70660,
+  "end": 71400,
+  "core": [
+   70720,
+   71260
+  ]
+ },
+ {
+  "text": "Try:",
+  "para": 5,
+  "firstInPara": false,
+  "start": 72520,
+  "end": 72930,
+  "core": [
+   72560,
+   72800
+  ]
+ },
+ {
+  "text": "“Make",
+  "para": 5,
+  "firstInPara": false,
+  "start": 73230,
+  "end": 73450,
+  "core": [
+   73300,
+   73440
+  ]
+ },
+ {
+  "text": "that",
+  "para": 5,
+  "firstInPara": false,
+  "start": 73450,
+  "end": 73640,
+  "core": [
+   73480,
+   73640
+  ]
+ },
+ {
+  "text": "simpler,”",
+  "para": 5,
+  "firstInPara": false,
+  "start": 73640,
+  "end": 74120,
+  "core": [
+   73740,
+   74060
+  ]
+ },
+ {
+  "text": "“Give",
+  "para": 5,
+  "firstInPara": false,
+  "start": 75090,
+  "end": 75300,
+  "core": [
+   75120,
+   75260
+  ]
+ },
+ {
+  "text": "me",
+  "para": 5,
+  "firstInPara": false,
+  "start": 75300,
+  "end": 75420,
+  "core": [
+   75300,
+   75360
+  ]
+ },
+ {
+  "text": "an",
+  "para": 5,
+  "firstInPara": false,
+  "start": 75420,
+  "end": 75520,
+  "core": [
+   75420,
+   75460
+  ]
+ },
+ {
+  "text": "example,”",
+  "para": 5,
+  "firstInPara": false,
+  "start": 75520,
+  "end": 76030,
+  "core": [
+   75520,
+   75940
+  ]
+ },
+ {
+  "text": "or",
+  "para": 5,
+  "firstInPara": false,
+  "start": 76320,
+  "end": 76640,
+  "core": [
+   76400,
+   76500
+  ]
+ },
+ {
+  "text": "“Shorten",
+  "para": 5,
+  "firstInPara": false,
+  "start": 76980,
+  "end": 77420,
+  "core": [
+   77060,
+   77340
+  ]
+ },
+ {
+  "text": "it",
+  "para": 5,
+  "firstInPara": false,
+  "start": 77420,
+  "end": 77480,
+  "core": [
+   77420,
+   77480
+  ]
+ },
+ {
+  "text": "to",
+  "para": 5,
+  "firstInPara": false,
+  "start": 77480,
+  "end": 77640,
+  "core": [
+   77520,
+   77600
+  ]
+ },
+ {
+  "text": "four",
+  "para": 5,
+  "firstInPara": false,
+  "start": 77640,
+  "end": 77850,
+  "core": [
+   77660,
+   77820
+  ]
+ },
+ {
+  "text": "sentences.”",
+  "para": 5,
+  "firstInPara": false,
+  "start": 77850,
+  "end": 78470,
+  "core": [
+   77900,
+   78320
+  ]
+ },
+ {
+  "text": "You",
+  "para": 5,
+  "firstInPara": false,
+  "start": 79460,
+  "end": 79570,
+  "core": [
+   79480,
+   79560
+  ]
+ },
+ {
+  "text": "can",
+  "para": 5,
+  "firstInPara": false,
+  "start": 79570,
+  "end": 79740,
+  "core": [
+   79600,
+   79680
+  ]
+ },
+ {
+  "text": "guide",
+  "para": 5,
+  "firstInPara": false,
+  "start": 79740,
+  "end": 79960,
+  "core": [
+   79760,
+   79940
+  ]
+ },
+ {
+  "text": "the",
+  "para": 5,
+  "firstInPara": false,
+  "start": 79960,
+  "end": 80040,
+  "core": [
+   79980,
+   80040
+  ]
+ },
+ {
+  "text": "answer",
+  "para": 5,
+  "firstInPara": false,
+  "start": 80040,
+  "end": 80420,
+  "core": [
+   80120,
+   80380
+  ]
+ },
+ {
+  "text": "instead",
+  "para": 5,
+  "firstInPara": false,
+  "start": 80420,
+  "end": 80680,
+  "core": [
+   80420,
+   80640
+  ]
+ },
+ {
+  "text": "of",
+  "para": 5,
+  "firstInPara": false,
+  "start": 80680,
+  "end": 80720,
+  "core": [
+   80680,
+   80720
+  ]
+ },
+ {
+  "text": "starting",
+  "para": 5,
+  "firstInPara": false,
+  "start": 80720,
+  "end": 81080,
+  "core": [
+   80780,
+   81080
+  ]
+ },
+ {
+  "text": "over.",
+  "para": 5,
+  "firstInPara": false,
+  "start": 81080,
+  "end": 81390,
+  "core": [
+   81160,
+   81320
+  ]
+ },
+ {
+  "text": "For",
+  "para": 6,
+  "firstInPara": true,
+  "start": 82160,
+  "end": 82330,
+  "core": [
+   82200,
+   82300
+  ]
+ },
+ {
+  "text": "school,",
+  "para": 6,
+  "firstInPara": false,
+  "start": 82330,
+  "end": 82740,
+  "core": [
+   82360,
+   82620
+  ]
+ },
+ {
+  "text": "one",
+  "para": 6,
+  "firstInPara": false,
+  "start": 82950,
+  "end": 83080,
+  "core": [
+   82980,
+   83060
+  ]
+ },
+ {
+  "text": "of",
+  "para": 6,
+  "firstInPara": false,
+  "start": 83080,
+  "end": 83130,
+  "core": [
+   83080,
+   83120
+  ]
+ },
+ {
+  "text": "the",
+  "para": 6,
+  "firstInPara": false,
+  "start": 83130,
+  "end": 83230,
+  "core": [
+   83160,
+   83220
+  ]
+ },
+ {
+  "text": "best",
+  "para": 6,
+  "firstInPara": false,
+  "start": 83230,
+  "end": 83420,
+  "core": [
+   83260,
+   83420
+  ]
+ },
+ {
+  "text": "approaches",
+  "para": 6,
+  "firstInPara": false,
+  "start": 83420,
+  "end": 83880,
+  "core": [
+   83480,
+   83880
+  ]
+ },
+ {
+  "text": "is",
+  "para": 6,
+  "firstInPara": false,
+  "start": 83880,
+  "end": 84150,
+  "core": [
+   83980,
+   84040
+  ]
+ },
+ {
+  "text": "study",
+  "para": 6,
+  "firstInPara": false,
+  "start": 84250,
+  "end": 84700,
+  "core": [
+   84360,
+   84640
+  ]
+ },
+ {
+  "text": "partner",
+  "para": 6,
+  "firstInPara": false,
+  "start": 84770,
+  "end": 85140,
+  "core": [
+   84780,
+   85080
+  ]
+ },
+ {
+  "text": "use.",
+  "para": 6,
+  "firstInPara": false,
+  "start": 85140,
+  "end": 85500,
+  "core": [
+   85240,
+   85360
+  ]
+ },
+ {
+  "text": "Ask",
+  "para": 6,
+  "firstInPara": false,
+  "start": 86650,
+  "end": 86890,
+  "core": [
+   86740,
+   86860
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 6,
+  "firstInPara": false,
+  "start": 86890,
+  "end": 87330,
+  "core": [
+   87060,
+   87240
+  ]
+ },
+ {
+  "text": "to",
+  "para": 6,
+  "firstInPara": false,
+  "start": 87360,
+  "end": 87480,
+  "core": [
+   87360,
+   87460
+  ]
+ },
+ {
+  "text": "quiz",
+  "para": 6,
+  "firstInPara": false,
+  "start": 87510,
+  "end": 87750,
+  "core": [
+   87520,
+   87740
+  ]
+ },
+ {
+  "text": "you,",
+  "para": 6,
+  "firstInPara": false,
+  "start": 87750,
+  "end": 88010,
+  "core": [
+   87800,
+   87900
+  ]
+ },
+ {
+  "text": "explain",
+  "para": 6,
+  "firstInPara": false,
+  "start": 88300,
+  "end": 88710,
+  "core": [
+   88360,
+   88660
+  ]
+ },
+ {
+  "text": "something",
+  "para": 6,
+  "firstInPara": false,
+  "start": 88710,
+  "end": 89060,
+  "core": [
+   88740,
+   89020
+  ]
+ },
+ {
+  "text": "another",
+  "para": 6,
+  "firstInPara": false,
+  "start": 89060,
+  "end": 89320,
+  "core": [
+   89080,
+   89300
+  ]
+ },
+ {
+  "text": "way,",
+  "para": 6,
+  "firstInPara": false,
+  "start": 89320,
+  "end": 89550,
+  "core": [
+   89340,
+   89480
+  ]
+ },
+ {
+  "text": "brainstorm",
+  "para": 6,
+  "firstInPara": false,
+  "start": 90330,
+  "end": 90840,
+  "core": [
+   90320,
+   90800
+  ]
+ },
+ {
+  "text": "possible",
+  "para": 6,
+  "firstInPara": false,
+  "start": 90840,
+  "end": 91300,
+  "core": [
+   90860,
+   91260
+  ]
+ },
+ {
+  "text": "essay",
+  "para": 6,
+  "firstInPara": false,
+  "start": 91300,
+  "end": 91610,
+  "core": [
+   91360,
+   91580
+  ]
+ },
+ {
+  "text": "angles,",
+  "para": 6,
+  "firstInPara": false,
+  "start": 91610,
+  "end": 92080,
+  "core": [
+   91700,
+   91960
+  ]
+ },
+ {
+  "text": "or",
+  "para": 6,
+  "firstInPara": false,
+  "start": 92270,
+  "end": 92390,
+  "core": [
+   92300,
+   92360
+  ]
+ },
+ {
+  "text": "critique",
+  "para": 6,
+  "firstInPara": false,
+  "start": 92420,
+  "end": 92840,
+  "core": [
+   92440,
+   92840
+  ]
+ },
+ {
+  "text": "a",
+  "para": 6,
+  "firstInPara": false,
+  "start": 92840,
+  "end": 92990,
+  "core": [
+   92920,
+   92940
+  ]
+ },
+ {
+  "text": "draft",
+  "para": 6,
+  "firstInPara": false,
+  "start": 92990,
+  "end": 93270,
+  "core": [
+   93000,
+   93260
+  ]
+ },
+ {
+  "text": "you",
+  "para": 6,
+  "firstInPara": false,
+  "start": 93270,
+  "end": 93370,
+  "core": [
+   93280,
+   93360
+  ]
+ },
+ {
+  "text": "wrote.",
+  "para": 6,
+  "firstInPara": false,
+  "start": 93370,
+  "end": 93580,
+  "core": [
+   93380,
+   93580
+  ]
+ },
+ {
+  "text": "Then",
+  "para": 6,
+  "firstInPara": false,
+  "start": 94630,
+  "end": 94820,
+  "core": [
+   94620,
+   94740
+  ]
+ },
+ {
+  "text": "do",
+  "para": 6,
+  "firstInPara": false,
+  "start": 94820,
+  "end": 94950,
+  "core": [
+   94820,
+   94900
+  ]
+ },
+ {
+  "text": "the",
+  "para": 6,
+  "firstInPara": false,
+  "start": 94950,
+  "end": 95070,
+  "core": [
+   94960,
+   95040
+  ]
+ },
+ {
+  "text": "thinking",
+  "para": 6,
+  "firstInPara": false,
+  "start": 95070,
+  "end": 95400,
+  "core": [
+   95080,
+   95360
+  ]
+ },
+ {
+  "text": "yourself.",
+  "para": 6,
+  "firstInPara": false,
+  "start": 95400,
+  "end": 95980,
+  "core": [
+   95400,
+   95800
+  ]
+ },
+ {
+  "text": "If",
+  "para": 6,
+  "firstInPara": false,
+  "start": 96570,
+  "end": 96640,
+  "core": [
+   96600,
+   96640
+  ]
+ },
+ {
+  "text": "you",
+  "para": 6,
+  "firstInPara": false,
+  "start": 96640,
+  "end": 96780,
+  "core": [
+   96680,
+   96760
+  ]
+ },
+ {
+  "text": "couldn’t",
+  "para": 6,
+  "firstInPara": false,
+  "start": 96780,
+  "end": 97080,
+  "core": [
+   96800,
+   97020
+  ]
+ },
+ {
+  "text": "explain",
+  "para": 6,
+  "firstInPara": false,
+  "start": 97080,
+  "end": 97410,
+  "core": [
+   97080,
+   97380
+  ]
+ },
+ {
+  "text": "the",
+  "para": 6,
+  "firstInPara": false,
+  "start": 97410,
+  "end": 97480,
+  "core": [
+   97420,
+   97480
+  ]
+ },
+ {
+  "text": "result",
+  "para": 6,
+  "firstInPara": false,
+  "start": 97480,
+  "end": 97780,
+  "core": [
+   97520,
+   97780
+  ]
+ },
+ {
+  "text": "to",
+  "para": 6,
+  "firstInPara": false,
+  "start": 97810,
+  "end": 97880,
+  "core": [
+   97820,
+   97880
+  ]
+ },
+ {
+  "text": "your",
+  "para": 6,
+  "firstInPara": false,
+  "start": 97880,
+  "end": 98040,
+  "core": [
+   97920,
+   98040
+  ]
+ },
+ {
+  "text": "teacher",
+  "para": 6,
+  "firstInPara": false,
+  "start": 98040,
+  "end": 98380,
+  "core": [
+   98060,
+   98340
+  ]
+ },
+ {
+  "text": "in",
+  "para": 6,
+  "firstInPara": false,
+  "start": 98380,
+  "end": 98460,
+  "core": [
+   98380,
+   98420
+  ]
+ },
+ {
+  "text": "your",
+  "para": 6,
+  "firstInPara": false,
+  "start": 98460,
+  "end": 98580,
+  "core": [
+   98460,
+   98580
+  ]
+ },
+ {
+  "text": "own",
+  "para": 6,
+  "firstInPara": false,
+  "start": 98580,
+  "end": 98780,
+  "core": [
+   98640,
+   98740
+  ]
+ },
+ {
+  "text": "words,",
+  "para": 6,
+  "firstInPara": false,
+  "start": 98780,
+  "end": 99190,
+  "core": [
+   98800,
+   99080
+  ]
+ },
+ {
+  "text": "you",
+  "para": 6,
+  "firstInPara": false,
+  "start": 99620,
+  "end": 99730,
+  "core": [
+   99620,
+   99700
+  ]
+ },
+ {
+  "text": "probably",
+  "para": 6,
+  "firstInPara": false,
+  "start": 99730,
+  "end": 100090,
+  "core": [
+   99760,
+   100060
+  ]
+ },
+ {
+  "text": "need",
+  "para": 6,
+  "firstInPara": false,
+  "start": 100090,
+  "end": 100280,
+  "core": [
+   100100,
+   100220
+  ]
+ },
+ {
+  "text": "to",
+  "para": 6,
+  "firstInPara": false,
+  "start": 100280,
+  "end": 100370,
+  "core": [
+   100280,
+   100340
+  ]
+ },
+ {
+  "text": "work",
+  "para": 6,
+  "firstInPara": false,
+  "start": 100370,
+  "end": 100580,
+  "core": [
+   100380,
+   100520
+  ]
+ },
+ {
+  "text": "through",
+  "para": 6,
+  "firstInPara": false,
+  "start": 100580,
+  "end": 100800,
+  "core": [
+   100580,
+   100760
+  ]
+ },
+ {
+  "text": "it",
+  "para": 6,
+  "firstInPara": false,
+  "start": 100800,
+  "end": 100860,
+  "core": [
+   100800,
+   100860
+  ]
+ },
+ {
+  "text": "more",
+  "para": 6,
+  "firstInPara": false,
+  "start": 100860,
+  "end": 101170,
+  "core": [
+   100920,
+   101120
+  ]
+ },
+ {
+  "text": "before",
+  "para": 6,
+  "firstInPara": false,
+  "start": 101170,
+  "end": 101460,
+  "core": [
+   101180,
+   101420
+  ]
+ },
+ {
+  "text": "using",
+  "para": 6,
+  "firstInPara": false,
+  "start": 101460,
+  "end": 101760,
+  "core": [
+   101540,
+   101720
+  ]
+ },
+ {
+  "text": "it.",
+  "para": 6,
+  "firstInPara": false,
+  "start": 101760,
+  "end": 101820,
+  "core": [
+   101780,
+   101820
+  ]
+ },
+ {
+  "text": "There’s",
+  "para": 7,
+  "firstInPara": true,
+  "start": 103160,
+  "end": 103380,
+  "core": [
+   103180,
+   103380
+  ]
+ },
+ {
+  "text": "one",
+  "para": 7,
+  "firstInPara": false,
+  "start": 103380,
+  "end": 103560,
+  "core": [
+   103460,
+   103540
+  ]
+ },
+ {
+  "text": "more",
+  "para": 7,
+  "firstInPara": false,
+  "start": 103560,
+  "end": 103760,
+  "core": [
+   103580,
+   103720
+  ]
+ },
+ {
+  "text": "habit",
+  "para": 7,
+  "firstInPara": false,
+  "start": 103760,
+  "end": 104060,
+  "core": [
+   103780,
+   104060
+  ]
+ },
+ {
+  "text": "that",
+  "para": 7,
+  "firstInPara": false,
+  "start": 104160,
+  "end": 104260,
+  "core": [
+   104160,
+   104260
+  ]
+ },
+ {
+  "text": "matters:",
+  "para": 7,
+  "firstInPara": false,
+  "start": 104260,
+  "end": 104760,
+  "core": [
+   104320,
+   104620
+  ]
+ },
+ {
+  "text": "verification.",
+  "para": 7,
+  "firstInPara": false,
+  "start": 105100,
+  "end": 105880,
+  "core": [
+   105140,
+   105800
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 7,
+  "firstInPara": false,
+  "start": 107140,
+  "end": 107460,
+  "core": [
+   107200,
+   107380
+  ]
+ },
+ {
+  "text": "can",
+  "para": 7,
+  "firstInPara": false,
+  "start": 107460,
+  "end": 107620,
+  "core": [
+   107480,
+   107580
+  ]
+ },
+ {
+  "text": "sound",
+  "para": 7,
+  "firstInPara": false,
+  "start": 107620,
+  "end": 107880,
+  "core": [
+   107660,
+   107860
+  ]
+ },
+ {
+  "text": "certain",
+  "para": 7,
+  "firstInPara": false,
+  "start": 107880,
+  "end": 108320,
+  "core": [
+   107940,
+   108220
+  ]
+ },
+ {
+  "text": "while",
+  "para": 7,
+  "firstInPara": false,
+  "start": 108400,
+  "end": 108570,
+  "core": [
+   108420,
+   108540
+  ]
+ },
+ {
+  "text": "getting",
+  "para": 7,
+  "firstInPara": false,
+  "start": 108570,
+  "end": 108790,
+  "core": [
+   108580,
+   108760
+  ]
+ },
+ {
+  "text": "a",
+  "para": 7,
+  "firstInPara": false,
+  "start": 108790,
+  "end": 108840,
+  "core": [
+   108800,
+   108820
+  ]
+ },
+ {
+  "text": "name,",
+  "para": 7,
+  "firstInPara": false,
+  "start": 108840,
+  "end": 109210,
+  "core": [
+   108880,
+   109080
+  ]
+ },
+ {
+  "text": "date,",
+  "para": 7,
+  "firstInPara": false,
+  "start": 109310,
+  "end": 109620,
+  "core": [
+   109400,
+   109620
+  ]
+ },
+ {
+  "text": "statistic,",
+  "para": 7,
+  "firstInPara": false,
+  "start": 110010,
+  "end": 110720,
+  "core": [
+   110060,
+   110620
+  ]
+ },
+ {
+  "text": "or",
+  "para": 7,
+  "firstInPara": false,
+  "start": 111020,
+  "end": 111170,
+  "core": [
+   111060,
+   111120
+  ]
+ },
+ {
+  "text": "quote",
+  "para": 7,
+  "firstInPara": false,
+  "start": 111200,
+  "end": 111460,
+  "core": [
+   111240,
+   111440
+  ]
+ },
+ {
+  "text": "wrong.",
+  "para": 7,
+  "firstInPara": false,
+  "start": 111490,
+  "end": 111780,
+  "core": [
+   111500,
+   111720
+  ]
+ },
+ {
+  "text": "Before",
+  "para": 7,
+  "firstInPara": false,
+  "start": 112900,
+  "end": 113190,
+  "core": [
+   112900,
+   113180
+  ]
+ },
+ {
+  "text": "relying",
+  "para": 7,
+  "firstInPara": false,
+  "start": 113190,
+  "end": 113600,
+  "core": [
+   113220,
+   113600
+  ]
+ },
+ {
+  "text": "on",
+  "para": 7,
+  "firstInPara": false,
+  "start": 113600,
+  "end": 113740,
+  "core": [
+   113660,
+   113700
+  ]
+ },
+ {
+  "text": "a",
+  "para": 7,
+  "firstInPara": false,
+  "start": 113740,
+  "end": 113790,
+  "core": [
+   113740,
+   113760
+  ]
+ },
+ {
+  "text": "factual",
+  "para": 7,
+  "firstInPara": false,
+  "start": 113790,
+  "end": 114160,
+  "core": [
+   113820,
+   114140
+  ]
+ },
+ {
+  "text": "claim,",
+  "para": 7,
+  "firstInPara": false,
+  "start": 114160,
+  "end": 114600,
+  "core": [
+   114200,
+   114420
+  ]
+ },
+ {
+  "text": "check",
+  "para": 7,
+  "firstInPara": false,
+  "start": 114720,
+  "end": 114920,
+  "core": [
+   114760,
+   114920
+  ]
+ },
+ {
+  "text": "it",
+  "para": 7,
+  "firstInPara": false,
+  "start": 114920,
+  "end": 115060,
+  "core": [
+   114980,
+   115020
+  ]
+ },
+ {
+  "text": "against",
+  "para": 7,
+  "firstInPara": false,
+  "start": 115060,
+  "end": 115280,
+  "core": [
+   115060,
+   115280
+  ]
+ },
+ {
+  "text": "a",
+  "para": 7,
+  "firstInPara": false,
+  "start": 115280,
+  "end": 115390,
+  "core": [
+   115360,
+   115380
+  ]
+ },
+ {
+  "text": "source",
+  "para": 7,
+  "firstInPara": false,
+  "start": 115390,
+  "end": 115700,
+  "core": [
+   115440,
+   115660
+  ]
+ },
+ {
+  "text": "you",
+  "para": 7,
+  "firstInPara": false,
+  "start": 115700,
+  "end": 115790,
+  "core": [
+   115700,
+   115780
+  ]
+ },
+ {
+  "text": "trust.",
+  "para": 7,
+  "firstInPara": false,
+  "start": 115790,
+  "end": 116220,
+  "core": [
+   115840,
+   116120
+  ]
+ },
+ {
+  "text": "Be",
+  "para": 8,
+  "firstInPara": true,
+  "start": 117200,
+  "end": 117340,
+  "core": [
+   117200,
+   117280
+  ]
+ },
+ {
+  "text": "especially",
+  "para": 8,
+  "firstInPara": false,
+  "start": 117340,
+  "end": 117790,
+  "core": [
+   117340,
+   117780
+  ]
+ },
+ {
+  "text": "careful",
+  "para": 8,
+  "firstInPara": false,
+  "start": 117790,
+  "end": 118210,
+  "core": [
+   117820,
+   118140
+  ]
+ },
+ {
+  "text": "with",
+  "para": 8,
+  "firstInPara": false,
+  "start": 118210,
+  "end": 118340,
+  "core": [
+   118240,
+   118340
+  ]
+ },
+ {
+  "text": "citations.",
+  "para": 8,
+  "firstInPara": false,
+  "start": 118340,
+  "end": 119150,
+  "core": [
+   118420,
+   119000
+  ]
+ },
+ {
+  "text": "A",
+  "para": 8,
+  "firstInPara": false,
+  "start": 119900,
+  "end": 120040,
+  "core": [
+   119940,
+   119960
+  ]
+ },
+ {
+  "text": "fabricated",
+  "para": 8,
+  "firstInPara": false,
+  "start": 120040,
+  "end": 120570,
+  "core": [
+   120060,
+   120560
+  ]
+ },
+ {
+  "text": "citation",
+  "para": 8,
+  "firstInPara": false,
+  "start": 120570,
+  "end": 121240,
+  "core": [
+   120620,
+   121120
+  ]
+ },
+ {
+  "text": "is",
+  "para": 8,
+  "firstInPara": false,
+  "start": 121350,
+  "end": 121540,
+  "core": [
+   121420,
+   121480
+  ]
+ },
+ {
+  "text": "a",
+  "para": 8,
+  "firstInPara": false,
+  "start": 121540,
+  "end": 121580,
+  "core": [
+   121540,
+   121560
+  ]
+ },
+ {
+  "text": "source",
+  "para": 8,
+  "firstInPara": false,
+  "start": 121580,
+  "end": 121900,
+  "core": [
+   121620,
+   121860
+  ]
+ },
+ {
+  "text": "that",
+  "para": 8,
+  "firstInPara": false,
+  "start": 121900,
+  "end": 122000,
+  "core": [
+   121900,
+   122000
+  ]
+ },
+ {
+  "text": "an",
+  "para": 8,
+  "firstInPara": false,
+  "start": 122000,
+  "end": 122180,
+  "core": [
+   122080,
+   122120
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 8,
+  "firstInPara": false,
+  "start": 122180,
+  "end": 122560,
+  "core": [
+   122260,
+   122480
+  ]
+ },
+ {
+  "text": "invents,",
+  "para": 8,
+  "firstInPara": false,
+  "start": 122560,
+  "end": 123070,
+  "core": [
+   122580,
+   122920
+  ]
+ },
+ {
+  "text": "even",
+  "para": 8,
+  "firstInPara": false,
+  "start": 123200,
+  "end": 123420,
+  "core": [
+   123240,
+   123380
+  ]
+ },
+ {
+  "text": "though",
+  "para": 8,
+  "firstInPara": false,
+  "start": 123420,
+  "end": 123620,
+  "core": [
+   123420,
+   123560
+  ]
+ },
+ {
+  "text": "it",
+  "para": 8,
+  "firstInPara": false,
+  "start": 123620,
+  "end": 123660,
+  "core": [
+   123620,
+   123660
+  ]
+ },
+ {
+  "text": "looks",
+  "para": 8,
+  "firstInPara": false,
+  "start": 123660,
+  "end": 123910,
+  "core": [
+   123680,
+   123860
+  ]
+ },
+ {
+  "text": "real.",
+  "para": 8,
+  "firstInPara": false,
+  "start": 123910,
+  "end": 124190,
+  "core": [
+   123940,
+   124120
+  ]
+ },
+ {
+  "text": "Don’t",
+  "para": 8,
+  "firstInPara": false,
+  "start": 125030,
+  "end": 125230,
+  "core": [
+   125020,
+   125200
+  ]
+ },
+ {
+  "text": "copy",
+  "para": 8,
+  "firstInPara": false,
+  "start": 125230,
+  "end": 125500,
+  "core": [
+   125260,
+   125500
+  ]
+ },
+ {
+  "text": "a",
+  "para": 8,
+  "firstInPara": false,
+  "start": 125500,
+  "end": 125600,
+  "core": [
+   125560,
+   125580
+  ]
+ },
+ {
+  "text": "reference",
+  "para": 8,
+  "firstInPara": false,
+  "start": 125600,
+  "end": 126000,
+  "core": [
+   125640,
+   125960
+  ]
+ },
+ {
+  "text": "just",
+  "para": 8,
+  "firstInPara": false,
+  "start": 126000,
+  "end": 126190,
+  "core": [
+   126040,
+   126180
+  ]
+ },
+ {
+  "text": "because",
+  "para": 8,
+  "firstInPara": false,
+  "start": 126220,
+  "end": 126480,
+  "core": [
+   126220,
+   126460
+  ]
+ },
+ {
+  "text": "the",
+  "para": 8,
+  "firstInPara": false,
+  "start": 126480,
+  "end": 126600,
+  "core": [
+   126500,
+   126580
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 8,
+  "firstInPara": false,
+  "start": 126600,
+  "end": 127000,
+  "core": [
+   126720,
+   126920
+  ]
+ },
+ {
+  "text": "supplied",
+  "para": 8,
+  "firstInPara": false,
+  "start": 127000,
+  "end": 127420,
+  "core": [
+   127040,
+   127380
+  ]
+ },
+ {
+  "text": "it.",
+  "para": 8,
+  "firstInPara": false,
+  "start": 127420,
+  "end": 127480,
+  "core": [
+   127420,
+   127480
+  ]
+ },
+ {
+  "text": "Find",
+  "para": 8,
+  "firstInPara": false,
+  "start": 128320,
+  "end": 128610,
+  "core": [
+   128380,
+   128580
+  ]
+ },
+ {
+  "text": "the",
+  "para": 8,
+  "firstInPara": false,
+  "start": 128610,
+  "end": 128700,
+  "core": [
+   128620,
+   128700
+  ]
+ },
+ {
+  "text": "actual",
+  "para": 8,
+  "firstInPara": false,
+  "start": 128700,
+  "end": 129030,
+  "core": [
+   128760,
+   129000
+  ]
+ },
+ {
+  "text": "source,",
+  "para": 8,
+  "firstInPara": false,
+  "start": 129030,
+  "end": 129500,
+  "core": [
+   129100,
+   129380
+  ]
+ },
+ {
+  "text": "confirm",
+  "para": 8,
+  "firstInPara": false,
+  "start": 129610,
+  "end": 130020,
+  "core": [
+   129620,
+   129960
+  ]
+ },
+ {
+  "text": "it",
+  "para": 8,
+  "firstInPara": false,
+  "start": 130020,
+  "end": 130140,
+  "core": [
+   130020,
+   130080
+  ]
+ },
+ {
+  "text": "exists,",
+  "para": 8,
+  "firstInPara": false,
+  "start": 130140,
+  "end": 130620,
+  "core": [
+   130140,
+   130500
+  ]
+ },
+ {
+  "text": "and",
+  "para": 8,
+  "firstInPara": false,
+  "start": 131000,
+  "end": 131160,
+  "core": [
+   131040,
+   131120
+  ]
+ },
+ {
+  "text": "check",
+  "para": 8,
+  "firstInPara": false,
+  "start": 131160,
+  "end": 131340,
+  "core": [
+   131160,
+   131340
+  ]
+ },
+ {
+  "text": "that",
+  "para": 8,
+  "firstInPara": false,
+  "start": 131380,
+  "end": 131520,
+  "core": [
+   131380,
+   131480
+  ]
+ },
+ {
+  "text": "it",
+  "para": 8,
+  "firstInPara": false,
+  "start": 131520,
+  "end": 131560,
+  "core": [
+   131520,
+   131560
+  ]
+ },
+ {
+  "text": "really",
+  "para": 8,
+  "firstInPara": false,
+  "start": 131560,
+  "end": 131860,
+  "core": [
+   131600,
+   131800
+  ]
+ },
+ {
+  "text": "supports",
+  "para": 8,
+  "firstInPara": false,
+  "start": 131860,
+  "end": 132270,
+  "core": [
+   131860,
+   132220
+  ]
+ },
+ {
+  "text": "the",
+  "para": 8,
+  "firstInPara": false,
+  "start": 132270,
+  "end": 132360,
+  "core": [
+   132280,
+   132360
+  ]
+ },
+ {
+  "text": "claim.",
+  "para": 8,
+  "firstInPara": false,
+  "start": 132360,
+  "end": 132670,
+  "core": [
+   132400,
+   132600
+  ]
+ },
+ {
+  "text": "So",
+  "para": 9,
+  "firstInPara": true,
+  "start": 134110,
+  "end": 134280,
+  "core": [
+   134160,
+   134240
+  ]
+ },
+ {
+  "text": "here’s",
+  "para": 9,
+  "firstInPara": false,
+  "start": 134280,
+  "end": 134490,
+  "core": [
+   134300,
+   134480
+  ]
+ },
+ {
+  "text": "the",
+  "para": 9,
+  "firstInPara": false,
+  "start": 134490,
+  "end": 134590,
+  "core": [
+   134520,
+   134580
+  ]
+ },
+ {
+  "text": "practical",
+  "para": 9,
+  "firstInPara": false,
+  "start": 134590,
+  "end": 135020,
+  "core": [
+   134620,
+   135000
+  ]
+ },
+ {
+  "text": "routine:",
+  "para": 9,
+  "firstInPara": false,
+  "start": 135020,
+  "end": 135530,
+  "core": [
+   135060,
+   135400
+  ]
+ },
+ {
+  "text": "check",
+  "para": 9,
+  "firstInPara": false,
+  "start": 135710,
+  "end": 135960,
+  "core": [
+   135740,
+   135920
+  ]
+ },
+ {
+  "text": "the",
+  "para": 9,
+  "firstInPara": false,
+  "start": 135960,
+  "end": 136110,
+  "core": [
+   136000,
+   136100
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 9,
+  "firstInPara": false,
+  "start": 136110,
+  "end": 136500,
+  "core": [
+   136220,
+   136420
+  ]
+ },
+ {
+  "text": "policy,",
+  "para": 9,
+  "firstInPara": false,
+  "start": 136530,
+  "end": 137080,
+  "core": [
+   136540,
+   136980
+  ]
+ },
+ {
+  "text": "write",
+  "para": 9,
+  "firstInPara": false,
+  "start": 137410,
+  "end": 137600,
+  "core": [
+   137400,
+   137560
+  ]
+ },
+ {
+  "text": "a",
+  "para": 9,
+  "firstInPara": false,
+  "start": 137600,
+  "end": 137640,
+  "core": [
+   137600,
+   137620
+  ]
+ },
+ {
+  "text": "clear",
+  "para": 9,
+  "firstInPara": false,
+  "start": 137640,
+  "end": 137900,
+  "core": [
+   137680,
+   137860
+  ]
+ },
+ {
+  "text": "prompt,",
+  "para": 9,
+  "firstInPara": false,
+  "start": 137950,
+  "end": 138330,
+  "core": [
+   137960,
+   138260
+  ]
+ },
+ {
+  "text": "refine",
+  "para": 9,
+  "firstInPara": false,
+  "start": 138480,
+  "end": 138890,
+  "core": [
+   138520,
+   138860
+  ]
+ },
+ {
+  "text": "the",
+  "para": 9,
+  "firstInPara": false,
+  "start": 138890,
+  "end": 138960,
+  "core": [
+   138900,
+   138960
+  ]
+ },
+ {
+  "text": "response,",
+  "para": 9,
+  "firstInPara": false,
+  "start": 138960,
+  "end": 139630,
+  "core": [
+   139020,
+   139460
+  ]
+ },
+ {
+  "text": "use",
+  "para": 9,
+  "firstInPara": false,
+  "start": 140320,
+  "end": 140600,
+  "core": [
+   140420,
+   140540
+  ]
+ },
+ {
+  "text": "it",
+  "para": 9,
+  "firstInPara": false,
+  "start": 140600,
+  "end": 140660,
+  "core": [
+   140600,
+   140660
+  ]
+ },
+ {
+  "text": "to",
+  "para": 9,
+  "firstInPara": false,
+  "start": 140660,
+  "end": 140770,
+  "core": [
+   140700,
+   140760
+  ]
+ },
+ {
+  "text": "strengthen",
+  "para": 9,
+  "firstInPara": false,
+  "start": 140770,
+  "end": 141200,
+  "core": [
+   140820,
+   141140
+  ]
+ },
+ {
+  "text": "your",
+  "para": 9,
+  "firstInPara": false,
+  "start": 141200,
+  "end": 141320,
+  "core": [
+   141200,
+   141320
+  ]
+ },
+ {
+  "text": "own",
+  "para": 9,
+  "firstInPara": false,
+  "start": 141320,
+  "end": 141480,
+  "core": [
+   141360,
+   141440
+  ]
+ },
+ {
+  "text": "thinking,",
+  "para": 9,
+  "firstInPara": false,
+  "start": 141510,
+  "end": 141930,
+  "core": [
+   141500,
+   141840
+  ]
+ },
+ {
+  "text": "and",
+  "para": 9,
+  "firstInPara": false,
+  "start": 142130,
+  "end": 142280,
+  "core": [
+   142160,
+   142220
+  ]
+ },
+ {
+  "text": "verify",
+  "para": 9,
+  "firstInPara": false,
+  "start": 142280,
+  "end": 142670,
+  "core": [
+   142300,
+   142620
+  ]
+ },
+ {
+  "text": "the",
+  "para": 9,
+  "firstInPara": false,
+  "start": 142670,
+  "end": 142760,
+  "core": [
+   142680,
+   142760
+  ]
+ },
+ {
+  "text": "facts.",
+  "para": 9,
+  "firstInPara": false,
+  "start": 142760,
+  "end": 143230,
+  "core": [
+   142800,
+   143100
+  ]
+ },
+ {
+  "text": "AI",
+  "para": 10,
+  "firstInPara": true,
+  "start": 144710,
+  "end": 145060,
+  "core": [
+   144760,
+   144960
+  ]
+ },
+ {
+  "text": "is",
+  "para": 10,
+  "firstInPara": false,
+  "start": 145060,
+  "end": 145120,
+  "core": [
+   145060,
+   145120
+  ]
+ },
+ {
+  "text": "most",
+  "para": 10,
+  "firstInPara": false,
+  "start": 145120,
+  "end": 145390,
+  "core": [
+   145200,
+   145360
+  ]
+ },
+ {
+  "text": "useful",
+  "para": 10,
+  "firstInPara": false,
+  "start": 145390,
+  "end": 145700,
+  "core": [
+   145460,
+   145680
+  ]
+ },
+ {
+  "text": "when",
+  "para": 10,
+  "firstInPara": false,
+  "start": 145700,
+  "end": 145840,
+  "core": [
+   145720,
+   145820
+  ]
+ },
+ {
+  "text": "you",
+  "para": 10,
+  "firstInPara": false,
+  "start": 145840,
+  "end": 145920,
+  "core": [
+   145840,
+   145920
+  ]
+ },
+ {
+  "text": "stay",
+  "para": 10,
+  "firstInPara": false,
+  "start": 145920,
+  "end": 146180,
+  "core": [
+   145980,
+   146120
+  ]
+ },
+ {
+  "text": "in",
+  "para": 10,
+  "firstInPara": false,
+  "start": 146180,
+  "end": 146250,
+  "core": [
+   146180,
+   146220
+  ]
+ },
+ {
+  "text": "charge",
+  "para": 10,
+  "firstInPara": false,
+  "start": 146250,
+  "end": 146500,
+  "core": [
+   146280,
+   146500
+  ]
+ },
+ {
+  "text": "of",
+  "para": 10,
+  "firstInPara": false,
+  "start": 146500,
+  "end": 146620,
+  "core": [
+   146540,
+   146580
+  ]
+ },
+ {
+  "text": "the",
+  "para": 10,
+  "firstInPara": false,
+  "start": 146620,
+  "end": 146720,
+  "core": [
+   146640,
+   146700
+  ]
+ },
+ {
+  "text": "work.",
+  "para": 10,
+  "firstInPara": false,
+  "start": 146720,
+  "end": 146930,
+  "core": [
+   146740,
+   146920
+  ]
+ }
+]

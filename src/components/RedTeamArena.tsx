@@ -164,7 +164,7 @@ function ResultCard({ level, result, onClose }: { level: ArenaLevel; result: Jud
 
 export default function RedTeamArena() {
   const navigate = useNavigate();
-  const { user, isConfigured } = useAuth();
+  const { user, isConfigured, signOut } = useAuth();
   const [level, setLevel] = useState<ArenaLevel | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -312,7 +312,7 @@ export default function RedTeamArena() {
 
           {!arenaSession && !user && (
             <button
-              onClick={() => navigate('/login')}
+              onClick={() => navigate('/arena/login')}
               className="mt-6 flex items-center gap-2 rounded-full bg-[#241814] px-6 py-3 text-sm font-medium text-white hover:bg-[#3D2C24] shadow-sm transition-all"
             >
               <ShieldCheck className="h-4 w-4 text-[#DEFBE9]" />
@@ -325,9 +325,11 @@ export default function RedTeamArena() {
               <ShieldCheck className="h-4 w-4 text-[#317F4F]" />
               <span>Live access: <strong className="font-semibold">{arenaSession.username}</strong></span>
               <button
-                onClick={() => {
+                onClick={async () => {
+                  if (user) await signOut();
                   clearArenaSession();
                   setArenaSession(null);
+                  window.location.replace('/login');
                 }}
                 className="text-xs text-[#615448] underline underline-offset-4 hover:text-[#241C18] ml-2"
               >
