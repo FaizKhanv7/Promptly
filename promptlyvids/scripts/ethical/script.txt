@@ -1,0 +1,19 @@
+Imagine two students working on the same essay. One asks AI for feedback on a draft they wrote. The other asks AI to write the essay and submits it as their own. Both used AI, but they did very different things.
+
+That’s the difference between AI assistance and AI-generated work. Assistance supports your thinking: brainstorming, checking grammar, or getting feedback. AI-generated work lets the tool produce the work you’re supposed to do. Before an assignment, check your teacher’s rules. If you’re unsure, ask.
+
+When AI use is allowed, disclosure means explaining how you used it. For example: “I used an AI tool to suggest questions for revising my draft.” Your teacher may want a particular format, so follow their instructions. The MLA also offers guidance for acknowledging and citing generative AI.
+
+Responsible use also means asking who an AI system might get wrong. Algorithmic bias happens when an AI system reproduces or amplifies unfair patterns in its data. Imagine a tool trained mostly on examples from one group of people. It may perform worse for people whose experiences were left out. That’s why AI output involving people should be checked carefully, especially when the stakes are high.
+
+Next, think about data privacy. What happens to the information you type into an AI tool? The answer depends on the tool and its settings. Before entering private schoolwork, personal details, or information about someone else, check how the tool stores and uses that data. When in doubt, leave sensitive details out.
+
+AI can also make false content look convincing. A deepfake is an AI-generated image, audio clip, or video that falsely portrays a real person. If you see a shocking clip, pause before sharing it.
+
+That pause is media literacy in action. Look for the original source. Check whether credible sources independently confirm the claim. A realistic-looking video, by itself, doesn’t prove an event happened.
+
+These concerns matter beyond school. The NIST AI Risk Management Framework helps organizations think about AI risks and qualities such as reliability, safety, privacy, accountability, and fairness. It’s a guide for evaluating and managing risks—not a guarantee that any system is trustworthy.
+
+Here’s the habit to take with you: know the rules, do your own thinking, explain your AI use, protect private information, and check what you see before you trust or share it.
+
+Using AI responsibly means staying in control of your choices.

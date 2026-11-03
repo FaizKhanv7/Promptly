@@ -1,12 +1,35 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { setActiveStorageUser } from '../lib/accountStorage';
+
+function authMessage(error: { code?: string; message: string } | null) {
+  if (!error) return null;
+  switch (error.code) {
+    case 'over_email_send_rate_limit':
+      return 'Supabase has reached its test email limit (2 per hour for this project). Wait before requesting another link, or set up custom SMTP in Supabase Authentication.';
+    case 'email_address_not_authorized':
+      return 'This project can only email team members right now. The site owner needs to set up email delivery.';
+    case 'email_not_confirmed':
+      return 'Please confirm your email before signing in. Check your inbox and spam folder.';
+    case 'invalid_credentials':
+      return 'We couldn’t sign you in. If you used this email before, choose “Forgot password?” to set or reset its password.';
+    case 'weak_password':
+      return 'Please choose a stronger password.';
+    default:
+      return error.message;
+  }
+}
 
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
   isConfigured: boolean;
-  signInWithEmail: (email: string) => Promise<{ error: string | null }>;
+  signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string, displayName: string, intent: 'student' | 'teacher') => Promise<{ error: string | null; needsConfirmation: boolean }>;
+  resetPassword: (email: string) => Promise<{ error: string | null }>;
+  updatePassword: (password: string) => Promise<{ error: string | null }>;
+  signInWithGoogle: (intent: 'student' | 'teacher') => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 };
 
@@ -22,37 +45,81 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) console.error('Failed to restore session', error);
+      setActiveStorageUser(data.session?.user.id ?? null);
+      setSession(data.session ?? null);
+      setLoading(false);
+    }).catch(() => {
+      setActiveStorageUser(null);
       setLoading(false);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setActiveStorageUser(newSession?.user.id ?? null);
       setSession(newSession);
     });
 
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  const signInWithEmail = async (email: string) => {
-    if (!supabase) return { error: 'Sign-in is not configured for this deployment.' };
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.href },
+  const unavailable = 'Sign-in is not configured for this deployment.';
+  const signInWithPassword: AuthContextValue['signInWithPassword'] = async (email, password) => {
+    if (!supabase) return { error: unavailable };
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error: authMessage(error) };
+  };
+  const signUp: AuthContextValue['signUp'] = async (email, password, displayName, intent) => {
+    if (!supabase) return { error: unavailable, needsConfirmation: false };
+    const { data, error } = await supabase.auth.signUp({
+      email, password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/portal`,
+        data: { display_name: displayName.trim(), intended_role: intent },
+      },
     });
+    return { error: authMessage(error), needsConfirmation: !error && !data.session };
+  };
+  const resetPassword: AuthContextValue['resetPassword'] = async (email) => {
+    if (!supabase) return { error: unavailable };
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    return { error: authMessage(error) };
+  };
+  const updatePassword: AuthContextValue['updatePassword'] = async (password) => {
+    if (!supabase) return { error: unavailable };
+    const { error } = await supabase.auth.updateUser({ password });
+    return { error: error?.message ?? null };
+  };
+  const signInWithGoogle: AuthContextValue['signInWithGoogle'] = async (intent) => {
+    if (!supabase) return { error: unavailable };
+    // This is an onboarding preference only. Teacher authorization stays in the database.
+    window.sessionStorage.setItem('promptly:auth-intent', intent);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/portal` },
+    });
+    if (error) window.sessionStorage.removeItem('promptly:auth-intent');
     return { error: error?.message ?? null };
   };
 
   const signOut = async () => {
     if (!supabase) return;
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    window.sessionStorage.removeItem('promptly:auth-intent');
   };
 
   const value: AuthContextValue = {
     user: session?.user ?? null,
     loading,
     isConfigured: supabase !== null,
-    signInWithEmail,
+    signInWithPassword,
+    signUp,
+    resetPassword,
+    updatePassword,
+    signInWithGoogle,
     signOut,
   };
 

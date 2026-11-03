@@ -28,6 +28,10 @@ import AccessibilitySettings from './pages/AccessibilitySettings';
 import AccessibilityGuide from './pages/AccessibilityGuide';
 import Blasts from './pages/Blasts';
 import ArenaLogin from './pages/ArenaLogin';
+import AccountLogin from './pages/AccountLogin';
+import PortalRoute from './components/PortalRoute';
+import RequireAccount from './components/RequireAccount';
+import ResetPassword from './pages/ResetPassword';
 import NotFound from './pages/NotFound';
 import ArenaShell from './pages/arena/ArenaShell';
 import ArenaHub from './pages/arena/ArenaHub';
@@ -56,7 +60,7 @@ function App() {
   const isTeacherRoute = location.pathname.startsWith('/teacher');
   const isTour = location.pathname.startsWith('/tour');
   // The Arena, Pro mode, and teacher workspace have dedicated navigation/header shells.
-  const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute || isTour;
+  const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute || isTour || location.pathname === '/login' || location.pathname === '/portal' || location.pathname === '/reset-password';
 
   // A new page starts at the top. Without this the browser keeps the old
   // scroll offset, so jumping between lessons lands mid-article.
@@ -96,10 +100,16 @@ function App() {
       <main>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/login" element={<AccountLogin />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/profile" element={<ProfileSettings />} />
+        <Route path="/arena/login" element={<ArenaLogin />} />
+        <Route path="/signin" element={<Navigate to="/login" replace />} />
+        <Route path="/sign-in" element={<Navigate to="/login" replace />} />
+        <Route element={<RequireAccount />}>
         <Route path="/modules" element={<ModulesOverview />} />
         <Route path="/modules/:moduleId" element={<ModulePage />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/profile" element={<ProfileSettings />} />
         <Route path="/companion" element={<Navigate to="/pro/experiment" replace />} />
         <Route path="/companion/sandbox" element={<RedTeamArena />} />
         <Route path="/companion/sandbox/training" element={<Navigate to="/pro/experiment/training" replace />} />
@@ -111,7 +121,9 @@ function App() {
         <Route path="/challenges/hallucination-hunt" element={<HallucinationHunt />} />
         <Route path="/challenges/ethics-courtroom" element={<EthicsCourtroom />} />
         <Route path="/challenges/bias-detective" element={<BiasDetective />} />
-        <Route path="/teacher" element={<TeacherView />} />
+        <Route path="/teacher" element={<PortalRoute teacher><TeacherView /></PortalRoute>} />
+        <Route path="/student" element={<PortalRoute><Dashboard /></PortalRoute>} />
+        <Route path="/portal" element={<PortalRoute landing />} />
         <Route path="/challenges/duel" element={<DuelMode />} />
         <Route path="/challenges/concept-map" element={<ConceptMapBuilder />} />
         <Route path="/challenges/debug-the-ai" element={<DebugTheAI />} />
@@ -129,9 +141,6 @@ function App() {
             </Suspense>
           }
         />
-        <Route path="/login" element={<ArenaLogin />} />
-        <Route path="/signin" element={<Navigate to="/login" replace />} />
-        <Route path="/sign-in" element={<Navigate to="/login" replace />} />
         <Route path="/arena" element={<ArenaShell />}>
           <Route index element={<ArenaHub />} />
           <Route path="list" element={<ArenaList />} />
@@ -149,6 +158,7 @@ function App() {
           <Route path="experiment/connections" element={<NeuralConnections />} />
           <Route path="track/:trackId" element={<ProTrackPage />} />
           <Route path="track/:trackId/:lessonId" element={<ProLessonPage />} />
+        </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

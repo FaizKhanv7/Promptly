@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Undo2 } from 'lucide-react';
 import { MODULES, getModule, XP, STEP_ORDER, STEP_LABELS, type StepId } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
-import ProgressBar from '../components/ProgressBar';
 import StepSidebar from '../components/lesson/StepSidebar';
 import ArticleStep from '../components/lesson/ArticleStep';
 import FlashcardsStep from '../components/lesson/FlashcardsStep';
@@ -212,11 +211,7 @@ export default function ModulePage() {
           </div>
         </div>
 
-        <div className="mt-8 max-w-xs">
-          <ProgressBar percent={progress?.percent ?? 0} trailing={`${progress?.completed ?? 0}/${progress?.total ?? STEP_ORDER.length} steps`} />
-        </div>
-
-        <div className="mt-8 flex justify-between items-center border-t border-white/10 pt-8">
+        <div className="mt-10 flex justify-between items-center">
           <Link to="/dashboard" className="text-white/50 hover:text-white text-sm transition-colors">
             View my dashboard
           </Link>
