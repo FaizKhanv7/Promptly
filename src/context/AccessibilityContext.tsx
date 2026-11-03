@@ -56,8 +56,7 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const proSection = pathname.startsWith('/pro') || pathname.startsWith('/teacher');
   // The Arena is a game with its own painted art, so it never recolours.
-  // The AI Tour is a dark cinematic scene in both modes, so it never inverts.
-  const arena = pathname.startsWith('/arena') || pathname.startsWith('/tour');
+  const arena = pathname.startsWith('/arena');
 
   useEffect(() => {
     try {

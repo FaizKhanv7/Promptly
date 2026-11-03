@@ -6,9 +6,18 @@
 import { decode, encode } from 'gpt-tokenizer';
 import { PUBLIC_DOMAIN_CORPUS, buildModel, countsAfter, toDistribution, wordsFrom, type NgramModel } from '../../lib/ngram';
 
-export const TOKEN_COLORS = [
-  '#3EEA80', '#A78BFA', '#F7B955', '#F472B6', '#5EEAD4', '#FB923C', '#C4B5FD', '#FDE047', '#86EFAC', '#F9A8D4',
+// Pastel chips in Promptly's light palette: soft fill, readable ink, a
+// slightly deeper border. `fg` doubles as the token's accent colour.
+export const TOKEN_THEME = [
+  { bg: '#DEFBE9', fg: '#1B673B', border: '#8BE3AE' },
+  { bg: '#EEE9FE', fg: '#5B3FC4', border: '#C9BCF7' },
+  { bg: '#FDEBD8', fg: '#9A4A12', border: '#F5C08F' },
+  { bg: '#FCE7F0', fg: '#A3245E', border: '#F3B3CE' },
+  { bg: '#DDF6F1', fg: '#0F6B5C', border: '#95DCCD' },
+  { bg: '#FDF3D3', fg: '#8A6206', border: '#EFD27A' },
 ];
+export const TOKEN_COLORS = TOKEN_THEME.map((t) => t.fg);
+export const tokenTheme = (i: number) => TOKEN_THEME[i % TOKEN_THEME.length];
 
 export type TourToken = {
   id: number;
@@ -102,16 +111,16 @@ export const DEFAULT_PROMPT = PRESETS[0].prompt;
 // ── Toy meaning space ──────────────────────────────────────────────────────
 
 const CATEGORY_INFO: Record<Category, { center: [number, number, number]; color: string; label: string }> = {
-  animals: { center: [-0.62, -0.42, 0.25], color: '#F7B955', label: 'Animals' },
-  nature: { center: [0.6, -0.48, -0.15], color: '#5EEAD4', label: 'Nature' },
-  people: { center: [-0.55, 0.42, -0.3], color: '#F472B6', label: 'People' },
-  feelings: { center: [0.05, 0.7, 0.35], color: '#FB923C', label: 'Feelings' },
-  actions: { center: [0.62, 0.38, 0.3], color: '#A78BFA', label: 'Actions' },
-  science: { center: [0.15, -0.05, 0.7], color: '#3EEA80', label: 'Science' },
-  food: { center: [-0.2, -0.75, -0.45], color: '#FDE047', label: 'Food' },
-  grammar: { center: [-0.05, 0.12, -0.72], color: '#94A3B8', label: 'Little words' },
-  colors: { center: [0.78, -0.05, -0.55], color: '#C4B5FD', label: 'Colors' },
-  unknown: { center: [0, 0, 0], color: '#E2E8F0', label: 'Other' },
+  animals: { center: [-0.62, -0.42, 0.25], color: '#B7791F', label: 'Animals' },
+  nature: { center: [0.6, -0.48, -0.15], color: '#0F766E', label: 'Nature' },
+  people: { center: [-0.55, 0.42, -0.3], color: '#BE185D', label: 'People' },
+  feelings: { center: [0.05, 0.7, 0.35], color: '#C2410C', label: 'Feelings' },
+  actions: { center: [0.62, 0.38, 0.3], color: '#6D28D9', label: 'Actions' },
+  science: { center: [0.15, -0.05, 0.7], color: '#1F8549', label: 'Science' },
+  food: { center: [-0.2, -0.75, -0.45], color: '#A16207', label: 'Food' },
+  grammar: { center: [-0.05, 0.12, -0.72], color: '#6B7280', label: 'Little words' },
+  colors: { center: [0.78, -0.05, -0.55], color: '#7C3AED', label: 'Colors' },
+  unknown: { center: [0, 0, 0], color: '#75685B', label: 'Other' },
 };
 
 export const CATEGORY_LABELS = Object.fromEntries(
@@ -235,19 +244,19 @@ function buildHeads(tokens: TourToken[], points: MeaningPoint[]): AttentionHead[
   return [
     {
       name: 'Neighbour head',
-      color: '#3EEA80',
+      color: '#26A75C',
       blurb: 'Looks at the words right before it, which helps with grammar.',
       weights: build((i, j) => (j === i - 1 ? 3 : j === i - 2 ? 1.6 : j === i ? 0.6 : -0.6 * (i - j))),
     },
     {
       name: 'Meaning head',
-      color: '#A78BFA',
+      color: '#7C5CE0',
       blurb: 'Looks for words with related meanings, wherever they are.',
       weights: build((i, j) => (j === i ? 0 : 2.6 - 3 * dist(points[i], points[j]))),
     },
     {
       name: 'Big-picture head',
-      color: '#F7B955',
+      color: '#D29922',
       blurb: 'Keeps the key ideas of the whole prompt in view.',
       weights: build((i, j) => (j === i ? -0.5 : (isContent[j] ? 2.2 : 0) + (j === 0 ? 0.8 : 0))),
     },
