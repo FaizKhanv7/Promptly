@@ -14,7 +14,7 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'Is this course actually free?',
     answer:
-      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free to use, with no account required to start. Signing in is optional and only used to sync your XP and badges across devices.',
+      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free to use. Create an account to access lessons and save your progress across devices.',
   },
   {
     question: 'Do I need any coding or AI experience?',
@@ -42,14 +42,14 @@ const FAQ_ITEMS: FAQItem[] = [
       'Every factual claim is tied to a specific, citable source: government agencies like NIST and the U.S. Copyright Office, standards bodies like SAE International, peer-reviewed papers, and established AI-education nonprofits like AI4K12. The full bibliography is on the Reference page.',
   },
   {
-    question: 'What happens to my progress if I don’t sign in?',
+    question: 'How is my progress saved?',
     answer:
-      'It’s saved locally on your device, so it’ll still be there next time you visit the same browser. Signing in with a magic link (no password) syncs that progress to your account and lets you appear on the leaderboard.',
+      'Sign in with your email and password to keep your progress with your account across devices.',
   },
   {
     question: 'Is the leaderboard public? Does it show my real name or email?',
     answer:
-      'The leaderboard only shows a display name you choose yourself and your avatar color: never your email. You can also skip setting up a public profile entirely and just track your own progress privately.',
+      'The leaderboard only shows the display name and avatar color you choose, never your email.',
   },
 ];
 
@@ -233,7 +233,7 @@ export default function HeroContent() {
           </div>
           <h2 className="text-[#241C18] text-3xl sm:text-4xl font-light tracking-tight">Start learning the skills shaping tomorrow</h2>
           <p className="text-[#63564A] text-base mt-4 max-w-lg mx-auto font-light">
-            Interactive, sourced, and free forever. No registration required to begin.
+            Interactive, sourced, and free to use. Create an account to begin.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3.5 mt-8">
             <Link

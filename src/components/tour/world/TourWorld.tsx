@@ -27,6 +27,10 @@ export type WorldControls = {
 // the whole route is visible from outside.
 function Atmosphere({ wide }: { wide: boolean }) {
   const scene = useThree((s) => s.scene);
+  // Portrait screens view each sight from further back (see CameraRide), so
+  // the fog starts further out too.
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  const reach = aspect < 1 ? 1 / Math.pow(aspect, 0.75) : 1;
   const fog = useRef<THREE.Fog | null>(null);
   if (!fog.current) {
     fog.current = new THREE.Fog('#FFFFFF', 16, 50);
@@ -34,8 +38,8 @@ function Atmosphere({ wide }: { wide: boolean }) {
   }
   useFrame((_, d) => {
     const f = fog.current!;
-    const near = wide ? 120 : 16;
-    const far = wide ? 420 : 50;
+    const near = wide ? 120 : 16 * reach;
+    const far = wide ? 420 : 50 * reach;
     f.near += (near - f.near) * Math.min(1, d * 1.5);
     f.far += (far - f.far) * Math.min(1, d * 1.5);
   });
@@ -52,7 +56,10 @@ export default function TourWorld({
   controls,
   onFlying,
   frame,
+  showCore,
 }: {
+  /** The outside of the model: only seen before the dive and from the recap. */
+  showCore: boolean;
   frame: { x: number; y: number };
   t: number;
   chapter: number;
@@ -73,7 +80,9 @@ export default function TourWorld({
       <hemisphereLight args={['#FFFFFF', '#CDEFD9', 1.6]} />
       <directionalLight position={[6, 10, 8]} intensity={1.1} />
       <CameraRide t={t} frame={frame} reduced={reduced} onFlying={onFlying} />
-      <AiCore mood={{ ...mood, flow: 'none' }} stationRef={station} reduced={reduced} />
+      <group visible={showCore}>
+        <AiCore mood={{ ...mood, flow: 'none' }} stationRef={station} reduced={reduced} />
+      </group>
       <NeuronTunnel reduced={reduced} />
       <group visible={near(1)}>
         <TokenGate data={data} {...zone(1)} />

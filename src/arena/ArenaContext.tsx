@@ -10,6 +10,7 @@ import { SPECIES_BY_ID, addPetXp, petDisplayName, trainerLevel } from './data/pe
 import type { ArenaSave, Equipped, OwnedPet, ShopItem, TopicId, TopicStat } from './types';
 import type { HistoryEntry } from './lib/battle';
 import { ARENA_SAVE_KEY, ARENA_UPDATED_EVENT } from './lib/saveEvents';
+import { accountStorageKey } from '../lib/accountStorage';
 
 const STORAGE_KEY = ARENA_SAVE_KEY;
 
@@ -40,7 +41,7 @@ const EMPTY_SAVE: ArenaSave = {
 
 function load(): ArenaSave {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(accountStorageKey(STORAGE_KEY));
     if (!raw) return EMPTY_SAVE;
     const p = JSON.parse(raw);
     if (!p || p.version !== 1) return EMPTY_SAVE;
@@ -109,7 +110,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+      window.localStorage.setItem(accountStorageKey(STORAGE_KEY), JSON.stringify(save));
       window.dispatchEvent(new Event(ARENA_UPDATED_EVENT));
     } catch {
       // Storage unavailable (private mode): progress just won't persist.
@@ -294,7 +295,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
 
   const resetArena = useCallback(() => {
     try {
-      window.localStorage.removeItem('promptly-arena-pos-v1');
+      window.localStorage.removeItem(accountStorageKey('promptly-arena-pos-v1'));
     } catch {
       // ignore
     }

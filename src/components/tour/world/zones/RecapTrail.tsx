@@ -51,7 +51,7 @@ export default function RecapTrail({ active, reduced }: { active: boolean; reduc
               <sphereGeometry args={[1.1, 24, 24]} />
               <meshBasicMaterial color="#1F8549" />
             </mesh>
-            <Label3D text={m.label} height={2.6} position={[0, 3.6, 0]} billboard style={{ fg: '#241C18', bg: '#FFFFFF', border: '#CDEFD9', weight: 500, shadow: true }} />
+            <Label3D text={m.label} height={4} position={[0, 4.6, 0]} billboard style={{ fg: '#241C18', bg: '#FFFFFF', border: '#CDEFD9', weight: 500, shadow: true }} />
           </group>
         );
       })}

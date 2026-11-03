@@ -119,7 +119,7 @@ export default function LayerTower({ data, beat, active, reduced }: { data: Tour
           </points>
           <Label3D text={`L${i + 1}`} height={0.45} position={[-6.2, 0.2, 4.6]} style={{ fg: '#9C8E80', weight: 500 }} />
           {active && beat >= 2 && (
-            <Label3D text={name} height={0.55} position={[6.9, 0.45, 2.5]} billboard style={{ fg: '#1B673B', bg: '#FFFFFF', border: '#CDEFD9', weight: 500, shadow: true }} />
+            <Label3D text={name} height={0.55} position={[5.4, 0.45, 3]} billboard style={{ fg: '#1B673B', bg: '#FFFFFF', border: '#CDEFD9', weight: 500, shadow: true }} />
           )}
         </group>
       ))}

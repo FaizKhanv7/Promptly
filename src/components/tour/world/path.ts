@@ -49,20 +49,20 @@ const POSES: Pose[] = [
   { pos: v(-1.2, 11, -121.5), look: v(0, 9.5, -138), chapter: 4, beat: 1 },
   { pos: v(0, 19.5, -121.5), look: v(0, 16.5, -138), chapter: 4, beat: 2 },
   // 5 · Prediction fan
-  { pos: v(0, 24.5, -154), look: v(0, 21, -170), chapter: 5, beat: 0 },
-  { pos: v(-1, 24, -155), look: v(0, 21, -170), chapter: 5, beat: 1 },
-  { pos: v(0.8, 24.5, -155.5), look: v(0, 21.2, -170), chapter: 5, beat: 2 },
+  { pos: v(0, 25, -149), look: v(0, 20.2, -170), chapter: 5, beat: 0 },
+  { pos: v(-1, 24.6, -150), look: v(0, 20.2, -170), chapter: 5, beat: 1 },
+  { pos: v(0.8, 25, -150.5), look: v(0, 20.4, -170), chapter: 5, beat: 2 },
   // 6 · Generation
-  { pos: v(-2, 21.5, -191), look: v(0.5, 20.5, -206), chapter: 6, beat: 0 },
-  { pos: v(-1, 21.2, -192), look: v(0.8, 20.5, -206), chapter: 6, beat: 1 },
-  { pos: v(0, 21.5, -193), look: v(1, 20.5, -206), chapter: 6, beat: 2 },
+  { pos: v(-2, 22, -188), look: v(0, 20.8, -206), chapter: 6, beat: 0 },
+  { pos: v(-1, 21.8, -188.5), look: v(0.2, 20.8, -206), chapter: 6, beat: 1 },
+  { pos: v(0, 22, -189), look: v(0.4, 20.8, -206), chapter: 6, beat: 2 },
   // 7 · Limits
-  { pos: v(0, 21, -229), look: v(0, 13, -244), chapter: 7, beat: 0 },
-  { pos: v(-3, 18.5, -232), look: v(0, 13.5, -244), chapter: 7, beat: 1 },
-  { pos: v(4, 18, -248), look: v(14, 16, -262), chapter: 7, beat: 2 },
+  { pos: v(0, 25, -221), look: v(0, 14, -244), chapter: 7, beat: 0 },
+  { pos: v(-4, 23, -223), look: v(0, 13.5, -244), chapter: 7, beat: 1 },
+  { pos: v(1, 19.5, -238), look: v(14, 17, -262), chapter: 7, beat: 2 },
   // 8 · Recap: pull right out and look back at the whole route
-  { pos: v(62, 52, -40), look: v(0, 8, -120), chapter: 8, beat: 0 },
-  { pos: v(48, 34, -58), look: v(0, 8, -128), chapter: 8, beat: 1 },
+  { pos: v(92, 74, -40), look: v(0, 6, -128), chapter: 8, beat: 0 },
+  { pos: v(78, 58, -55), look: v(-4, 6, -130), chapter: 8, beat: 1 },
 ];
 
 export const CURVE = new THREE.CatmullRomCurve3(
