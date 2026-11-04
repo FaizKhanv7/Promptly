@@ -8,7 +8,9 @@ export default function RequireAccount() {
   const { profile, loading: profileLoading, error: profileError, refreshProfile } = useProfile();
   const location = useLocation();
 
-  if (authLoading || (user && profileLoading)) {
+  // Only block on the very first load. Once a profile is on screen, background
+  // refreshes must never replace the page with a spinner (that unmounts it).
+  if (authLoading || (user && profileLoading && !profile)) {
     return <div role="status" className="flex min-h-screen items-center justify-center bg-[#FAF8F5] text-sm text-[#615448]">Loading your account…</div>;
   }
   if (!isConfigured || !user) return <Navigate to="/login" replace state={{ from: location.pathname, authError: oauthFailureMessage(location.search, location.hash) }} />;

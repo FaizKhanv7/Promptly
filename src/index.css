@@ -753,3 +753,28 @@ html.pro-mode.pro-light .letter-glitch-vignette--center {
 html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
   color: rgba(31, 184, 90, 0.14) !important;
 }
+
+/* ── Blast mini-game ─────────────────────────────────────────────────────
+   Bubbles drift with pure CSS (no per-frame JS). Reduced motion: no drift, no pop. */
+@keyframes blast-drift {
+  0%, 100% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1); }
+  50% { transform: translate(calc(var(--bx, 0px) + 6px), calc(var(--by, 0px) - 6px)) scale(1.04); }
+}
+@keyframes blast-pop {
+  0% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1); opacity: 1; }
+  40% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1.25); opacity: 1; }
+  100% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(0.2); opacity: 0; }
+}
+@keyframes blast-shake {
+  0%, 100% { transform: translate(var(--bx, 0px), var(--by, 0px)); }
+  25% { transform: translate(calc(var(--bx, 0px) - 6px), var(--by, 0px)); }
+  75% { transform: translate(calc(var(--bx, 0px) + 6px), var(--by, 0px)); }
+}
+.blast-bubble { transform: translate(var(--bx, 0px), var(--by, 0px)); animation: blast-drift var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite; }
+.blast-bubble[data-state='hit'] { animation: blast-pop 0.45s ease-out forwards; pointer-events: none; }
+.blast-bubble[data-state='wrong'] { animation: blast-shake 0.35s ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .blast-bubble { animation: none; }
+  .blast-bubble[data-state='hit'] { animation: none; opacity: 0; }
+  .blast-bubble[data-state='wrong'] { animation: none; }
+}

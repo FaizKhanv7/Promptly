@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import { supabase } from '../lib/supabase';
 
@@ -39,9 +39,16 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  // Which account's profile is already on screen. A re-fetch for that same
+  // account (token refresh, tab refocus, revision bump) happens quietly in the
+  // background; only a first load / account change shows the loading state, so
+  // guarded pages are never unmounted underneath the user.
+  const loadedForRef = useRef<string | null>(null);
+  const userId = user?.id ?? null;
 
   useEffect(() => {
-    if (!supabase || !user) {
+    if (!supabase || !userId) {
+      loadedForRef.current = null;
       setProfile(null);
       setError(null);
       setLoading(false);
@@ -49,21 +56,26 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }
 
     let cancelled = false;
-    setLoading(true);
+    if (loadedForRef.current !== userId) {
+      setProfile(null);
+      setLoading(true);
+    }
     setError(null);
 
     supabase
       .from('profiles')
       .select('*')
-      .eq('id', user.id)
+      .eq('id', userId)
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error) {
-          setError(error.message);
+          // A failed background refresh keeps the profile we already have.
+          if (loadedForRef.current !== userId) setError(error.message);
           setLoading(false);
           return;
         }
+        loadedForRef.current = userId;
         setProfile((data as Profile | null) ?? null);
         setLoading(false);
       });
@@ -71,7 +83,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user, revision]);
+  }, [userId, revision]);
 
   const createProfile = async (displayName: string, avatarColor: string, role: Profile['role'] = 'student') => {
     if (!supabase || !user) return { error: 'Sign-in is not configured for this deployment.' };

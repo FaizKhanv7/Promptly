@@ -1,6 +1,7 @@
 import { Shapes, Target, Zap, LayoutGrid, Users, Clock, Swords, Bot } from 'lucide-react';
 
 export type GameMode = 'sort' | 'blast' | 'live' | 'match' | 'royale';
+export const GAME_MODES: GameMode[] = ['sort', 'blast', 'live', 'match', 'royale'];
 
 const MODES: { mode: GameMode; title: string; description: string; Icon: typeof Shapes; tags: { Icon: typeof Clock; label: string }[] }[] = [
   {
