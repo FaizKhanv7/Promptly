@@ -13,7 +13,7 @@ export default function PortalRoute({ children, teacher = false, landing = false
   }
   if (!isConfigured || !user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (profileError) return <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#FAF8F5] px-6 text-center text-[#241C18]"><p>We couldn’t load your profile. {profileError}</p><button onClick={refreshProfile} className="rounded-full bg-[#241814] px-5 py-2.5 text-sm text-white">Try again</button></div>;
-  if (!profile) return <Navigate to={`/profile${location.search}`} replace />;
+  if (!profile?.username) return <Navigate to={`/username${location.search}`} replace />;
 
   const isTeacher = profile.role === 'teacher' && profile.teacher_verified === true;
   if (landing) return <Navigate to={isTeacher ? '/teacher' : '/student'} replace />;

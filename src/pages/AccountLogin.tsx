@@ -24,7 +24,7 @@ export default function AccountLogin() {
   const [error, setError] = useState(() => (location.state as { authError?: string } | null)?.authError ?? oauthFailureMessage(location.search, location.hash) ?? '');
 
   useEffect(() => {
-    if (!loading && user && !profileLoading) navigate(profile ? '/portal' : '/profile', { replace: true });
+    if (!loading && user && !profileLoading) navigate(profile?.username ? '/portal' : '/username', { replace: true });
   }, [loading, user, profileLoading, profile, navigate]);
 
   useEffect(() => {
@@ -107,7 +107,7 @@ export default function AccountLogin() {
         </div>}
         {mode === 'sign-in' && <p className="mt-5 text-xs leading-5 text-[#75675A]">Your account opens the student or teacher portal automatically based on its verified access.</p>}
         <form onSubmit={submit} className="mt-6 space-y-4">
-          {mode === 'sign-up' && <label className="block text-sm font-medium text-[#4D4037]">Username<div className="mt-2 flex items-center gap-3 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><UserRound className="h-4 w-4 text-[#317F4F]" /><input required maxLength={48} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} placeholder="Choose a username" className="w-full bg-transparent text-sm text-[#241C18] outline-none" /></div></label>}
+          {mode === 'sign-up' && <label className="block text-sm font-medium text-[#4D4037]">Username<div className="mt-2 flex items-center gap-3 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><UserRound className="h-4 w-4 text-[#317F4F]" /><input required maxLength={20} pattern="[A-Za-z0-9_]{3,20}" title="3–20 letters, numbers or underscores" autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} placeholder="Choose a username" className="w-full bg-transparent text-sm text-[#241C18] outline-none" /></div></label>}
           <label className="block text-sm font-medium text-[#4D4037]">Email address<div className="mt-2 flex items-center gap-3 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><Mail className="h-4 w-4 text-[#317F4F]" /><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="w-full bg-transparent text-sm outline-none" /></div></label>
           {mode !== 'forgot' && <label className="block text-sm font-medium text-[#4D4037]">Password<div className="mt-2 flex items-center gap-3 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><LockKeyhole className="h-4 w-4 text-[#317F4F]" /><input required type="password" minLength={8} autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === 'sign-up' ? 'At least 8 characters' : 'Your password'} className="w-full bg-transparent text-sm outline-none" /></div></label>}
           {mode === 'sign-up' && <label className="block text-sm font-medium text-[#4D4037]">Confirm password<div className="mt-2 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><input required type="password" minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter it again" className="w-full bg-transparent text-sm outline-none" /></div></label>}

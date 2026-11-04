@@ -47,6 +47,7 @@ import ProDashboard from './pages/pro/ProDashboard';
 import ProTrackPage from './pages/pro/ProTrackPage';
 import ProLessonPage from './pages/pro/ProLessonPage';
 import ProfileSettings from './pages/ProfileSettings';
+import ChooseUsername from './pages/ChooseUsername';
 
 // The tour is heavy on animation code; keep it out of the main bundle.
 const AiTour = lazy(() => import('./pages/AiTour'));
@@ -101,6 +102,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<AccountLogin />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/username" element={<ChooseUsername />} />
         <Route path="/profile" element={<ProfileSettings />} />
         <Route path="/arena/login" element={<ArenaLogin />} />
         <Route path="/signin" element={<Navigate to="/login" replace />} />
