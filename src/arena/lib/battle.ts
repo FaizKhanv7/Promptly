@@ -10,7 +10,7 @@
 // Enemies only strike after a wrong answer. Knowing the material is the
 // defence, and the pet meter / shield / heal are the safety net.
 
-import { MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../data/enemies';
+import { MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../data/enemies.ts';
 import type { ArenaQuestion, Difficulty, Enemy, PetRole, SpellId, TopicId } from '../types';
 
 export type BattlePhase = 'menu' | 'question' | 'feedback' | 'won' | 'lost';
