@@ -1,4 +1,4 @@
-// Pure battle logic for Glitch Arena. A reducer with no randomness and no
+// Pure battle logic for the arena. A reducer with no randomness and no
 // side effects, so every turn is reproducible and easy to reason about.
 // Question selection (which is random) happens outside, in ./pick.ts, and
 // arrives here as part of the `ask` action.
@@ -10,7 +10,7 @@
 // Enemies only strike after a wrong answer. Knowing the material is the
 // defence, and the pet meter / shield / heal are the safety net.
 
-import { MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../data/enemies';
+import { MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../data/enemies.ts';
 import type { ArenaQuestion, Difficulty, Enemy, PetRole, SpellId, TopicId } from '../types';
 
 export type BattlePhase = 'menu' | 'question' | 'feedback' | 'won' | 'lost';

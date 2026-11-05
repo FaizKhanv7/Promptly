@@ -9,7 +9,7 @@ import type { Equipped, ShopSlot } from '../../arena/types';
 const SLOTS: { slot: ShopSlot; title: string }[] = [
   { slot: 'hat', title: 'Headgear' },
   { slot: 'robe', title: 'Jackets' },
-  { slot: 'wand', title: 'Cursor glows' },
+  { slot: 'wand', title: 'Lamps' },
 ];
 
 export default function ArenaShop() {
@@ -23,7 +23,7 @@ export default function ArenaShop() {
     <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
       <Card className="flex h-fit flex-col items-center p-5 lg:sticky lg:top-28">
         <TrainerArt equipped={shown} size={150} />
-        <p className="mt-2 text-sm font-semibold text-[#3B2F27]">{Object.keys(preview).length > 0 ? 'Previewing' : 'Your look'}</p>
+        <p className="mt-2 text-sm font-semibold text-[#241C18]">{Object.keys(preview).length > 0 ? 'Previewing' : 'Your look'}</p>
         <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#FBEBC0] px-3 py-1 text-sm font-bold text-[#6B4B00]">
           <Coins className="h-4 w-4" aria-hidden="true" /> {save.credits} credits
         </p>
@@ -55,7 +55,7 @@ export default function ArenaShop() {
                   <li key={item.id}>
                     <Card className="flex h-full flex-col p-4">
                       <div className="flex items-center gap-3">
-                        <span className="h-9 w-9 shrink-0 rounded-full border-2 border-[#3B2F27]" style={{ background: item.color }} aria-hidden="true" />
+                        <span className="h-9 w-9 shrink-0 rounded-full border border-black/10" style={{ background: item.color }} aria-hidden="true" />
                         <div>
                           <h3 className="text-base font-bold text-[#241C18]">{item.name}</h3>
                           <p className="text-xs font-semibold text-[#615448]">
@@ -89,7 +89,7 @@ export default function ArenaShop() {
                             )}
                           </button>
                         ) : item.dropOnly ? (
-                          <span className="text-xs font-semibold text-[#9A6A00]">Defeat the Jargon Jester to unlock.</span>
+                          <span className="text-xs font-semibold text-[#9A6A00]">Defeat the Breach Warden to unlock.</span>
                         ) : (
                           <>
                             <button

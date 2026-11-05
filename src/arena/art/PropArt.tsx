@@ -2,6 +2,10 @@
 // solar arrays, data centers, greenhouses and ruins. All static inline SVG
 // (no animation), sized from the tile size so they scale with the camera.
 
+import { SPRITES_ON } from '../sprites/flag';
+import { hasSprite } from '../sprites/manifest';
+import { TILE } from '../sprites/scale';
+import Sprite from '../sprites/Sprite';
 import type { Prop } from '../world/map';
 
 const OUT = '#26322C';
@@ -173,7 +177,7 @@ function Ruin({ T }: { T: number }) {
   );
 }
 
-export default function PropArt({ prop, T }: { prop: Prop; T: number }) {
+function PropSvg({ prop, T }: { prop: Prop; T: number }) {
   switch (prop.kind) {
     case 'lamp': return <Lamp T={T} />;
     case 'relay': return <Relay T={T} />;
@@ -184,4 +188,22 @@ export default function PropArt({ prop, T }: { prop: Prop; T: number }) {
     case 'greenhouse': return <Greenhouse T={T} />;
     default: return <Ruin T={T} />;
   }
+}
+
+export default function PropArt({ prop, T }: { prop: Prop; T: number }) {
+  const svg = <PropSvg prop={prop} T={T} />;
+  const id = `prop-${prop.kind}`;
+  if (!SPRITES_ON || !hasSprite(id)) return svg;
+  const k = T / TILE;
+  return (
+    <div className="absolute bottom-0 left-0">
+      <Sprite id={id} scale={k} fallback={svg} />
+      {prop.kind === 'billboard' && (
+        // The tips stay real text: scaled-up pixel lettering would be unreadable at this size.
+        <p className="absolute flex items-center justify-center overflow-hidden text-center font-mono font-extrabold uppercase leading-tight text-[#8ff8e2]" style={{ left: 2 * k, right: 2 * k, top: 3 * k, height: 15 * k, fontSize: Math.max(7, 2.7 * k) }}>
+          {prop.text}
+        </p>
+      )}
+    </div>
+  );
 }

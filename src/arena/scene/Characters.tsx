@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, Group, MathUtils } from 'three';
 import { DEFAULT_EQUIPPED, ITEM_BY_ID } from '../data/shop';
-import { ENEMY_BY_ID } from '../data/enemies';
 import type { Equipped } from '../types';
 import type { Dir } from '../world/map';
 
@@ -140,10 +139,9 @@ export function PartnerModel({ speciesId, stage = 0, shiny = false, moving = fal
 export function GlitchModel({ enemyId, hurt = false, charging = false, reduce = false }: { enemyId: string; hurt?: boolean; charging?: boolean; reduce?: boolean }) {
   const body = useRef<Group>(null);
   const orbit = useRef<Group>(null);
-  const def = ENEMY_BY_ID[enemyId];
-  const art = def?.art ?? enemyId;
+  const art = enemyId;
   const base = art === 'buzzword-blob' ? '#9a75dd' : art === 'data-gremlin' ? '#61b581' : art === 'static-sprite' ? '#7cced1' : art === 'token-thief' ? '#345174' : '#b95067';
-  const color = new Color(hurt ? '#fff0cb' : base).offsetHSL((def?.hue ?? 0) / 360, 0, 0).getStyle();
+  const color = new Color(hurt ? '#fff0cb' : base).offsetHSL(0, 0, 0).getStyle();
   useFrame(({ clock }, delta) => {
     if (!body.current) return;
     const t = clock.elapsedTime;

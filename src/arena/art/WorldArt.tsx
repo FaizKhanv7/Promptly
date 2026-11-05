@@ -1,3 +1,5 @@
+import { SPRITES_ON } from '../sprites/flag';
+
 // Overworld sprites and tile decorations for the tech field, all inline SVG:
 // server racks and antenna masts instead of trees, crates instead of rocks,
 // LED clusters instead of flowers, a firewall in place of a gate.
@@ -171,7 +173,7 @@ export function NpcSvg({ id }: { id: 'pip' | 'vendor' | 'tipbot' }) {
     // Pip is the Promptly mascot, the same logo as the site header.
     return (
       <div className="relative h-full w-full" role="img" aria-label="Pip, your guide">
-        <div className="absolute inset-[4%] rounded-full bg-[#AAF6C7]/70 blur-[7px]" aria-hidden="true" />
+        {!SPRITES_ON && <div className="absolute inset-[4%] rounded-full bg-[#AAF6C7]/70 blur-[7px]" aria-hidden="true" />}
         <img src="/edupip.png" alt="" draggable={false} className="arena-float relative h-full w-full select-none object-contain drop-shadow-[0_3px_0_rgba(32, 56, 41,0.3)]" />
       </div>
     );

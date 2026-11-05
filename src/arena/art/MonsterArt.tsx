@@ -1,4 +1,7 @@
 import { ENEMY_BY_ID } from '../data/enemies';
+import { SPRITES_ON } from '../sprites/flag';
+import { hasSprite } from '../sprites/manifest';
+import { SpriteFit } from '../sprites/Sprite';
 
 type Props = { enemyId: string; size?: number; hurt?: boolean; className?: string };
 
@@ -99,10 +102,19 @@ function Jester() {
   );
 }
 
-export default function MonsterArt({ enemyId, size = 160, hurt = false, className }: Props) {
-  const def = ENEMY_BY_ID[enemyId];
-  const art = def?.art ?? enemyId;
-  const filters = [def?.hue ? `hue-rotate(${def.hue}deg)` : '', hurt ? 'brightness(1.4) saturate(0.6)' : ''].filter(Boolean).join(' ');
+// The old SVG art only has five drawings; the others are recolours of them.
+const SVG_ART: Record<string, [string, number]> = {
+  'jargon-jelly': ['buzzword-blob', 70],
+  'bit-blob': ['buzzword-blob', 150],
+  'cache-gremlin': ['data-gremlin', 140],
+  'overflow-gremlin': ['data-gremlin', -70],
+  'noise-sprite': ['static-sprite', 90],
+  'echo-sprite': ['static-sprite', 200],
+};
+
+function MonsterSvg({ enemyId, size = 160, hurt = false, className }: Props) {
+  const [art, hue] = SVG_ART[enemyId] ?? [enemyId, 0];
+  const filters = [hue ? `hue-rotate(${hue}deg)` : '', hurt ? 'brightness(1.4) saturate(0.6)' : ''].filter(Boolean).join(' ');
   return (
     <svg
       viewBox="-2 -6 124 122"
@@ -121,4 +133,15 @@ export default function MonsterArt({ enemyId, size = 160, hurt = false, classNam
       {art === 'jargon-jester' && <Jester />}
     </svg>
   );
+}
+
+type ArtProps = Props & { variant?: 'world' | 'battle'; pixelScale?: number; attacking?: boolean };
+
+export default function MonsterArt({ variant = 'battle', pixelScale, attacking = false, ...props }: ArtProps) {
+  const svg = <MonsterSvg {...props} />;
+  const { enemyId, size = 160, hurt = false } = props;
+  const id = `enemy-${enemyId}-${variant}`;
+  if (!SPRITES_ON || !hasSprite(id)) return svg;
+  const anim = variant === 'world' ? 'idle' : hurt ? 'hurt' : attacking ? 'attack' : 'idle';
+  return <SpriteFit id={id} width={size} pixelScale={pixelScale} anim={anim} fallback={svg} label={ENEMY_BY_ID[enemyId]?.name ?? enemyId} className={props.className} />;
 }

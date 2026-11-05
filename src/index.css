@@ -335,7 +335,16 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
   .sandbox-prompt-shimmer { animation: none; }
 }
 
-/* Glitch Arena overworld */
+/* Arena overworld */
+@keyframes arena-sprite-run {
+  from { transform: translate3d(0, var(--sprite-y), 0); }
+  to { transform: translate3d(var(--sprite-x), var(--sprite-y), 0); }
+}
+.arena-sprite { animation-name: arena-sprite-run; animation-iteration-count: infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .arena-sprite { animation: none; }
+}
+
 @keyframes arena-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
@@ -358,7 +367,7 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
   }
 }
 
-/* ── Glitch Arena: world & battle animation ───────────────────────────── */
+/* ── Arena: world & battle animation ───────────────────────────── */
 @keyframes arena-sway {
   0%, 100% { transform: rotate(-1.6deg); }
   50% { transform: rotate(1.6deg); }

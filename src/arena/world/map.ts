@@ -1,19 +1,23 @@
-// The Data Field: a 72x44 tile world in five districts. Built in code from
+// The Shattered Reach: a 72x44 tile world in five districts. Built in code from
 // a few rectangles and a seeded scatter (instead of a hand-typed grid) so
 // the layout is easy to tweak and can't end up with a ragged row.
 //
-//   Promptly Plaza  (south-west)  spawn, lab, shop, the first glitches
-//   Server Farm     (north-west)  aisles of racks, chests and a quiet terminal
-//   Research Park   (centre-east) open fields, a pond, tougher glitches
-//   Overclock Valley (north-east) the Token Thief's den, behind a firewall
-//   The Core        (far east)    the Jargon Jester's dome, behind a second firewall
+//   Waystation Deck (south-west)  spawn, station, trader, puzzle rooms, the first drifters
+//   Shardwood       (north-west)  crystal groves, chests and a quiet terminal
+//   Lumen Flats     (centre-east) open fields, a pool, tougher drifters
+//   Ember Reach     (north-east) the Charge Thief's den, behind a barrier
+//   The Breach      (far east)    the Breach Warden's dome, behind a second barrier
 //
-// A data stream (river) splits west from east, crossed by two bridges.
+// A winding rift river splits west from east, crossed by two bridges, and
+// cliffs wall off the two late areas. Trees grow in groves from a smooth noise
+// field, with thick forest around the edge of the map.
+
+import type { PuzzleId } from '../lib/puzzles';
 
 export const MAP_W = 72;
 export const MAP_H = 44;
 
-export type TileKind = 'grass' | 'flowers' | 'tree' | 'water' | 'bridge' | 'path' | 'rock' | 'building' | 'gateM' | 'gateB';
+export type TileKind = 'grass' | 'flowers' | 'tree' | 'water' | 'bridge' | 'path' | 'rock' | 'cliff' | 'building' | 'gateM' | 'gateB';
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export const DIRS: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
@@ -22,7 +26,8 @@ export type WorldEntity =
   | { type: 'npc'; id: 'pip' | 'vendor' | 'tipbot'; x: number; y: number; tip?: number }
   | { type: 'sign'; id: string; x: number; y: number }
   | { type: 'chest'; id: string; x: number; y: number; credits: number }
-  | { type: 'pad'; id: string; x: number; y: number; name: string };
+  | { type: 'pad'; id: string; x: number; y: number; name: string }
+  | { type: 'puzzle'; id: PuzzleId; x: number; y: number };
 
 export type Building = { id: 'lab' | 'kiosk' | 'dome'; x: number; y: number; w: number; h: number };
 
@@ -35,7 +40,7 @@ export const BUILDINGS: Building[] = [
 ];
 
 export const ENTITIES: WorldEntity[] = [
-  // Glitches
+  // Drifters
   { type: 'enemy', id: 'buzzword-blob', x: 11, y: 39 },
   { type: 'enemy', id: 'jargon-jelly', x: 26, y: 38 },
   { type: 'enemy', id: 'data-gremlin', x: 40, y: 37 },
@@ -55,14 +60,18 @@ export const ENTITIES: WorldEntity[] = [
   { type: 'sign', id: 'term-plaza', x: 11, y: 36 },
   { type: 'sign', id: 'term-farm', x: 18, y: 9 },
   { type: 'sign', id: 'term-park', x: 40, y: 24 },
+  // Puzzle rooms
+  { type: 'puzzle', id: 'power-grid', x: 15, y: 38 },
+  { type: 'puzzle', id: 'security-door', x: 22, y: 37 },
+  { type: 'puzzle', id: 'blackout', x: 29, y: 38 },
   // Teleport pads
-  { type: 'pad', id: 'pad-plaza', x: 7, y: 37, name: 'Promptly Plaza' },
-  { type: 'pad', id: 'pad-farm', x: 22, y: 6, name: 'Server Farm' },
-  { type: 'pad', id: 'pad-park', x: 47, y: 32, name: 'Research Park' },
-  { type: 'pad', id: 'pad-den-gate', x: 54, y: 20, name: 'North Firewall' },
-  { type: 'pad', id: 'pad-core-gate', x: 56, y: 36, name: 'East Firewall' },
-  { type: 'pad', id: 'pad-den', x: 48, y: 6, name: 'Overclock Valley' },
-  { type: 'pad', id: 'pad-core', x: 62, y: 34, name: 'The Core' },
+  { type: 'pad', id: 'pad-plaza', x: 7, y: 37, name: 'Waystation Deck' },
+  { type: 'pad', id: 'pad-farm', x: 22, y: 6, name: 'Shardwood' },
+  { type: 'pad', id: 'pad-park', x: 47, y: 32, name: 'Lumen Flats' },
+  { type: 'pad', id: 'pad-den-gate', x: 54, y: 20, name: 'North Barrier' },
+  { type: 'pad', id: 'pad-core-gate', x: 56, y: 36, name: 'East Barrier' },
+  { type: 'pad', id: 'pad-den', x: 48, y: 6, name: 'Ember Reach' },
+  { type: 'pad', id: 'pad-core', x: 62, y: 34, name: 'The Breach' },
   // Data caches
   { type: 'chest', id: 'chest-farm-nw', x: 3, y: 3, credits: 15 },
   { type: 'chest', id: 'chest-farm-ne', x: 31, y: 3, credits: 15 },
@@ -82,7 +91,7 @@ export const ENTITIES: WorldEntity[] = [
 export type PropKind = 'lamp' | 'billboard' | 'planter' | 'solar' | 'datacenter' | 'greenhouse' | 'ruin' | 'relay';
 export type Prop = { kind: PropKind; x: number; y: number; w: number; h: number; text?: string };
 
-/** The data stream that splits the field. Drawn as one animated strip. */
+/** The rift river that splits the map. Drawn as one animated strip. */
 export const RIVER = { x: 34, y1: 1, y2: 42 };
 
 const lamp = (x: number, y: number): Prop => ({ kind: 'lamp', x, y, w: 1, h: 1 });
@@ -104,7 +113,7 @@ const RAW_PROPS: Prop[] = [
   billboard(25, 9, 'CHECK DATES, NAMES AND CITATIONS'),
   billboard(36, 28, 'A CONFIDENT TONE IS NOT EVIDENCE'),
   billboard(44, 4, 'ASK WHO BENEFITS, WHO IS HARMED'),
-  billboard(60, 22, 'THE CORE: SYSTEMS CORRUPTED'),
+  billboard(60, 22, 'THE BREACH: TURN BACK'),
   // Planters
   planter(7, 30), planter(11, 30), planter(5, 24), planter(30, 36), planter(38, 22), planter(41, 32), planter(53, 30),
   // Big scenery
@@ -129,11 +138,11 @@ export const PADS = ENTITIES.filter((e): e is Extract<WorldEntity, { type: 'pad'
 
 export type District = { id: string; name: string; blurb: string; x1: number; y1: number; x2: number; y2: number };
 export const DISTRICTS: District[] = [
-  { id: 'plaza', name: 'Promptly Plaza', blurb: 'Home base: the lab, the shop and your first glitches.', x1: 1, y1: 23, x2: 33, y2: 43 },
-  { id: 'farm', name: 'Server Farm', blurb: 'Aisles of humming racks.', x1: 1, y1: 1, x2: 33, y2: 22 },
-  { id: 'park', name: 'Research Park', blurb: 'Open fields on the far side of the stream.', x1: 35, y1: 18, x2: 57, y2: 43 },
-  { id: 'den', name: 'Overclock Valley', blurb: 'The Token Thief’s den, behind the north firewall.', x1: 35, y1: 1, x2: 70, y2: 16 },
-  { id: 'core', name: 'The Core', blurb: 'The Jargon Jester’s dome, behind the east firewall.', x1: 59, y1: 18, x2: 70, y2: 43 },
+  { id: 'plaza', name: 'Waystation Deck', blurb: 'Home base: the station, the trader and your first drifters.', x1: 1, y1: 23, x2: 33, y2: 43 },
+  { id: 'farm', name: 'Shardwood', blurb: 'Groves of humming crystal.', x1: 1, y1: 1, x2: 33, y2: 22 },
+  { id: 'park', name: 'Lumen Flats', blurb: 'Open fields on the far side of the rift.', x1: 35, y1: 18, x2: 57, y2: 43 },
+  { id: 'den', name: 'Ember Reach', blurb: 'The Charge Thief’s den, behind the north barrier.', x1: 35, y1: 1, x2: 70, y2: 16 },
+  { id: 'core', name: 'The Breach', blurb: 'The Breach Warden’s dome, behind the east barrier.', x1: 59, y1: 18, x2: 70, y2: 43 },
 ];
 
 export function districtAt(x: number, y: number): District | undefined {
@@ -151,16 +160,37 @@ function mulberry32(seed: number) {
   };
 }
 
+/** Smooth 2D noise in 0-1: seeded values on a grid, blended between points. */
+function smooth(x: number, y: number, seed: number): number {
+  const at = (ix: number, iy: number) => mulberry32((ix * 73856093) ^ (iy * 19349663) ^ (seed * 83492791))();
+  const [x0, y0] = [Math.floor(x), Math.floor(y)];
+  const fade = (t: number) => t * t * (3 - 2 * t);
+  const [u, v] = [fade(x - x0), fade(y - y0)];
+  const top = at(x0, y0) * (1 - u) + at(x0 + 1, y0) * u;
+  const bottom = at(x0, y0 + 1) * (1 - u) + at(x0 + 1, y0 + 1) * u;
+  return top * (1 - v) + bottom * v;
+}
+
+/** The river's west bank on a row. Two waves give it a natural wander. */
+export function riverX(y: number): number {
+  return 34 + Math.round(Math.sin(y / 6.5) * 1.6 + Math.sin(y / 2.7 + 1) * 0.6);
+}
+
 function build(): TileKind[][] {
   const g: TileKind[][] = Array.from({ length: MAP_H }, () => Array<TileKind>(MAP_W).fill('grass'));
   const fill = (x1: number, y1: number, x2: number, y2: number, k: TileKind) => {
     for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) g[y][x] = k;
   };
+  const ellipse = (cx: number, cy: number, rx: number, ry: number, k: TileKind) => {
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) g[y][x] = k;
+  };
 
   // Water first so roads can cross it with bridges.
-  fill(34, 1, 34, 42, 'water'); // the data stream
-  fill(44, 37, 49, 40, 'water'); // pond in Research Park
-  fill(5, 17, 8, 19, 'water'); // small pool in the Server Farm
+  for (let y = 1; y <= 42; y++) fill(riverX(y), y, riverX(y) + 1, y, 'water');
+  ellipse(46.5, 38.5, 4.2, 2.8, 'water'); // lake in Lumen Flats
+  ellipse(6.5, 18, 3, 2.2, 'water'); // pool in Shardwood
+  const wasWater = new Set<string>();
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (g[y][x] === 'water') wasWater.add(`${x},${y}`);
 
   // Roads
   fill(3, 34, 57, 34, 'path'); // main east-west road
@@ -176,13 +206,12 @@ function build(): TileKind[][] {
   fill(6, 34, 6, 37, 'path'); // pad spur
   fill(20, 38, 26, 38, 'path'); // plaza south spur
   fill(20, 38, 20, 34, 'path');
-  g[21][34] = 'bridge';
-  g[34][34] = 'bridge';
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (g[y][x] === 'path' && wasWater.has(`${x},${y}`)) g[y][x] = 'bridge';
 
-  // Walls with firewalls
-  fill(35, 17, 70, 17, 'rock'); // north wall (den)
+  // Cliffs, with a gate through each
+  fill(riverX(17) + 2, 17, 70, 17, 'cliff'); // north wall (den)
   g[17][52] = 'gateM';
-  fill(58, 18, 58, 42, 'rock'); // east wall (core)
+  fill(58, 18, 58, 42, 'cliff'); // east wall (core)
   g[34][58] = 'gateB';
 
   for (const b of BUILDINGS) fill(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, 'building');
@@ -216,35 +245,68 @@ function build(): TileKind[][] {
   for (const b of BUILDINGS) for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) keepClear.add(`${x},${y}`);
   for (const p of PROPS) for (let y = p.y - 1; y <= p.y + p.h; y++) for (let x = p.x - 1; x <= p.x + p.w; x++) keepClear.add(`${x},${y}`);
 
-  // Server Farm aisles: blocks of racks with regular gaps to walk through.
-  for (const y of [12, 14, 19]) {
-    for (let x = 3; x <= 32; x++) {
-      if (x === 20 || x % 4 === 0 || g[y][x] !== 'grass' || keepClear.has(`${x},${y}`)) continue;
-      g[y][x] = 'tree';
-    }
-  }
-
-  // LED gardens in Research Park, crates around the Plaza. Only on open ground,
-  // so they never overwrite a prop's footprint.
-  const fillGrass = (x1: number, y1: number, x2: number, y2: number, k: TileKind) => {
-    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) if (g[y][x] === 'grass') g[y][x] = k;
-  };
-  fillGrass(38, 26, 42, 27, 'flowers');
-  fillGrass(50, 24, 54, 25, 'flowers');
-  fillGrass(36, 30, 39, 31, 'flowers');
-  for (const [x, y] of [[16, 31], [17, 31], [24, 36], [28, 33], [2, 36], [30, 28]]) if (g[y][x] === 'grass' && !keepClear.has(`${x},${y}`)) g[y][x] = 'rock';
-
-  // Border of racks, then a seeded scatter of racks, crates and LEDs.
+  // Forest around the map's edge, deep enough to feel like a wall of trees.
   const rand = mulberry32(20241120);
   for (let y = 0; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
-      if (x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1) {
+      const edge = Math.min(x, y, MAP_W - 1 - x, MAP_H - 1 - y);
+      if (edge === 0) {
         g[y][x] = 'tree';
         continue;
       }
       if (g[y][x] !== 'grass' || keepClear.has(`${x},${y}`)) continue;
+      // Groves and clearings come from smooth noise, so trees clump naturally.
+      const grove = smooth(x / 6, y / 5, 3) * 0.6 + smooth(x / 2.5, y / 2.5, 9) * 0.4;
+      const dense = districtAt(x, y)?.id === 'farm' ? 0.48 : 0.56;
       const r = rand();
-      g[y][x] = r < 0.07 ? 'tree' : r < 0.085 ? 'rock' : r < 0.155 ? 'flowers' : 'grass';
+      if (edge <= 2 && r < 0.75) g[y][x] = 'tree';
+      else if (grove > dense && r < 0.8) g[y][x] = 'tree';
+      else if (r > 0.975) g[y][x] = 'rock';
+      else if (smooth(x / 5, y / 5, 21) > 0.68 && r < 0.6) g[y][x] = 'flowers';
+    }
+  }
+
+  // Trees must never seal anything off: if something can't be reached, clear
+  // the shortest way through the trees to it.
+  const wall = (x: number, y: number) => g[y][x] === 'cliff' || g[y][x] === 'water' || g[y][x] === 'building';
+  const woods = (x: number, y: number) => g[y][x] === 'tree' || g[y][x] === 'rock';
+  const inMap = (x: number, y: number) => x > 0 && y > 0 && x < MAP_W - 1 && y < MAP_H - 1;
+  const reachable = () => {
+    const seen = new Set<number>([START.y * MAP_W + START.x]);
+    const queue = [START];
+    for (let i = 0; i < queue.length; i++) {
+      for (const [dx, dy] of Object.values(DIRS)) {
+        const [x, y] = [queue[i].x + dx, queue[i].y + dy];
+        if (!inMap(x, y) || seen.has(y * MAP_W + x) || wall(x, y) || woods(x, y) || entityTiles.has(`${x},${y}`)) continue;
+        seen.add(y * MAP_W + x);
+        queue.push({ x, y });
+      }
+    }
+    return seen;
+  };
+  for (const e of ENTITIES) {
+    const seen = reachable();
+    if (Object.values(DIRS).some(([dx, dy]) => seen.has((e.y + dy) * MAP_W + e.x + dx))) continue;
+    const start = e.y * MAP_W + e.x;
+    const prev = new Map<number, number>();
+    const queue = [{ x: e.x, y: e.y }];
+    for (let i = 0; i < queue.length; i++) {
+      const { x, y } = queue[i];
+      const here = y * MAP_W + x;
+      if (seen.has(here)) {
+        for (let k: number | undefined = here; k !== undefined; k = prev.get(k)) {
+          const [kx, ky] = [k % MAP_W, Math.floor(k / MAP_W)];
+          if (woods(kx, ky)) g[ky][kx] = 'grass';
+        }
+        break;
+      }
+      for (const [dx, dy] of Object.values(DIRS)) {
+        const [nx, ny] = [x + dx, y + dy];
+        const key = ny * MAP_W + nx;
+        if (!inMap(nx, ny) || key === start || prev.has(key) || wall(nx, ny)) continue;
+        prev.set(key, here);
+        queue.push({ x: nx, y: ny });
+      }
     }
   }
   return g;
@@ -265,7 +327,7 @@ export function tileBlocked(x: number, y: number, gates: Gates): boolean {
   const k = GRID[y][x];
   if (k === 'gateM') return !gates.m;
   if (k === 'gateB') return !gates.b;
-  return k === 'tree' || k === 'water' || k === 'rock' || k === 'building';
+  return k === 'tree' || k === 'water' || k === 'rock' || k === 'cliff' || k === 'building';
 }
 
 /** A free tile next to (x, y), used to place the player after a teleport. */

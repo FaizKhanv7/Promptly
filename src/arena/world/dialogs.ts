@@ -1,4 +1,4 @@
-// Dialogue content for NPCs, signs, chests, gates and glitch encounters.
+// Dialogue content for NPCs, signs, chests, gates and drifter encounters.
 // Built fresh on every interaction from the current save, so what an NPC
 // says always reflects real progress.
 
@@ -7,6 +7,7 @@ import { QUESTS } from '../data/quests';
 import { SPECIES_BY_ID } from '../data/pets';
 import type { ArenaSave } from '../types';
 import { unlockHint } from '../lib/unlock';
+import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import { TIPS } from '../data/tips';
 import type { WorldEntity } from './map';
 
@@ -34,6 +35,7 @@ export type DialogCtx = {
   activatePad: (id: string) => boolean;
   openMap: () => void;
   startMission: (terminalId: string) => void;
+  startPuzzle: (id: PuzzleId) => void;
   missionDoneToday: (terminalId: string) => boolean;
 };
 
@@ -72,7 +74,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
         : enemy.kind === 'miniboss'
           ? ` ${enemy.gimmick ?? ''}`
           : rescue && !owned
-            ? ` Weaken it, then Align it to rescue ${rescue.name}.`
+            ? ` Weaken it, then Calm it to rescue ${rescue.name}.`
             : '';
     return {
       speaker: enemy.name,
@@ -92,11 +94,25 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
       speaker: 'Study Terminal',
       portrait: 'sign',
       text: done
-        ? 'Data Mission complete for today. You can still practice for fun, or read up in the modules.'
-        : 'Data Mission: answer 3 questions straight from the course for credits. Every question comes with its explanation and source.',
+        ? 'Signal Mission complete for today. You can still practice for fun, or read up in the modules.'
+        : 'Signal Mission: answer 3 questions straight from the course for credits. Every question comes with its explanation and source.',
       choices: [
-        { label: done ? 'Practice mission' : 'Start Data Mission', run: () => ctx.startMission(entity.id) },
+        { label: done ? 'Practice mission' : 'Start Signal Mission', run: () => ctx.startMission(entity.id) },
         { label: 'Open the modules', run: () => ctx.go('/modules') },
+        { label: 'Not now', run: () => null },
+      ],
+    };
+  }
+
+  if (entity.type === 'puzzle') {
+    const def = PUZZLES[entity.id];
+    const solved = save.puzzlesDone.includes(entity.id);
+    return {
+      speaker: def.name,
+      portrait: 'sign',
+      text: solved ? `${def.solved} You can still run it again for practice.` : def.blurb,
+      choices: [
+        { label: solved ? 'Practice' : 'Fix it', run: () => ctx.startPuzzle(entity.id) },
         { label: 'Not now', run: () => null },
       ],
     };
@@ -119,12 +135,12 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
 
   if (entity.type === 'chest') {
     if (save.chestsOpened.includes(entity.id)) {
-      return { speaker: 'Data Cache', portrait: 'chest', text: 'Empty. You already pulled everything from this cache.' };
+      return { speaker: 'Supply Cache', portrait: 'chest', text: 'Empty. You already pulled everything from this cache.' };
     }
     return {
-      speaker: 'Data Cache',
+      speaker: 'Supply Cache',
       portrait: 'chest',
-      text: `You unlock the data cache and find ${entity.credits} credits!`,
+      text: `You unlock the supply cache and find ${entity.credits} credits!`,
       onDone: () => ctx.openChest(entity.id, entity.credits),
     };
   }
@@ -133,14 +149,14 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
     const slot = entity.tip ?? 0;
     const n = tipCursor[slot] ?? slot * 5;
     tipCursor[slot] = n + 1;
-    return { speaker: 'Tip Bot', portrait: 'tipbot', text: TIPS[n % TIPS.length] };
+    return { speaker: 'Helper Bot', portrait: 'tipbot', text: TIPS[n % TIPS.length] };
   }
 
   if (entity.id === 'vendor') {
     return {
-      speaker: 'Vendor Bot',
+      speaker: 'Trader',
       portrait: 'vendor',
-      text: 'Headgear, jackets and cursor glows, all earned and never sold for real money. Want to browse?',
+      text: 'Goggles, jackets and lamps, all earned out here and never sold for real money. Want to browse?',
       choices: [
         { label: 'Browse the shop', run: () => ctx.go('/arena/shop') },
         { label: 'Maybe later', run: () => null },
@@ -151,13 +167,13 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
   // Pip: story, quests and hints.
   if (!save.metGuide) {
     return chain([
-      { speaker: 'Pip', portrait: 'pip', text: 'Welcome to the AI Lab, engineer! I’m Pip, your guide. Everything you learn in the course powers your programs here.' },
-      { speaker: 'Pip', portrait: 'pip', text: 'The Overfitter corrupted our systems and scattered the four Alignment Keys. Glitches now roam the data field.' },
-      { speaker: 'Pip', portrait: 'pip', text: 'Click a glitch to fight it. Pick a program and answer to run it. Right answers hit hard, and wrong ones crash it.' },
+      { speaker: 'Pip', portrait: 'pip', text: 'You made it through! I’m Pip, your guide. This is Waystation Deck, the last safe spot in the Shattered Reach. Everything you learn in the course powers your abilities here.' },
+      { speaker: 'Pip', portrait: 'pip', text: 'The Fracture tore this dimension apart and scattered the four Power Cores. Corrupted creatures, the drifters, now roam the Reach.' },
+      { speaker: 'Pip', portrait: 'pip', text: 'Click a drifter to fight it. Pick an ability and answer to charge it. Right answers hit hard, and wrong ones fizzle out.' },
       {
         speaker: 'Pip',
         portrait: 'pip',
-        text: 'Weaken a glitch, then Align it, and it can become your pet. Try the Buzzword Blob to the south-east. Good luck!',
+        text: 'Weaken a drifter, then Calm it, and it can become your pet. Try the Murk Blob to the south-east. Three broken systems around the deck need fixing too. Good luck!',
         onDone: ctx.markGuideMet,
       },
     ]);
@@ -178,7 +194,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
             return {
               speaker: 'Pip',
               portrait: 'pip',
-              text: `Here you go: +${r.credits} credits and +${r.xp} Arena XP. The Academy thanks you!`,
+              text: `Here you go: +${r.credits} credits and +${r.xp} Arena XP. The Waystation thanks you!`,
             };
           },
         },
@@ -192,6 +208,6 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
     portrait: 'pip',
     text: next
       ? `Next up: “${next.title}.” ${next.blurb} Check your quest log any time.`
-      : 'You’ve finished every quest in the data field. More zones are on the way. Keep your keys safe!',
+      : 'You’ve finished every quest in the Reach. More dimensions are on the way. Keep your Power Cores safe!',
   };
 }

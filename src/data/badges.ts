@@ -11,7 +11,7 @@ export type BadgeCheckContext = {
   moduleProgress: ModuleProgress;
   /** How many Train Your Companion categories have reached "Mastered" (held-out accuracy, not click count). */
   companionMasteredCount: number;
-  /** Enemy ids defeated in the Glitch Arena (read from the Arena's own save). */
+  /** Enemy ids defeated in the arena (read from the Arena's own save). */
   arenaCleared: string[];
 };
 
@@ -121,8 +121,8 @@ export const BADGES: Badge[] = [
   },
   {
     id: 'glitch-buster',
-    title: 'Glitch Buster',
-    description: 'Defeat the Jargon Jester, the boss of the Data Field, in the Glitch Arena.',
+    title: 'Breach Breaker',
+    description: 'Defeat the Breach Warden, the boss of the Shattered Reach, in Driftfall.',
     shape: 'spiked-core',
     color: '#5ADC8C',
     check: ({ arenaCleared }) => arenaCleared.includes('jargon-jester'),
