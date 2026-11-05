@@ -2,7 +2,7 @@
 // Art is drawn at ten times its in-game size (a tile is 160 here), and grows
 // upward from its footprint. The ground is one painting of the real map, so
 // paths and the river are continuous curves instead of a visible tile grid.
-import { Defs, INK, blob, box, crystal, curve, ell, eye, group, path, poly, shadow, shine, stroke } from './svg.mjs';
+import { Defs, INK, blob, box, crystal, ell, eye, group, path, poly, shadow, shine, stroke } from './svg.mjs';
 
 const C = {
   teal: ['#e0fff8', '#3fe0c6', '#0f8f94'],
