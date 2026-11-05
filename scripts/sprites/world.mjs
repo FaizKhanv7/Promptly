@@ -182,17 +182,6 @@ export function gate(open) {
 }
 
 // ── Characters and interactables ─────────────────────────────────────────
-/** The guide: a small hover-drone. Frames bob. 16x24. */
-export function guideDrone(frame) {
-  const p = new Pix(16, 24);
-  const y = 3 + [0, 1, 2, 1][frame];
-  p.ball(8, y + 7, 7, 7, M.slice(1), { bias: 0.34 });
-  p.rect(3, y + 5, 10, 4, M[0]).rect(5, y + 6, 2, 2, TL[4]).rect(9, y + 6, 2, 2, TL[4]);
-  p.rect(7, y - 2, 2, 3, M[2]).set(8, y - 3, EM[4]);
-  p.rect(4, y + 15, 8, 1, frame % 2 ? TL[3] : TL[5]);
-  return p.outline();
-}
-
 export function vendor(frame) {
   const p = new Pix(16, 24);
   const y = 2 + (frame > 1 ? 1 : 0);

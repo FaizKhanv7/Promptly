@@ -105,7 +105,6 @@ add('prop-datacenter', still(W.wreck()));
 add('prop-greenhouse', still(W.biodome()));
 add('prop-ruin', still(W.monolith()));
 add('gate', { idle: { frames: [W.gate(false), W.gate(true)] } });
-add('npc-pip', { idle: { frames: range(4, W.guideDrone), fps: 4 } });
 add('npc-vendor', { idle: { frames: range(4, W.vendor), fps: 3 } });
 add('npc-tipbot', { idle: { frames: range(4, W.helperBot), fps: 3 } });
 add('terminal', still(W.terminal()));

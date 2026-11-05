@@ -40,6 +40,7 @@ import { SPRITES_ON } from '../sprites/flag';
 import { TILE, worldTileSize } from '../sprites/scale';
 import Sprite from '../sprites/Sprite';
 import TerrainCanvas from './TerrainCanvas';
+import { canStep } from './movement';
 import { Bar } from '../ui';
 import Dialogue from './Dialogue';
 import MissionOverlay from './MissionOverlay';
@@ -426,14 +427,14 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} />
-              {e.id === 'pip' && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2, height: T * 0.9, marginLeft: -T, bottom: -T * 0.25, background: 'radial-gradient(ellipse, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%)' }} aria-hidden="true" />}
-              {SPRITES_ON ? (
-                <Anchored w={T} h={T * 1.5}>
-                  <Sprite id={`npc-${e.id}`} scale={T / TILE} fallback={<NpcSvg id={e.id} />} />
-                </Anchored>
-              ) : e.id === 'pip' ? (
+              {e.id === 'pip' && !SPRITES_ON && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2, height: T * 0.9, marginLeft: -T, bottom: -T * 0.25, background: 'radial-gradient(ellipse, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%)' }} aria-hidden="true" />}
+              {e.id === 'pip' ? (
                 <Anchored w={T * 1.3} h={T * 1.3}>
                   <NpcSvg id="pip" />
+                </Anchored>
+              ) : SPRITES_ON ? (
+                <Anchored w={T} h={T * 1.5}>
+                  <Sprite id={`npc-${e.id}`} scale={T / TILE} fallback={<NpcSvg id={e.id} />} />
                 </Anchored>
               ) : (
                 <Anchored w={T * 1.0} h={T * 1.32} className="arena-breathe">
@@ -623,6 +624,7 @@ export default function Overworld() {
   /** An entity the player clicked from afar: interact once they've walked up to it. */
   const pendingRef = useRef<WorldEntity | null>(null);
   const stepRef = useRef<(d: Dir) => void>(() => {});
+  const lastStepAt = useRef(-Infinity);
   // Latest interact(), for timers and key handlers created once (they'd otherwise see stale save data).
   const interactRef = useRef<(e: WorldEntity) => void>(() => {});
   const moveTimer = useRef<number | null>(null);
@@ -880,6 +882,9 @@ export default function Overworld() {
     const nx = x + dx;
     const ny = y + dy;
     if (!inBounds(nx, ny)) return;
+    // Facing above still updates, so a refused tap turns the player instead of doing nothing.
+    const now = performance.now();
+    if (!canStep(now, lastStepAt.current, STEP_MS)) return;
 
     if (entityAt(nx, ny)) {
       // Characters, glitches and objects are used by clicking (or Enter), not by bumping into them.
@@ -898,6 +903,7 @@ export default function Overworld() {
     // A single, cheap dust puff at the feet we're leaving.
     fxRef.current?.burst(screenOf(x, y, 0.5, 0.9), { color: ['#B9D8C4', '#8FB9A0'], count: 2, speed: 30, size: 4, gravity: -10, life: 0.35, shape: 'smoke', spread: Math.PI });
     playSfx('step', save.sound);
+    lastStepAt.current = now;
     setPrev(posRef.current);
     posRef.current = { x: nx, y: ny };
     setPos(posRef.current);

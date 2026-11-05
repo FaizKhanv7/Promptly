@@ -11,7 +11,9 @@ const portraitSprite = (id: string, fallback: ReactNode, frame?: number) => (SPR
 
 function PortraitArt({ node }: { node: DialogNode }) {
   const p: Portrait = node.portrait;
-  if (p === 'pip' || p === 'vendor' || p === 'tipbot') return portraitSprite(`npc-${p}`, <NpcSvg id={p} />, 0);
+  // Pip is the real mascot art, never a sprite.
+  if (p === 'pip') return <NpcSvg id="pip" />;
+  if (p === 'vendor' || p === 'tipbot') return portraitSprite(`npc-${p}`, <NpcSvg id={p} />, 0);
   if (p === 'pad') return portraitSprite('pad', <PadSvg active />, 1);
   if (p === 'sign') return portraitSprite('terminal', <TerminalSvg />);
   if (p === 'chest') return portraitSprite('chest', <CacheSvg open />, 1);
