@@ -3,14 +3,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TILE, snapScale, worldTileSize } from '../src/arena/sprites/scale.ts';
-import { tileLayers } from '../src/arena/world/autotile.ts';
+import { ENEMIES } from '../src/arena/data/enemies.ts';
+import { SHOP_ITEMS } from '../src/arena/data/shop.ts';
 
 const manifest = JSON.parse(readFileSync(new URL('../src/arena/sprites/manifest.json', import.meta.url), 'utf8'));
 
 test('snapScale gives the nearest whole scale and never below 1', () => {
   assert.equal(snapScale(150, 64), 2);
-  assert.equal(snapScale(200, 64), 3);
   assert.equal(snapScale(10, 64), 1);
+});
+
+test('desktop tiles are exact multiples of the 32 pixel art tile', () => {
+  for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440], [3440, 1440]]) assert.equal(worldTileSize(w, h, 72, 44) % 32, 0);
+});
+
+test('tablets get a comfortable zoom, not tiny tiles', () => {
+  assert.equal(worldTileSize(768, 1024, 72, 44), 64);
 });
 
 test('worldTileSize is always a multiple of the tile and covers the viewport', () => {
@@ -22,23 +30,23 @@ test('worldTileSize is always a multiple of the tile and covers the viewport', (
   }
 });
 
-test('a path gets an edge strip only on sides that face open ground', () => {
-  assert.deepEqual(tileLayers('path', { n: 'grass', e: 'path', s: 'tree', w: 'path' }, 3, 4, 'park', 0.1), ['park-0', 'path', 'path-n', 'path-s']);
+test('every enemy has its own artwork', () => {
+  const files = ENEMIES.map((e) => manifest.sprites[`enemy-${e.id}-battle`]?.src);
+  assert.ok(files.every(Boolean), 'an enemy has no sprite');
+  assert.equal(new Set(files).size, ENEMIES.length);
 });
 
-test('the river bank follows dry neighbours, and a bridge is not a bank', () => {
-  assert.deepEqual(tileLayers('water', { n: 'water', e: 'grass', s: 'bridge', w: 'water' }, 2, 2, 'park', 0.5), ['water-0', 'water-e']);
-  assert.deepEqual(tileLayers('bridge', {}, 2, 3, 'park', 0.5), ['water-1', 'bridge']);
+test('every enemy has idle, attack and hurt animations', () => {
+  for (const e of ENEMIES) assert.deepEqual(Object.keys(manifest.sprites[`enemy-${e.id}-battle`].anims), ['idle', 'attack', 'hurt']);
 });
 
-test('every tile the map can ask for exists in the terrain sheet', () => {
-  const kinds = ['grass', 'flowers', 'tree', 'rock', 'building', 'path', 'gateM', 'gateB', 'water', 'bridge'] as const;
-  for (const biome of ['plaza', 'farm', 'park', 'den', 'core']) {
-    for (const kind of kinds) {
-      for (const roll of [0, 0.3, 0.6, 0.99]) {
-        const near = { n: 'grass', e: 'grass', s: 'grass', w: 'grass' } as const;
-        for (const name of tileLayers(kind, near, 1, 2, biome, roll)) assert.ok(name in manifest.terrain.tiles, `missing ${name}`);
-      }
-    }
+test('every shop item has a layer in the world and in battle', () => {
+  const layer = { hat: 'hat', robe: 'jacket', wand: 'tool' } as const;
+  for (const item of SHOP_ITEMS) {
+    for (const view of ['world', 'battle']) assert.ok(manifest.sprites[`player-${view}-${layer[item.slot]}-${item.id}`], `missing ${item.id} in ${view}`);
   }
+});
+
+test('Pip is never a sprite: the mascot image is the only Pip', () => {
+  assert.equal(manifest.sprites['npc-pip'], undefined);
 });

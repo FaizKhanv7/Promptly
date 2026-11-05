@@ -14,6 +14,6 @@ export type SpriteDef = {
 
 export const SPRITES = raw.sprites as Record<string, SpriteDef>;
 export const BACKDROPS = raw.backdrops as Record<string, string>;
-export const TERRAIN = raw.terrain as unknown as { src: string; tile: number; tiles: Record<string, [number, number]> };
+export const GROUND = raw.ground;
 
 export const hasSprite = (id: string) => id in SPRITES;

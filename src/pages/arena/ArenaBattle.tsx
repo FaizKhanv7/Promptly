@@ -53,10 +53,10 @@ export default function ArenaBattle() {
 }
 
 const DIFF_LABEL = { easy: 'Easy question', medium: 'Medium question', hard: 'Hard question' } as const;
-const ANSWER_COLORS = ['#D1693B', '#47BF75', '#0b8a8f', '#8A5BB8'];
+const ANSWER_COLORS = ['#D1693B', '#47BF75', '#26A75C', '#8A5BB8'];
 const SPELL_STYLE: Record<SpellId, { grad: string; glow: string; fx: string; Icon: typeof Zap }> = {
   spark: { grad: 'linear-gradient(160deg,#FFE9A0,#F2C94C)', glow: '#F2C94C', fx: '#FFD54A', Icon: Sparkles },
-  bolt: { grad: 'linear-gradient(160deg,#B2F6CC,#4BDB82)', glow: '#0b8a8f', fx: '#55EC8F', Icon: Zap },
+  bolt: { grad: 'linear-gradient(160deg,#B2F6CC,#4BDB82)', glow: '#26A75C', fx: '#55EC8F', Icon: Zap },
   nova: { grad: 'linear-gradient(160deg,#E3CCF8,#A77AD8)', glow: '#8A5BB8', fx: '#B07AE6', Icon: Star },
 };
 
@@ -83,7 +83,7 @@ function Orbs({ filled, total, color, label }: { filled: number; total: number; 
       {Array.from({ length: total }, (_, i) => (
         <span
           key={i}
-          className="h-3.5 w-3.5 rounded-full border-2 border-[#2e222f]/70"
+          className="h-3.5 w-3.5 rounded-full border border-black/10"
           style={{ background: i < filled ? `radial-gradient(circle at 35% 30%, #fff, ${color} 55%)` : '#4A3F37', boxShadow: i < filled ? `0 0 8px ${color}` : undefined }}
           aria-hidden="true"
         />
@@ -103,7 +103,7 @@ function HpBar({ value, max, label, tall = false }: { value: number; max: number
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={Math.round(value)}
-      className={`relative w-full overflow-hidden rounded-full border-[3px] border-[#2e222f] bg-[#3A302A] ${tall ? 'h-6' : 'h-[18px]'}`}
+      className={`relative w-full overflow-hidden rounded-full border border-black/10 bg-[#3A302A] ${tall ? 'h-6' : 'h-[18px]'}`}
     >
       <div className="absolute inset-y-0 left-0 bg-[#FFFFFF]/70 transition-[width] delay-300 duration-700 ease-out motion-reduce:transition-none" style={{ width: `${pct}%` }} />
       <div className="absolute inset-y-0 left-0 transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${pct}%`, background: color }} />
@@ -138,6 +138,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
   const [hurtPlayer, setHurtPlayer] = useState(false);
   const [casting, setCasting] = useState(false);
   const [lunge, setLunge] = useState(0);
+  const [lunging, setLunging] = useState(false);
   const shakeCtl = useAnimationControls();
   const [flash, setFlash] = useState<{ id: number; color: string } | null>(null);
   const [petHop, setPetHop] = useState(0);
@@ -213,18 +214,20 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
   const reserve = 0;
   const U = Math.max(260, scene.h - reserve);
   const S = Math.min(U * 0.6, scene.w * 0.5);
-  const bigEnemy = enemy.kind !== 'regular';
-  // Pixel sprites only stay crisp at whole-number scales.
-  const es = SPRITES_ON ? snapScale(S * 0.66, bigEnemy ? 96 : 64) * (bigEnemy ? 96 : 64) : S * (boss ? 0.8 : 0.66);
-  const tw = SPRITES_ON ? snapScale(S * 0.34, 48) * 48 : S * 0.38;
-  const th = SPRITES_ON ? tw * 1.5 : (tw * 124) / 104;
-  const pw = SPRITES_ON ? snapScale(S * 0.3, 64) * 64 : S * 0.3;
-  const enemyFeet: Pt = { x: scene.w * 0.8, y: U * 0.56 };
-  const trainerFeet: Pt = { x: scene.w * 0.22, y: U * 0.86 };
+  // Everyone shares one pixel size, so art never mixes crisp and chunky pixels.
+  const k = snapScale(S * 0.66, 128);
+  const es = SPRITES_ON ? (enemy.kind === 'regular' ? 128 : 144) * k : S * (boss ? 0.8 : 0.66);
+  const tw = SPRITES_ON ? 64 * k : S * 0.38;
+  const th = SPRITES_ON ? 96 * k : (tw * 124) / 104;
+  const pw = SPRITES_ON ? 64 * k : S * 0.3;
+  // Sprites stand either side of the ability menu; on tall screens they sit above it.
+  const tall = scene.h > scene.w;
+  const enemyFeet: Pt = SPRITES_ON ? { x: scene.w * (tall ? 0.72 : 0.84), y: U * (tall ? 0.42 : 0.58) } : { x: scene.w * 0.8, y: U * 0.56 };
+  const trainerFeet: Pt = SPRITES_ON ? { x: scene.w * (tall ? 0.34 : 0.17), y: U * (tall ? 0.56 : 0.66) } : { x: scene.w * 0.22, y: U * 0.86 };
   // The pet stands behind the trainer, on the far side from the pop-ups.
-  const petFeet: Pt = { x: trainerFeet.x - tw * 0.95, y: U * 0.89 };
+  const petFeet: Pt = { x: trainerFeet.x - tw * (SPRITES_ON ? 1.05 : 0.95), y: U * (SPRITES_ON ? (tall ? 0.57 : 0.67) : 0.89) };
   const enemyCenter: Pt = { x: enemyFeet.x, y: enemyFeet.y - es * 0.45 };
-  const hand = SPRITES['player-battle'].hand;
+  const hand = SPRITES['player-battle-body'].hand;
   const wand: Pt = SPRITES_ON && hand ? { x: trainerFeet.x + tw * (hand.x - 0.5), y: trainerFeet.y - th * (1 - hand.y) } : { x: trainerFeet.x + tw * 0.41, y: trainerFeet.y - th * 0.53 };
   const trainerCenter: Pt = { x: trainerFeet.x, y: trainerFeet.y - th * 0.5 };
   const petCenter: Pt = { x: petFeet.x, y: petFeet.y - pw * 0.45 };
@@ -415,11 +418,11 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
             setShown((sh) => ({ ...sh, playerHp: state.playerHp }));
           } else if (turn.assist === 'Pet shield raised') {
             playSfx('shield', snd);
-            fx?.ring(trainerCenter, '#8ff8e2', 120, 0.7);
-            fx?.burst(trainerCenter, { color: ['#8ff8e2', '#fff'], count: 20, speed: 200, size: 4, gravity: 0 });
+            fx?.ring(trainerCenter, '#9DF4BE', 120, 0.7);
+            fx?.burst(trainerCenter, { color: ['#9DF4BE', '#fff'], count: 20, speed: 200, size: 4, gravity: 0 });
           } else {
             playSfx('select', snd);
-            fx?.rise(petCenter, '#8ff8e2', 16);
+            fx?.rise(petCenter, '#9DF4BE', 16);
           }
         });
       }
@@ -438,15 +441,17 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
       later(900, () => {
         setCharging(false);
         setLunge((n) => n + 1);
+        setLunging(true);
+        later(550, () => setLunging(false));
         playSfx('whoosh', snd);
       });
       later(1230, () => {
         if (turn.blocked) {
           playSfx('shield', snd);
-          fx?.ring(trainerCenter, '#8ff8e2', 140, 0.7);
+          fx?.ring(trainerCenter, '#9DF4BE', 140, 0.7);
           later(120, () => fx?.ring(trainerCenter, '#fff', 200, 0.6));
-          fx?.burst(trainerCenter, { color: ['#8ff8e2', '#fff'], count: 26, speed: 260, size: 4.5, gravity: 0 });
-          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, 'Blocked!', '#8ff8e2', true);
+          fx?.burst(trainerCenter, { color: ['#9DF4BE', '#fff'], count: 26, speed: 260, size: 4.5, gravity: 0 });
+          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, 'Blocked!', '#9DF4BE', true);
         } else {
           playSfx('boom', snd);
           fx?.burst(trainerCenter, { color: ['#FF6B5E', '#FFB1A8', '#fff'], count: 18, speed: 380, size: 3.5, gravity: 200, angle: -0.7, spread: 0.9 });
@@ -573,16 +578,16 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
   const streakOn = state.streak >= 2;
 
   return (
-    <div ref={sceneRef} className="fixed inset-0 z-40 overflow-hidden bg-[#1A1320] text-[#2e222f]">
+    <div ref={sceneRef} className="fixed inset-0 z-40 overflow-hidden bg-[#1A1320] text-[#241C18]">
       <motion.div className="absolute inset-0" animate={shakeCtl}>
         <BattleBackdrop mood={mood} />
 
         {/* Platforms */}
         <div className="absolute" style={{ left: enemyFeet.x - es * 0.55, top: enemyFeet.y - es * 0.09, width: es * 1.1, height: es * 0.2 }} aria-hidden="true">
-          <div className="relative h-full w-full rounded-[50%] border-[3px] border-[#30e1b9] bg-[radial-gradient(ellipse_at_50%_40%,#0b5e65,#2e222f_72%)] shadow-[0_0_26px_rgba(48, 225, 185,0.65),0_10px_22px_rgba(0,0,0,0.35)]"><div className="absolute inset-[16%] rounded-[50%] border-2 border-[#8ff8e2]/60" /><div className="absolute inset-[34%] rounded-[50%] border border-[#8ff8e2]/40" /></div>
+          <div className="relative h-full w-full rounded-[50%] bg-black/15"><div className="absolute inset-[16%] rounded-[50%] border-2 border-[#9DF4BE]/60" /><div className="absolute inset-[34%] rounded-[50%] border border-[#9DF4BE]/40" /></div>
         </div>
         <div className="absolute" style={{ left: trainerFeet.x - S * 0.42, top: trainerFeet.y - S * 0.06, width: S * 1.2, height: S * 0.2 }} aria-hidden="true">
-          <div className="relative h-full w-full rounded-[50%] border-[3px] border-[#30e1b9] bg-[radial-gradient(ellipse_at_50%_40%,#0b5e65,#2e222f_72%)] shadow-[0_0_26px_rgba(48, 225, 185,0.65),0_10px_22px_rgba(0,0,0,0.35)]"><div className="absolute inset-[16%] rounded-[50%] border-2 border-[#8ff8e2]/60" /><div className="absolute inset-[34%] rounded-[50%] border border-[#8ff8e2]/40" /></div>
+          <div className="relative h-full w-full rounded-[50%] bg-black/15"><div className="absolute inset-[16%] rounded-[50%] border-2 border-[#9DF4BE]/60" /><div className="absolute inset-[34%] rounded-[50%] border border-[#9DF4BE]/40" /></div>
         </div>
 
         {/* Enemy */}
@@ -599,9 +604,9 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                 {boss && !reduce && <div className="arena-aura absolute inset-[-12%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(240,200,80,0.45), transparent 66%)' }} />}
                 {charging && !reduce && <div className="absolute inset-[-16%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,70,50,0.6), transparent 66%)' }} />}
                 {charging && !reduce && (
-                  <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: [0, 1.3, 1], y: 0 }} className="absolute left-1/2 -top-[6%] -translate-x-1/2 rounded-full border-[3px] border-[#2e222f] bg-[#FF5A4F] px-3 text-2xl font-extrabold text-[#FFFFFF]" aria-hidden="true">!</motion.span>
+                  <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: [0, 1.3, 1], y: 0 }} className="absolute left-1/2 -top-[6%] -translate-x-1/2 rounded-full border border-black/10 bg-[#FF5A4F] px-3 text-2xl font-semibold text-[#FFFFFF]" aria-hidden="true">!</motion.span>
                 )}
-                <MonsterArt enemyId={enemy.id} size={es} hurt={hurtEnemy} />
+                <MonsterArt enemyId={enemy.id} size={es} hurt={hurtEnemy} attacking={charging || lunging} />
               </motion.div>
             </motion.div>
           </motion.div>
@@ -640,8 +645,8 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
               initial={{ opacity: 0, y: 10, scale: 0.4 }}
               animate={{ opacity: [0, 1, 1, 0], y: -70, scale: [0.4, 1.35, 1, 1] }}
               transition={{ duration: 1.1, times: [0, 0.18, 0.7, 1] }}
-              className="pointer-events-none absolute z-[50] whitespace-nowrap font-extrabold"
-              style={{ left: f.x, top: f.y, transform: 'translate(-50%, -50%)', color: f.color, fontSize: f.big ? 'clamp(34px, 6vw, 58px)' : 'clamp(24px, 4vw, 38px)', textShadow: '0 3px 0 #2e222f, 0 0 3px #2e222f, 2px 2px 0 #2e222f, -2px -2px 0 #2e222f, 2px -2px 0 #2e222f, -2px 2px 0 #2e222f' }}
+              className="pointer-events-none absolute z-[50] whitespace-nowrap font-semibold"
+              style={{ left: f.x, top: f.y, transform: 'translate(-50%, -50%)', color: f.color, fontSize: f.big ? 'clamp(34px, 6vw, 58px)' : 'clamp(24px, 4vw, 38px)', textShadow: '0 3px 0 #241C18, 0 0 3px #241C18, 2px 2px 0 #241C18, -2px -2px 0 #241C18, 2px -2px 0 #241C18, -2px 2px 0 #241C18' }}
               aria-hidden="true"
             >
               {f.text}
@@ -649,7 +654,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
           ))}
         </AnimatePresence>
 
-        <div className="pointer-events-none absolute inset-0 z-[44] bg-[#2e222f] transition-opacity duration-500 motion-reduce:transition-none" style={{ opacity: dim ? 0.4 : 0 }} aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 z-[44] bg-[#241C18] transition-opacity duration-500 motion-reduce:transition-none" style={{ opacity: dim ? 0.4 : 0 }} aria-hidden="true" />
 
         <AnimatePresence>
           {reticle && !reduce && (
@@ -697,46 +702,46 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
 
       {/* HUD plates */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[52] flex items-start justify-between gap-3 p-3 sm:p-4">
-        <div className="pointer-events-auto flex w-[min(360px,46vw)] flex-col gap-1.5 rounded-2xl border-[3px] border-[#2e222f] bg-[#FFFFFF]/95 p-2.5 shadow-[0_5px_0_#2e222f] sm:p-3">
+        <div className="pointer-events-auto flex w-[min(360px,46vw)] flex-col gap-1.5 rounded-2xl border border-black/10 bg-[#FFFFFF]/95 p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-sm font-extrabold text-[#2e222f]">
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-[#241C18]">
               <Heart className="h-4 w-4 fill-[#E0554B] text-[#E0554B]" aria-hidden="true" /> You · Lv {trainer.level}
             </span>
-            <span className="text-xs font-bold text-[#625565]">{shown.playerHp} / {state.playerMaxHp}</span>
+            <span className="text-xs font-bold text-[#615448]">{shown.playerHp} / {state.playerMaxHp}</span>
           </div>
           <HpBar value={shown.playerHp} max={state.playerMaxHp} label="Your health" />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-[#E0A93B]" aria-hidden="true" /><Orbs filled={state.tokens} total={MAX_TOKENS} color="#F2C94C" label="Tokens" /></span>
             {cfg.petRole && <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-[#8A5BB8]" aria-hidden="true" /><Orbs filled={state.meter} total={METER_MAX} color="#B07AE6" label="Pet meter" /></span>}
-            {state.shield && <Chip color="#0b5e65" bg="#DCF8E7"><Shield className="mr-1 h-3 w-3" aria-hidden="true" />Shield</Chip>}
+            {state.shield && <Chip color="#1F8549" bg="#DCF8E7"><Shield className="mr-1 h-3 w-3" aria-hidden="true" />Shield</Chip>}
           </div>
         </div>
 
-        <div className="pointer-events-auto w-[min(380px,48vw)] rounded-2xl border-[3px] border-[#2e222f] bg-[#FFFFFF]/95 p-2.5 shadow-[0_5px_0_#2e222f] sm:p-3">
+        <div className="pointer-events-auto w-[min(380px,48vw)] rounded-2xl border border-black/10 bg-[#FFFFFF]/95 p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-[#2e222f]">
+            <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-[#241C18]">
               <span className="truncate">{enemy.name}</span>
               {boss && <Chip color="#8C2F2C" bg="#F8D9D6">Boss</Chip>}
               {enemy.kind === 'miniboss' && <Chip color="#6B3FA0" bg="#EBDFF7">Mini-boss</Chip>}
             </span>
-            <span className="text-xs font-bold text-[#625565]">{shown.enemyHp} / {state.enemyMaxHp}</span>
+            <span className="text-xs font-bold text-[#615448]">{shown.enemyHp} / {state.enemyMaxHp}</span>
           </div>
           <div className="mt-1.5"><HpBar value={shown.enemyHp} max={state.enemyMaxHp} label={`${enemy.name} health`} tall /></div>
-          <p className="mt-1 text-[11px] font-semibold text-[#625565]">Weak to: {TOPICS[enemy.weakness].label}</p>
+          <p className="mt-1 text-[11px] font-semibold text-[#615448]">Weak to: {TOPICS[enemy.weakness].label}</p>
         </div>
       </div>
 
       <div className="absolute right-3 top-[7.5rem] z-[52] flex gap-2 sm:top-[8.5rem]">
-        <button type="button" onClick={toggleSound} aria-pressed={save.sound} aria-label={save.sound ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on'} className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#2e222f] bg-[#FFFFFF]/95 hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e65]">
+        <button type="button" onClick={toggleSound} aria-pressed={save.sound} aria-label={save.sound ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on'} className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-[#FFFFFF]/95 hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549]">
           {save.sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
         </button>
-        <button type="button" onClick={toggleMusic} aria-pressed={save.music} aria-label={save.music ? 'Music on. Turn music off' : 'Music off. Turn music on'} className={`flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#2e222f] bg-[#FFFFFF]/95 hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e65] ${save.music ? '' : 'opacity-60'}`}>
+        <button type="button" onClick={toggleMusic} aria-pressed={save.music} aria-label={save.music ? 'Music on. Turn music off' : 'Music off. Turn music on'} className={`flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-[#FFFFFF]/95 hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] ${save.music ? '' : 'opacity-60'}`}>
           <Music className="h-4 w-4" />
         </button>
-        <button type="button" onClick={toggleFullscreen} aria-label="Toggle full screen" className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#2e222f] bg-[#FFFFFF]/95 hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e65]">
+        <button type="button" onClick={toggleFullscreen} aria-label="Toggle full screen" className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-[#FFFFFF]/95 hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549]">
           <Maximize2 className="h-4 w-4" />
         </button>
-        <Link to="/arena" aria-label="Retreat to the map" className="flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#2e222f] bg-[#FFFFFF]/95 px-3 text-sm font-bold hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e65]">
+        <Link to="/arena" aria-label="Retreat to the map" className="flex h-9 items-center gap-1.5 rounded-xl border border-black/10 bg-[#FFFFFF]/95 px-3 text-sm font-bold hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549]">
           <LogOut className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">Retreat</span>
         </Link>
       </div>
@@ -745,19 +750,19 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
       <AnimatePresence>
         {streakOn && state.phase !== 'won' && state.phase !== 'lost' && (
           <motion.div key="streak" initial={{ scale: 0, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} className="pointer-events-none absolute left-1/2 top-[6.2rem] z-[52] -translate-x-1/2 sm:top-24">
-            <span className="inline-flex items-center gap-1.5 rounded-full border-[3px] border-[#2e222f] bg-gradient-to-b from-[#FFD36B] to-[#F08A3A] px-4 py-1 text-base font-extrabold text-[#3B1D00] shadow-[0_4px_0_#2e222f]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-gradient-to-b from-[#FFD36B] to-[#F08A3A] px-4 py-1 text-base font-semibold text-[#3B1D00] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
               <Flame className="h-5 w-5" aria-hidden="true" /> {state.streak} in a row{state.streak >= 3 ? ' · BONUS' : ''}
             </span>
           </motion.div>
         )}
         {ribbon && (
           <motion.div key="ribbon" initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -40, opacity: 0 }} className="pointer-events-none absolute inset-x-0 top-[34%] z-[53] flex justify-center">
-            <span className="rounded-2xl border-[3px] border-[#2e222f] bg-gradient-to-b from-[#FF8A7A] to-[#D1453B] px-6 py-2 text-xl font-extrabold text-[#FFFFFF] shadow-[0_6px_0_#2e222f] sm:text-3xl" style={{ textShadow: '0 2px 0 #2e222f' }}>{ribbon}</span>
+            <span className="rounded-2xl border border-black/10 bg-gradient-to-b from-[#FF8A7A] to-[#D1453B] px-6 py-2 text-xl font-semibold text-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:text-3xl" style={{ textShadow: '0 2px 0 #241C18' }}>{ribbon}</span>
           </motion.div>
         )}
         {intro && (
           <motion.div key="intro" initial={{ x: '-110%' }} animate={{ x: 0 }} exit={{ x: '110%' }} transition={{ type: 'spring', stiffness: 160, damping: 20 }} className="pointer-events-none absolute inset-x-0 top-[30%] z-[53] flex justify-center">
-            <span className="w-full bg-gradient-to-r from-transparent via-[#2e222f]/85 to-transparent py-4 text-center text-3xl font-extrabold text-[#FFFFFF] sm:text-5xl" style={{ textShadow: '0 3px 0 #8C2F2C' }}>
+            <span className="w-full bg-gradient-to-r from-transparent via-[#241C18]/85 to-transparent py-4 text-center text-3xl font-semibold text-[#FFFFFF] sm:text-5xl" style={{ textShadow: '0 3px 0 #8C2F2C' }}>
               A wild {enemy.name} appears!
             </span>
           </motion.div>
@@ -769,7 +774,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
         <AnimatePresence>
           {/* Program pop-up: pick what to run this turn */}
           {state.phase === 'menu' && !intro && (
-            <motion.div key="menu" className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-[#2e222f]/35 p-3 sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <motion.div key="menu" className="pointer-events-auto absolute inset-x-0 bottom-0 flex justify-center p-3 sm:p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
               <motion.div
                 role="dialog"
                 aria-label="Choose an ability"
@@ -777,21 +782,21 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                 animate={{ scale: 1, y: 0, opacity: 1 }}
                 exit={{ scale: 0.92, y: 16, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-                className="max-h-full w-full max-w-2xl overflow-y-auto rounded-[28px] border-[4px] border-[#2e222f] bg-gradient-to-b from-[#FFFFFF] to-[#F2FBFA] p-4 shadow-[0_8px_0_#2e222f] sm:p-6"
+                className="max-h-[56vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-black/10 bg-white/95 p-4 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-6"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-2xl font-extrabold text-[#2e222f]">Choose an ability</h2>
-                  <p className="text-xs font-bold text-[#625565]">Charge: {state.tokens} / {MAX_TOKENS}</p>
+                  <h2 className="text-lg font-semibold text-[#241C18]">Choose an ability</h2>
+                  <p className="text-xs font-bold text-[#615448]">Charge: {state.tokens} / {MAX_TOKENS}</p>
                 </div>
-                <p className="mt-1 text-sm text-[#625565]">Pick one, then answer the question to charge it. A right answer hits; a wrong one fizzles and {enemy.name} hits back.</p>
+                {save.battlesPlayed === 0 && <p className="mt-1 hidden text-sm text-[#615448] sm:block">Pick one, then answer the question to charge it. A right answer hits; a wrong one fizzles and {enemy.name} hits back.</p>}
                 {cfg.rescueLocked && !aligning && rescueSpecies && (
-                  <p className="mt-3 rounded-xl bg-[#D7FBF3] px-3 py-2 text-sm font-semibold text-[#0b5e65]">This drifter can’t be knocked out yet. Weaken it, then Calm it to rescue {rescueSpecies.name}.</p>
+                  <p className="mt-3 rounded-xl bg-[#DEFBE9] px-3 py-2 text-sm font-semibold text-[#1F8549]">This drifter can’t be knocked out yet. Weaken it, then Calm it to rescue {rescueSpecies.name}.</p>
                 )}
                 {aligning && rescueSpecies && (
                   <p className="mt-3 rounded-xl bg-[#FBEBC0] px-3 py-2 text-sm font-semibold text-[#6B4B00]">It’s weakened! Calm it to rescue {rescueSpecies.name}.</p>
                 )}
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="mt-3 grid grid-cols-3 gap-2.5">
                   {SPELLS.map((spell, i) => {
                     const ok = canCast(state, spell.id);
                     const firstOk = SPELLS.findIndex((sp) => canCast(state, sp.id)) === i;
@@ -804,27 +809,27 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                         data-autofocus={firstOk && !aligning ? '' : undefined}
                         aria-keyshortcuts={String(i + 1)}
                         onClick={() => act({ kind: 'spell', spell: spell.id })}
-                        className="relative overflow-hidden rounded-2xl border-[3px] border-[#2e222f] p-3 text-left shadow-[0_5px_0_#2e222f] transition-transform hover:-translate-y-1 active:translate-y-0.5 active:shadow-[0_1px_0_#2e222f] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e65] motion-reduce:transition-none"
+                        className="relative overflow-hidden rounded-2xl border border-black/10 p-3 text-left shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-transform hover:-translate-y-1 active:translate-y-0.5 active:shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] motion-reduce:transition-none"
                         style={{ background: st.grad }}
                       >
                         <span className="flex items-center justify-between">
-                          <span className="flex items-center gap-2 text-lg font-extrabold text-[#2e222f]">
+                          <span className="flex items-center gap-2 text-lg font-semibold text-[#241C18]">
                             <st.Icon className="h-5 w-5" aria-hidden="true" /> {spell.name}
                           </span>
-                          <span className="rounded-md bg-[#2e222f]/85 px-1.5 py-0.5 text-xs font-bold text-[#FFFFFF]" aria-hidden="true">{i + 1}</span>
+                          <span className="hidden rounded-md bg-[#241C18]/85 px-1.5 py-0.5 text-xs font-bold text-[#FFFFFF] sm:inline" aria-hidden="true">{i + 1}</span>
                         </span>
                         <span className="mt-1 flex items-end justify-between">
-                          <span className="text-3xl font-extrabold leading-none text-[#2e222f]">{spell.damage}<span className="ml-1 text-xs font-bold">dmg</span></span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFFFF]/85 px-2 py-0.5 text-xs font-extrabold text-[#6B4B00]"><Zap className="h-3.5 w-3.5" aria-hidden="true" />{spell.cost}</span>
+                          <span className="text-2xl font-semibold leading-none text-[#241C18]">{spell.damage}<span className="ml-1 text-xs font-bold">dmg</span></span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFFFF]/85 px-2 py-0.5 text-xs font-semibold text-[#6B4B00]"><Zap className="h-3.5 w-3.5" aria-hidden="true" />{spell.cost}</span>
                         </span>
-                        <span className="mt-1 block text-xs font-semibold text-[#2e222f]">{spell.blurb}</span>
-                        {!ok && <span className="mt-1 block text-xs font-extrabold text-[#8C2F2C]">Not enough charge</span>}
+                        <span className="mt-1 hidden text-xs font-semibold text-[#241C18] sm:block">{spell.blurb}</span>
+                        {!ok && <span className="mt-1 block text-xs font-semibold text-[#8C2F2C]">Not enough charge</span>}
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-3">
+                <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button type="button" className={btnSecondary} disabled={state.tokens >= MAX_TOKENS} aria-keyshortcuts="4" data-autofocus={SPELLS.every((sp) => !canCast(state, sp.id)) && !aligning ? '' : undefined} onClick={() => act({ kind: 'recharge' })}>
                     <Zap className="h-4 w-4" aria-hidden="true" /> 4. Recharge (+{RECHARGE_AMOUNT} charge)
                   </button>
@@ -833,7 +838,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                       <Sparkles className="h-4 w-4" aria-hidden="true" /> 5. Calm {rescueSpecies.name} ({ALIGN_STEPS} in a row)
                     </button>
                   )}
-                  <span className="text-xs text-[#625565]">Keys: 1–3 abilities · 4 recharge · H hint</span>
+                  <span className="hidden text-xs text-[#615448] sm:inline">Keys: 1–3 abilities · 4 recharge · H hint</span>
                 </div>
               </motion.div>
             </motion.div>
@@ -841,7 +846,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
 
           {/* Question pop-up (also shown briefly with the result revealed) */}
           {(state.phase === 'question' || (state.phase === 'feedback' && fbStage === 'reveal')) && state.served && state.intent && (
-            <motion.div key="question" className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-[#2e222f]/55 p-3 sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <motion.div key="question" className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-[#241C18]/55 p-3 sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
               <motion.div
                 role="dialog"
                 aria-label="Question"
@@ -849,13 +854,13 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                 animate={{ scale: 1, y: 0, opacity: 1 }}
                 exit={{ scale: 0.92, y: 16, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-                className="max-h-full w-full max-w-3xl overflow-y-auto rounded-[28px] border-[4px] border-[#2e222f] bg-[#FFFFFF] p-4 shadow-[0_8px_0_#2e222f] sm:p-6"
+                className="max-h-full w-full max-w-3xl overflow-y-auto rounded-2xl border border-black/10 bg-[#FFFFFF] p-4 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-6"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <Chip color="#0b5e65" bg="#D7FBF3">{TOPICS[state.served.q.topic].label}</Chip>
+                  <Chip color="#1F8549" bg="#DEFBE9">{TOPICS[state.served.q.topic].label}</Chip>
                   <Chip>{intentLabel(state)}</Chip>
                 </div>
-                <h2 className="mt-3 text-xl font-extrabold leading-snug text-[#2e222f] sm:text-2xl">{state.served.q.prompt}</h2>
+                <h2 className="mt-3 text-xl font-semibold leading-snug text-[#241C18] sm:text-2xl">{state.served.q.prompt}</h2>
 
                 <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
                   {state.served.order.map((originalIndex, i) => {
@@ -865,8 +870,8 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                     const eliminated = state.eliminated.includes(i);
                     const reveal = state.phase === 'feedback';
                     const tone = reveal
-                      ? isCorrect ? 'border-[#0b5e65] bg-[#DDF6E7]' : isChosen ? 'border-[#8C2F2C] bg-[#F8D9D6]' : 'border-[#2e222f]/25 bg-[#FFFFFF] opacity-60'
-                      : 'border-[#2e222f] bg-[#FFFFFF] hover:-translate-y-0.5 hover:bg-[#F2FBFA]';
+                      ? isCorrect ? 'border-[#1F8549] bg-[#DDF6E7]' : isChosen ? 'border-[#8C2F2C] bg-[#F8D9D6]' : 'border-[#241C18]/25 bg-[#FFFFFF] opacity-60'
+                      : 'border-[#241C18] bg-[#FFFFFF] hover:-translate-y-0.5 hover:bg-[#F6FCF8]';
                     const firstLive = state.served!.order.findIndex((_, k) => !state.eliminated.includes(k)) === i;
                     return (
                       <li key={i}>
@@ -876,9 +881,9 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                           data-autofocus={!reveal && firstLive ? '' : undefined}
                           aria-keyshortcuts={String(i + 1)}
                           onClick={() => answer(i)}
-                          className={`flex h-full w-full items-center gap-3 rounded-2xl border-[3px] px-3 py-3 text-left text-[15px] font-bold leading-snug text-[#2e222f] shadow-[0_4px_0_rgba(36,28,24,0.9)] transition-all focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e65] disabled:cursor-default motion-reduce:transition-none ${tone} ${eliminated ? 'line-through opacity-30' : ''}`}
+                          className={`flex h-full w-full items-center gap-3 rounded-2xl border-[3px] px-3 py-3 text-left text-[15px] font-bold leading-snug text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-all focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] disabled:cursor-default motion-reduce:transition-none ${tone} ${eliminated ? 'line-through opacity-30' : ''}`}
                         >
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#2e222f] text-base font-extrabold text-[#FFFFFF]" style={{ background: reveal && isCorrect ? '#0b5e65' : reveal && isChosen ? '#8C2F2C' : ANSWER_COLORS[i] }}>
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/10 text-base font-semibold text-[#FFFFFF]" style={{ background: reveal && isCorrect ? '#1F8549' : reveal && isChosen ? '#8C2F2C' : ANSWER_COLORS[i] }}>
                             {reveal && isCorrect ? <Check className="h-5 w-5" aria-hidden="true" /> : reveal && isChosen ? <X className="h-5 w-5" aria-hidden="true" /> : i + 1}
                           </span>
                           <span>
@@ -905,7 +910,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
 
           {/* Explanation pop-up, once the attack has played out */}
           {state.phase === 'feedback' && fbStage === 'card' && state.turn && state.served && (
-            <motion.div key="feedback" className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-[#2e222f]/40 p-3 sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <motion.div key="feedback" className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-[#241C18]/40 p-3 sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
               <motion.div
                 role="dialog"
                 aria-label="Result"
@@ -913,17 +918,17 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                 animate={{ scale: 1, y: 0, opacity: 1 }}
                 exit={{ scale: 0.92, y: 16, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-                className={`max-h-full w-full max-w-xl overflow-y-auto rounded-[28px] border-[4px] bg-[#FFFFFF] p-5 shadow-[0_8px_0_#2e222f] sm:p-6 ${state.turn.correct ? 'border-[#0b5e65]' : 'border-[#8C2F2C]'}`}
+                className={`max-h-full w-full max-w-xl overflow-y-auto rounded-2xl border-[4px] bg-[#FFFFFF] p-5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-6 ${state.turn.correct ? 'border-[#1F8549]' : 'border-[#8C2F2C]'}`}
               >
-                <p className={`text-xs font-extrabold uppercase tracking-[0.2em] ${state.turn.correct ? 'text-[#0b5e65]' : 'text-[#8C2F2C]'}`}>{state.turn.correct ? 'Nice!' : 'Not quite'}</p>
-                <h2 role="status" className="mt-1 text-2xl font-extrabold leading-tight text-[#2e222f]">{feedbackHeadline(state, enemy)}</h2>
+                <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${state.turn.correct ? 'text-[#1F8549]' : 'text-[#8C2F2C]'}`}>{state.turn.correct ? 'Nice!' : 'Not quite'}</p>
+                <h2 role="status" className="mt-1 text-2xl font-semibold leading-tight text-[#241C18]">{feedbackHeadline(state, enemy)}</h2>
                 {state.turn.bonuses.length > 0 && <p className="mt-1 text-sm font-bold text-[#8C5A00]">{state.turn.bonuses.join(' · ')}</p>}
                 {state.turn.assist && <p className="mt-0.5 text-sm font-bold text-[#6B3FA0]">{state.turn.assist}</p>}
                 {state.turn.tokenLoss > 0 && <p className="mt-0.5 text-sm font-bold text-[#8C2F2C]">{enemy.name} stole a charge!</p>}
-                <div className="mt-3 rounded-2xl border-2 border-[#2e222f]/20 bg-[#F2FBFA] p-3.5">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#625565]">Correct answer</p>
-                  <p className="mt-0.5 text-sm font-bold text-[#0b5e65]">{state.served.q.choices[state.served.q.correctIndex]}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#2e222f]">{state.served.q.explanation}</p>
+                <div className="mt-3 rounded-2xl border border-black/10 bg-[#F6FCF8] p-3.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#615448]">Correct answer</p>
+                  <p className="mt-0.5 text-sm font-bold text-[#1F8549]">{state.served.q.choices[state.served.q.correctIndex]}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[#241C18]">{state.served.q.explanation}</p>
                   <SourceLine id={state.served.q.sourceId} />
                 </div>
                 <button type="button" data-autofocus="" className={`${btnPrimary} mt-4 w-full`} onClick={() => dispatch({ type: 'next' })}>
@@ -935,13 +940,13 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
         </AnimatePresence>
 
         {state.phase === 'feedback' && fbStage !== 'card' && (
-          <button type="button" onClick={skipToCard} className="pointer-events-auto absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full border-[3px] border-[#2e222f] bg-[#FFFFFF]/90 px-4 py-1.5 text-xs font-extrabold text-[#2e222f] shadow-[0_3px_0_#2e222f] hover:bg-[#FFFFFF] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e65]">
+          <button type="button" onClick={skipToCard} className="pointer-events-auto absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full border border-black/10 bg-[#FFFFFF]/90 px-4 py-1.5 text-xs font-semibold text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] hover:bg-[#FFFFFF] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549]">
             Skip ▸
           </button>
         )}
 
         {(state.phase === 'won' || state.phase === 'lost') && !showResult && (
-          <p className="absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full border-[3px] border-[#2e222f] bg-[#FFFFFF] px-6 py-2 text-lg font-extrabold text-[#2e222f] shadow-[0_4px_0_#2e222f]">
+          <p className="absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full border border-black/10 bg-[#FFFFFF] px-6 py-2 text-lg font-semibold text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
             {state.phase === 'won' ? 'The drifter is defeated!' : 'You were knocked out…'}
           </p>
         )}
@@ -951,7 +956,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
       <AnimatePresence>
         {showResult && (
           <motion.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 z-[80] flex items-center justify-center bg-[#120C18]/70 p-3 sm:p-6">
-            <motion.div data-result initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-[28px] border-[4px] border-[#2e222f] bg-gradient-to-b from-[#FFFFFF] to-[#F3F4F6] p-5 shadow-[0_10px_0_#2e222f] sm:p-7">
+            <motion.div data-result initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-black/10 bg-gradient-to-b from-[#FFFFFF] to-[#F3F4F6] p-5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-7">
               <ResultPanel state={state} enemy={enemy} reward={reward} onRestart={onRestart} />
             </motion.div>
           </motion.div>
@@ -988,9 +993,9 @@ function SourceLine({ id }: { id?: string }) {
   const src = id ? getSource(id) : undefined;
   if (!src) return null;
   return (
-    <p className="mt-1.5 text-xs text-[#625565]">
+    <p className="mt-1.5 text-xs text-[#615448]">
       Source:{' '}
-      <a href={src.url} target="_blank" rel="noreferrer" className="font-semibold text-[#0b5e65] underline underline-offset-2">{src.title}</a>
+      <a href={src.url} target="_blank" rel="noreferrer" className="font-semibold text-[#1F8549] underline underline-offset-2">{src.title}</a>
     </p>
   );
 }
@@ -1010,35 +1015,35 @@ function ResultPanel({ state, enemy, reward, onRestart }: { state: BattleState; 
   return (
     <div>
       <div role="status" className="text-center">
-        <h2 className="text-4xl font-extrabold tracking-wide sm:text-5xl" style={{ color: won ? '#E0A93B' : '#8C2F2C', textShadow: '0 3px 0 #2e222f' }}>
+        <h2 className="text-4xl font-semibold tracking-wide sm:text-5xl" style={{ color: won ? '#E0A93B' : '#8C2F2C', textShadow: '0 3px 0 #241C18' }}>
           {won ? (state.rescued ? 'PET RESCUED!' : 'VICTORY!') : 'DEFEATED'}
         </h2>
-        <p className="mt-1 text-sm text-[#625565]">
+        <p className="mt-1 text-sm text-[#615448]">
           {won ? (state.rescued ? `${enemy.name} is a friend now.` : `${enemy.name} has been defeated.`) : `${enemy.name} won this round. Review what you missed below, then try again.`}
         </p>
       </div>
 
-      {!reward && <p className="mt-4 text-center text-sm text-[#625565]">Counting rewards…</p>}
+      {!reward && <p className="mt-4 text-center text-sm text-[#615448]">Counting rewards…</p>}
 
       {reward && (reward.trainerLevelUp || reward.petEvolvedTo) && (
-        <motion.div initial={{ scale: 0.4, rotate: -6, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: 0.2, type: 'spring', stiffness: 260, damping: 14 }} className="mx-auto mt-4 w-fit rounded-2xl border-[3px] border-[#2e222f] bg-gradient-to-b from-[#FFE9A8] to-[#F2C94C] px-6 py-2 text-center shadow-[0_5px_0_#2e222f]">
-          <span className="block text-[11px] font-extrabold uppercase tracking-[0.25em] text-[#6B4B00]">{reward.trainerLevelUp ? 'Level up!' : 'Evolution!'}</span>
-          <span className="block text-2xl font-extrabold text-[#2e222f]">{reward.trainerLevelUp ? `Explorer Lv ${reward.trainerLevelUp}` : `Evolved into ${reward.petEvolvedTo}`}</span>
+        <motion.div initial={{ scale: 0.4, rotate: -6, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: 0.2, type: 'spring', stiffness: 260, damping: 14 }} className="mx-auto mt-4 w-fit rounded-2xl border border-black/10 bg-gradient-to-b from-[#FFE9A8] to-[#F2C94C] px-6 py-2 text-center shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.25em] text-[#6B4B00]">{reward.trainerLevelUp ? 'Level up!' : 'Evolution!'}</span>
+          <span className="block text-2xl font-semibold text-[#241C18]">{reward.trainerLevelUp ? `Explorer Lv ${reward.trainerLevelUp}` : `Evolved into ${reward.petEvolvedTo}`}</span>
         </motion.div>
       )}
 
       {reward && newSpecies && reward.newPet && (
-        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.25, type: 'spring' }} className="mt-5 flex flex-wrap items-center justify-center gap-5 rounded-3xl border-[3px] border-[#2e222f]/50 bg-[#FFF6D8] p-4">
+        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.25, type: 'spring' }} className="mt-5 flex flex-wrap items-center justify-center gap-5 rounded-3xl border border-black/10 bg-[#FFF6D8] p-4">
           <div className="arena-float"><PetArt speciesId={newSpecies.id} size={150} shiny={reward.newPet.shiny} /></div>
           <div className="text-center sm:text-left">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#0b5e65]">New pet unlocked</p>
-            <p className="text-2xl font-extrabold text-[#2e222f]">{newSpecies.name}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1F8549]">New pet unlocked</p>
+            <p className="text-2xl font-semibold text-[#241C18]">{newSpecies.name}</p>
             <div className="mt-1 flex flex-wrap justify-center gap-1.5 sm:justify-start">
               <Chip color={RARITY_STYLE[newSpecies.rarity].color} bg={RARITY_STYLE[newSpecies.rarity].bg}>{RARITY_STYLE[newSpecies.rarity].label}</Chip>
               <Chip>{ROLE_INFO[newSpecies.role].label}</Chip>
               {reward.newPet.shiny && <Chip color="#9A6A00" bg="#FBEBC0">Shiny!</Chip>}
             </div>
-            <p className="mt-2 max-w-sm text-sm text-[#625565]">{newSpecies.fact}</p>
+            <p className="mt-2 max-w-sm text-sm text-[#615448]">{newSpecies.fact}</p>
           </div>
         </motion.div>
       )}
@@ -1048,17 +1053,17 @@ function ResultPanel({ state, enemy, reward, onRestart }: { state: BattleState; 
           {[
             { show: true, node: <><Coins className="h-4 w-4" aria-hidden="true" /> +{reward.credits} credits{reward.firstClear ? '' : ' (replay)'}</>, cls: 'bg-[#FBEBC0] text-[#6B4B00]' },
             { show: reward.chest > 0, node: <><Gift className="h-4 w-4" aria-hidden="true" /> Chest: +{reward.chest} credits</>, cls: 'bg-[#FBEBC0] text-[#6B4B00]' },
-            { show: true, node: <>+{reward.xp} Arena XP</>, cls: 'bg-[#D7FBF3] text-[#0b5e65]' },
+            { show: true, node: <>+{reward.xp} Arena XP</>, cls: 'bg-[#DEFBE9] text-[#1F8549]' },
             { show: !!reward.petName, node: <>{reward.petName} +{reward.petXp} XP{reward.petLeveledUp ? ' · Level up!' : ''}</>, cls: 'bg-[#EBDFF7] text-[#6B3FA0]' },
             { show: !!reward.petEvolvedTo, node: <>Evolved into {reward.petEvolvedTo}!</>, cls: 'bg-[#EBDFF7] text-[#6B3FA0]' },
-            { show: !!reward.trainerLevelUp, node: <>Trainer level {reward.trainerLevelUp}!</>, cls: 'bg-[#D7FBF3] text-[#0b5e65]' },
+            { show: !!reward.trainerLevelUp, node: <>Trainer level {reward.trainerLevelUp}!</>, cls: 'bg-[#DEFBE9] text-[#1F8549]' },
             { show: !!reward.dropItem, node: <>Unlocked: {reward.dropItem?.name}</>, cls: 'bg-[#FBEBC0] text-[#6B4B00]' },
             { show: reward.keyEarned, node: <><KeyRound className="h-4 w-4" aria-hidden="true" /> Power Core earned!</>, cls: 'bg-[#FBEBC0] text-[#6B4B00]' },
-            { show: reward.keyEarned, node: <><Award className="h-4 w-4" aria-hidden="true" /> Badge earned: Breach Breaker! Find it on your dashboard.</>, cls: 'bg-[#D7FBF3] text-[#0b5e65]' },
+            { show: reward.keyEarned, node: <><Award className="h-4 w-4" aria-hidden="true" /> Badge earned: Breach Breaker! Find it on your dashboard.</>, cls: 'bg-[#DEFBE9] text-[#1F8549]' },
           ]
             .filter((r) => r.show)
             .map((r, i) => (
-              <motion.li key={i} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.12 }} className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-extrabold ${r.cls}`}>
+              <motion.li key={i} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.12 }} className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${r.cls}`}>
                 {r.node}
               </motion.li>
             ))}
@@ -1067,11 +1072,11 @@ function ResultPanel({ state, enemy, reward, onRestart }: { state: BattleState; 
 
       {byTopic.length > 0 && (
         <div className="mt-5">
-          <h3 className="text-sm font-extrabold text-[#2e222f]">This battle by topic</h3>
+          <h3 className="text-sm font-semibold text-[#241C18]">This battle by topic</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
             {byTopic.map(([topic, s]) => (
               <li key={topic}>
-                <Chip color={s.right === s.total ? '#0b5e65' : '#8C5A00'} bg={s.right === s.total ? '#D7FBF3' : '#FBEBC0'}>
+                <Chip color={s.right === s.total ? '#1F8549' : '#8C5A00'} bg={s.right === s.total ? '#DEFBE9' : '#FBEBC0'}>
                   {TOPICS[topic as keyof typeof TOPICS].label}: {s.right}/{s.total}
                 </Chip>
               </li>
@@ -1082,14 +1087,14 @@ function ResultPanel({ state, enemy, reward, onRestart }: { state: BattleState; 
 
       {missed.length > 0 && (
         <div className="mt-5">
-          <h3 className="text-sm font-extrabold text-[#2e222f]">Review what you missed</h3>
+          <h3 className="text-sm font-semibold text-[#241C18]">Review what you missed</h3>
           <ul className="mt-2 space-y-3">
             {missed.map((m, i) => (
-              <li key={`${m.qid}-${i}`} className="rounded-2xl border-2 border-[#2e222f]/25 bg-[#F9FAFB] p-3 text-sm">
-                <p className="font-bold text-[#2e222f]">{m.prompt}</p>
+              <li key={`${m.qid}-${i}`} className="rounded-2xl border border-black/10 bg-[#F9FAFB] p-3 text-sm">
+                <p className="font-bold text-[#241C18]">{m.prompt}</p>
                 <p className="mt-1 text-[#8C2F2C]">You chose: {m.chosenText}</p>
-                <p className="text-[#0b5e65]">Correct: {m.correctText}</p>
-                <p className="mt-1 text-[#625565]">{m.explanation}</p>
+                <p className="text-[#1F8549]">Correct: {m.correctText}</p>
+                <p className="mt-1 text-[#615448]">{m.explanation}</p>
                 <SourceLine id={m.sourceId} />
               </li>
             ))}

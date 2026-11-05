@@ -34,14 +34,14 @@ const tierFor = (progress: number, steps: number): Difficulty => (progress === 0
 
 type Round = { served: Served; claim: { display: number; isTrue: boolean } | null; lit: number[] | null };
 
-const optionClass = 'flex w-full items-center gap-3 rounded-2xl border-[3px] border-[#2e222f] bg-[#FFFFFF] px-3 py-2.5 text-left text-[15px] font-bold text-[#2e222f] shadow-[0_4px_0_rgba(38,50,44,0.9)] transition-all enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b8a8f]';
+const optionClass = 'flex w-full items-center gap-3 rounded-2xl border border-black/10 bg-[#FFFFFF] px-3 py-2.5 text-left text-[15px] font-bold text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-all enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#26A75C]';
 
 function Machine({ id, progress, steps }: { id: PuzzleId; progress: number; steps: number }) {
   const label = `${progress} of ${steps} ${id === 'power-grid' ? 'relays powered' : id === 'security-door' ? 'lock pins set' : 'corridor sections lit'}`;
   return (
     <div className="mt-3 flex items-center gap-2" role="img" aria-label={label}>
       {Array.from({ length: steps }, (_, i) => (
-        <span key={i} className="h-5 flex-1 rounded-md border-2 border-[#2e222f] transition-colors duration-300" style={{ background: i < progress ? (id === 'blackout' ? '#fbb954' : id === 'security-door' ? '#91db69' : '#30e1b9') : '#3e3546' }} />
+        <span key={i} className="h-5 flex-1 rounded-md border border-black/10 transition-colors duration-300" style={{ background: i < progress ? (id === 'blackout' ? '#fbb954' : id === 'security-door' ? '#91db69' : '#46EA85') : '#3e3546' }} />
       ))}
     </div>
   );
@@ -118,7 +118,7 @@ export default function PuzzleRoom({ puzzleId, onClose }: { puzzleId: PuzzleId; 
       const chosen = `Said this claim was ${claim.isTrue ? 'false' : 'true'}: ${textOf(claim.display)}`;
       return (
         <>
-          <p className="mt-3 rounded-2xl border-[3px] border-[#2e222f] bg-[#EEF4FF] px-4 py-3 text-[15px] font-bold text-[#2e222f]">Claimed answer: {textOf(claim.display)}</p>
+          <p className="mt-3 rounded-2xl border border-black/10 bg-[#EEF4FF] px-4 py-3 text-[15px] font-bold text-[#241C18]">Claimed answer: {textOf(claim.display)}</p>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             <button type="button" data-autofocus={off ? undefined : ''} disabled={off} className={optionClass} onClick={() => resolve(claim.isTrue, chosen)}>True</button>
             <button type="button" disabled={off} className={optionClass} onClick={() => resolve(!claim.isTrue, chosen)}>False</button>
@@ -138,7 +138,7 @@ export default function PuzzleRoom({ puzzleId, onClose }: { puzzleId: PuzzleId; 
             </li>
           ))}
           <li>
-            <button type="button" disabled={off} className={`${optionClass} !bg-[#2e222f] !text-[#fbb954]`} onClick={() => resolve(blackoutCorrect(served.correctDisplay, lit, 'dark'), 'It must be in the dark')}>
+            <button type="button" disabled={off} className={`${optionClass} !bg-[#241C18] !text-[#fbb954]`} onClick={() => resolve(blackoutCorrect(served.correctDisplay, lit, 'dark'), 'It must be in the dark')}>
               <Moon className="h-4 w-4 shrink-0" aria-hidden="true" /> The right answer is still in the dark
             </button>
           </li>
@@ -159,7 +159,7 @@ export default function PuzzleRoom({ puzzleId, onClose }: { puzzleId: PuzzleId; 
   };
 
   return (
-    <div className="absolute inset-0 z-[80] flex items-center justify-center bg-[#2e222f]/75 p-3 sm:p-6">
+    <div className="absolute inset-0 z-[80] flex items-center justify-center bg-[#241C18]/75 p-3 sm:p-6">
       <motion.div
         ref={boxRef}
         role="dialog"
@@ -167,11 +167,11 @@ export default function PuzzleRoom({ puzzleId, onClose }: { puzzleId: PuzzleId; 
         initial={{ scale: 0.85, y: 24, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 240, damping: 20 }}
-        className="max-h-[92%] w-full max-w-2xl overflow-y-auto rounded-[28px] border-[4px] border-[#2e222f] bg-[#FFFFFF] p-5 shadow-[0_8px_0_#2e222f] sm:p-6"
+        className="max-h-[92%] w-full max-w-2xl overflow-y-auto rounded-2xl border border-black/10 bg-[#FFFFFF] p-5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-6"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#0b5e65]">{def.name}</p>
-          <button type="button" onClick={onClose} aria-label={`Leave ${def.name}`} className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#2e222f] hover:bg-[#F3F4F6]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1F8549]">{def.name}</p>
+          <button type="button" onClick={onClose} aria-label={`Leave ${def.name}`} className="flex h-8 w-8 items-center justify-center rounded-full border border-black/10 hover:bg-[#F3F4F6]">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -179,8 +179,8 @@ export default function PuzzleRoom({ puzzleId, onClose }: { puzzleId: PuzzleId; 
         {result ? (
           <div className="py-4 text-center">
             <Machine id={puzzleId} progress={def.steps} steps={def.steps} />
-            <h2 className="mt-4 text-2xl font-extrabold text-[#2e222f]">Repaired!</h2>
-            <p className="mt-1 text-[15px] text-[#2e222f]">{def.solved}</p>
+            <h2 className="mt-4 text-2xl font-semibold text-[#241C18]">Repaired!</h2>
+            <p className="mt-1 text-[15px] text-[#241C18]">{def.solved}</p>
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#FBEBC0] px-3 py-1 text-sm font-bold text-[#6B4B00]">
               <Coins className="h-4 w-4" aria-hidden="true" />
               {result.paid ? `+${result.credits} credits · +${result.xp} XP` : 'Practice run, no reward this time'}
@@ -192,21 +192,21 @@ export default function PuzzleRoom({ puzzleId, onClose }: { puzzleId: PuzzleId; 
         ) : (
           <>
             <Machine id={puzzleId} progress={progress} steps={def.steps} />
-            <p className="mt-2 text-xs font-semibold text-[#625565]">{def.rule}</p>
+            <p className="mt-2 text-xs font-semibold text-[#615448]">{def.rule}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Chip color="#0b5e65" bg="#D7FBF3">{TOPICS[q.topic].label}</Chip>
+              <Chip color="#1F8549" bg="#DEFBE9">{TOPICS[q.topic].label}</Chip>
             </div>
-            <h2 className="mt-2 text-xl font-extrabold leading-snug text-[#2e222f]">{q.prompt}</h2>
+            <h2 className="mt-2 text-xl font-semibold leading-snug text-[#241C18]">{q.prompt}</h2>
             {options()}
 
             {feedback && (
-              <div className="mt-4 rounded-2xl border-[3px] border-[#2e222f] bg-[#F6F7FB] p-3" role="status">
-                <p className="flex items-center gap-1.5 text-sm font-extrabold" style={{ color: feedback.correct ? '#165a4c' : '#8C2F2C' }}>
+              <div className="mt-4 rounded-2xl border border-black/10 bg-[#F6F7FB] p-3" role="status">
+                <p className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: feedback.correct ? '#165a4c' : '#8C2F2C' }}>
                   {feedback.correct ? <Check className="h-4 w-4" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
                   {feedback.correct ? 'Right!' : `Not quite. The answer is: ${q.choices[q.correctIndex]}`}
                 </p>
-                <p className="mt-1 text-sm text-[#2e222f]">{q.explanation}</p>
-                {src && <a href={src.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-bold text-[#0b5e65] underline">Source: {src.title}</a>}
+                <p className="mt-1 text-sm text-[#241C18]">{q.explanation}</p>
+                {src && <a href={src.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-bold text-[#1F8549] underline">Source: {src.title}</a>}
                 <div className="mt-3">
                   <button type="button" data-autofocus="" className={btnSecondary} onClick={onNext}>{feedback.solved ? 'Finish repair' : 'Next'}</button>
                 </div>

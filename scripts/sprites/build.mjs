@@ -1,125 +1,119 @@
 // Builds every arena sprite sheet into public/assets/arena/ and writes the
-// manifest the game reads (src/arena/sprites/manifest.json).
+// manifest the game reads (src/arena/sprites/manifest.json). Sprites are drawn
+// as vectors, then pixelate.mjs turns them into palette pixel art.
 //
 //   npm run sprites         regenerate everything from code
 //   npm run sprites:check   check that sheets on disk match the manifest
 //
 // Hand-drawn art replaces generated art by keeping the same file name and
 // sheet layout. To stop the build overwriting a sheet, list it in KEEP.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sheet } from './canvas.mjs';
-import { buildTerrain } from './terrain.mjs';
-import { explorerBattle, explorerWorld } from './explorer.mjs';
-import { SPECIES_IDS, creature } from './creatures.mjs';
-import { ENEMY_ART, enemy, isBig } from './enemies.mjs';
+import { GRID, MAP_H, MAP_W, DISTRICTS, districtAt } from '../../src/arena/world/map.ts';
+import { SHOP_ITEMS } from '../../src/arena/data/shop.ts';
+import { sheetSvg } from './svg.mjs';
+import { pixelate } from './pixelate.mjs';
+import { layerSheets } from './explorer.mjs';
+import { SPECIES_IDS, creatureSheet } from './creatures.mjs';
+import { ENEMY_IDS, enemySheet, isBig } from './enemies.mjs';
 import * as W from './world.mjs';
-
-const KEEP = new Set([]);
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'public', 'assets', 'arena');
 mkdirSync(OUT, { recursive: true });
+const KEEP = new Set([]);
+for (const f of readdirSync(OUT)) if (!KEEP.has(f)) rmSync(join(OUT, f));
 
-const manifest = { sprites: {}, backdrops: {}, terrain: null };
+const manifest = { sprites: {}, backdrops: {}, ground: '/assets/arena/ground.png' };
 
-function write(file, pix) {
-  const path = join(OUT, file);
-  if (KEEP.has(file) && existsSync(path)) return;
-  writeFileSync(path, pix.toPng());
+/** Saves one drawing at a pixel size and returns the path the game loads. */
+function write(name, svg, w, h, ss) {
+  const file = `${name}.png`;
+  if (!(KEEP.has(file) && existsSync(join(OUT, file)))) writeFileSync(join(OUT, file), pixelate(svg, w, h, ss));
+  return `/assets/arena/${file}`;
 }
 
-/** rows: { animName: { frames: Pix[], fps } }, written top to bottom. */
-function add(id, rows, { anchor, hand } = {}) {
-  const names = Object.keys(rows);
-  const pix = sheet(names.map((n) => rows[n].frames));
-  const file = `${id}.png`;
-  write(file, pix);
-  const frame = rows[names[0]].frames[0];
-  manifest.sprites[id] = {
-    src: `/assets/arena/${file}`,
-    frameW: frame.w,
-    frameH: frame.h,
-    sheetW: pix.w,
-    sheetH: pix.h,
-    ...(anchor ? { anchor } : {}),
-    ...(hand ? { hand } : {}),
-    anims: Object.fromEntries(names.map((n, row) => [n, { row, frames: rows[n].frames.length, fps: rows[n].fps ?? 0 }])),
-  };
+/**
+ * Registers a sprite. frameW/H are layout sizes: map art uses game units
+ * (a tile is 16, drawn with 2 art pixels per unit), battle art is 1:1.
+ */
+function entry(id, src, frameW, frameH, rows, anims, hand) {
+  const cols = Math.max(...rows.map((r) => r.length));
+  manifest.sprites[id] = { src, frameW, frameH, sheetW: frameW * cols, sheetH: frameH * rows.length, ...(hand ? { hand } : {}), anims };
 }
 
-const still = (pix) => ({ still: { frames: [pix] } });
-const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
+const one = { still: { row: 0, frames: 1, fps: 0 } };
 
-// Terrain
-const terrain = buildTerrain();
-write('terrain.png', sheet(terrain.rows.map((r) => r)));
-manifest.terrain = { src: '/assets/arena/terrain.png', tile: 16, tiles: terrain.tiles };
+/** A map object: `unit` source units per game unit, two art pixels per game unit. */
+function add(id, sheet, unit = 10, anims = undefined, density = 2, name = id) {
+  const fw = sheet.fw / unit;
+  const fh = sheet.fh / unit;
+  const cols = Math.max(...sheet.rows.map((r) => r.length));
+  const src = write(name, sheetSvg(sheet.defs, sheet.fw, sheet.fh, sheet.rows), fw * cols * density, fh * sheet.rows.length * density);
+  entry(id, src, fw, fh, sheet.rows, anims ?? (sheet.rows[0].length > 1 ? { idle: { row: 0, frames: sheet.rows[0].length, fps: 0 } } : one));
+}
 
-// Player
-add('player-world', {
-  down: { frames: range(4, (f) => explorerWorld('down', f)), fps: 8 },
-  up: { frames: range(4, (f) => explorerWorld('up', f)), fps: 8 },
-  side: { frames: range(4, (f) => explorerWorld('side', f)), fps: 8 },
-});
-add('player-battle', {
-  idle: { frames: range(4, (f) => explorerBattle('idle', f)), fps: 3 },
-  cast: { frames: [explorerBattle('cast', 0), explorerBattle('cast', 1)], fps: 8 },
-  hurt: { frames: [explorerBattle('hurt')] },
-}, { hand: { x: 44 / 48, y: 36 / 72 } });
-
-// Creatures: world and battle sheets per evolution stage
-for (const id of SPECIES_IDS) {
-  for (const stage of [0, 1, 2]) {
-    add(`pet-${id}-${stage}-world`, { idle: { frames: range(4, (f) => creature(id, 24, stage, f)), fps: 4 } });
-    add(`pet-${id}-${stage}-battle`, {
-      idle: { frames: range(4, (f) => creature(id, 64, stage, f)), fps: 4 },
-      hurt: { frames: [creature(id, 64, stage, 0, true)] },
-    });
+// Explorer layers
+const WORLD_ANIMS = { down: { row: 0, frames: 4, fps: 8 }, up: { row: 1, frames: 4, fps: 8 }, side: { row: 2, frames: 4, fps: 8 } };
+const BATTLE_ANIMS = { idle: { row: 0, frames: 4, fps: 3 }, cast: { row: 1, frames: 2, fps: 8 }, hurt: { row: 2, frames: 1, fps: 0 } };
+const HAND = { x: 0.92, y: 0.5 };
+for (const [view, anims, unit, density] of [['world', WORLD_ANIMS, 10, 2], ['battle', BATTLE_ANIMS, 240 / 64, 1]]) {
+  const L = layerSheets[view];
+  const put = (name, sheet) => add(`player-${view}-${name}`, sheet, unit, anims, density);
+  put('body', L.body());
+  put('head', L.head());
+  for (const item of SHOP_ITEMS) {
+    if (item.slot === 'hat') put(`hat-${item.id}`, L.hat(item.id, item.color));
+    if (item.slot === 'robe') put(`jacket-${item.id}`, L.jacket(item.color));
+    if (item.slot === 'wand') put(`tool-${item.id}`, L.tool(item.color));
   }
 }
+manifest.sprites['player-battle-body'].hand = HAND;
 
-// Enemies
-for (const id of ENEMY_ART) {
+// Creatures and enemies each get a sheet per size, drawn from one design.
+const sizedSheet = (name, s, wu, b, anims) => {
+  const cols = 4;
+  const rows = s.rows.length;
+  const svg = sheetSvg(s.defs, s.size, s.size, s.rows);
+  entry(`${name}-world`, write(`${name}-world`, svg, wu * 2 * cols, wu * 2 * rows), wu, wu, s.rows, anims);
+  entry(`${name}-battle`, write(`${name}-battle`, svg, b * cols, b * rows), b, b, s.rows, anims);
+};
+for (const id of SPECIES_IDS) {
+  for (const stage of [0, 1, 2]) sizedSheet(`pet-${id}-${stage}`, creatureSheet(id, stage), 24, 64, { idle: { row: 0, frames: 4, fps: 4 }, hurt: { row: 1, frames: 1, fps: 0 } });
+}
+for (const id of ENEMY_IDS) {
   const big = isBig(id);
-  add(`enemy-${id}-world`, { idle: { frames: range(4, (f) => enemy(id, big ? 40 : 24, f)), fps: 4 } });
-  add(`enemy-${id}-battle`, {
-    idle: { frames: range(4, (f) => enemy(id, big ? 96 : 64, f)), fps: 4 },
-    hurt: { frames: [enemy(id, big ? 96 : 64, 0, true)] },
-  });
+  sizedSheet(`enemy-${id}`, enemySheet(id), big ? 40 : 24, big ? 144 : 128, { idle: { row: 0, frames: 4, fps: 4 }, attack: { row: 1, frames: 2, fps: 7 }, hurt: { row: 2, frames: 1, fps: 0 } });
 }
 
 // World objects
-add('tree', { idle: { frames: range(10, (i) => W.crystalTree(Math.floor(i / 2), i % 2)) } });
-add('boulder', { idle: { frames: range(5, (i) => W.boulder(i)) } });
-add('building-lab', still(W.waystation()));
-add('building-kiosk', still(W.kiosk()));
-add('building-dome', still(W.breachDome()));
-add('prop-lamp', still(W.lamp()));
-add('prop-relay', still(W.relay()));
-add('prop-planter', still(W.planter()));
-add('prop-billboard', still(W.billboard()));
-add('prop-solar', still(W.solar()));
-add('prop-datacenter', still(W.wreck()));
-add('prop-greenhouse', still(W.biodome()));
-add('prop-ruin', still(W.monolith()));
-add('gate', { idle: { frames: [W.gate(false), W.gate(true)] } });
-add('npc-vendor', { idle: { frames: range(4, W.vendor), fps: 3 } });
-add('npc-tipbot', { idle: { frames: range(4, W.helperBot), fps: 3 } });
-add('terminal', still(W.terminal()));
-add('puzzle-power-grid', { idle: { frames: [W.generator(false), W.generator(true)] } });
-add('puzzle-security-door', { idle: { frames: [W.securityDoor(false), W.securityDoor(true)] } });
-add('puzzle-blackout', { idle: { frames: [W.hatch(false), W.hatch(true)] } });
-add('chest', { idle: { frames: [W.cache(false), W.cache(true)] } });
-add('pad', { idle: { frames: [W.pad(false), W.pad(true)] } });
+add('tree', W.treeSheet());
+add('boulder', W.boulderSheet());
+add('building-lab', W.waystation());
+add('building-kiosk', W.kiosk());
+add('building-dome', W.breachDome());
+add('prop-lamp', W.lamp());
+add('prop-relay', W.relay());
+add('prop-planter', W.planter());
+add('prop-billboard', W.billboard());
+add('prop-solar', W.solar());
+add('prop-datacenter', W.wreck());
+add('prop-greenhouse', W.biodome());
+add('prop-ruin', W.monolith());
+add('gate', W.gateSheet());
+add('npc-vendor', W.traderSheet(), 10, { idle: { row: 0, frames: 4, fps: 3 } });
+add('npc-tipbot', W.helperSheet(), 10, { idle: { row: 0, frames: 4, fps: 3 } });
+add('terminal', W.terminal());
+add('chest', W.chestSheet());
+add('pad', W.padSheet());
+add('puzzle-power-grid', W.generatorSheet());
+add('puzzle-security-door', W.doorSheet());
+add('puzzle-blackout', W.hatchSheet());
 
-// Battle backdrops
-for (const mood of ['day', 'dusk', 'boss']) {
-  write(`backdrop-${mood}.png`, W.backdrop(mood));
-  manifest.backdrops[mood] = `/assets/arena/backdrop-${mood}.png`;
-}
+// The map and battle skies
+write('ground', W.groundSvg({ GRID, MAP_W, MAP_H, DISTRICTS, districtAt }, 32), MAP_W * 32, MAP_H * 32, 2);
+for (const mood of ['day', 'dusk', 'boss']) manifest.backdrops[mood] = write(`backdrop-${mood}`, W.backdropSvg(mood), 640, 360, 3);
 
-const path = join(ROOT, 'src', 'arena', 'sprites', 'manifest.json');
-writeFileSync(path, JSON.stringify(manifest));
-console.log(`Wrote ${Object.keys(manifest.sprites).length} sprites, ${Object.keys(manifest.backdrops).length} backdrops and the terrain sheet.`);
+writeFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.json'), JSON.stringify(manifest));
+console.log(`Wrote ${Object.keys(manifest.sprites).length} sprites, ${Object.keys(manifest.backdrops).length} backdrops and the ground.`);

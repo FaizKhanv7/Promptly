@@ -102,10 +102,19 @@ function Jester() {
   );
 }
 
+// The old SVG art only has five drawings; the others are recolours of them.
+const SVG_ART: Record<string, [string, number]> = {
+  'jargon-jelly': ['buzzword-blob', 70],
+  'bit-blob': ['buzzword-blob', 150],
+  'cache-gremlin': ['data-gremlin', 140],
+  'overflow-gremlin': ['data-gremlin', -70],
+  'noise-sprite': ['static-sprite', 90],
+  'echo-sprite': ['static-sprite', 200],
+};
+
 function MonsterSvg({ enemyId, size = 160, hurt = false, className }: Props) {
-  const def = ENEMY_BY_ID[enemyId];
-  const art = def?.art ?? enemyId;
-  const filters = [def?.hue ? `hue-rotate(${def.hue}deg)` : '', hurt ? 'brightness(1.4) saturate(0.6)' : ''].filter(Boolean).join(' ');
+  const [art, hue] = SVG_ART[enemyId] ?? [enemyId, 0];
+  const filters = [hue ? `hue-rotate(${hue}deg)` : '', hurt ? 'brightness(1.4) saturate(0.6)' : ''].filter(Boolean).join(' ');
   return (
     <svg
       viewBox="-2 -6 124 122"
@@ -126,14 +135,13 @@ function MonsterSvg({ enemyId, size = 160, hurt = false, className }: Props) {
   );
 }
 
-type ArtProps = Props & { variant?: 'world' | 'battle'; pixelScale?: number };
+type ArtProps = Props & { variant?: 'world' | 'battle'; pixelScale?: number; attacking?: boolean };
 
-export default function MonsterArt({ variant = 'battle', pixelScale, ...props }: ArtProps) {
+export default function MonsterArt({ variant = 'battle', pixelScale, attacking = false, ...props }: ArtProps) {
   const svg = <MonsterSvg {...props} />;
   const { enemyId, size = 160, hurt = false } = props;
-  const def = ENEMY_BY_ID[enemyId];
-  const id = `enemy-${def?.art ?? enemyId}-${variant}`;
+  const id = `enemy-${enemyId}-${variant}`;
   if (!SPRITES_ON || !hasSprite(id)) return svg;
-  const filter = [def?.hue ? `hue-rotate(${def.hue}deg)` : '', hurt ? 'brightness(1.4) saturate(0.6)' : ''].filter(Boolean).join(' ');
-  return <SpriteFit id={id} width={size} pixelScale={pixelScale} anim={hurt && variant === 'battle' ? 'hurt' : 'idle'} fallback={svg} style={filter ? { filter } : undefined} label={def?.name ?? enemyId} className={props.className} />;
+  const anim = variant === 'world' ? 'idle' : hurt ? 'hurt' : attacking ? 'attack' : 'idle';
+  return <SpriteFit id={id} width={size} pixelScale={pixelScale} anim={anim} fallback={svg} label={ENEMY_BY_ID[enemyId]?.name ?? enemyId} className={props.className} />;
 }

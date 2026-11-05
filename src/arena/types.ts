@@ -83,10 +83,6 @@ export type Enemy = {
   /** Cosmetic item id guaranteed on the first clear. */
   dropItemId?: string;
   gimmick?: string;
-  /** Which sprite to draw, when it differs from the id (recoloured variants). */
-  art?: string;
-  /** Hue rotation in degrees applied to the sprite. */
-  hue?: number;
 };
 
 export type ShopSlot = 'hat' | 'robe' | 'wand';

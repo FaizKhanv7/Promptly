@@ -28,7 +28,7 @@ export default function BattleBackdrop({ mood }: { mood: Mood }) {
   if (SPRITES_ON && !broken) {
     return (
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-        <img src={BACKDROPS[mood]} alt="" draggable={false} onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" style={{ imageRendering: 'pixelated', objectPosition: '50% 62%' }} />
+        <img src={BACKDROPS[mood]} alt="" draggable={false} onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" style={{ imageRendering: 'pixelated', objectPosition: '50% 60%' }} />
       </div>
     );
   }

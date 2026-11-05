@@ -14,7 +14,7 @@ const TABS = [
 ];
 
 const iconBtn =
-  'flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#F2C94C]/60 bg-[#323353] text-[#F7E7B6] transition-colors hover:bg-[#484a77] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#8ff8e2]';
+  'flex h-8 w-8 items-center justify-center rounded-full text-[#615448] transition-colors hover:bg-[#F3F4F6] hover:text-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F8549]';
 
 function Frame() {
   const { save, trainer, toggleSound, toggleMusic } = useArena();
@@ -45,25 +45,25 @@ function Frame() {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#1F1812] text-[#2e222f]">
+    <div className="fixed inset-0 z-40 flex flex-col bg-[#FFFFFF] text-[#241C18]">
       {!inBattle && (
-        <header className="relative z-[70] flex shrink-0 items-center gap-3 border-b-4 border-[#4d65b4] bg-gradient-to-b from-[#323353] to-[#2e222f] px-3 py-2 shadow-[0_4px_0_rgba(0,0,0,0.25)] sm:px-5">
+        <header className="relative z-[70] flex shrink-0 items-center gap-3 border-b border-[#E5E7EB]/80 bg-[#FFFFFF]/95 px-3 py-2.5 backdrop-blur-md sm:px-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F2C94C]/60 bg-[#323353] px-3 py-1.5 text-sm font-bold text-[#F7E7B6] hover:bg-[#484a77] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#8ff8e2]"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-[#615448] transition-colors hover:bg-[#F3F4F6] hover:text-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F8549]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Exit</span>
           </Link>
-          <div className="hidden leading-none md:block">
-            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8ff8e2]">Promptly</p>
-            <p className="text-lg font-extrabold tracking-wide text-[#FFE9A8]">Driftfall</p>
+          <div className="hidden items-center gap-2.5 md:flex">
+            <img src="/edupip.png" alt="" className="h-8 w-8 rounded-lg object-contain" />
+            <span className="font-semibold tracking-wider text-[#241C18]">DRIFTFALL</span>
           </div>
 
           {/* Every tab shows the same partner picker until one is chosen, so
               the tabs only appear once there's something different behind them. */}
           {save.pets.length === 0 ? (
-            <p className="mx-auto text-sm font-bold text-[#F7E7B6]">Pick a partner to begin</p>
+            <p className="mx-auto text-sm text-[#615448]">Pick a partner to begin</p>
           ) : (
           <nav aria-label="Arena sections" className="mx-auto flex min-w-0 gap-1.5 overflow-x-auto">
             {TABS.map((tab) => (
@@ -72,10 +72,8 @@ function Frame() {
                 to={tab.to}
                 end={tab.end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-xl border-2 px-3.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#8ff8e2] ${
-                    isActive
-                      ? 'border-[#F2C94C] bg-[#F2C94C] text-[#323353] shadow-[0_3px_0_#A97A1E]'
-                      : 'border-[#F2C94C]/30 bg-[#323353] text-[#F7E7B6] hover:bg-[#484a77]'
+                  `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F8549] ${
+                    isActive ? 'bg-[#DEFBE9] font-medium text-[#1F8549]' : 'text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18]'
                   }`
                 }
               >
@@ -86,15 +84,15 @@ function Frame() {
           )}
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <span className="hidden rounded-xl border-2 border-[#8ff8e2]/60 bg-[#0b5e65] px-2.5 py-1 text-sm font-bold text-[#B2F6CC] sm:inline" aria-label={`Explorer level ${trainer.level}`}>
+            <span className="hidden rounded-full bg-[#DEFBE9] px-2.5 py-1 text-sm font-medium text-[#1F8549] sm:inline" aria-label={`Explorer level ${trainer.level}`}>
               Lv {trainer.level}
             </span>
-            <span className="hidden items-center gap-1 rounded-xl border-2 border-[#F2C94C]/60 bg-[#323353] px-2.5 py-1 text-sm font-bold text-[#F2C94C] md:inline-flex" aria-label={`${save.keys.length} alignment keys`}>
+            <span className="hidden items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-sm font-medium text-[#241C18] md:inline-flex" aria-label={`${save.keys.length} alignment keys`}>
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               {save.keys.length}/4
             </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#F2C94C]/60 bg-[#323353] px-2.5 py-1 text-sm font-extrabold text-[#FFE9A8]" aria-label={`${save.credits} credits`}>
-              <Coins className="h-4 w-4 text-[#F2C94C]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-sm font-medium text-[#241C18]" aria-label={`${save.credits} credits`}>
+              <Coins className="h-4 w-4 text-[#9A6A00]" aria-hidden="true" />
               {save.credits}
             </span>
             <button type="button" onClick={toggleSound} aria-pressed={save.sound} aria-label={save.sound ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on'} className={iconBtn}>

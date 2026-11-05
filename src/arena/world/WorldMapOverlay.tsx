@@ -60,7 +60,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
       c.arc((e.x + 0.5) * PX, (e.y + 0.5) * PX, e.type === 'enemy' ? 4.5 : 3.5, 0, 6.283);
       c.fill();
       c.lineWidth = 1.5;
-      c.strokeStyle = '#2e222f';
+      c.strokeStyle = '#241C18';
       c.stroke();
     }
   }, [gates, cleared, chestsOpened]);
@@ -81,7 +81,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
   const here = districtAt(pos.x, pos.y);
 
   return (
-    <div className="absolute inset-0 z-[85] flex items-center justify-center bg-[#2e222f]/75 p-3 sm:p-6">
+    <div className="absolute inset-0 z-[85] flex items-center justify-center bg-[#241C18]/75 p-3 sm:p-6">
       <motion.div
         ref={boxRef}
         role="dialog"
@@ -89,20 +89,20 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 240, damping: 22 }}
-        className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-[28px] border-[4px] border-[#2e222f] bg-[#FFFFFF] shadow-[0_8px_0_#2e222f]"
+        className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]"
       >
-        <div className="flex items-center justify-between gap-3 border-b-[3px] border-[#2e222f] bg-gradient-to-b from-[#D7FBF3] to-[#B8EDCD] px-4 py-2.5">
+        <div className="flex items-center justify-between gap-3 border-b-[3px] border-[#241C18] bg-gradient-to-b from-[#DEFBE9] to-[#B8EDCD] px-4 py-2.5">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#0b5e65]">World map</p>
-            <p className="text-lg font-extrabold text-[#2e222f]">{here ? `You are in ${here.name}` : 'The Shattered Reach'}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1F8549]">World map</p>
+            <p className="text-lg font-semibold text-[#241C18]">{here ? `You are in ${here.name}` : 'The Shattered Reach'}</p>
           </div>
-          <button type="button" data-autofocus="" onClick={onClose} aria-label="Close map" className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#2e222f] bg-[#FFFFFF] hover:bg-[#F3F4F6]">
+          <button type="button" data-autofocus="" onClick={onClose} aria-label="Close map" className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-[#FFFFFF] hover:bg-[#F3F4F6]">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="overflow-y-auto p-3 sm:p-4">
-          <div className="relative mx-auto w-full max-w-[864px] overflow-hidden rounded-2xl border-[3px] border-[#2e222f]" style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}>
+          <div className="relative mx-auto w-full max-w-[864px] overflow-hidden rounded-2xl border border-black/10" style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}>
             <canvas ref={ref} width={MAP_W * PX} height={MAP_H * PX} className="block h-full w-full" aria-hidden="true" />
             {PADS.map((p) => {
               const on = linkedPads.includes(p.id);
@@ -114,21 +114,21 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
                   onClick={() => onTravel(p.id)}
                   aria-label={on ? `Travel to ${p.name}` : `${p.name} pad, not yet linked`}
                   title={on ? `Travel to ${p.name}` : `${p.name}: walk to this pad to link it`}
-                  className={`absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-[#2e222f] shadow-[0_2px_0_#2e222f] transition-transform focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e65] ${on ? 'bg-[#8ff8e2] hover:scale-125' : 'cursor-not-allowed bg-[#D1D5DB]'}`}
+                  className={`absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-transform focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] ${on ? 'bg-[#9DF4BE] hover:scale-125' : 'cursor-not-allowed bg-[#D1D5DB]'}`}
                   style={{ left: pct(p.x, MAP_W), top: pct(p.y, MAP_H) }}
                 >
-                  <MapPin className="h-3.5 w-3.5 text-[#2e222f]" aria-hidden="true" />
+                  <MapPin className="h-3.5 w-3.5 text-[#241C18]" aria-hidden="true" />
                 </button>
               );
             })}
             {target && (
-              <span className="arena-float pointer-events-none absolute -translate-x-1/2 -translate-y-full text-[#F2A900] drop-shadow-[0_2px_0_#2e222f]" style={{ left: pct(target.x, MAP_W), top: pct(target.y, MAP_H) }} aria-hidden="true">
+              <span className="arena-float pointer-events-none absolute -translate-x-1/2 -translate-y-full text-[#F2A900] drop-shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ left: pct(target.x, MAP_W), top: pct(target.y, MAP_H) }} aria-hidden="true">
                 <span className="block text-2xl leading-none">★</span>
               </span>
             )}
             <span className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: pct(pos.x, MAP_W), top: pct(pos.y, MAP_H) }} aria-hidden="true">
               <span className="arena-pulse absolute -inset-2 rounded-full bg-[#FFFFFF]/70" />
-              <Navigation2 className="relative h-6 w-6 fill-[#FFFFFF] text-[#2e222f]" />
+              <Navigation2 className="relative h-6 w-6 fill-[#FFFFFF] text-[#241C18]" />
             </span>
           </div>
 
@@ -141,7 +141,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
                   type="button"
                   disabled={!on}
                   onClick={() => onTravel(p.id)}
-                  className={`${on ? btnPrimary : 'inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#2e222f]/30 bg-[#F3F4F6] px-4 py-2 text-sm font-bold text-[#8C7A64]'} !justify-start`}
+                  className={`${on ? btnPrimary : 'inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-[#F3F4F6] px-4 py-2 text-sm font-bold text-[#8C7A64]'} !justify-start`}
                 >
                   <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {on ? p.name : `${p.name} (not linked)`}
@@ -149,7 +149,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
               );
             })}
           </div>
-          <p className="mt-3 text-xs text-[#625565]">
+          <p className="mt-3 text-xs text-[#615448]">
             Walk into a teleport pad to link it, then travel to it from here. {target ? `★ marks your quest: ${target.label}.` : ''} Red dots are glitches, green are debugged, gold are data caches, purple are helpers.
           </p>
         </div>

@@ -48,9 +48,9 @@ export default function Sprite({ id, anim, frame, scale, flip = false, fallback 
         style={{
           display: 'block',
           maxWidth: 'none',
+          imageRendering: 'pixelated',
           width: def.sheetW * scale,
           height: def.sheetH * scale,
-          imageRendering: 'pixelated',
           transform: `translate3d(${x}px, ${y}px, 0)`,
           ...(playing
             ? ({
