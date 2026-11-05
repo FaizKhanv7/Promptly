@@ -50,6 +50,13 @@ function nearest(r, g, b) {
   return best;
 }
 
+/** The closest palette colour to any hex colour, for shading computed from an item's colour. */
+export function nearestHex(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = PALETTE[nearest(n >> 16, (n >> 8) & 255, n & 255)];
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** Renders SVG text to a width x height PNG in the palette. `ss` is the oversampling. */
 export function pixelate(svg, width, height, ss = 4) {
   const out = new Resvg(svg, { fitTo: { mode: 'width', value: width * ss }, shapeRendering: 2, font: { loadSystemFonts: false } }).render();

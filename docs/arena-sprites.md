@@ -1,9 +1,14 @@
 # Arena sprites
 
 Everything visual in the arena comes from PNG sheets in `public/assets/arena/`.
-They're pixel art in one fixed palette (Resurrect 64). The designs are drawn as
-vectors in `scripts/sprites/`, then `pixelate.mjs` turns them into pixels, and
-`npm run sprites` rebuilds the sheets and `src/arena/sprites/manifest.json`.
+They're pixel art in one fixed palette (Resurrect 64), and `npm run sprites`
+rebuilds them and `src/arena/sprites/manifest.json` from `scripts/sprites/`:
+
+- Creatures, enemies and objects are drawn as vectors, then `pixelate.mjs` turns
+  them into pixels.
+- The explorer (`explorer.mjs`) is placed pixel by pixel.
+- The map (`ground.mjs`) is painted pixel by pixel from the tile layout in
+  `src/arena/world/map.ts`, so changing the layout repaints the ground.
 
 Pip is the exception: Pip is always the real mascot image (`public/edupip.png`)
 and is never drawn as a sprite.
@@ -33,6 +38,7 @@ art instead of showing a blank spot.
 | Asset | Frame | Rows |
 |---|---|---|
 | Map (`ground.png`) | 2304x1408, 32 per tile | One image |
+| Trees (`tree`) | 48x64 | One row: two shapes for each of the five areas |
 | Player, world (`player-world-*`) | 32x48 | down, up, side (facing right); 4 walk frames each |
 | Player, battle (`player-battle-*`) | 64x96 | idle (4), cast (2), hurt (1) |
 | Creature, world (`pet-<id>-<stage>-world`) | 48x48 | idle (4), hurt (1) |

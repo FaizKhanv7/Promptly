@@ -50,3 +50,14 @@ test('every shop item has a layer in the world and in battle', () => {
 test('Pip is never a sprite: the mascot image is the only Pip', () => {
   assert.equal(manifest.sprites['npc-pip'], undefined);
 });
+
+test('everything on the map can be reached, with the gates open', async () => {
+  const { ENTITIES, START, findPath } = await import('../src/arena/world/map.ts');
+  for (const e of ENTITIES) assert.ok(findPath(START, { x: e.x, y: e.y }, { m: true, b: true }), `can't reach ${e.type} ${e.id}`);
+});
+
+test('late areas stay locked behind their gates', async () => {
+  const { START, findPath } = await import('../src/arena/world/map.ts');
+  assert.equal(findPath(START, { x: 48, y: 6 }, { m: false, b: false }), null);
+  assert.equal(findPath(START, { x: 62, y: 34 }, { m: true, b: false }), null);
+});

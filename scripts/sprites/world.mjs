@@ -18,18 +18,42 @@ const DARK = ['#5a5570', '#2f2a3e'];
 const scene = (d, w, h, draw) => ({ defs: d, fw: w, fh: h, rows: [[draw()]] });
 
 // ── Plants and rocks ─────────────────────────────────────────────────────
-function treeFrame(d, biome, shape) {
-  const r = BIOME[biome];
-  let o = shadow(80, 228, 58, 9);
-  o += path('M64 228Q72 186 72 158L90 158Q90 190 98 228Z', d.lin(['#a87a56', '#6b4630']));
-  const spires = shape === 0 ? [[32, 176, 26, 92], [130, 180, 26, 104], [80, 178, 38, 170]] : [[54, 178, 34, 146], [112, 182, 32, 176]];
+// Each area grows its own tree, wider than a tile so groves knit together.
+function leafyTree(d, tones, shape) {
+  const crown = d.rad(tones, 0.34, 0.26, 0.85);
+  const lobes = shape === 0 ? [[120, 150, 72], [66, 176, 50], [176, 176, 52], [120, 90, 58], [78, 118, 42], [166, 120, 44]] : [[120, 166, 64], [74, 148, 44], [168, 146, 46], [120, 92, 52]];
+  let o = path('M104 306Q114 262 110 214L132 214Q128 262 138 306Z', d.lin(['#b98351', '#6e4630']), { w: 7 });
+  for (const [x, y, r] of lobes) o += ell(x, y, r, r * 0.92, crown, { w: 7 });
+  for (const [x, y, r] of lobes.slice(0, 3)) o += ell(x, y + 2, r - 7, r * 0.92 - 7, crown, { line: false });
+  for (const [x, y] of [[92, 104], [148, 132], [74, 164], [168, 178], [116, 196]]) o += path(`M${x - 12} ${y}q12 -12 24 0`, 'none', { stroke: tones[0], w: 6, opacity: 0.7 });
+  return o;
+}
+function crystalTree(d, r, shape) {
+  const spires = shape === 0 ? [[68, 262, 34, 120], [176, 266, 34, 136], [120, 260, 52, 232]] : [[84, 262, 44, 196], [162, 268, 42, 236]];
+  let o = path('M92 304L112 256L134 256L154 304Z', d.lin(['#a79fc0', '#4f476b']), { w: 7 });
   for (const [x, y, w, h] of spires) o += crystal(d, x, y, w, h, r);
-  for (const [x, y] of [[66, 96], [102, 124], [44, 132]]) o += ell(x, y, 3.5, 3.5, '#fff', { line: false });
+  for (const [x, y] of [[100, 150], [140, 116], [74, 200]]) o += ell(x, y, 5, 5, '#fff', { line: false });
+  return o;
+}
+function charredTree(d, shape) {
+  const bark = d.lin(['#694f62', '#2e222f']);
+  let o = path('M92 306Q108 220 102 150L136 150Q132 226 150 306Z', bark, { w: 7 });
+  o += path(shape === 0 ? 'M108 170Q74 130 58 84M132 160Q168 118 180 66M118 150Q120 96 110 40' : 'M110 180Q84 150 66 120M134 170Q160 140 186 118M122 150Q130 92 148 44', 'none', { stroke: INK, w: 22 });
+  o += path(shape === 0 ? 'M108 170Q74 130 58 84M132 160Q168 118 180 66M118 150Q120 96 110 40' : 'M110 180Q84 150 66 120M134 170Q160 140 186 118M122 150Q130 92 148 44', 'none', { stroke: '#694f62', w: 11 });
+  o += path('M116 298L122 250L112 214L124 176', 'none', { stroke: '#fb6b1d', w: 7 });
+  for (const [x, y] of [[58, 84], [180, 66], [110, 40]]) o += ell(x, y, 11, 11, d.rad(['#fbff86', '#fb6b1d', '#b33831']), { w: 5 });
   return o;
 }
 export function treeSheet() {
   const d = new Defs();
-  return { defs: d, fw: 160, fh: 240, rows: [Array.from({ length: 10 }, (_, i) => treeFrame(d, Math.floor(i / 2), i % 2))] };
+  const draw = [
+    (s) => leafyTree(d, ['#91db69', '#1ebc73', '#165a4c'], s),
+    (s) => crystalTree(d, C.plum, s),
+    (s) => leafyTree(d, ['#fbff86', '#f9c22b', '#cd683d'], s),
+    (s) => charredTree(d, s),
+    (s) => crystalTree(d, C.ice, s),
+  ];
+  return { defs: d, fw: 240, fh: 320, rows: [Array.from({ length: 10 }, (_, i) => draw[Math.floor(i / 2)](i % 2))] };
 }
 export function boulderSheet() {
   const d = new Defs();
@@ -226,81 +250,11 @@ export function hatchSheet() {
   return { defs: d, fw: 160, fh: 240, rows: [[f(false), f(true)]] };
 }
 
-// ── The painted ground ───────────────────────────────────────────────────
 const noise = (x, y, s = 0) => {
   let n = Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263) + Math.imul(s + 1, 982451653);
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 };
-const LANDS = {
-  plaza: ['#7be39b', '#55cf80', '#a8f0ba', '#ff7aa2'],
-  farm: ['#c3aef5', '#a68be8', '#dccdff', '#ffe27a'],
-  park: ['#d4ec74', '#b4d94e', '#ecf8a4', '#ffa24a'],
-  den: ['#f4b078', '#e58f55', '#fbd0a2', '#ff5f4f'],
-  core: ['#6d74d9', '#5157bd', '#9298ec', '#74f0ff'],
-};
-
-/** One painting of the map at `px` per tile. */
-export function groundSvg({ GRID, MAP_W, MAP_H, DISTRICTS, districtAt }, px) {
-  const W = MAP_W * px;
-  const H = MAP_H * px;
-  let lands = '';
-  for (const t of DISTRICTS) {
-    const [a, b] = LANDS[t.id];
-    lands += `<rect x="${t.x1 * px - px}" y="${t.y1 * px - px}" width="${(t.x2 - t.x1 + 3) * px}" height="${(t.y2 - t.y1 + 3) * px}" fill="${a}"/>`;
-    for (let i = 0; i < 14; i++) {
-      const x = (t.x1 + noise(i, 1, t.x1) * (t.x2 - t.x1)) * px;
-      const y = (t.y1 + noise(i, 2, t.y1) * (t.y2 - t.y1)) * px;
-      lands += `<ellipse cx="${x | 0}" cy="${y | 0}" rx="${(3 + noise(i, 3) * 4) * px | 0}" ry="${(1.4 + noise(i, 4) * 2) * px | 0}" fill="${b}"/>`;
-    }
-  }
-  const tile = (x, y, grow) => `<rect x="${x * px - grow}" y="${y * px - grow}" width="${px + grow * 2}" height="${px + grow * 2}"/>`;
-  let road = '';
-  let water = '';
-  let planks = '';
-  let decals = '';
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const k = GRID[y][x];
-      if (k === 'path' || k === 'gateM' || k === 'gateB') {
-        road += tile(x, y, 0);
-      } else if (k === 'water' || k === 'bridge') {
-        water += tile(x, y, 0);
-        if (k === 'bridge') planks += tile(x, y, 0);
-      } else {
-        const land = LANDS[districtAt(x, y)?.id ?? 'plaza'];
-        const px0 = (x + noise(x, y, 3) * 0.8) * px;
-        const py0 = (y + noise(x, y, 4) * 0.8) * px;
-        const roll = noise(x, y, 5);
-        if (k === 'flowers') {
-          for (let i = 0; i < 4; i++) {
-            const fx = (x + noise(x, y, 10 + i)) * px;
-            const fy = (y + noise(x, y, 20 + i)) * px;
-            decals += `<circle cx="${fx | 0}" cy="${fy | 0}" r="${px * 0.15}" fill="${land[3]}" stroke="#2e222f" stroke-width="${px * 0.04}"/><circle cx="${fx | 0}" cy="${fy | 0}" r="${px * 0.06}" fill="#fbff86"/>`;
-          }
-        } else if (roll > 0.72) {
-          decals += `<path d="M${px0 | 0} ${py0 | 0}q${px * 0.04} ${-px * 0.26} ${px * 0.13} ${-px * 0.3}q0 ${px * 0.16} ${px * 0.06} ${px * 0.26}q${px * 0.06} ${-px * 0.2} ${px * 0.16} ${-px * 0.24}q-${px * 0.04} ${px * 0.14} ${px * 0.04} ${px * 0.28}z" fill="${land[2]}"/>`;
-        } else if (roll < 0.06) {
-          decals += `<ellipse cx="${px0 | 0}" cy="${py0 | 0}" rx="${px * 0.15}" ry="${px * 0.09}" fill="${land[1]}"/>`;
-        }
-      }
-    }
-  }
-  const pebbles = [];
-  for (let i = 0; i < 260; i++) pebbles.push(`<ellipse cx="${(noise(i, 7) * W) | 0}" cy="${(noise(i, 8) * H) | 0}" rx="${px * 0.2}" ry="${px * 0.09}"/>`);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>
-<filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${px * 0.55}"/></filter>
-<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7dcd0"/><stop offset="1" stop-color="#b2ba90"/></linearGradient>
-<linearGradient id="deep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3fd8ee"/><stop offset=".5" stop-color="#2a8fe0"/><stop offset="1" stop-color="#3fd8ee"/></linearGradient>
-<clipPath id="roadclip">${road}</clipPath><clipPath id="waterclip">${water}</clipPath></defs>
-<rect width="${W}" height="${H}" fill="${LANDS.plaza[0]}"/><g filter="url(#soft)">${lands}</g>
-<g fill="#2e222f" opacity=".25" transform="translate(0 ${px * 0.09})">${road}</g><g fill="#625565" stroke="#625565" stroke-width="${px * 0.16}" stroke-linejoin="round">${road}</g><g fill="#c7dcd0">${road}</g>
-<g clip-path="url(#roadclip)" fill="#92a984" opacity=".9">${pebbles.join('')}</g>
-<g fill="#1f6fa0" stroke="#1f6fa0" stroke-width="${px * 0.15}" stroke-linejoin="round">${water}</g><g fill="#4d9be6">${water}</g>
-<g clip-path="url(#waterclip)" stroke="#bff4ff" stroke-width="${px * 0.05}" fill="none" stroke-linecap="round" opacity=".8">${Array.from({ length: 60 }, (_, i) => `<path d="M${(noise(i, 11) * W) | 0} ${(i / 60 * H) | 0}q${px * 0.2} ${px * 0.12} ${px * 0.4} 0"/>`).join('')}</g>
-<g fill="#b98351" stroke="#2a2030" stroke-width="${px * 0.07}">${planks}</g>
-${decals}</svg>`;
-}
 
 // ── Battle skies, 1280x720 ───────────────────────────────────────────────
 const SKY = {

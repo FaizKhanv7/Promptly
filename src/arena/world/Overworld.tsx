@@ -128,7 +128,7 @@ function hash(x: number, y: number, s = 0): number {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
-const isGrassy = (k: TileKind | undefined) => k === 'grass' || k === 'flowers' || k === 'tree' || k === 'rock' || k === 'building';
+const isGrassy = (k: TileKind | undefined) => k === 'grass' || k === 'flowers' || k === 'tree' || k === 'rock' || k === 'cliff' || k === 'building';
 const isWet = (k: TileKind | undefined) => k === 'water' || k === 'bridge';
 const isRoad = (k: TileKind | undefined) => k === 'path' || k === 'bridge' || k === 'gateM' || k === 'gateB';
 
@@ -149,7 +149,7 @@ const Tile = memo(function Tile({ kind, x, y, T, gateOpen, sprite }: { kind: Til
     );
   }
   // Racks and crates are drawn in the depth-sorted ObjectLayer, so the player can walk behind them.
-  if (kind === 'tree' || kind === 'rock') return null;
+  if (kind === 'tree' || kind === 'rock' || kind === 'cliff') return null;
   const traced = (kind === 'grass' || kind === 'flowers') && hash(x, y, 9) > 0.62;
   if (kind === 'grass' && !traced) return null;
 
@@ -316,7 +316,8 @@ const ObjectLayer = memo(function ObjectLayer({ T, sprite, x0, x1, y0, y1 }: { T
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const kind = GRID[y][x];
-      if (kind !== 'tree' && kind !== 'rock') continue;
+      // Sprite cliffs are painted into the ground; the old art shows them as crates.
+      if (kind !== 'tree' && kind !== 'rock' && !(kind === 'cliff' && !sprite)) continue;
       out.push(
         <div key={`${x},${y}`} className="pointer-events-none absolute" style={{ left: x * T, top: y * T, width: T, height: T, zIndex: 10 + y }}>
           {sprite ? (
@@ -324,7 +325,8 @@ const ObjectLayer = memo(function ObjectLayer({ T, sprite, x0, x1, y0, y1 }: { T
               id={kind === 'tree' ? 'tree' : 'boulder'}
               frame={kind === 'tree' ? biomeIndex(x, y) * 2 + Math.floor(hash(x, y, 15) * 2) : biomeIndex(x, y)}
               scale={T / TILE}
-              className="absolute bottom-0 left-0"
+              className="absolute bottom-0"
+              style={{ left: kind === 'tree' ? -T / 4 : 0 }}
               fallback={kind === 'tree' ? <RackSvg variant={0} /> : <CrateSvg />}
             />
           ) : kind === 'tree' ? (
@@ -1144,7 +1146,7 @@ export default function Overworld() {
       >
         {spriteGround ? <TerrainCanvas T={T} onFail={onGroundFail} /> : <DistrictGround T={T} />}
         <TileLayer T={T} gateM={gates.m} gateB={gates.b} sprite={spriteGround} {...range} />
-        <RiverFlow T={T} sprite={spriteGround} />
+        {!spriteGround && <RiverFlow T={T} sprite={false} />}
         <ObjectLayer T={T} sprite={SPRITES_ON} {...range} />
         <PropLayer T={T} {...range} />
         <BuildingLayer T={T} {...range} />

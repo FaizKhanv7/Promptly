@@ -1,195 +1,289 @@
-// The explorer, drawn in stackable layers so outfits show in game: body,
-// jacket, head, hat and tool. World frames are 160x240 (down, up, side, four
-// walk frames each); battle poses are 240x360 (idle, cast, hurt).
-import { Defs, INK, blob, box, ell, eye, group, path, poly, stroke } from './svg.mjs';
+// The explorer, placed pixel by pixel rather than converted from a drawing:
+// a clean chibi shape with few parts, so each part can carry real detail.
+// Layers stack in game so outfits show: body, jacket, head, hat and tool.
+// `u` is pixels per design unit: 1 on the map (32x48), 2 in battle (64x96),
+// where the extra resolution goes into finer shading and detail.
+import { OUTLINE, Pix, sheet } from './canvas.mjs';
+import { nearestHex } from './pixelate.mjs';
 
-const SKIN = ['#ffd9bd', '#f2a97d', '#c9754f'];
-const PANTS = ['#4a5bb0', '#2b3070'];
-const BOOT = ['#a9714a', '#5e3926'];
-const HAIR = ['#6b3b2a', '#3a1f1c'];
+const SKIN = { light: '#fdcbb0', base: '#fca790', shade: '#e6904e', deep: '#cd683d' };
+const HAIR = { light: '#cd683d', base: '#9e4539', shade: '#6e2727', deep: '#45293f' };
+const PANTS = { light: '#4d65b4', base: '#484a77', shade: '#323353' };
+const SHOE = { light: '#ffffff', base: '#c7dcd0', shade: '#9babb2', sole: '#7f708a' };
 
-function hexShade(hex, f) {
+function mix(hex, f) {
   const n = parseInt(hex.slice(1), 16);
-  const mix = (v) => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f));
-  return `#${[n >> 16, (n >> 8) & 255, n & 255].map((v) => mix(v).toString(16).padStart(2, '0')).join('')}`;
+  const v = [n >> 16, (n >> 8) & 255, n & 255].map((c) => Math.round(f >= 0 ? c + (255 - c) * f : c * (1 + f)));
+  return nearestHex(`#${v.map((c) => c.toString(16).padStart(2, '0')).join('')}`);
 }
-export const ramp = (hex) => [hexShade(hex, 0.45), hex, hexShade(hex, -0.42)];
+const tones = (hex) => ({ light: mix(hex, 0.38), base: nearestHex(hex), shade: mix(hex, -0.3), deep: mix(hex, -0.55) });
 
-const WALK = [0, 1, 0, -1];
+const canvas = (u) => new Pix(32 * u, 48 * u);
+/** Draws in design units, so one shape serves both sizes. */
+const brush = (p, u) => (x, y, w, h, c) => p.rect(x * u, y * u, w * u, h * u, c);
 
-function worldPose(dir, i) {
-  const swing = WALK[i];
-  return { dir, swing, bob: i % 2 ? -4 : 0 };
+const SWING = [0, 1, 0, -1];
+const framePose = (dir, i) => ({ dir, swing: SWING[i], bob: i % 2 ? 1 : 0, i });
+
+// ── Legs and shoes ───────────────────────────────────────────────────────
+function shoe(R, x, y, w) {
+  R(x, y, w, 3, SHOE.base);
+  R(x, y, w, 1, SHOE.light);
+  R(x, y + 2, w, 1, SHOE.sole);
 }
 
-// ── World layers ─────────────────────────────────────────────────────────
-function bodyWorld(d, { dir, swing, bob }) {
-  const pants = d.lin(PANTS);
-  const boot = d.lin(BOOT);
-  let o = ell(80, 232, 42, 7, '#000', { line: false, opacity: 0.22 });
+function body(u, { dir, swing, bob }) {
+  const p = canvas(u);
+  const R = brush(p, u);
+  const y = 36 + bob;
   if (dir === 'side') {
-    const leg = (dx, c) => box(68 + dx, 168 + bob, 26, 46, 10, c, { w: 6 }) + box(66 + dx, 208 + bob * 0.3, 40, 22, 9, boot, { w: 6 });
-    return o + leg(-swing * 16, d.lin(['#39437f', '#20244f'])) + leg(swing * 16, pants);
+    const leg = (dx, c, s) => {
+      R(13 + dx, y, 6, 6 - bob, c);
+      R(13 + dx, y, 2, 6 - bob, s);
+      shoe(R, 12 + dx, 42, 9);
+    };
+    leg(-swing * 3, PANTS.shade, PANTS.shade);
+    leg(swing * 3, PANTS.base, PANTS.light);
+    return p.outline();
   }
-  const leg = (x, dy) => box(x - 15, 168 + bob, 30, 46 - dy, 11, pants, { w: 6 }) + box(x - 19, 206 + bob * 0.3 - dy, 38, 24, 10, boot, { w: 6 });
-  o += leg(58, Math.max(0, swing) * 8) + leg(102, Math.max(0, -swing) * 8);
-  return o;
+  const leg = (x, up, w) => {
+    R(x, y, w, 6 - bob - up, PANTS.base);
+    R(x, y, 1, 6 - bob - up, PANTS.light);
+    R(x + w - 1, y, 1, 6 - bob - up, PANTS.shade);
+    shoe(R, x - 1, 42 - up, w + 1);
+  };
+  leg(10, Math.max(0, swing) * 2, 5);
+  leg(17, Math.max(0, -swing) * 2, 5);
+  if (u === 2) for (const x of [10, 17]) p.rect((x + 1) * u, 39 * u, 3 * u, 1, PANTS.shade);
+  return p.outline();
 }
 
-function jacketWorld(d, { dir, swing, bob }, c) {
-  const main = d.lin([c[0], c[1], c[2]]);
-  const y = bob;
+// ── Jacket ───────────────────────────────────────────────────────────────
+function jacket(u, { dir, swing, bob }, hex, raised = 0) {
+  const t = tones(hex);
+  const p = canvas(u);
+  const R = brush(p, u);
+  const y = 23 + bob;
+  const arm = (x, dy, base) => {
+    R(x, y + 1 + dy, 3, 10, base);
+    R(x, y + 8 + dy, 3, 2, t.deep);
+    R(x, y + 11 + dy, 3, 2, SKIN.base);
+  };
   if (dir === 'side') {
-    return blob([[50, 128 + y], [84, 112 + y], [116, 124 + y], [120, 182 + y], [50, 186 + y]], main) +
-      group(`rotate(${swing * 18} 84 130)`, box(70, 126 + y, 26, 60, 12, d.lin([c[0], c[1]]), { w: 6 }) + ell(83, 192 + y, 12, 11, SKIN[0], { w: 5 }));
+    R(11, y, 10, 13, t.base);
+    R(11, y, 2, 13, t.shade);
+    R(13, y, 7, 1, t.light);
+    R(11, y + 11, 10, 2, t.deep);
+    arm(14, swing * 1, t.light);
+    R(14, y + 1 + swing, 1, 10, t.base);
+    return p.outline();
   }
-  const arm = (x, s) => box(x - 12, 130 + y + s * 5, 24, 54, 12, main, { w: 6 }) + ell(x, 190 + y + s * 5, 12, 11, SKIN[0], { w: 5 });
-  return arm(32, swing) + arm(128, -swing) + blob([[40, 134 + y], [80, 116 + y], [120, 134 + y], [124, 184 + y], [80, 192 + y], [36, 184 + y]], main) +
-    (dir === 'down' ? stroke([[80, 130 + y], [80, 188 + y]], c[2], 5) + box(92, 150 + y, 18, 16, 3, c[2], { line: false, opacity: 0.6 }) : '');
+  if (raised) {
+    // Throwing arm, lifted to the side with the lamp.
+    R(23, y + 1 - raised, 7, 3, t.base);
+    R(23, y + 1 - raised, 7, 1, t.light);
+    R(28, y - 1 - raised, 3, 3, SKIN.base);
+  } else {
+    arm(22, -swing, t.shade);
+  }
+  arm(7, swing, t.base);
+  R(10, y, 12, 13, t.base);
+  R(10, y, 1, 13, t.light);
+  R(20, y, 2, 13, t.shade);
+  R(10, y + 11, 12, 2, t.deep);
+  if (dir === 'down') {
+    R(15, y + 2, 2, 11, t.deep);
+    R(12, y, 8, 2, t.light);
+    R(14, y, 4, 3, SKIN.base);
+    if (u === 2) {
+      p.rect(31, (y + 4) * u, 2, 18, '#fbb954'); // zip
+      p.rect(23, (y + 8) * u, 6, 1, t.deep); // pockets
+      p.rect(38, (y + 8) * u, 6, 1, t.deep);
+      p.rect(23, (y + 8) * u + 1, 1, 5, t.shade);
+      p.rect(43, (y + 8) * u + 1, 1, 5, t.deep);
+    }
+  } else {
+    R(12, y, 8, 2, t.light);
+    R(15, y + 3, 2, 8, t.shade);
+  }
+  return p.outline();
 }
 
-function headWorld(d, { dir, bob }, blink) {
+// ── Head ─────────────────────────────────────────────────────────────────
+function head(u, { dir, bob, hurt }) {
+  const p = canvas(u);
+  const R = brush(p, u);
   const y = bob;
-  const skin = d.rad([SKIN[0], SKIN[1], SKIN[2]], 0.4, 0.3, 0.9);
-  const hair = d.rad(['#a0603f', HAIR[0], HAIR[1]]);
-  const pack = d.lin(['#e7b878', '#a96a35']);
-  const scarf = d.lin(['#ff8a5a', '#d63a2c']);
+  const cx = 15.5 * u;
+  const cy = (12.5 + y) * u;
+  const skull = (c, x = cx, rx = 10.2 * u) => p.ellipse(x, cy, rx, 10 * u, c);
+
   if (dir === 'up') {
-    return box(46, 116 + y, 68, 62, 16, pack, { w: 6 }) + box(46, 138 + y, 68, 8, 3, '#7a4a28', { line: false }) +
-      ell(80, 156 + y, 10, 10, d.rad(['#fff', '#ffcf3f', '#e08a1a']), { w: 5 }) +
-      blob([[42, 112 + y], [80, 100 + y], [118, 112 + y], [112, 126 + y], [48, 126 + y]], scarf) +
-      blob([[22, 72 + y], [36, 26 + y], [80, 12 + y], [124, 26 + y], [138, 72 + y], [120, 112 + y], [80, 120 + y], [40, 112 + y]], hair);
+    skull(HAIR.base);
+    R(8, 4 + y, 13, 2, HAIR.light);
+    R(6, 15 + y, 20, 4, HAIR.shade);
+    R(10, 19 + y, 12, 2, HAIR.shade);
+    if (u === 2) for (const x of [12, 16, 20]) p.rect(x * u, (10 + y) * u, 1, 12 * u, HAIR.shade);
+    return p.outline();
   }
   if (dir === 'side') {
-    return box(24, 124 + y, 32, 56, 12, pack, { w: 6 }) + ell(36, 150 + y, 8, 8, d.rad(['#fff', '#ffcf3f', '#e08a1a']), { w: 4 }) +
-      blob([[48, 112 + y], [84, 102 + y], [118, 112 + y], [112, 128 + y], [50, 128 + y]], scarf) + poly([[50, 112 + y], [16, 126 + y], [24, 146 + y], [54, 126 + y]], scarf, { w: 6 }) +
-      blob([[24, 72 + y], [38, 26 + y], [84, 12 + y], [130, 28 + y], [142, 72 + y], [124, 112 + y], [80, 120 + y], [40, 112 + y]], hair) +
-      blob([[72, 46 + y], [120, 40 + y], [146, 62 + y], [140, 100 + y], [116, 116 + y], [84, 112 + y], [68, 84 + y]], skin) +
-      path(`M60 22Q112 8 142 44Q118 40 100 54Q90 44 74 62Q64 48 60 22Z`, hair) +
-      (blink ? stroke([[110, 74 + y], [126, 74 + y]], INK, 5) : eye(d, 118, 76 + y, 11, { look: [0.8, 0], w: 4 })) +
-      ell(100, 98 + y, 8, 5, '#ff9a8a', { line: false, opacity: 0.6 }) + stroke([[116, 100 + y], [128, 98 + y]], INK, 4);
+    skull(HAIR.base, 15 * u);
+    p.ellipse(19 * u, (14 + y) * u, 7.2 * u, 7.6 * u, SKIN.base);
+    R(13, 8 + y, 5, 12, HAIR.base);
+    R(14, 3 + y, 11, 5, HAIR.base);
+    R(15, 4 + y, 7, 1, HAIR.light);
+    R(21, 13 + y, 3, 5, OUTLINE);
+    R(21, 13 + y, 1, 2, '#ffffff');
+    R(16, 18 + y, 2, 1, '#f68181');
+    R(22, 20 + y, 2, 1, SKIN.deep);
+    return p.outline();
   }
-  return blob([[42, 110 + y], [80, 100 + y], [118, 110 + y], [114, 128 + y], [46, 128 + y]], scarf) +
-    blob([[20, 72 + y], [34, 26 + y], [80, 12 + y], [126, 26 + y], [140, 72 + y], [122, 112 + y], [80, 120 + y], [38, 112 + y]], hair) +
-    blob([[32, 74 + y], [46, 48 + y], [80, 42 + y], [114, 48 + y], [128, 74 + y], [112, 108 + y], [80, 116 + y], [48, 108 + y]], skin) +
-    path(`M30 66Q42 20 80 16Q118 20 130 66Q112 44 96 54Q84 40 66 54Q46 44 30 66Z`, hair) +
-    (blink ? stroke([[50, 78 + y], [64, 78 + y]], INK, 5) + stroke([[96, 78 + y], [110, 78 + y]], INK, 5) : eye(d, 58, 78 + y, 11, { w: 4 }) + eye(d, 102, 78 + y, 11, { w: 4 })) +
-    ell(44, 94 + y, 8, 5, '#ff9a8a', { line: false, opacity: 0.6 }) + ell(116, 94 + y, 8, 5, '#ff9a8a', { line: false, opacity: 0.6 }) +
-    stroke([[72, 100 + y], [80, 104 + y], [88, 100 + y]], INK, 4);
+  // Face first, then hair sitting over it.
+  skull(SKIN.base);
+  R(7, 9 + y, 18, 3, SKIN.light);
+  R(11, 21 + y, 10, 1, '#ed8099');
+  // Hair: a simple cap with a side-swept fringe.
+  p.ellipse(cx, (8 + y) * u, 10.4 * u, 6.2 * u, HAIR.base);
+  R(5, 8 + y, 3, 8, HAIR.base);
+  R(24, 8 + y, 3, 8, HAIR.shade);
+  p.poly([[6 * u, (10 + y) * u], [22 * u, (9 + y) * u], [13 * u, (14 + y) * u]], HAIR.base);
+  R(9, 4 + y, 9, 1, HAIR.light);
+  R(8, 5 + y, 3, 1, HAIR.light);
+  R(20, 6 + y, 4, 5, HAIR.shade);
+  if (u === 2) {
+    for (const [x, yy, l] of [[14, 6, 6], [18, 7, 5], [26, 8, 7], [32, 9, 6]]) p.rect(x, (yy + y) * u, 1, l, HAIR.shade);
+    p.rect(20, (5 + y) * u + 1, 10, 1, HAIR.light);
+  }
+  // Eyes do most of the character.
+  if (hurt) {
+    for (const x of [10, 18]) {
+      p.line(x * u, (15 + y) * u, (x + 3) * u, (18 + y) * u, OUTLINE);
+      p.line((x + 3) * u, (15 + y) * u, x * u, (18 + y) * u, OUTLINE);
+    }
+    R(15, 19 + y, 2, 2, SKIN.deep);
+  } else {
+    for (const x of [10, 19]) {
+      R(x, 13 + y, 3, 5, OUTLINE);
+      if (u === 2) {
+        p.rect(x * u, (16 + y) * u, 6, 4, '#0b8a8f');
+        p.rect(x * u, (13 + y) * u, 3, 3, '#ffffff');
+        p.rect((x + 2) * u, (17 + y) * u, 2, 2, '#30e1b9');
+      } else {
+        R(x, 13 + y, 1, 2, '#ffffff');
+        R(x + 2, 17 + y, 1, 1, '#0b8a8f');
+      }
+    }
+    R(15, 20 + y, 2, 1, SKIN.deep);
+  }
+  R(8, 18 + y, 2, 1, '#f68181');
+  R(22, 18 + y, 2, 1, '#f68181');
+  return p.outline();
 }
 
-function hatArt(d, id, color, dir, y) {
-  const c = ramp(color);
-  const main = d.lin(c);
+// ── Hats ─────────────────────────────────────────────────────────────────
+function hat(u, id, hex, { dir, bob }) {
+  const p = canvas(u);
+  const R = brush(p, u);
+  const t = tones(hex);
+  const y = bob;
   const side = dir === 'side';
-  const cx = side ? 86 : 80;
   switch (id) {
-    case 'hat-crown':
-      return poly([[cx - 42, 44 + y], [cx - 48, -2 + y], [cx - 22, 20 + y], [cx, -8 + y], [cx + 22, 20 + y], [cx + 48, -2 + y], [cx + 42, 44 + y]], d.lin(['#fff0a8', '#ffc531', '#c26a10']), { w: 6 }) +
-        (dir === 'up' ? '' : ell(cx, 30 + y, 8, 8, d.rad(['#fff', '#74f0ff', '#1e9bd0']), { w: 4 }) + ell(cx - 28, 32 + y, 5, 5, '#ff5a7a', { w: 3 }) + ell(cx + 28, 32 + y, 5, 5, '#ff5a7a', { w: 3 }));
+    case 'hat-crown': {
+      const g = { light: '#fbff86', base: '#f9c22b', shade: '#f79617' };
+      R(8, 2 + y, 16, 4, g.base);
+      R(8, 5 + y, 16, 1, g.shade);
+      for (const x of [8, 14, 20]) {
+        R(x, y, 4, 2, g.base);
+        R(x + 1, y - 1, 2, 1, g.light);
+      }
+      R(8, 2 + y, 16, 1, g.light);
+      if (dir !== 'up') R(14, 3 + y, 4, 2, '#e83b3b');
+      return p.outline();
+    }
     case 'hat-beanie':
-      return path(`M${cx - 54} 54Q${cx - 54} ${6 + y} ${cx} ${4 + y}Q${cx + 54} ${6 + y} ${cx + 54} 54Z`, main, { w: 6 }) + box(cx - 58, 44 + y, 116, 22, 10, d.lin([c[1], c[2]]), { w: 6 }) + ell(cx, 2 + y, 14, 14, d.rad(['#fff', c[0], c[1]]), { w: 5 });
+      p.ellipse(15.5 * u, (7 + y) * u, 11 * u, 6.5 * u, t.base);
+      R(5, 8 + y, 22, 4, t.deep);
+      R(5, 8 + y, 22, 1, t.shade);
+      for (let x = 7; x < 26; x += 3) R(x, 9 + y, 1, 3, t.shade);
+      R(9, 3 + y, 8, 1, t.light);
+      return p.outline();
     case 'hat-hood':
-      return path(`M${cx - 62} 100Q${cx - 74} ${8 + y} ${cx} ${2 + y}Q${cx + 74} ${8 + y} ${cx + 62} 100Q${cx + 44} ${40 + y} ${cx} ${36 + y}Q${cx - 44} ${40 + y} ${cx - 62} 100Z`, main, { w: 6 });
+      if (side) {
+        p.ellipse(13 * u, (11 + y) * u, 10 * u, 10 * u, t.base);
+        R(8, 4 + y, 8, 1, t.light);
+      } else if (dir === 'up') {
+        p.ellipse(15.5 * u, (11 + y) * u, 11 * u, 11 * u, t.base);
+        R(9, 4 + y, 12, 1, t.light);
+      } else {
+        for (const [x, w] of [[4, 4], [24, 4]]) R(x, 8 + y, w, 13, t.shade);
+        p.ellipse(15.5 * u, (7 + y) * u, 11.5 * u, 6.4 * u, t.base);
+        R(9, 2 + y, 10, 1, t.light);
+      }
+      return p.outline();
     case 'hat-jester':
-      return path(`M${cx - 50} 56Q${cx - 66} ${18 + y} ${cx - 86} ${30 + y}Q${cx - 44} ${-12 + y} ${cx} ${6 + y}Q${cx + 44} ${-12 + y} ${cx + 86} ${30 + y}Q${cx + 66} ${18 + y} ${cx + 50} 56Z`, main, { w: 6 }) + ell(cx - 86, 34 + y, 9, 9, '#ffcf3f', { w: 4 }) + ell(cx + 86, 34 + y, 9, 9, '#ffcf3f', { w: 4 });
-    default: // Explorer goggles
-      if (dir === 'up') return box(cx - 58, 34 + y, 116, 14, 6, '#4a3a55', { w: 6 });
-      return box(cx - 58, 30 + y, 116, 13, 6, '#4a3a55', { w: 6 }) + ell(side ? cx + 22 : cx - 22, 34 + y, 18, 16, d.rad(['#fff4b0', '#ffb030', '#c9551e']), { w: 6 }) + (side ? '' : ell(cx + 22, 34 + y, 18, 16, d.rad(['#fff4b0', '#ffb030', '#c9551e']), { w: 6 }));
+      R(7, 6 + y, 18, 3, t.deep);
+      p.poly([[6 * u, (7 + y) * u], [15 * u, (7 + y) * u], [3 * u, (-1 + y) * u]], t.base);
+      p.poly([[16 * u, (7 + y) * u], [26 * u, (7 + y) * u], [29 * u, (-1 + y) * u]], t.shade);
+      p.rect(2 * u, (y - 1) * u, 3 * u, 3 * u, '#f9c22b');
+      p.rect(27 * u, (y - 1) * u, 3 * u, 3 * u, '#f9c22b');
+      return p.outline();
+    default: {
+      // Explorer goggles: one strap and a pair of lenses.
+      R(5, 5 + y, 22, 1, '#3e3546');
+      if (dir === 'up') return p.outline();
+      const lens = (x) => {
+        R(x, 3 + y, 5, 4, '#3e3546');
+        R(x + 1, 4 + y, 3, 2, '#fbb954');
+        R(x + 1, 4 + y, 1, 1, '#fbff86');
+      };
+      if (side) lens(18);
+      else {
+        lens(10);
+        lens(17);
+      }
+      return p.outline();
+    }
   }
 }
 
-function toolWorld(d, { dir, swing, bob }, color) {
-  const c = ramp(color);
-  if (dir === 'up') return '';
-  const x = dir === 'side' ? 90 + swing * 12 : 132;
-  const y = 192 + bob + (dir === 'side' ? 0 : swing * -5);
-  return stroke([[x, y], [x, y + 10]], '#5a5570', 4) + box(x - 9, y + 8, 18, 20, 5, d.rad(['#fff', c[0], c[1]], 0.5, 0.4, 0.8), { w: 5 });
-}
-
-// ── Battle layers ────────────────────────────────────────────────────────
-function battlePose(pose, i) {
-  return { pose, t: pose === 'idle' ? [0, 0.5, 1, 0.5][i] : 0, lift: pose === 'cast' ? (i ? 1 : 0.6) : 0, hurt: pose === 'hurt' };
-}
-const bodyY = (p) => p.t * 3;
-
-function bodyBattle(d, p) {
-  const pants = d.lin(PANTS);
-  const boot = d.lin(BOOT);
-  const pack = d.lin(['#e7b878', '#a96a35']);
-  const leg = (x) => box(x - 22, 244, 44, 84, 16, pants, { w: 7 }) + box(x - 28, 312, 56, 34, 13, boot, { w: 7 });
-  const y = bodyY(p);
-  return ell(120, 346, 92, 11, '#000', { line: false, opacity: 0.22 }) +
-    box(24, 150 + y, 62, 96, 18, pack, { w: 7 }) + box(24, 188 + y, 62, 10, 3, '#7a4a28', { line: false }) + ell(46, 150 + y, 18, 18, d.rad(['#fff', '#ffcf3f', '#e08a1a']), { w: 6 }) +
-    leg(92) + leg(150);
-}
-
-function jacketBattle(d, p, c) {
-  const main = d.lin([c[0], c[1], c[2]]);
-  const y = bodyY(p);
-  const back = box(46, 170 + y, 42, 100, 20, main, { w: 7 }) + ell(66, 276 + y, 20, 18, SKIN[0], { w: 6 });
-  const torso = blob([[60, 178 + y], [120, 148 + y], [182, 178 + y], [188, 262 + y], [120, 274 + y], [54, 262 + y]], main) + stroke([[120, 164 + y], [120, 270 + y]], c[2], 6) + box(136, 214 + y, 30, 24, 4, c[2], { line: false, opacity: 0.6 });
-  const front = p.lift
-    ? group(`rotate(${-82 * p.lift} 170 186)`, box(150, 176 + y, 42, 92, 20, main, { w: 7 }) + ell(171, 272 + y, 20, 18, SKIN[0], { w: 6 }))
-    : box(150, 174 + y, 42, 96, 20, main, { w: 7 }) + ell(171, 276 + y, 20, 18, SKIN[0], { w: 6 });
-  return back + torso + front;
-}
-
-function headBattle(d, p) {
-  const skin = d.rad([SKIN[0], SKIN[1], SKIN[2]], 0.4, 0.3, 0.9);
-  const hair = d.rad(['#a0603f', HAIR[0], HAIR[1]]);
-  const y = bodyY(p);
-  const scarf = d.lin(['#ff8a5a', '#d63a2c']);
-  return group(`translate(0 ${y})`,
-    blob([[70, 158], [120, 142], [172, 158], [166, 182], [76, 182]], scarf) + poly([[80, 170], [44, 192], [58, 222], [92, 184]], scarf, { w: 6 }) +
-    blob([[32, 92], [52, 34], [120, 14], [188, 34], [208, 92], [184, 146], [120, 160], [56, 146]], hair) +
-    blob([[62, 96], [78, 60], [134, 52], [190, 62], [206, 96], [186, 138], [136, 152], [84, 140]], skin) +
-    path('M56 96Q68 28 130 22Q196 28 208 92Q180 62 158 76Q140 54 112 74Q84 60 56 96Z', hair) +
-    (p.hurt ? stroke([[92, 96], [116, 112]], INK, 7) + stroke([[116, 96], [92, 112]], INK, 7) + stroke([[156, 96], [180, 112]], INK, 7) + stroke([[180, 96], [156, 112]], INK, 7) : eye(d, 104, 104, 17, { look: [0.7, 0], w: 5 }) + eye(d, 168, 104, 17, { look: [0.7, 0], w: 5 })) +
-    ell(84, 126, 12, 7, '#ff9a8a', { line: false, opacity: 0.6 }) + ell(190, 124, 11, 7, '#ff9a8a', { line: false, opacity: 0.6 }) +
-    (p.hurt ? ell(136, 134, 10, 7, '#8a2f2c', { w: 4 }) : stroke([[124, 132], [138, 138], [152, 131]], INK, 5)));
-}
-
-function hatBattle(d, id, color, p) {
-  // World hats are drawn on a 160-wide head. Battle heads are 1.45x larger and sit a little right.
-  return group(`translate(${15 + (id === 'hat-pointy' ? 8 : 0)} ${-2 + bodyY(p)}) scale(1.5)`, hatArt(d, id, color, 'down', 0));
-}
-
-function toolBattle(d, p, color) {
-  const c = ramp(color);
-  const y = bodyY(p);
-  const x = p.lift ? 216 : 172;
-  const yy = p.lift ? 176 : 286;
-  return stroke([[x, yy + y], [x, yy + 12 + y]], '#5a5570', 5) + box(x - 14, yy + 10 + y, 28, 32, 8, d.rad(['#fff', c[0], c[1]], 0.5, 0.4, 0.8), { w: 6 }) +
-    (p.lift ? ell(x, yy + 26 + y, 34 * p.lift, 34 * p.lift, c[0], { line: false, opacity: 0.45 }) : '');
+// ── Tool ─────────────────────────────────────────────────────────────────
+function tool(u, hex, { dir, swing, bob }, raised = 0) {
+  const t = tones(hex);
+  const p = canvas(u);
+  if (dir === 'up') return p;
+  const R = brush(p, u);
+  const [x, y] = raised ? [27, 16 + bob - raised] : dir === 'side' ? [15, 37 + bob + swing] : [22, 37 + bob - swing];
+  R(x, y, 4, 5, t.base);
+  R(x, y, 4, 1, t.deep);
+  R(x + 1, y + 1, 2, 3, '#fbff86');
+  R(x + 1, y - 1, 2, 1, t.deep);
+  if (raised) for (const [dx, dy] of [[-3, 1], [6, 1], [1, -4], [1, 7], [-2, -2], [5, -2], [-2, 5], [5, 5]]) R(x + dx, y + dy, 1, 1, t.light);
+  return p.outline();
 }
 
 // ── Sheets ───────────────────────────────────────────────────────────────
-const WORLD_DIRS = ['down', 'up', 'side'];
+const DIRS = ['down', 'up', 'side'];
+const worldRows = (draw) => DIRS.map((dir) => [0, 1, 2, 3].map((i) => draw(1, framePose(dir, i), 0)));
 
-function worldSheet(draw) {
-  const d = new Defs();
-  return { defs: d, fw: 160, fh: 240, rows: WORLD_DIRS.map((dir) => [0, 1, 2, 3].map((i) => draw(d, worldPose(dir, i)))) };
-}
-function battleSheet(draw) {
-  const d = new Defs();
-  const rows = [[0, 1, 2, 3].map((i) => draw(d, battlePose('idle', i))), [0, 1].map((i) => draw(d, battlePose('cast', i))), [draw(d, battlePose('hurt', 0))]];
-  return { defs: d, fw: 240, fh: 360, rows };
+function battleRows(draw) {
+  const idle = [0, 0, 1, 1].map((bob) => draw(2, { dir: 'down', swing: 0, bob }, 0));
+  const cast = [3, 5].map((raised) => draw(2, { dir: 'down', swing: 0, bob: 0 }, raised));
+  return [idle, cast, [draw(2, { dir: 'down', swing: 0, bob: 1, hurt: true }, 0)]];
 }
 
 export const layerSheets = {
   world: {
-    body: () => worldSheet(bodyWorld),
-    head: () => worldSheet((d, p) => headWorld(d, p, false)),
-    jacket: (color) => worldSheet((d, p) => jacketWorld(d, p, ramp(color))),
-    hat: (id, color) => worldSheet((d, p) => hatArt(d, id, color, p.dir, p.bob)),
-    tool: (color) => worldSheet((d, p) => toolWorld(d, p, color)),
+    body: () => sheet(worldRows((u, f) => body(u, f))),
+    head: () => sheet(worldRows((u, f) => head(u, f))),
+    jacket: (hex) => sheet(worldRows((u, f) => jacket(u, f, hex))),
+    hat: (id, hex) => sheet(worldRows((u, f) => hat(u, id, hex, f))),
+    tool: (hex) => sheet(worldRows((u, f) => tool(u, hex, f))),
   },
   battle: {
-    body: () => battleSheet(bodyBattle),
-    head: () => battleSheet(headBattle),
-    jacket: (color) => battleSheet((d, p) => jacketBattle(d, p, ramp(color))),
-    hat: (id, color) => battleSheet((d, p) => hatBattle(d, id, color, p)),
-    tool: (color) => battleSheet((d, p) => toolBattle(d, p, color)),
+    body: () => sheet(battleRows((u, f) => body(u, f))),
+    head: () => sheet(battleRows((u, f) => head(u, f))),
+    jacket: (hex) => sheet(battleRows((u, f, r) => jacket(u, f, hex, r))),
+    hat: (id, hex) => sheet(battleRows((u, f) => hat(u, id, hex, f))),
+    tool: (hex) => sheet(battleRows((u, f, r) => tool(u, hex, f, r))),
   },
 };

@@ -9,6 +9,7 @@ export const MAP_COLORS: Record<TileKind, string> = {
   bridge: '#9babb2',
   path: '#7f708a',
   rock: '#3e3546',
+  cliff: '#625565',
   building: '#fbb954',
   gateM: '#ea4f36',
   gateB: '#ea4f36',

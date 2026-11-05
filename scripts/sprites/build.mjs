@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GRID, MAP_H, MAP_W, DISTRICTS, districtAt } from '../../src/arena/world/map.ts';
+import { BUILDINGS, ENTITIES, GRID, MAP_H, MAP_W, PROPS, districtAt, riverX } from '../../src/arena/world/map.ts';
 import { SHOP_ITEMS } from '../../src/arena/data/shop.ts';
 import { sheetSvg } from './svg.mjs';
 import { pixelate } from './pixelate.mjs';
@@ -18,6 +18,7 @@ import { layerSheets } from './explorer.mjs';
 import { SPECIES_IDS, creatureSheet } from './creatures.mjs';
 import { ENEMY_IDS, enemySheet, isBig } from './enemies.mjs';
 import * as W from './world.mjs';
+import { paintGround } from './ground.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'public', 'assets', 'arena');
@@ -58,9 +59,13 @@ function add(id, sheet, unit = 10, anims = undefined, density = 2, name = id) {
 const WORLD_ANIMS = { down: { row: 0, frames: 4, fps: 8 }, up: { row: 1, frames: 4, fps: 8 }, side: { row: 2, frames: 4, fps: 8 } };
 const BATTLE_ANIMS = { idle: { row: 0, frames: 4, fps: 3 }, cast: { row: 1, frames: 2, fps: 8 }, hurt: { row: 2, frames: 1, fps: 0 } };
 const HAND = { x: 0.92, y: 0.5 };
-for (const [view, anims, unit, density] of [['world', WORLD_ANIMS, 10, 2], ['battle', BATTLE_ANIMS, 240 / 64, 1]]) {
+for (const [view, anims, fw, fh] of [['world', WORLD_ANIMS, 16, 24], ['battle', BATTLE_ANIMS, 64, 96]]) {
   const L = layerSheets[view];
-  const put = (name, sheet) => add(`player-${view}-${name}`, sheet, unit, anims, density);
+  const put = (name, pix) => {
+    const id = `player-${view}-${name}`;
+    writeFileSync(join(OUT, `${id}.png`), pix.toPng());
+    manifest.sprites[id] = { src: `/assets/arena/${id}.png`, frameW: fw, frameH: fh, sheetW: fw * 4, sheetH: fh * 3, anims };
+  };
   put('body', L.body());
   put('head', L.head());
   for (const item of SHOP_ITEMS) {
@@ -112,7 +117,7 @@ add('puzzle-security-door', W.doorSheet());
 add('puzzle-blackout', W.hatchSheet());
 
 // The map and battle skies
-write('ground', W.groundSvg({ GRID, MAP_W, MAP_H, DISTRICTS, districtAt }, 32), MAP_W * 32, MAP_H * 32, 2);
+writeFileSync(join(OUT, 'ground.png'), paintGround({ GRID, MAP_W, MAP_H, districtAt, riverX, ENTITIES, BUILDINGS, PROPS }));
 for (const mood of ['day', 'dusk', 'boss']) manifest.backdrops[mood] = write(`backdrop-${mood}`, W.backdropSvg(mood), 640, 360, 3);
 
 writeFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.json'), JSON.stringify(manifest));
