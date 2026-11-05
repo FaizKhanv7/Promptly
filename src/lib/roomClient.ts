@@ -50,10 +50,13 @@ export class RoomClient {
   private sawOthers = false;
   private snap: RoomSnapshot = { phase: 'setup', roomCode: null, players: [], hostId: null, config: null, round: 0, connection: 'connecting', error: null, raceStartedAt: null };
 
-  constructor(
-    private client: SupabaseClient,
-    private gameKey: string,
-  ) {}
+  private client: SupabaseClient;
+  private gameKey: string;
+
+  constructor(client: SupabaseClient, gameKey: string) {
+    this.client = client;
+    this.gameKey = gameKey;
+  }
 
   getSnapshot = () => this.snap;
   subscribe = (cb: (s: RoomSnapshot) => void) => {
