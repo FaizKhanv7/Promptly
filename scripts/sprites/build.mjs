@@ -109,6 +109,9 @@ add('npc-pip', { idle: { frames: range(4, W.guideDrone), fps: 4 } });
 add('npc-vendor', { idle: { frames: range(4, W.vendor), fps: 3 } });
 add('npc-tipbot', { idle: { frames: range(4, W.helperBot), fps: 3 } });
 add('terminal', still(W.terminal()));
+add('puzzle-power-grid', { idle: { frames: [W.generator(false), W.generator(true)] } });
+add('puzzle-security-door', { idle: { frames: [W.securityDoor(false), W.securityDoor(true)] } });
+add('puzzle-blackout', { idle: { frames: [W.hatch(false), W.hatch(true)] } });
 add('chest', { idle: { frames: [W.cache(false), W.cache(true)] } });
 add('pad', { idle: { frames: [W.pad(false), W.pad(true)] } });
 

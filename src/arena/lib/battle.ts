@@ -1,4 +1,4 @@
-// Pure battle logic for Glitch Arena. A reducer with no randomness and no
+// Pure battle logic for the arena. A reducer with no randomness and no
 // side effects, so every turn is reproducible and easy to reason about.
 // Question selection (which is random) happens outside, in ./pick.ts, and
 // arrives here as part of the `ask` action.

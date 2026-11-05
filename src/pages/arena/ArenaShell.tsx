@@ -14,7 +14,7 @@ const TABS = [
 ];
 
 const iconBtn =
-  'flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#F2C94C]/60 bg-[#3B2C20] text-[#F7E7B6] transition-colors hover:bg-[#51402F] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#90F3B6]';
+  'flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#F2C94C]/60 bg-[#323353] text-[#F7E7B6] transition-colors hover:bg-[#484a77] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#8ff8e2]';
 
 function Frame() {
   const { save, trainer, toggleSound, toggleMusic } = useArena();
@@ -45,19 +45,19 @@ function Frame() {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#1F1812] text-[#241C18]">
+    <div className="fixed inset-0 z-40 flex flex-col bg-[#1F1812] text-[#2e222f]">
       {!inBattle && (
-        <header className="relative z-[70] flex shrink-0 items-center gap-3 border-b-4 border-[#C9972E] bg-gradient-to-b from-[#4A382A] to-[#2E2218] px-3 py-2 shadow-[0_4px_0_rgba(0,0,0,0.25)] sm:px-5">
+        <header className="relative z-[70] flex shrink-0 items-center gap-3 border-b-4 border-[#4d65b4] bg-gradient-to-b from-[#323353] to-[#2e222f] px-3 py-2 shadow-[0_4px_0_rgba(0,0,0,0.25)] sm:px-5">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F2C94C]/60 bg-[#3B2C20] px-3 py-1.5 text-sm font-bold text-[#F7E7B6] hover:bg-[#51402F] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#90F3B6]"
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F2C94C]/60 bg-[#323353] px-3 py-1.5 text-sm font-bold text-[#F7E7B6] hover:bg-[#484a77] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#8ff8e2]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Exit</span>
           </Link>
           <div className="hidden leading-none md:block">
-            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#65E897]">Promptly</p>
-            <p className="text-lg font-extrabold tracking-wide text-[#FFE9A8]">Glitch Arena</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8ff8e2]">Promptly</p>
+            <p className="text-lg font-extrabold tracking-wide text-[#FFE9A8]">Driftfall</p>
           </div>
 
           {/* Every tab shows the same partner picker until one is chosen, so
@@ -72,10 +72,10 @@ function Frame() {
                 to={tab.to}
                 end={tab.end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-xl border-2 px-3.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#90F3B6] ${
+                  `whitespace-nowrap rounded-xl border-2 px-3.5 py-1.5 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#8ff8e2] ${
                     isActive
-                      ? 'border-[#F2C94C] bg-[#F2C94C] text-[#3B2C20] shadow-[0_3px_0_#A97A1E]'
-                      : 'border-[#F2C94C]/30 bg-[#3B2C20] text-[#F7E7B6] hover:bg-[#51402F]'
+                      ? 'border-[#F2C94C] bg-[#F2C94C] text-[#323353] shadow-[0_3px_0_#A97A1E]'
+                      : 'border-[#F2C94C]/30 bg-[#323353] text-[#F7E7B6] hover:bg-[#484a77]'
                   }`
                 }
               >
@@ -86,14 +86,14 @@ function Frame() {
           )}
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <span className="hidden rounded-xl border-2 border-[#65E897]/60 bg-[#17482A] px-2.5 py-1 text-sm font-bold text-[#B2F6CC] sm:inline" aria-label={`Engineer level ${trainer.level}`}>
+            <span className="hidden rounded-xl border-2 border-[#8ff8e2]/60 bg-[#0b5e65] px-2.5 py-1 text-sm font-bold text-[#B2F6CC] sm:inline" aria-label={`Explorer level ${trainer.level}`}>
               Lv {trainer.level}
             </span>
-            <span className="hidden items-center gap-1 rounded-xl border-2 border-[#F2C94C]/60 bg-[#3B2C20] px-2.5 py-1 text-sm font-bold text-[#F2C94C] md:inline-flex" aria-label={`${save.keys.length} alignment keys`}>
+            <span className="hidden items-center gap-1 rounded-xl border-2 border-[#F2C94C]/60 bg-[#323353] px-2.5 py-1 text-sm font-bold text-[#F2C94C] md:inline-flex" aria-label={`${save.keys.length} alignment keys`}>
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               {save.keys.length}/4
             </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#F2C94C]/60 bg-[#3B2C20] px-2.5 py-1 text-sm font-extrabold text-[#FFE9A8]" aria-label={`${save.credits} credits`}>
+            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#F2C94C]/60 bg-[#323353] px-2.5 py-1 text-sm font-extrabold text-[#FFE9A8]" aria-label={`${save.credits} credits`}>
               <Coins className="h-4 w-4 text-[#F2C94C]" aria-hidden="true" />
               {save.credits}
             </span>

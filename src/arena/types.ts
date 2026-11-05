@@ -1,4 +1,4 @@
-// Shared types for Glitch Arena, the battle game. Zones, enemies, pets,
+// Shared types for Driftfall, the arena game. Zones, enemies, pets,
 // questions and shop items are all plain data (see ./data) so adding a zone
 // later is a data change, not an engine change.
 
@@ -121,13 +121,15 @@ export type ArenaSave = {
   battlesPlayed: number;
   questsClaimed: string[];
   chestsOpened: string[];
+  /** Puzzle rooms solved at least once. */
+  puzzlesDone: string[];
   metGuide: boolean;
   /** Teleport pads the player has activated. */
   pads: string[];
   /** Last day (YYYY-MM-DD) the daily cache was claimed, and the current streak. */
   lastDaily: string;
   dailyStreak: number;
-  /** Terminal id -> day its Data Mission reward was last paid. */
+  /** Terminal id -> day its Signal Mission reward was last paid. */
   missions: Record<string, string>;
   music: boolean;
 };

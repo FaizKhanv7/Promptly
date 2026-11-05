@@ -1,14 +1,16 @@
-// The Data Field: a 72x44 tile world in five districts. Built in code from
+// The Shattered Reach: a 72x44 tile world in five districts. Built in code from
 // a few rectangles and a seeded scatter (instead of a hand-typed grid) so
 // the layout is easy to tweak and can't end up with a ragged row.
 //
-//   Promptly Plaza  (south-west)  spawn, lab, shop, the first glitches
-//   Server Farm     (north-west)  aisles of racks, chests and a quiet terminal
-//   Research Park   (centre-east) open fields, a pond, tougher glitches
-//   Overclock Valley (north-east) the Token Thief's den, behind a firewall
-//   The Core        (far east)    the Jargon Jester's dome, behind a second firewall
+//   Waystation Deck (south-west)  spawn, station, trader, puzzle rooms, the first drifters
+//   Shardwood       (north-west)  crystal groves, chests and a quiet terminal
+//   Lumen Flats     (centre-east) open fields, a pool, tougher drifters
+//   Ember Reach     (north-east) the Charge Thief's den, behind a barrier
+//   The Breach      (far east)    the Breach Warden's dome, behind a second barrier
 //
-// A data stream (river) splits west from east, crossed by two bridges.
+// A rift river splits west from east, crossed by two bridges.
+
+import type { PuzzleId } from '../lib/puzzles';
 
 export const MAP_W = 72;
 export const MAP_H = 44;
@@ -22,7 +24,8 @@ export type WorldEntity =
   | { type: 'npc'; id: 'pip' | 'vendor' | 'tipbot'; x: number; y: number; tip?: number }
   | { type: 'sign'; id: string; x: number; y: number }
   | { type: 'chest'; id: string; x: number; y: number; credits: number }
-  | { type: 'pad'; id: string; x: number; y: number; name: string };
+  | { type: 'pad'; id: string; x: number; y: number; name: string }
+  | { type: 'puzzle'; id: PuzzleId; x: number; y: number };
 
 export type Building = { id: 'lab' | 'kiosk' | 'dome'; x: number; y: number; w: number; h: number };
 
@@ -35,7 +38,7 @@ export const BUILDINGS: Building[] = [
 ];
 
 export const ENTITIES: WorldEntity[] = [
-  // Glitches
+  // Drifters
   { type: 'enemy', id: 'buzzword-blob', x: 11, y: 39 },
   { type: 'enemy', id: 'jargon-jelly', x: 26, y: 38 },
   { type: 'enemy', id: 'data-gremlin', x: 40, y: 37 },
@@ -55,14 +58,18 @@ export const ENTITIES: WorldEntity[] = [
   { type: 'sign', id: 'term-plaza', x: 11, y: 36 },
   { type: 'sign', id: 'term-farm', x: 18, y: 9 },
   { type: 'sign', id: 'term-park', x: 40, y: 24 },
+  // Puzzle rooms
+  { type: 'puzzle', id: 'power-grid', x: 15, y: 38 },
+  { type: 'puzzle', id: 'security-door', x: 22, y: 37 },
+  { type: 'puzzle', id: 'blackout', x: 29, y: 38 },
   // Teleport pads
-  { type: 'pad', id: 'pad-plaza', x: 7, y: 37, name: 'Promptly Plaza' },
-  { type: 'pad', id: 'pad-farm', x: 22, y: 6, name: 'Server Farm' },
-  { type: 'pad', id: 'pad-park', x: 47, y: 32, name: 'Research Park' },
-  { type: 'pad', id: 'pad-den-gate', x: 54, y: 20, name: 'North Firewall' },
-  { type: 'pad', id: 'pad-core-gate', x: 56, y: 36, name: 'East Firewall' },
-  { type: 'pad', id: 'pad-den', x: 48, y: 6, name: 'Overclock Valley' },
-  { type: 'pad', id: 'pad-core', x: 62, y: 34, name: 'The Core' },
+  { type: 'pad', id: 'pad-plaza', x: 7, y: 37, name: 'Waystation Deck' },
+  { type: 'pad', id: 'pad-farm', x: 22, y: 6, name: 'Shardwood' },
+  { type: 'pad', id: 'pad-park', x: 47, y: 32, name: 'Lumen Flats' },
+  { type: 'pad', id: 'pad-den-gate', x: 54, y: 20, name: 'North Barrier' },
+  { type: 'pad', id: 'pad-core-gate', x: 56, y: 36, name: 'East Barrier' },
+  { type: 'pad', id: 'pad-den', x: 48, y: 6, name: 'Ember Reach' },
+  { type: 'pad', id: 'pad-core', x: 62, y: 34, name: 'The Breach' },
   // Data caches
   { type: 'chest', id: 'chest-farm-nw', x: 3, y: 3, credits: 15 },
   { type: 'chest', id: 'chest-farm-ne', x: 31, y: 3, credits: 15 },
@@ -82,7 +89,7 @@ export const ENTITIES: WorldEntity[] = [
 export type PropKind = 'lamp' | 'billboard' | 'planter' | 'solar' | 'datacenter' | 'greenhouse' | 'ruin' | 'relay';
 export type Prop = { kind: PropKind; x: number; y: number; w: number; h: number; text?: string };
 
-/** The data stream that splits the field. Drawn as one animated strip. */
+/** The rift river that splits the map. Drawn as one animated strip. */
 export const RIVER = { x: 34, y1: 1, y2: 42 };
 
 const lamp = (x: number, y: number): Prop => ({ kind: 'lamp', x, y, w: 1, h: 1 });
@@ -104,7 +111,7 @@ const RAW_PROPS: Prop[] = [
   billboard(25, 9, 'CHECK DATES, NAMES AND CITATIONS'),
   billboard(36, 28, 'A CONFIDENT TONE IS NOT EVIDENCE'),
   billboard(44, 4, 'ASK WHO BENEFITS, WHO IS HARMED'),
-  billboard(60, 22, 'THE CORE: SYSTEMS CORRUPTED'),
+  billboard(60, 22, 'THE BREACH: TURN BACK'),
   // Planters
   planter(7, 30), planter(11, 30), planter(5, 24), planter(30, 36), planter(38, 22), planter(41, 32), planter(53, 30),
   // Big scenery
@@ -129,11 +136,11 @@ export const PADS = ENTITIES.filter((e): e is Extract<WorldEntity, { type: 'pad'
 
 export type District = { id: string; name: string; blurb: string; x1: number; y1: number; x2: number; y2: number };
 export const DISTRICTS: District[] = [
-  { id: 'plaza', name: 'Promptly Plaza', blurb: 'Home base: the lab, the shop and your first glitches.', x1: 1, y1: 23, x2: 33, y2: 43 },
-  { id: 'farm', name: 'Server Farm', blurb: 'Aisles of humming racks.', x1: 1, y1: 1, x2: 33, y2: 22 },
-  { id: 'park', name: 'Research Park', blurb: 'Open fields on the far side of the stream.', x1: 35, y1: 18, x2: 57, y2: 43 },
-  { id: 'den', name: 'Overclock Valley', blurb: 'The Token Thief’s den, behind the north firewall.', x1: 35, y1: 1, x2: 70, y2: 16 },
-  { id: 'core', name: 'The Core', blurb: 'The Jargon Jester’s dome, behind the east firewall.', x1: 59, y1: 18, x2: 70, y2: 43 },
+  { id: 'plaza', name: 'Waystation Deck', blurb: 'Home base: the station, the trader and your first drifters.', x1: 1, y1: 23, x2: 33, y2: 43 },
+  { id: 'farm', name: 'Shardwood', blurb: 'Groves of humming crystal.', x1: 1, y1: 1, x2: 33, y2: 22 },
+  { id: 'park', name: 'Lumen Flats', blurb: 'Open fields on the far side of the rift.', x1: 35, y1: 18, x2: 57, y2: 43 },
+  { id: 'den', name: 'Ember Reach', blurb: 'The Charge Thief’s den, behind the north barrier.', x1: 35, y1: 1, x2: 70, y2: 16 },
+  { id: 'core', name: 'The Breach', blurb: 'The Breach Warden’s dome, behind the east barrier.', x1: 59, y1: 18, x2: 70, y2: 43 },
 ];
 
 export function districtAt(x: number, y: number): District | undefined {

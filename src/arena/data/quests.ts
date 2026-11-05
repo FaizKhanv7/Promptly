@@ -1,4 +1,5 @@
 import type { ArenaSave } from '../types';
+import { PUZZLE_IDS } from '../lib/puzzles';
 import { GLITCHES_FOR_DEN, regularsCleared } from '../lib/unlock';
 
 export type Quest = {
@@ -14,21 +15,21 @@ export const QUESTS: Quest[] = [
   {
     id: 'q-first',
     title: 'First Steps',
-    blurb: 'Defeat any glitch in the data field.',
+    blurb: 'Defeat any drifter in the Reach.',
     progress: (s) => ({ done: s.cleared.length >= 1, label: `${Math.min(s.cleared.length, 1)} / 1` }),
     reward: { credits: 30, xp: 10 },
   },
   {
     id: 'q-pals',
     title: 'Pet Pals',
-    blurb: 'Rescue a second pet by aligning a weakened glitch.',
+    blurb: 'Rescue a second pet by calming a weakened drifter.',
     progress: (s) => ({ done: s.pets.length >= 2, label: `${Math.min(s.pets.length, 2)} / 2 pets` }),
     reward: { credits: 40, xp: 15 },
   },
   {
     id: 'q-meadow',
     title: 'Clear the Field',
-    blurb: 'Debug any 5 glitches to open the north firewall.',
+    blurb: 'Defeat any 5 drifters to open the north barrier.',
     progress: (s) => {
       const n = Math.min(regularsCleared('basics', s.cleared), GLITCHES_FOR_DEN);
       return { done: n >= GLITCHES_FOR_DEN, label: `${n} / ${GLITCHES_FOR_DEN}` };
@@ -37,16 +38,26 @@ export const QUESTS: Quest[] = [
   },
   {
     id: 'q-thief',
-    title: 'Thief in the Wires',
-    blurb: 'Open the north gate and defeat the Token Thief.',
+    title: 'Thief in the Dark',
+    blurb: 'Open the north gate and defeat the Charge Thief.',
     progress: (s) => ({ done: s.cleared.includes('token-thief'), label: s.cleared.includes('token-thief') ? '1 / 1' : '0 / 1' }),
     reward: { credits: 80, xp: 35 },
   },
   {
     id: 'q-jester',
-    title: 'The Jester’s Riddle',
-    blurb: 'Open the east gate and defeat the Jargon Jester.',
+    title: 'Into the Breach',
+    blurb: 'Open the east gate and defeat the Breach Warden.',
     progress: (s) => ({ done: s.cleared.includes('jargon-jester'), label: s.cleared.includes('jargon-jester') ? '1 / 1' : '0 / 1' }),
     reward: { credits: 150, xp: 60 },
+  },
+  {
+    id: 'q-repower',
+    title: 'Repower the Deck',
+    blurb: 'Solve the Power Grid, Security Door and Blackout Corridor around Waystation Deck.',
+    progress: (s) => {
+      const n = Math.min(s.puzzlesDone.length, PUZZLE_IDS.length);
+      return { done: n >= PUZZLE_IDS.length, label: `${n} / ${PUZZLE_IDS.length}` };
+    },
+    reward: { credits: 100, xp: 40 },
   },
 ];

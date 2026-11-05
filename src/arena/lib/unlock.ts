@@ -13,7 +13,7 @@ export function unlockHint(enemy: Enemy, cleared: string[]): string | null {
   if (enemy.kind === 'miniboss') {
     const n = regularsCleared(enemy.zone, cleared);
     const need = GLITCHES_FOR_DEN - n;
-    return need > 0 ? `Debug ${need} more glitch${need === 1 ? '' : 'es'} first` : null;
+    return need > 0 ? `Defeat ${need} more drifter${need === 1 ? '' : 's'} first` : null;
   }
   if (enemy.kind === 'boss') {
     const mini = inZone.find((e) => e.kind === 'miniboss');

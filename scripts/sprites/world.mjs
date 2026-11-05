@@ -238,6 +238,35 @@ export function pad(active) {
   return p.outline();
 }
 
+// ── Puzzle rooms: frame 0 broken, frame 1 repaired ───────────────────────
+export function generator(fixed) {
+  const p = new Pix(16, 24);
+  p.rect(2, 8, 12, 15, M[2]).rect(2, 8, 4, 15, M[3]).rect(2, 21, 12, 2, M[1]);
+  p.rect(5, 11, 6, 6, M[0]).ball(8, 14, 2.5, 2.5, fixed ? TL.slice(3) : EM.slice(0, 3), { bias: 0.4 });
+  p.line(3, 8, 3, 3, M[3]).line(12, 8, 12, 3, M[3]);
+  p.line(3, 3, 12, 3, fixed ? TL[4] : M[1]);
+  if (!fixed) p.line(9, 3, 7, 6, EM[3]).line(7, 6, 10, 8, EM[3]);
+  return p.outline();
+}
+
+export function securityDoor(fixed) {
+  const p = new Pix(16, 24);
+  p.rect(1, 3, 14, 20, M[1]).rect(3, 5, 10, 18, fixed ? GR[1] : M[2]).rect(3, 5, 4, 18, fixed ? GR[2] : M[3]);
+  p.rect(7, 5, 2, 18, M[0]).rect(1, 3, 14, 1, M[4]);
+  p.rect(5, 13, 6, 4, M[0]);
+  for (let i = 0; i < 3; i++) p.set(6 + i * 2, 14, fixed ? GR[4] : EM[3]).set(6 + i * 2, 15, fixed ? GR[4] : EM[2]);
+  return p.outline();
+}
+
+export function hatch(fixed) {
+  const p = new Pix(16, 24);
+  p.poly([[1, 23], [1, 10], [8, 4], [15, 10], [15, 23]], M[2]).poly([[1, 23], [1, 10], [8, 4], [8, 23]], M[3]);
+  p.rect(4, 12, 8, 11, fixed ? GD[3] : M[0]);
+  if (fixed) p.ball(8, 16, 2.5, 3, GD.slice(3), { bias: 0.5 });
+  else p.set(6, 15, BR[3]).set(10, 15, BR[3]);
+  return p.outline();
+}
+
 // ── Battle backdrops, 320x180 ───────────────────────────────────────────
 const MOODS = {
   day: { sky: [IN[1], IN[2], IN[3], TL[2]], ground: RAMPS.moss, star: TL[5], shard: TL },
@@ -275,18 +304,14 @@ export function backdrop(mood) {
     p.poly([[x - w, horizon + 3], [x, horizon - h], [x + w, horizon + 3]], sky[0]);
     p.line(x, horizon - h + 2, x + w * 0.4, horizon, shard[shard.length - 3]);
   }
-  p.rect(0, horizon, 320, 76, ground[1]);
+  p.rect(0, horizon, 320, 180 - horizon, ground[1]);
   for (let y = horizon; y < 180; y++) {
     for (let x = 0; x < 320; x++) {
-      const n = noise(Math.floor(x / 6), Math.floor(y / 3), 41);
-      if (n > 0.93) p.set(x, y, ground[2]);
-      else if (n < 0.05) p.set(x, y, ground[0]);
+      const n = noise(x, y, 41);
+      if (n > 0.994) p.set(x, y, ground[3]);
+      else if (n < 0.012) p.set(x, y, ground[2]);
     }
   }
   p.rect(0, horizon, 320, 2, ground[3]);
-  // Stage pads the fighters stand on.
-  for (const [cx, cy, rx, ry] of [[256, 100, 52, 9], [66, 152, 62, 13]]) {
-    p.ellipse(cx, cy + 3, rx, ry, ground[0]).ellipse(cx, cy, rx, ry, ground[2]).ellipse(cx, cy - 1, rx - 5, ry - 3, ground[3]);
-  }
   return p;
 }

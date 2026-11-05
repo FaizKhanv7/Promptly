@@ -1,16 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import MonsterArt from '../art/MonsterArt';
+import { SPRITES_ON } from '../sprites/flag';
+import { SpriteFit } from '../sprites/Sprite';
 import { CacheSvg, GateSvg, NpcSvg, PadSvg, TerminalSvg } from '../art/WorldArt';
 import { btnPrimary, btnSecondary } from '../ui';
 import type { DialogNode, Portrait } from './dialogs';
 
+// Portraits are small objects, so a sprite at a whole scale fills the frame.
+const portraitSprite = (id: string, fallback: ReactNode, frame?: number) => (SPRITES_ON ? <SpriteFit id={id} width={84} height={84} frame={frame} fallback={fallback} /> : fallback);
+
 function PortraitArt({ node }: { node: DialogNode }) {
   const p: Portrait = node.portrait;
-  if (p === 'pip' || p === 'vendor' || p === 'tipbot') return <NpcSvg id={p} />;
-  if (p === 'pad') return <PadSvg active />;
-  if (p === 'sign') return <TerminalSvg />;
-  if (p === 'chest') return <CacheSvg open />;
-  if (p === 'gate') return <GateSvg open={false} locked />;
+  if (p === 'pip' || p === 'vendor' || p === 'tipbot') return portraitSprite(`npc-${p}`, <NpcSvg id={p} />, 0);
+  if (p === 'pad') return portraitSprite('pad', <PadSvg active />, 1);
+  if (p === 'sign') return portraitSprite('terminal', <TerminalSvg />);
+  if (p === 'chest') return portraitSprite('chest', <CacheSvg open />, 1);
+  if (p === 'gate') return portraitSprite('gate', <GateSvg open={false} locked />, 0);
   return <MonsterArt enemyId={node.enemyId ?? 'buzzword-blob'} size={84} />;
 }
 
@@ -77,16 +82,16 @@ export default function Dialogue({ node, instant, onNext, onChoose, onClose }: P
 
   return (
     <div ref={boxRef} className="absolute inset-x-2 bottom-2 z-[60] sm:inset-x-4 sm:bottom-4">
-      <div role="dialog" aria-label={`${node.speaker} says`} className="flex gap-3 rounded-3xl border-2 border-[#3B2F27] bg-[#FFFFFF] p-3 shadow-[0_6px_0_#3B2F27] sm:gap-4 sm:p-4">
-        <div className="hidden h-24 w-20 shrink-0 items-end justify-center rounded-2xl border-2 border-[#3B2F27]/40 bg-[#F3F4F6] p-1.5 sm:flex">
+      <div role="dialog" aria-label={`${node.speaker} says`} className="flex gap-3 rounded-3xl border-2 border-[#2e222f] bg-[#FFFFFF] p-3 shadow-[0_6px_0_#2e222f] sm:gap-4 sm:p-4">
+        <div className="hidden h-24 w-20 shrink-0 items-end justify-center rounded-2xl border-2 border-[#2e222f]/40 bg-[#F3F4F6] p-1.5 sm:flex">
           <PortraitArt node={node} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#317F4F]">{node.speaker}</p>
+          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#0b5e65]">{node.speaker}</p>
           <p className="sr-only" role="status" aria-live="polite">
             {node.speaker} says: {node.text}
           </p>
-          <p className="mt-1 min-h-[3.2rem] text-[15px] leading-relaxed text-[#241C18] sm:text-base" aria-hidden="true" onClick={() => !done && setShown(node.text.length)}>
+          <p className="mt-1 min-h-[3.2rem] text-[15px] leading-relaxed text-[#2e222f] sm:text-base" aria-hidden="true" onClick={() => !done && setShown(node.text.length)}>
             {node.text.slice(0, shown)}
             {!done && <span className="opacity-40">▌</span>}
           </p>

@@ -12,13 +12,13 @@ export default function ArenaPets() {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-[#241C18]">Petdex</h2>
-        <p className="mt-1 text-sm text-[#615448]">
-          Rescue glitches to collect pets. Your partner fights beside you, grows with every battle, and evolves at levels 3 and 6.
+        <h2 className="text-2xl font-bold text-[#2e222f]">Petdex</h2>
+        <p className="mt-1 text-sm text-[#625565]">
+          Rescue drifters to collect pets. Your partner fights beside you, grows with every battle, and evolves at levels 3 and 6.
         </p>
         <div className="mt-3 max-w-sm">
-          <Bar value={discovered} max={SPECIES.length} color="#42AF6C" label="Pets discovered" />
-          <p className="mt-1 text-xs font-semibold text-[#615448]">
+          <Bar value={discovered} max={SPECIES.length} color="#0b8a8f" label="Pets discovered" />
+          <p className="mt-1 text-xs font-semibold text-[#625565]">
             {discovered} of {SPECIES.length} discovered
           </p>
         </div>
@@ -34,13 +34,13 @@ export default function ArenaPets() {
               <li key={species.id}>
                 <Card className="flex h-full flex-col items-center p-4 text-center opacity-80">
                   <PetArt speciesId={species.id} silhouette size={104} />
-                  <h3 className="mt-2 text-base font-bold text-[#615448]">???</h3>
+                  <h3 className="mt-2 text-base font-bold text-[#625565]">???</h3>
                   <div className="mt-1">
                     <Chip color={rarity.color} bg={rarity.bg}>
                       {rarity.label}
                     </Chip>
                   </div>
-                  <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#615448]">
+                  <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#625565]">
                     <Lock className="h-3 w-3" aria-hidden="true" />
                     {species.available ? `Rescue it in ${ZONES[species.zone].name}` : `Coming to ${ZONES[species.zone].name}`}
                   </p>
@@ -53,15 +53,15 @@ export default function ArenaPets() {
           const stage = stageOf(pet.level);
           return (
             <li key={species.id}>
-              <Card className={`flex h-full flex-col items-center p-4 text-center ${isActive ? 'ring-4 ring-[#42AF6C]/50' : ''}`}>
+              <Card className={`flex h-full flex-col items-center p-4 text-center ${isActive ? 'ring-4 ring-[#0b8a8f]/50' : ''}`}>
                 <PetArt speciesId={species.id} stage={stage} shiny={pet.shiny} size={116} />
-                <h3 className="mt-2 text-lg font-bold text-[#241C18]">{petDisplayName(pet)}</h3>
+                <h3 className="mt-2 text-lg font-bold text-[#2e222f]">{petDisplayName(pet)}</h3>
                 <div className="mt-1 flex flex-wrap justify-center gap-1.5">
                   <Chip color={rarity.color} bg={rarity.bg}>
                     {rarity.label}
                   </Chip>
                   <Chip>{ROLE_INFO[species.role].label}</Chip>
-                  <Chip color="#237A44" bg="#CDF7DD">
+                  <Chip color="#0b5e65" bg="#D7FBF3">
                     Lv {pet.level}
                   </Chip>
                   {pet.shiny && (
@@ -78,20 +78,20 @@ export default function ArenaPets() {
                     color="#E0A93B"
                     label={`${species.name} experience`}
                   />
-                  <p className="mt-1 text-xs text-[#615448]">{pet.level >= MAX_PET_LEVEL ? 'Max level' : `${pet.xp} / ${xpForLevel(pet.level)} XP`}</p>
+                  <p className="mt-1 text-xs text-[#625565]">{pet.level >= MAX_PET_LEVEL ? 'Max level' : `${pet.xp} / ${xpForLevel(pet.level)} XP`}</p>
                 </div>
 
                 <ol className="mt-3 flex flex-wrap justify-center gap-1 text-[11px] font-semibold" aria-label="Evolution stages">
                   {species.stages.map((name, i) => (
-                    <li key={name} className={`rounded-full px-2 py-0.5 ${i === stage ? 'bg-[#241814] text-[#FFFFFF]' : i < stage ? 'bg-[#CDF7DD] text-[#237A44]' : 'bg-[#F3F4F6] text-[#8C7C6D]'}`}>
+                    <li key={name} className={`rounded-full px-2 py-0.5 ${i === stage ? 'bg-[#241814] text-[#FFFFFF]' : i < stage ? 'bg-[#D7FBF3] text-[#0b5e65]' : 'bg-[#F3F4F6] text-[#8C7C6D]'}`}>
                       {name}
                     </li>
                   ))}
                 </ol>
 
-                <p className="mt-3 text-xs leading-relaxed text-[#3B2F27]">{ROLE_INFO[species.role].assist}</p>
-                <p className="mt-1 text-xs text-[#615448]">Bonus damage on: {TOPICS[species.topic].label}</p>
-                <p className="mt-2 flex-1 text-xs italic leading-relaxed text-[#615448]">{species.fact}</p>
+                <p className="mt-3 text-xs leading-relaxed text-[#2e222f]">{ROLE_INFO[species.role].assist}</p>
+                <p className="mt-1 text-xs text-[#625565]">Bonus damage on: {TOPICS[species.topic].label}</p>
+                <p className="mt-2 flex-1 text-xs italic leading-relaxed text-[#625565]">{species.fact}</p>
 
                 <button
                   type="button"

@@ -24,32 +24,32 @@ export default function ArenaStats() {
   const weakest = ranked[0];
   const strongest = ranked.length > 1 ? ranked[ranked.length - 1] : undefined;
 
-  const tone = (pct: number) => (pct >= 80 ? '#42AF6C' : pct >= 60 ? '#E0A93B' : '#D1693B');
+  const tone = (pct: number) => (pct >= 80 ? '#0b8a8f' : pct >= 60 ? '#E0A93B' : '#D1693B');
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#615448]">Battles won</p>
-          <p className="mt-1 text-3xl font-extrabold text-[#241C18]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#625565]">Battles won</p>
+          <p className="mt-1 text-3xl font-extrabold text-[#2e222f]">
             {save.battlesWon}
-            <span className="text-base font-semibold text-[#615448]"> / {save.battlesPlayed}</span>
+            <span className="text-base font-semibold text-[#625565]"> / {save.battlesPlayed}</span>
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#615448]">Answer accuracy</p>
-          <p className="mt-1 text-3xl font-extrabold text-[#241C18]">{answered > 0 ? `${Math.round((right / answered) * 100)}%` : '–'}</p>
-          <p className="text-xs text-[#615448]">{answered} questions answered</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#625565]">Answer accuracy</p>
+          <p className="mt-1 text-3xl font-extrabold text-[#2e222f]">{answered > 0 ? `${Math.round((right / answered) * 100)}%` : '–'}</p>
+          <p className="text-xs text-[#625565]">{answered} questions answered</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#615448]">Pets collected</p>
-          <p className="mt-1 text-3xl font-extrabold text-[#241C18]">{save.pets.length}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#625565]">Pets collected</p>
+          <p className="mt-1 text-3xl font-extrabold text-[#2e222f]">{save.pets.length}</p>
         </Card>
       </div>
 
       <Card className="p-5 sm:p-6">
-        <h2 className="text-xl font-bold text-[#241C18]">Accuracy by topic</h2>
-        <p className="mt-1 text-sm text-[#615448]">
+        <h2 className="text-xl font-bold text-[#2e222f]">Accuracy by topic</h2>
+        <p className="mt-1 text-sm text-[#625565]">
           The arena serves more questions from topics you miss, so weak spots come up more often until they get stronger.
         </p>
 
@@ -57,8 +57,8 @@ export default function ArenaStats() {
           {rows.map((r) => (
             <li key={r.id}>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-semibold text-[#241C18]">{TOPICS[r.id].label}</span>
-                <span className="text-xs font-semibold text-[#615448]">{r.pct === null ? 'Not played yet' : `${r.pct}% · ${r.right}/${r.total}`}</span>
+                <span className="text-sm font-semibold text-[#2e222f]">{TOPICS[r.id].label}</span>
+                <span className="text-xs font-semibold text-[#625565]">{r.pct === null ? 'Not played yet' : `${r.pct}% · ${r.right}/${r.total}`}</span>
               </div>
               <div className="mt-1">
                 <Bar value={r.pct ?? 0} max={100} color={r.pct === null ? '#D1D5DB' : tone(r.pct)} label={`${TOPICS[r.id].label} accuracy`} />
@@ -67,21 +67,21 @@ export default function ArenaStats() {
           ))}
         </ul>
 
-        {answered === 0 && <p className="mt-4 text-sm text-[#615448]">Win a battle to start filling this in.</p>}
+        {answered === 0 && <p className="mt-4 text-sm text-[#625565]">Win a battle to start filling this in.</p>}
 
         {weakest && (weakest.pct as number) < 80 && (
-          <div className="mt-5 rounded-2xl border-2 border-[#3B2F27]/30 bg-[#F9FAFB] p-4">
-            <p className="text-sm font-bold text-[#241C18]">Your weak spot: {TOPICS[weakest.id].label}</p>
-            <p className="mt-1 text-sm text-[#615448]">
+          <div className="mt-5 rounded-2xl border-2 border-[#2e222f]/30 bg-[#F9FAFB] p-4">
+            <p className="text-sm font-bold text-[#2e222f]">Your weak spot: {TOPICS[weakest.id].label}</p>
+            <p className="mt-1 text-sm text-[#625565]">
               You’re at {weakest.pct}% there. Review the lesson, then come back and beat it.
             </p>
-            <Link to={`/modules/${TOPICS[weakest.id].moduleId}`} className="mt-2 inline-block text-sm font-semibold text-[#299151] underline underline-offset-2">
+            <Link to={`/modules/${TOPICS[weakest.id].moduleId}`} className="mt-2 inline-block text-sm font-semibold text-[#0b5e65] underline underline-offset-2">
               Open the module
             </Link>
           </div>
         )}
         {strongest && weakest && strongest.id !== weakest.id && (
-          <p className="mt-3 text-sm text-[#237A44]">
+          <p className="mt-3 text-sm text-[#0b5e65]">
             <span className="font-bold">Strongest:</span> {TOPICS[strongest.id].label} ({strongest.pct}%)
           </p>
         )}

@@ -1,7 +1,7 @@
 import { MODULES } from '../../data/modules';
 import type { TopicId, ZoneId } from '../types';
 
-// Every course module is a topic. They all live in the Meadow for now; the
+// Every course module is a topic. They all live in the first zone for now; the
 // other zones are teasers until their own content is wired up.
 export const TOPICS = Object.fromEntries(
   MODULES.map((m) => [m.id, { label: m.title, zone: 'basics' as ZoneId, moduleId: m.id }]),
@@ -9,30 +9,30 @@ export const TOPICS = Object.fromEntries(
 
 export const ZONES: Record<ZoneId, { name: string; blurb: string; boss: string; available: boolean; moduleId: string }> = {
   basics: {
-    name: 'The Basics',
-    blurb: 'The Data Field. Questions come straight from the course modules.',
-    boss: 'Jargon Jester',
+    name: 'The Shattered Reach',
+    blurb: 'A broken dimension to repower. Questions come straight from the course modules.',
+    boss: 'Breach Warden',
     available: true,
     moduleId: 'fundamentals',
   },
   prompting: {
-    name: 'Prompt Peaks',
-    blurb: 'Where vague requests go to die.',
-    boss: 'Vague Vortex',
+    name: 'Frostspire',
+    blurb: 'Ice towers floating over nothing.',
+    boss: 'Frost Vortex',
     available: false,
     moduleId: 'tools',
   },
   hood: {
-    name: 'Under the Hood',
-    blurb: 'The machinery behind the models.',
-    boss: 'Overfit Golem',
+    name: 'The Undercity',
+    blurb: 'The machinery beneath the world.',
+    boss: 'Iron Golem',
     available: false,
     moduleId: 'fundamentals',
   },
   safety: {
-    name: 'Safety Sanctum',
-    blurb: 'Truth, fairness and privacy.',
-    boss: 'Hallucination Hydra',
+    name: 'The Sanctum',
+    blurb: 'A silent city behind a sealed gate.',
+    boss: 'Mirror Hydra',
     available: false,
     moduleId: 'ethics',
   },
