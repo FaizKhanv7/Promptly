@@ -1,3 +1,6 @@
+import { hasSprite } from '../sprites/manifest';
+import { SPRITES_ON } from '../sprites/flag';
+import { SpriteFit } from '../sprites/Sprite';
 import { SPECIES_BY_ID } from '../data/pets';
 
 type Props = {
@@ -122,7 +125,7 @@ function Mystery() {
   );
 }
 
-export default function PetArt({ speciesId, stage = 0, size = 120, shiny = false, silhouette = false, className }: Props) {
+function PetSvg({ speciesId, stage = 0, size = 120, shiny = false, silhouette = false, className }: Props) {
   const species = SPECIES_BY_ID[speciesId];
   const hasArt = ['bitbug', 'datapup', 'neuron-newt'].includes(speciesId);
   const showSilhouette = silhouette || !hasArt || !species;
@@ -153,5 +156,28 @@ export default function PetArt({ speciesId, stage = 0, size = 120, shiny = false
         <NeuronNewt color={color} accent={accent} stage={stage} />
       )}
     </svg>
+  );
+}
+
+type ArtProps = Props & { variant?: 'world' | 'battle'; flip?: boolean; pixelScale?: number };
+
+export default function PetArt({ variant = 'battle', flip, pixelScale, ...props }: ArtProps) {
+  const svg = <PetSvg {...props} />;
+  const { speciesId, stage = 0, size = 120, shiny, silhouette } = props;
+  const id = `pet-${speciesId}-${stage}-${variant}`;
+  if (!SPRITES_ON || !hasSprite(id)) return svg;
+  const name = SPECIES_BY_ID[speciesId]?.stages[stage];
+  const filter = silhouette ? 'brightness(0) opacity(0.35)' : shiny ? 'hue-rotate(150deg) saturate(1.25)' : undefined;
+  return (
+    <SpriteFit
+      id={id}
+      width={size}
+      pixelScale={pixelScale}
+      flip={flip}
+      fallback={svg}
+      style={{ filter }}
+      label={silhouette ? 'Undiscovered pet' : `${name}${shiny ? ' (shiny)' : ''}`}
+      className={props.className}
+    />
   );
 }

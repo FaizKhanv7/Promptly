@@ -4,6 +4,10 @@
 // lab for regular glitches, an amber alert for mini-bosses, and a dark
 // corrupted network for bosses.
 
+import { useState } from 'react';
+import { SPRITES_ON } from '../sprites/flag';
+import { BACKDROPS } from '../sprites/manifest';
+
 export type Mood = 'day' | 'dusk' | 'boss';
 
 const PALETTE: Record<Mood, { sky: [string, string, string]; glow: string; far: string; mid: string; win: string; g1: string; g2: string; line: string }> = {
@@ -20,6 +24,18 @@ const PACKETS = [
 ];
 
 export default function BattleBackdrop({ mood }: { mood: Mood }) {
+  const [broken, setBroken] = useState(false);
+  if (SPRITES_ON && !broken) {
+    return (
+      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+        <img src={BACKDROPS[mood]} alt="" draggable={false} onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" style={{ imageRendering: 'pixelated', objectPosition: '50% 62%' }} />
+      </div>
+    );
+  }
+  return <SvgBackdrop mood={mood} />;
+}
+
+function SvgBackdrop({ mood }: { mood: Mood }) {
   const c = PALETTE[mood];
   const dark = mood === 'boss';
   return (

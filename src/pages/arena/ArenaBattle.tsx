@@ -36,6 +36,9 @@ import FxCanvas, { type FxApi, type Pt } from '../../arena/fx/FxCanvas';
 import MonsterArt from '../../arena/art/MonsterArt';
 import PetArt from '../../arena/art/PetArt';
 import TrainerArt from '../../arena/art/TrainerArt';
+import { SPRITES_ON } from '../../arena/sprites/flag';
+import { SPRITES } from '../../arena/sprites/manifest';
+import { snapScale } from '../../arena/sprites/scale';
 import { Chip, btnPrimary, btnSecondary } from '../../arena/ui';
 import type { Enemy, SpellId } from '../../arena/types';
 
@@ -210,16 +213,19 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
   const reserve = 0;
   const U = Math.max(260, scene.h - reserve);
   const S = Math.min(U * 0.6, scene.w * 0.5);
-  const es = S * (boss ? 0.8 : 0.66);
-  const tw = S * 0.38;
-  const th = (tw * 124) / 104;
-  const pw = S * 0.3;
+  const bigEnemy = enemy.kind !== 'regular';
+  // Pixel sprites only stay crisp at whole-number scales.
+  const es = SPRITES_ON ? snapScale(S * (bigEnemy ? 0.9 : 0.66), bigEnemy ? 96 : 64) * (bigEnemy ? 96 : 64) : S * (boss ? 0.8 : 0.66);
+  const tw = SPRITES_ON ? snapScale(S * 0.34, 48) * 48 : S * 0.38;
+  const th = SPRITES_ON ? tw * 1.5 : (tw * 124) / 104;
+  const pw = SPRITES_ON ? snapScale(S * 0.3, 64) * 64 : S * 0.3;
   const enemyFeet: Pt = { x: scene.w * 0.8, y: U * 0.56 };
   const trainerFeet: Pt = { x: scene.w * 0.22, y: U * 0.86 };
   // The pet stands behind the trainer, on the far side from the pop-ups.
   const petFeet: Pt = { x: trainerFeet.x - tw * 0.95, y: U * 0.89 };
   const enemyCenter: Pt = { x: enemyFeet.x, y: enemyFeet.y - es * 0.45 };
-  const wand: Pt = { x: trainerFeet.x + tw * 0.41, y: trainerFeet.y - th * 0.53 };
+  const hand = SPRITES['player-battle'].hand;
+  const wand: Pt = SPRITES_ON && hand ? { x: trainerFeet.x + tw * (hand.x - 0.5), y: trainerFeet.y - th * (1 - hand.y) } : { x: trainerFeet.x + tw * 0.41, y: trainerFeet.y - th * 0.53 };
   const trainerCenter: Pt = { x: trainerFeet.x, y: trainerFeet.y - th * 0.5 };
   const petCenter: Pt = { x: petFeet.x, y: petFeet.y - pw * 0.45 };
   const mood: Mood = boss ? 'boss' : enemy.kind === 'miniboss' ? 'dusk' : 'day';
@@ -610,7 +616,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
             initial={reduce ? false : { x: -scene.w * 0.3, opacity: 0 }}
           >
             <div className={`${hurtPlayer ? 'brightness-150 saturate-50' : ''} ${state.phase === 'lost' ? 'grayscale' : 'arena-breathe'}`}>
-              <TrainerArt equipped={save.equipped} size={tw} casting={casting} />
+              <TrainerArt equipped={save.equipped} size={tw} casting={casting} hurt={hurtPlayer} />
             </div>
           </motion.div>
         </div>

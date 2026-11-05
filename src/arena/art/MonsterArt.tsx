@@ -1,4 +1,7 @@
 import { ENEMY_BY_ID } from '../data/enemies';
+import { SPRITES_ON } from '../sprites/flag';
+import { hasSprite } from '../sprites/manifest';
+import { SpriteFit } from '../sprites/Sprite';
 
 type Props = { enemyId: string; size?: number; hurt?: boolean; className?: string };
 
@@ -99,7 +102,7 @@ function Jester() {
   );
 }
 
-export default function MonsterArt({ enemyId, size = 160, hurt = false, className }: Props) {
+function MonsterSvg({ enemyId, size = 160, hurt = false, className }: Props) {
   const def = ENEMY_BY_ID[enemyId];
   const art = def?.art ?? enemyId;
   const filters = [def?.hue ? `hue-rotate(${def.hue}deg)` : '', hurt ? 'brightness(1.4) saturate(0.6)' : ''].filter(Boolean).join(' ');
@@ -121,4 +124,16 @@ export default function MonsterArt({ enemyId, size = 160, hurt = false, classNam
       {art === 'jargon-jester' && <Jester />}
     </svg>
   );
+}
+
+type ArtProps = Props & { variant?: 'world' | 'battle'; pixelScale?: number };
+
+export default function MonsterArt({ variant = 'battle', pixelScale, ...props }: ArtProps) {
+  const svg = <MonsterSvg {...props} />;
+  const { enemyId, size = 160, hurt = false } = props;
+  const def = ENEMY_BY_ID[enemyId];
+  const id = `enemy-${def?.art ?? enemyId}-${variant}`;
+  if (!SPRITES_ON || !hasSprite(id)) return svg;
+  const filter = [def?.hue ? `hue-rotate(${def.hue}deg)` : '', hurt ? 'brightness(1.4) saturate(0.6)' : ''].filter(Boolean).join(' ');
+  return <SpriteFit id={id} width={size} pixelScale={pixelScale} anim={hurt && variant === 'battle' ? 'hurt' : 'idle'} fallback={svg} style={filter ? { filter } : undefined} label={def?.name ?? enemyId} className={props.className} />;
 }

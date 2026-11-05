@@ -19,7 +19,7 @@
 // prefers-reduced-motion, and the "List" tab offers the same fights and
 // shop without walking.
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { accountStorageKey } from '../../lib/accountStorage';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -36,6 +36,10 @@ import PetArt from '../art/PetArt';
 import TrainerArt from '../art/TrainerArt';
 import { AntennaPulse, BuildingSvg, CacheSvg, CircuitBit, CrateSvg, GateSvg, LedsSvg, NpcSvg, PadSvg, RackSvg, TerminalSvg } from '../art/WorldArt';
 import PropArt from '../art/PropArt';
+import { SPRITES_ON } from '../sprites/flag';
+import { TILE, worldTileSize } from '../sprites/scale';
+import Sprite from '../sprites/Sprite';
+import TerrainCanvas from './TerrainCanvas';
 import { Bar } from '../ui';
 import Dialogue from './Dialogue';
 import MissionOverlay from './MissionOverlay';
@@ -131,7 +135,16 @@ const nb = (x: number, y: number): Neighbors => ({
 });
 
 /** Ground tiles draw nothing here: the checker and grid are the world's own background. */
-const Tile = memo(function Tile({ kind, x, y, T, gateOpen }: { kind: TileKind; x: number; y: number; T: number; gateOpen: boolean }) {
+const Tile = memo(function Tile({ kind, x, y, T, gateOpen, sprite }: { kind: TileKind; x: number; y: number; T: number; gateOpen: boolean; sprite: boolean }) {
+  if (sprite) {
+    // TerrainCanvas draws the ground; only gates change at runtime.
+    if (kind !== 'gateM' && kind !== 'gateB') return null;
+    return (
+      <div className="absolute" style={{ left: x * T, top: y * T, width: T, height: T, zIndex: 10 + y }}>
+        <Sprite id="gate" frame={gateOpen ? 1 : 0} scale={T / TILE} className="absolute bottom-0 left-0" fallback={<GateSvg open={gateOpen} locked={!gateOpen} />} />
+      </div>
+    );
+  }
   // Racks and crates are drawn in the depth-sorted ObjectLayer, so the player can walk behind them.
   if (kind === 'tree' || kind === 'rock') return null;
   const traced = (kind === 'grass' || kind === 'flowers') && hash(x, y, 9) > 0.62;
@@ -204,13 +217,13 @@ const Tile = memo(function Tile({ kind, x, y, T, gateOpen }: { kind: TileKind; x
 
 type Range = { x0: number; x1: number; y0: number; y1: number };
 
-const TileLayer = memo(function TileLayer({ T, gateM, gateB, x0, x1, y0, y1 }: { T: number; gateM: boolean; gateB: boolean } & Range) {
+const TileLayer = memo(function TileLayer({ T, gateM, gateB, sprite, x0, x1, y0, y1 }: { T: number; gateM: boolean; gateB: boolean; sprite: boolean } & Range) {
   const tiles: React.ReactNode[] = [];
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const kind = GRID[y][x];
       const open = kind === 'gateM' ? gateM : kind === 'gateB' ? gateB : false;
-      tiles.push(<Tile key={`${x},${y}`} kind={kind} x={x} y={y} T={T} gateOpen={open} />);
+      tiles.push(<Tile key={`${x},${y}`} kind={kind} x={x} y={y} T={T} gateOpen={open} sprite={sprite} />);
     }
   }
   return <>{tiles}</>;
@@ -242,8 +255,8 @@ const BuildingLayer = memo(function BuildingLayer({ T, x0, x1, y0, y1 }: { T: nu
       {BUILDINGS.filter((b) => b.x + b.w >= x0 - 4 && b.x <= x1 + 4 && b.y + b.h >= y0 - 4 && b.y <= y1 + 4).map((b) => (
         <Slot key={b.id} x={b.x} y={b.y} w={b.w} h={b.h} T={T} z={10 + b.y + b.h - 1}>
           <div className="absolute inset-x-[2%] bottom-[-3%] h-[11%] rounded-[50%] bg-black/15" aria-hidden="true" />
-          <BuildingSvg id={b.id} />
-          {b.id === 'lab' && (
+          {SPRITES_ON ? <Sprite id={`building-${b.id}`} scale={T / TILE} className="absolute bottom-0 left-0" fallback={<BuildingSvg id={b.id} />} /> : <BuildingSvg id={b.id} />}
+          {!SPRITES_ON && b.id === 'lab' && (
             <div className="absolute" style={{ left: '80%', top: -T * 0.87 }}>
               <AntennaPulse />
             </div>
@@ -280,18 +293,22 @@ const DistrictGround = memo(function DistrictGround({ T }: { T: number }) {
 });
 
 /** The data stream's flowing light: one strip over the whole river, so it costs a single animated element. */
-const RiverFlow = memo(function RiverFlow({ T }: { T: number }) {
+const RiverFlow = memo(function RiverFlow({ T, sprite }: { T: number; sprite: boolean }) {
+  const light = sprite ? '143,211,255' : '110,255,170';
   return (
     <div
       className="arena-flow pointer-events-none absolute"
       aria-hidden="true"
-      style={{ left: RIVER.x * T, top: RIVER.y1 * T, width: T, height: (RIVER.y2 - RIVER.y1 + 1) * T, zIndex: 1, backgroundImage: 'repeating-linear-gradient(180deg, rgba(110,255,170,0) 0 28px, rgba(110,255,170,0.34) 28px 32px, rgba(110,255,170,0) 32px 64px)', backgroundSize: '100% 64px' }}
+      style={{ left: RIVER.x * T, top: RIVER.y1 * T, width: T, height: (RIVER.y2 - RIVER.y1 + 1) * T, zIndex: 1, backgroundImage: `repeating-linear-gradient(180deg, rgba(${light},0) 0 28px, rgba(${light},0.34) 28px 32px, rgba(${light},0) 32px 64px)`, backgroundSize: '100% 64px' }}
     />
   );
 });
 
 /** Racks and crates, sorted by row so the player walks behind the ones further south. */
-const ObjectLayer = memo(function ObjectLayer({ T, x0, x1, y0, y1 }: { T: number } & Range) {
+const BIOME_ORDER = ['plaza', 'farm', 'park', 'den', 'core'];
+const biomeIndex = (x: number, y: number) => Math.max(0, BIOME_ORDER.indexOf(districtAt(x, y)?.id ?? 'plaza'));
+
+const ObjectLayer = memo(function ObjectLayer({ T, sprite, x0, x1, y0, y1 }: { T: number; sprite: boolean } & Range) {
   const out: React.ReactNode[] = [];
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
@@ -299,7 +316,19 @@ const ObjectLayer = memo(function ObjectLayer({ T, x0, x1, y0, y1 }: { T: number
       if (kind !== 'tree' && kind !== 'rock') continue;
       out.push(
         <div key={`${x},${y}`} className="pointer-events-none absolute" style={{ left: x * T, top: y * T, width: T, height: T, zIndex: 10 + y }}>
-          {kind === 'tree' ? <RackSvg variant={Math.floor(hash(x, y, 15) * 8)} /> : <CrateSvg />}
+          {sprite ? (
+            <Sprite
+              id={kind === 'tree' ? 'tree' : 'boulder'}
+              frame={kind === 'tree' ? biomeIndex(x, y) * 2 + Math.floor(hash(x, y, 15) * 2) : biomeIndex(x, y)}
+              scale={T / TILE}
+              className="absolute bottom-0 left-0"
+              fallback={kind === 'tree' ? <RackSvg variant={0} /> : <CrateSvg />}
+            />
+          ) : kind === 'tree' ? (
+            <RackSvg variant={Math.floor(hash(x, y, 15) * 8)} />
+          ) : (
+            <CrateSvg />
+          )}
         </div>,
       );
     }
@@ -366,14 +395,14 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           const enemy = ENEMY_BY_ID[e.id];
           const done = cleared.includes(e.id);
           const big = enemy.kind === 'boss';
-          const s = T * (big ? 2.3 : 1.8);
+          const s = SPRITES_ON ? (enemy.kind === 'regular' ? 24 : 40) * (T / TILE) : T * (big ? 2.3 : 1.8);
           const aura = enemy.kind === 'boss' ? '#F2C94C' : enemy.kind === 'miniboss' ? '#B07AE6' : '#F2766B';
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} scale={big ? 1.8 : 1.3} />
               {!done && <div className="absolute left-1/2 rounded-full" style={{ width: s * 1.15, height: s * 1.15, marginLeft: -s * 0.575, bottom: -s * 0.1, background: `radial-gradient(circle, ${aura}66 0%, ${aura}00 68%)` }} aria-hidden="true" />}
-              <Anchored w={s} h={s} className="arena-breathe">
-                <MonsterArt enemyId={e.id} size={s} />
+              <Anchored w={s} h={s} className={SPRITES_ON ? '' : 'arena-breathe'}>
+                <MonsterArt enemyId={e.id} size={s} variant="world" pixelScale={T / TILE} />
               </Anchored>
               {dist <= 4 && (
                 <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * (big ? 1.55 : 1.2) - (adjacent ? 22 : 0) }} aria-hidden="true">
@@ -395,7 +424,11 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} />
               {e.id === 'pip' && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2, height: T * 0.9, marginLeft: -T, bottom: -T * 0.25, background: 'radial-gradient(ellipse, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%)' }} aria-hidden="true" />}
-              {e.id === 'pip' ? (
+              {SPRITES_ON ? (
+                <Anchored w={T} h={T * 1.5}>
+                  <Sprite id={`npc-${e.id}`} scale={T / TILE} fallback={<NpcSvg id={e.id} />} />
+                </Anchored>
+              ) : e.id === 'pip' ? (
                 <Anchored w={T * 1.3} h={T * 1.3}>
                   <NpcSvg id="pip" />
                 </Anchored>
@@ -415,9 +448,15 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} scale={0.8} />
-              <Anchored w={T * 0.85} h={T * 1.05}>
-                <TerminalSvg />
-              </Anchored>
+              {SPRITES_ON ? (
+                <Anchored w={T} h={T * 1.5}>
+                  <Sprite id="terminal" scale={T / TILE} fallback={<TerminalSvg />} />
+                </Anchored>
+              ) : (
+                <Anchored w={T * 0.85} h={T * 1.05}>
+                  <TerminalSvg />
+                </Anchored>
+              )}
               {!missionDone(e.id) && (
                 <span className="absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#CDF7DD] px-1.5 text-[11px] font-extrabold leading-4 text-[#237A44]" style={{ top: -T * 0.55 }} aria-hidden="true">?</span>
               )}
@@ -429,9 +468,15 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               {pads.includes(e.id) && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2.2, height: T * 1.0, marginLeft: -T * 1.1, bottom: -T * 0.3, background: 'radial-gradient(ellipse, rgba(91,224,138,0.45), rgba(91,224,138,0) 70%)' }} aria-hidden="true" />}
-              <Anchored w={T * 1.15} h={T * 0.95}>
-                <PadSvg active={pads.includes(e.id)} />
-              </Anchored>
+              {SPRITES_ON ? (
+                <div className="absolute bottom-0 left-0">
+                  <Sprite id="pad" frame={pads.includes(e.id) ? 1 : 0} scale={T / TILE} fallback={<PadSvg active={pads.includes(e.id)} />} />
+                </div>
+              ) : (
+                <Anchored w={T * 1.15} h={T * 0.95}>
+                  <PadSvg active={pads.includes(e.id)} />
+                </Anchored>
+              )}
               {dist <= 3 && (
                 <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 0.7 - (adjacent ? 22 : 0) }} aria-hidden="true">
                   {e.name}
@@ -446,9 +491,15 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
             {!opened && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 1.7, height: T * 0.8, marginLeft: -T * 0.85, bottom: -T * 0.2, background: 'radial-gradient(ellipse, rgba(91,224,138,0.5), rgba(91,224,138,0) 70%)' }} aria-hidden="true" />}
             <GroundShadow T={T} scale={0.9} />
-            <Anchored w={T * 0.95} h={T * 0.8}>
-              <CacheSvg open={opened} />
-            </Anchored>
+            {SPRITES_ON ? (
+              <div className="absolute bottom-0 left-0">
+                <Sprite id="chest" frame={opened ? 1 : 0} scale={T / TILE} fallback={<CacheSvg open={opened} />} />
+              </div>
+            ) : (
+              <Anchored w={T * 0.95} h={T * 0.8}>
+                <CacheSvg open={opened} />
+              </Anchored>
+            )}
             {prompt}
           </Slot>
         );
@@ -510,7 +561,10 @@ export default function Overworld() {
   const fxRef = useRef<FxApi>(null);
   const [size, setSize] = useState({ w: 1100, h: 640 });
   // Game-scale tiles, but never small enough to leave an empty margin around the map.
-  const T = Math.max(Math.round(Math.min(84, Math.max(44, size.w / 15))), Math.ceil(size.w / MAP_W), Math.ceil(size.h / MAP_H));
+  const T = SPRITES_ON ? worldTileSize(size.w, size.h, MAP_W, MAP_H) : Math.max(Math.round(Math.min(84, Math.max(44, size.w / 15))), Math.ceil(size.w / MAP_W), Math.ceil(size.h / MAP_H));
+  const [groundFailed, setGroundFailed] = useState(false);
+  const onGroundFail = useCallback(() => setGroundFailed(true), []);
+  const spriteGround = SPRITES_ON && !groundFailed;
 
   const [pos, setPos] = useState(() => loadPos(gates));
   const [prev, setPrev] = useState(pos);
@@ -606,8 +660,9 @@ export default function Overworld() {
 
   // Camera
   const camAxis = (p: number, view: number, mapPx: number) => (mapPx <= view ? (mapPx - view) / 2 : Math.max(0, Math.min(mapPx - view, p - view / 2)));
-  const camX = camAxis(pos.x * T + T / 2, size.w, MAP_W * T);
-  const camY = camAxis(pos.y * T + T / 2, size.h, MAP_H * T);
+  // Whole pixels only: a fractional camera makes pixel art shimmer.
+  const camX = Math.round(camAxis(pos.x * T + T / 2, size.w, MAP_W * T));
+  const camY = Math.round(camAxis(pos.y * T + T / 2, size.h, MAP_H * T));
   const slide = reduce ? undefined : `transform ${STEP_MS}ms linear`;
   const screenOf = (tx: number, ty: number, fx = 0.5, fy = 0.5) => ({ x: (tx + fx) * T - camX, y: (ty + fy) * T - camY });
 
@@ -1043,19 +1098,23 @@ export default function Overworld() {
           transform: `translate3d(${-camX}px, ${-camY}px, 0)`,
           transition: slide,
           willChange: 'transform',
-          backgroundColor: '#E3F5E9',
-          backgroundImage: 'linear-gradient(rgba(63,191,115,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(63,191,115,0.16) 1px, transparent 1px), conic-gradient(#DBF0E2 25%, transparent 0 50%, #DBF0E2 0 75%, transparent 0)',
-          backgroundSize: `${T}px ${T}px, ${T}px ${T}px, ${T * 2}px ${T * 2}px`,
+          ...(spriteGround
+            ? { backgroundColor: '#2e222f' }
+            : {
+                backgroundColor: '#E3F5E9',
+                backgroundImage: 'linear-gradient(rgba(63,191,115,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(63,191,115,0.16) 1px, transparent 1px), conic-gradient(#DBF0E2 25%, transparent 0 50%, #DBF0E2 0 75%, transparent 0)',
+                backgroundSize: `${T}px ${T}px, ${T}px ${T}px, ${T * 2}px ${T * 2}px`,
+              }),
           cursor: hover ? 'pointer' : 'default',
         }}
         onClick={onWorldClick}
         onMouseMove={onWorldMove}
         onMouseLeave={() => setHover('')}
       >
-        <DistrictGround T={T} />
-        <TileLayer T={T} gateM={gates.m} gateB={gates.b} {...range} />
-        <RiverFlow T={T} />
-        <ObjectLayer T={T} {...range} />
+        {spriteGround ? <TerrainCanvas T={T} hash={hash} onFail={onGroundFail} /> : <DistrictGround T={T} />}
+        <TileLayer T={T} gateM={gates.m} gateB={gates.b} sprite={spriteGround} {...range} />
+        <RiverFlow T={T} sprite={spriteGround} />
+        <ObjectLayer T={T} sprite={SPRITES_ON} {...range} />
         <PropLayer T={T} {...range} />
         <BuildingLayer T={T} {...range} />
         <EntityLayer
@@ -1076,8 +1135,8 @@ export default function Overworld() {
         {activePet && (
           <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${prev.x * T}px, ${prev.y * T}px, 0)`, transition: slide, zIndex: 10 + prev.y }}>
             <GroundShadow T={T} scale={0.7} />
-            <Anchored w={T * 1.15} h={T * 1.15} className={moving ? 'arena-walk' : 'arena-breathe'}>
-              <PetArt speciesId={activePet.speciesId} stage={stageOf(activePet.level)} shiny={activePet.shiny} size={T * 1.15} />
+            <Anchored w={T * 1.5} h={T * 1.5} className={SPRITES_ON ? '' : moving ? 'arena-walk' : 'arena-breathe'}>
+              <PetArt speciesId={activePet.speciesId} stage={stageOf(activePet.level)} shiny={activePet.shiny} size={SPRITES_ON ? T * 1.5 : T * 1.15} variant="world" flip={facing === 'left'} pixelScale={T / TILE} />
             </Anchored>
           </div>
         )}
@@ -1085,11 +1144,17 @@ export default function Overworld() {
         {/* The engineer */}
         <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${pos.x * T}px, ${pos.y * T}px, 0)`, transition: slide, zIndex: 11 + pos.y }}>
           <GroundShadow T={T} scale={0.9} />
-          <Anchored w={T * 1.15} h={T * 1.37} className={moving ? 'arena-walk' : 'arena-breathe'}>
-            <div style={{ transform: facing === 'left' ? 'scaleX(-1)' : undefined }}>
-              <TrainerArt equipped={save.equipped} size={T * 1.15} />
-            </div>
-          </Anchored>
+          {SPRITES_ON ? (
+            <Anchored w={T} h={T * 1.5}>
+              <TrainerArt equipped={save.equipped} size={T} variant="world" facing={facing} moving={moving} pixelScale={T / TILE} />
+            </Anchored>
+          ) : (
+            <Anchored w={T * 1.15} h={T * 1.37} className={moving ? 'arena-walk' : 'arena-breathe'}>
+              <div style={{ transform: facing === 'left' ? 'scaleX(-1)' : undefined }}>
+                <TrainerArt equipped={save.equipped} size={T * 1.15} />
+              </div>
+            </Anchored>
+          )}
         </div>
       </div>
 

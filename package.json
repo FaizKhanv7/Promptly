@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "node --test tests/*.test.ts",
+    "sprites": "node scripts/sprites/build.mjs",
+    "sprites:check": "node scripts/validate-sprites.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

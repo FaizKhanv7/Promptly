@@ -1,7 +1,18 @@
 import { DEFAULT_EQUIPPED, ITEM_BY_ID } from '../data/shop';
+import { SPRITES_ON } from '../sprites/flag';
+import { SpriteFit } from '../sprites/Sprite';
+import type { Dir } from '../world/map';
 import type { Equipped } from '../types';
 
 type Props = { equipped?: Equipped; size?: number; className?: string; casting?: boolean };
+type ArtProps = Props & {
+  /** 'world' is the small walking sprite, 'battle' the large one. */
+  variant?: 'world' | 'battle';
+  facing?: Dir;
+  moving?: boolean;
+  hurt?: boolean;
+  pixelScale?: number;
+};
 
 const OUT = '#203829';
 const HAIR = '#4A3626';
@@ -69,7 +80,7 @@ function Headgear({ id, color }: { id: string; color: string }) {
   }
 }
 
-export default function TrainerArt({ equipped = DEFAULT_EQUIPPED, size = 120, className, casting = false }: Props) {
+function TrainerSvg({ equipped = DEFAULT_EQUIPPED, size = 120, className, casting = false }: Props) {
   const hat = ITEM_BY_ID[equipped.hat] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.hat];
   const robe = ITEM_BY_ID[equipped.robe] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.robe];
   const wand = ITEM_BY_ID[equipped.wand] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.wand];
@@ -108,4 +119,15 @@ export default function TrainerArt({ equipped = DEFAULT_EQUIPPED, size = 120, cl
       </g>
     </svg>
   );
+}
+
+export default function TrainerArt({ variant = 'battle', facing = 'down', moving = false, hurt = false, pixelScale, ...props }: ArtProps) {
+  const svg = <TrainerSvg {...props} />;
+  if (!SPRITES_ON) return svg;
+  const { size = 180, casting } = props;
+  if (variant === 'world') {
+    const side = facing === 'left' || facing === 'right';
+    return <SpriteFit id="player-world" width={size} height={size * 1.5} pixelScale={pixelScale} anim={side ? 'side' : facing} frame={moving ? undefined : 0} flip={facing === 'left'} fallback={svg} label="Your explorer" className={props.className} />;
+  }
+  return <SpriteFit id="player-battle" width={size} height={size * 1.5} pixelScale={pixelScale} anim={hurt ? 'hurt' : casting ? 'cast' : 'idle'} fallback={svg} label="Your explorer" className={props.className} />;
 }
