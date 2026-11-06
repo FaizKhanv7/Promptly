@@ -1,11 +1,67 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, GraduationCap, LockKeyhole, Mail, UserRound } from 'lucide-react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, BookOpen, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../context/ProfileContext';
 import { oauthFailureMessage } from '../lib/oauthFailure';
 
 type Mode = 'sign-in' | 'sign-up' | 'forgot';
+
+const GoogleIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 48 48">
+    <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s12-5.373 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-2.641-.21-5.236-.611-7.743z" />
+    <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" />
+    <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
+    <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.19 5.238C42.022 35.026 44 30.038 44 24c0-2.641-.21-5.236-.611-7.743z" />
+  </svg>
+);
+
+interface Testimonial {
+  avatarSrc: string;
+  name: string;
+  handle: string;
+  text: string;
+}
+
+const testimonials: Testimonial[] = [
+  {
+    avatarSrc: '/edupip.png',
+    name: 'Maya R.',
+    handle: '@mayalearns',
+    text: 'Promptly made AI click for me. The lessons are short, visual, and actually stick.',
+  },
+  {
+    avatarSrc: '/cheerpip.png',
+    name: 'Jordan T.',
+    handle: '@jordanteaches',
+    text: 'I use it with my students every week. Tracking progress is effortless.',
+  },
+  {
+    avatarSrc: '/jollypip.png',
+    name: 'Sam K.',
+    handle: '@sambuilds',
+    text: 'Clean design, zero fluff. Exactly what a learning platform should feel like.',
+  },
+];
+
+const TestimonialCard = ({ testimonial }: { testimonial: Testimonial }) => (
+  <div className="flex w-64 items-start gap-3 rounded-3xl border border-white/20 bg-[#241C18]/45 p-5 backdrop-blur-xl">
+    <img src={testimonial.avatarSrc} className="h-10 w-10 rounded-2xl object-cover" alt="" />
+    <div className="text-sm leading-snug text-white">
+      <p className="font-medium">{testimonial.name}</p>
+      <p className="text-white/60">{testimonial.handle}</p>
+      <p className="mt-1 text-white/85">{testimonial.text}</p>
+    </div>
+  </div>
+);
+
+const GlassInputWrapper = ({ children }: { children: ReactNode }) => (
+  <div className="rounded-2xl border border-[#E5E7EB] bg-[#241C18]/5 backdrop-blur-sm transition-colors focus-within:border-[#317F4F]/70 focus-within:bg-[#317F4F]/10">
+    {children}
+  </div>
+);
+
+const inputCls = 'w-full bg-transparent p-4 text-sm rounded-2xl focus:outline-none placeholder:text-[#A89A8C]';
 
 export default function AccountLogin() {
   const navigate = useNavigate();
@@ -18,6 +74,7 @@ export default function AccountLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [message, setMessage] = useState('');
@@ -45,6 +102,7 @@ export default function AccountLogin() {
     setMessage('');
     setPassword('');
     setConfirmPassword('');
+    setShowPassword(false);
   };
 
   const submit = async (event: FormEvent) => {
@@ -86,41 +144,179 @@ export default function AccountLogin() {
     if (result.error) { setError(result.error); setBusy(false); }
   };
 
-  return <section className="flex min-h-screen items-center bg-[#FAF8F5] px-4 py-10 text-[#241C18] sm:px-8">
-    <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-[#E5E7EB] bg-white shadow-[0_24px_80px_rgba(36,28,24,.08)] md:grid-cols-2">
-      <div className="flex flex-col justify-between bg-[#F4FAF6] p-7 sm:p-10 md:min-h-[620px]">
-        <div>
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-[#317F4F]"><ArrowLeft className="h-4 w-4" /> Back to Promptly</Link>
-          <div className="mt-12 flex items-center gap-3"><img src="/edupip.png" alt="" className="h-12 w-12 rounded-xl object-contain" /><span className="text-sm font-semibold tracking-[.18em]">PROMPTLY</span></div>
-          <p className="mt-10 text-xs font-semibold uppercase tracking-[.2em] text-[#317F4F]">Your learning space</p>
-          <h1 className="mt-3 max-w-sm text-4xl font-light leading-tight sm:text-5xl">Learn with purpose.<br /><span className="font-semibold text-[#2C6D45]">Teach with insight.</span></h1>
-          <p className="mt-5 max-w-sm text-sm leading-7 text-[#615448]">Create an account to save your progress and access your learning space from any device.</p>
+  const titles: Record<Mode, ReactNode> = {
+    'sign-in': <span className="font-light tracking-tighter">Welcome</span>,
+    'sign-up': <span className="font-light tracking-tighter">Create account</span>,
+    forgot: <span className="font-light tracking-tighter">Reset password</span>,
+  };
+  const descriptions: Record<Mode, string> = {
+    'sign-in': 'Access your account and continue your journey with Promptly',
+    'sign-up': 'Set up your account in a minute and start learning',
+    forgot: 'Enter your email and we’ll send you a reset link',
+  };
+  const ctas: Record<Mode, string> = {
+    'sign-in': 'Sign In',
+    'sign-up': 'Create Account',
+    forgot: 'Send Reset Link',
+  };
+
+  return (
+    <div className="flex h-[100dvh] w-[100dvw] flex-col bg-[#FAF8F5] text-[#241C18] md:flex-row">
+      {/* Left column: form */}
+      <section className="flex flex-1 items-center justify-center overflow-y-auto p-8">
+        <div className="w-full max-w-md">
+          <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm text-[#8C7C6D] transition-colors hover:text-[#241C18]">
+            <ArrowLeft className="h-4 w-4" /> Back to Promptly
+          </Link>
+
+          <div className="flex flex-col gap-6">
+            <div>
+              <h1 className="text-4xl font-semibold leading-tight md:text-5xl">{titles[mode]}</h1>
+              <p className="mt-2 text-[#615448]">{descriptions[mode]}</p>
+            </div>
+
+            {mode === 'sign-up' && (
+              <div className="grid grid-cols-2 gap-3" aria-label="Account type">
+                {([{ value: 'student', label: 'Student', Icon: BookOpen }, { value: 'teacher', label: 'Teacher', Icon: GraduationCap }] as const).map(({ value, label, Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={role === value}
+                    onClick={() => setRole(value)}
+                    className={`flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-medium transition-colors ${
+                      role === value
+                        ? 'border-[#317F4F] bg-[#317F4F]/10 text-[#235C38]'
+                        : 'border-[#E5E7EB] bg-white/60 text-[#615448] hover:border-[#317F4F]/50'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />{label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <form className="space-y-5" onSubmit={submit}>
+              {mode === 'sign-up' && (
+                <div>
+                  <label className="text-sm font-medium text-[#615448]">Username</label>
+                  <GlassInputWrapper>
+                    <div className="flex items-center gap-3 p-4">
+                      <UserRound className="h-4 w-4 shrink-0 text-[#317F4F]" />
+                      <input required maxLength={48} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} placeholder="Choose a username" className="w-full bg-transparent text-sm focus:outline-none placeholder:text-[#A89A8C]" />
+                    </div>
+                  </GlassInputWrapper>
+                </div>
+              )}
+
+              <div>
+                <label className="text-sm font-medium text-[#615448]">Email Address</label>
+                <GlassInputWrapper>
+                  <div className="flex items-center gap-3 p-4">
+                    <Mail className="h-4 w-4 shrink-0 text-[#317F4F]" />
+                    <input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Enter your email address" className="w-full bg-transparent text-sm focus:outline-none placeholder:text-[#A89A8C]" />
+                  </div>
+                </GlassInputWrapper>
+              </div>
+
+              {mode !== 'forgot' && (
+                <div>
+                  <label className="text-sm font-medium text-[#615448]">Password</label>
+                  <GlassInputWrapper>
+                    <div className="relative">
+                      <div className="flex items-center gap-3 p-4 pr-12">
+                        <LockKeyhole className="h-4 w-4 shrink-0 text-[#317F4F]" />
+                        <input
+                          required type={showPassword ? 'text' : 'password'} minLength={8}
+                          autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
+                          value={password} onChange={e => setPassword(e.target.value)}
+                          placeholder={mode === 'sign-up' ? 'At least 8 characters' : 'Enter your password'}
+                          className="w-full bg-transparent text-sm focus:outline-none placeholder:text-[#A89A8C]"
+                        />
+                      </div>
+                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-3 flex items-center" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                        {showPassword ? <EyeOff className="h-5 w-5 text-[#8C7C6D] transition-colors hover:text-[#241C18]" /> : <Eye className="h-5 w-5 text-[#8C7C6D] transition-colors hover:text-[#241C18]" />}
+                      </button>
+                    </div>
+                  </GlassInputWrapper>
+                </div>
+              )}
+
+              {mode === 'sign-up' && (
+                <div>
+                  <label className="text-sm font-medium text-[#615448]">Confirm Password</label>
+                  <GlassInputWrapper>
+                    <input required type={showPassword ? 'text' : 'password'} minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter it again" className={inputCls} />
+                  </GlassInputWrapper>
+                </div>
+              )}
+
+              {mode !== 'forgot' && (
+                <div className="flex items-center justify-between text-sm">
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <input type="checkbox" className="h-4 w-4 accent-[#317F4F]" />
+                    <span className="text-[#241C18]/90">Keep me signed in</span>
+                  </label>
+                  <button type="button" onClick={() => changeMode('forgot')} className="text-[#317F4F] transition-colors hover:underline">
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+
+              {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+              {message && <p role="status" className="rounded-xl border border-[#D4E8DC] bg-[#F4FAF6] p-3 text-sm text-[#235C38]">{message}</p>}
+              {message && mode === 'sign-up' && (
+                <button type="button" onClick={() => changeMode('forgot')} className="text-sm font-semibold text-[#317F4F] underline">
+                  Used this email before? Reset your password
+                </button>
+              )}
+              {!isConfigured && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Sign-in is not configured for this deployment.</p>}
+
+              <button
+                type="submit" disabled={busy || !isConfigured}
+                className="w-full rounded-2xl bg-[#241814] py-4 font-medium text-white transition-colors hover:bg-[#3D2C24] disabled:opacity-50"
+              >
+                {busy ? 'Please wait…' : ctas[mode]}
+              </button>
+            </form>
+
+            {mode !== 'forgot' && googleEnabled && (
+              <>
+                <div className="relative flex items-center justify-center">
+                  <span className="w-full border-t border-[#E5E7EB]"></span>
+                  <span className="absolute bg-[#FAF8F5] px-4 text-sm text-[#615448]">Or continue with</span>
+                </div>
+
+                <button
+                  type="button" disabled={busy || !isConfigured} onClick={() => void google()}
+                  className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#E5E7EB] py-4 transition-colors hover:bg-[#F4FAF6] disabled:opacity-50"
+                >
+                  <GoogleIcon />
+                  Continue with Google
+                </button>
+              </>
+            )}
+
+            <p className="text-center text-sm text-[#615448]">
+              {mode === 'sign-in' && <>New to our platform? <button type="button" onClick={() => changeMode('sign-up')} className="text-[#317F4F] hover:underline transition-colors">Create Account</button></>}
+              {mode === 'sign-up' && <>Already have an account? <button type="button" onClick={() => changeMode('sign-in')} className="text-[#317F4F] hover:underline transition-colors">Sign In</button></>}
+              {mode === 'forgot' && <button type="button" onClick={() => changeMode('sign-in')} className="text-[#317F4F] hover:underline transition-colors">Back to sign in</button>}
+            </p>
+          </div>
         </div>
-        <p className="mt-12 rounded-2xl border border-[#D4E8DC] bg-white/70 p-4 text-xs leading-5 text-[#615448]">Teacher access requires administrator approval. Selecting Teacher requests access; it never grants it automatically.</p>
-      </div>
-      <div className="flex items-center p-7 sm:p-10 md:p-12"><div className="mx-auto w-full max-w-sm">
-        <p className="text-xs font-semibold uppercase tracking-[.18em] text-[#317F4F]">Welcome</p>
-        <h2 className="mt-2 text-3xl font-light">{mode === 'sign-up' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : 'Sign in to Promptly'}</h2>
-        <p className="mt-2 text-sm text-[#615448]">{mode === 'sign-up' ? 'Set up your account in a minute.' : mode === 'forgot' ? 'We’ll send a reset link to your email.' : 'Welcome back. Pick up where you left off.'}</p>
-        {mode === 'sign-up' && <div className="mt-6 grid grid-cols-2 gap-3" aria-label="Account type">
-          {([{ value: 'student', label: 'Student', Icon: BookOpen }, { value: 'teacher', label: 'Teacher', Icon: GraduationCap }] as const).map(({ value, label, Icon }) => <button key={value} type="button" aria-pressed={role === value} onClick={() => setRole(value)} className={`flex items-center gap-2 rounded-2xl border px-4 py-3 text-sm font-medium ${role === value ? 'border-[#317F4F] bg-[#F4FAF6] text-[#235C38]' : 'border-[#E5E7EB] text-[#615448]'}`}><Icon className="h-4 w-4" />{label}</button>)}
-        </div>}
-        {mode === 'sign-in' && <p className="mt-5 text-xs leading-5 text-[#75675A]">Your account opens the student or teacher portal automatically based on its verified access.</p>}
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          {mode === 'sign-up' && <label className="block text-sm font-medium text-[#4D4037]">Username<div className="mt-2 flex items-center gap-3 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><UserRound className="h-4 w-4 text-[#317F4F]" /><input required maxLength={48} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} placeholder="Choose a username" className="w-full bg-transparent text-sm text-[#241C18] outline-none" /></div></label>}
-          <label className="block text-sm font-medium text-[#4D4037]">Email address<div className="mt-2 flex items-center gap-3 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><Mail className="h-4 w-4 text-[#317F4F]" /><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="w-full bg-transparent text-sm outline-none" /></div></label>
-          {mode !== 'forgot' && <label className="block text-sm font-medium text-[#4D4037]">Password<div className="mt-2 flex items-center gap-3 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><LockKeyhole className="h-4 w-4 text-[#317F4F]" /><input required type="password" minLength={8} autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === 'sign-up' ? 'At least 8 characters' : 'Your password'} className="w-full bg-transparent text-sm outline-none" /></div></label>}
-          {mode === 'sign-up' && <label className="block text-sm font-medium text-[#4D4037]">Confirm password<div className="mt-2 rounded-2xl border border-[#D1D5DB] px-4 py-3 focus-within:border-[#317F4F]"><input required type="password" minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter it again" className="w-full bg-transparent text-sm outline-none" /></div></label>}
-          {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          {message && <p role="status" className="rounded-xl border border-[#D4E8DC] bg-[#F4FAF6] p-3 text-sm text-[#235C38]">{message}</p>}
-          {message && mode === 'sign-up' && <button type="button" onClick={() => changeMode('forgot')} className="text-sm font-semibold text-[#317F4F] underline">Used this email before? Reset your password</button>}
-          {!isConfigured && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Sign-in is not configured for this deployment.</p>}
-          <button disabled={busy || !isConfigured} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#241814] px-5 py-3 text-sm font-medium text-white hover:bg-[#3D2C24] disabled:opacity-50">{busy ? 'Please wait…' : mode === 'sign-up' ? 'Create account' : mode === 'forgot' ? 'Send reset link' : 'Sign in'}<ArrowRight className="h-4 w-4" /></button>
-        </form>
-        {mode !== 'forgot' && googleEnabled && <><div className="my-5 flex items-center gap-3 text-xs text-[#8C7C6D]"><span className="h-px flex-1 bg-[#E5E7EB]" />or<span className="h-px flex-1 bg-[#E5E7EB]" /></div><button type="button" disabled={busy || !isConfigured} onClick={() => void google()} className="flex w-full items-center justify-center gap-3 rounded-full border border-[#D1D5DB] px-5 py-3 text-sm font-medium hover:bg-[#F4FAF6] disabled:opacity-50"><span className="font-bold text-[#4285F4]">G</span> Continue with Google</button></>}
-        <div className="mt-6 flex flex-wrap gap-3 text-sm text-[#615448]">{mode === 'sign-in' ? <><button onClick={() => changeMode('sign-up')} className="font-semibold text-[#317F4F]">Create an account</button><button onClick={() => changeMode('forgot')} className="ml-auto font-semibold text-[#317F4F]">Forgot password?</button></> : <button onClick={() => changeMode('sign-in')} className="font-semibold text-[#317F4F]">Back to sign in</button>}</div>
-        {mode === 'sign-in' && <p className="mt-4 text-xs leading-5 text-[#75675A]">Previously used an email sign-in link? Use “Forgot password?” to set a password for this account.</p>}
-      </div></div>
+      </section>
+
+      {/* Right column: hero image + testimonials */}
+      <section className="relative hidden flex-1 md:block">
+        <div
+          className="absolute inset-4 rounded-3xl bg-cover bg-center"
+          style={{ backgroundImage: 'url(/head.png)' }}
+        />
+        <div className="absolute bottom-8 left-1/2 flex w-full -translate-x-1/2 justify-center gap-4 px-8">
+          <TestimonialCard testimonial={testimonials[0]} />
+          <div className="hidden xl:block"><TestimonialCard testimonial={testimonials[1]} /></div>
+          <div className="hidden 2xl:block"><TestimonialCard testimonial={testimonials[2]} /></div>
+        </div>
+      </section>
     </div>
-  </section>;
+  );
 }
