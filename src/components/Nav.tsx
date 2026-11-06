@@ -81,7 +81,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
         </Link>
 
         <div className="hidden lg:flex items-center gap-1.5">
-          {NAV_LINKS.map((link) => (
+          {signedIn && NAV_LINKS.map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -124,7 +124,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
               {t('nav.dashboard')}
             </Link>
           )}
-          <ModeSwitch className="ml-3" />
+          {signedIn && <ModeSwitch className="ml-3" />}
         </div>
 
         <button
@@ -179,7 +179,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             </button>
 
             <div className="relative z-[56] h-full flex flex-col items-center justify-center gap-6">
-              {NAV_LINKS.map((link, i) => (
+              {signedIn && NAV_LINKS.map((link, i) => (
                 <motion.div
                   key={link.to}
                   initial={{ opacity: 0, y: 20 }}
@@ -218,7 +218,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 exit={{ opacity: 0, y: 20 }}
                 transition={{ delay: 0.42 }}
               >
-                <ModeSwitch size="lg" onSwitch={() => setIsOpen(false)} />
+                {signedIn && <ModeSwitch size="lg" onSwitch={() => setIsOpen(false)} />}
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, y: 20 }}

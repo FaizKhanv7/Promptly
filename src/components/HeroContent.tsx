@@ -84,13 +84,6 @@ export default function HeroContent() {
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/dashboard"
-                className="inline-flex items-center gap-2 bg-white/85 hover:bg-white text-[#241C18] border border-[#E5E7EB] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
-              >
-                <User className="w-4 h-4 text-[#317F4F]" />
-                {t('hero.goToDashboard')}
-              </Link>
-              <Link
                 to="/tour"
                 className="group inline-flex items-center gap-2 bg-[#DEFBE9] hover:bg-[#C8F5DA] text-[#1B673B] border border-[#8BE3AE] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
               >
@@ -242,13 +235,6 @@ export default function HeroContent() {
             >
               {t('hero.startLearning')}
               <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-2 bg-white text-[#241C18] border border-[#E5E7EB] text-sm font-medium px-7 py-3.5 rounded-full hover:bg-[#FFFFFF] transition-all shadow-xs"
-            >
-              <User className="w-4 h-4 text-[#317F4F]" />
-              {t('hero.goToDashboard')}
             </Link>
           </div>
         </div>

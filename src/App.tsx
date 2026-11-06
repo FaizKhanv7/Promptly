@@ -48,9 +48,30 @@ import ProTrackPage from './pages/pro/ProTrackPage';
 import ProLessonPage from './pages/pro/ProLessonPage';
 import ProfileSettings from './pages/ProfileSettings';
 import ChooseUsername from './pages/ChooseUsername';
+import { useAuth } from './context/AuthContext';
 
 // The tour is heavy on animation code; keep it out of the main bundle.
 const AiTour = lazy(() => import('./pages/AiTour'));
+
+/**
+ * `/` — sends signed-in users to /modules, everyone else to /login.
+ * `/login` — sends already-signed-in users straight to /modules.
+ * While the session is still loading we show nothing (RequireAccount handles
+ * its own spinner for the protected routes, so we stay consistent here).
+ */
+function HomeRedirect() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen" />;
+  if (user) return <Navigate to="/modules" replace />;
+  return <Home />;
+}
+
+function LoginGate({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen" />;
+  if (user) return <Navigate to="/modules" replace />;
+  return <>{children}</>;
+}
 
 function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
@@ -59,8 +80,9 @@ function App() {
   const isArena = location.pathname.startsWith('/arena');
   const isProRoute = location.pathname.startsWith('/pro');
   const isTeacherRoute = location.pathname.startsWith('/teacher');
-  // The Arena, Pro mode, and teacher workspace have dedicated navigation/header shells.
-  const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute;
+  const isLoginPage = location.pathname === '/login' || location.pathname === '/signin' || location.pathname === '/sign-in';
+  // The Arena, Pro mode, teacher workspace, and login page have no global nav.
+  const hideChrome = isCompanionSandbox || isArena || isProRoute || isTeacherRoute || isLoginPage;
 
   // A new page starts at the top. Without this the browser keeps the old
   // scroll offset, so jumping between lessons lands mid-article.
@@ -99,8 +121,8 @@ function App() {
 
       <main>
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<AccountLogin />} />
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="/login" element={<LoginGate><AccountLogin /></LoginGate>} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/username" element={<ChooseUsername />} />
         <Route path="/profile" element={<ProfileSettings />} />
