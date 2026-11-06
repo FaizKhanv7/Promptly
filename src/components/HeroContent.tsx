@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, CheckCircle2, User, Rocket } from 'lucide-react';
+import { ArrowRight, Sparkles, CheckCircle2, Rocket } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import FAQ, { type FAQItem } from './FAQ';
 import HowItWorksShowcase from './HowItWorksShowcase';

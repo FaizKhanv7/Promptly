@@ -32,7 +32,7 @@ function InputField({
   rightElement,
 }: {
   label: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   type: string;
   value: string;
   onChange: (v: string) => void;
