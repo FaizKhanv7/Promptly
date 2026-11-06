@@ -15,6 +15,9 @@ const WHY_ITEMS: WhyItem[] = [
   },
 ];
 
+// Fraction of each item's scroll segment over which the words light up.
+const REVEAL_END = 0.85;
+
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
 }
@@ -58,7 +61,13 @@ export default function WhyItMattersScroll() {
   const item = WHY_ITEMS[activeIndex];
   const source = getSource(item.sourceId);
   const words = item.text.split(' ');
-  const highlightCount = Math.floor(localProgress * words.length);
+  // The reveal finishes at REVEAL_END of the segment rather than at 100%.
+  // Previously the last word needed localProgress to hit exactly 1, which only
+  // happens on the very last pixel of the final segment, the moment the
+  // section unpins, so "it." never lit up. The remaining stretch is a hold
+  // where the whole paragraph stays lit before the next card / the unpin.
+  const revealProgress = clamp(localProgress / REVEAL_END, 0, 1);
+  const highlightCount = Math.floor(revealProgress * words.length);
 
   return (
     <div ref={wrapperRef} className="relative" style={{ height: `${(WHY_ITEMS.length + 1) * 100}vh` }}>

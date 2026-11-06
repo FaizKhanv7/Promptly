@@ -15,6 +15,7 @@ export default function RequireAccount() {
   }
   if (!isConfigured || !user) return <Navigate to="/login" replace state={{ from: location.pathname, authError: oauthFailureMessage(location.search, location.hash) }} />;
   if (profileError) return <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#FAF8F5] px-6 text-center text-[#241C18]"><p>We couldn’t load your profile. {profileError}</p><button onClick={refreshProfile} className="rounded-full bg-[#241814] px-5 py-2.5 text-sm text-white">Try again</button></div>;
-  if (!profile) return <Navigate to="/profile" replace />;
+  // No profile yet, or an existing account that never chose a username.
+  if (!profile?.username) return <Navigate to="/username" replace state={{ from: location.pathname + location.search }} />;
   return <Outlet />;
 }

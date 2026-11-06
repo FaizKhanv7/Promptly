@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import { supabase } from '../lib/supabase';
+import { usernameErrorMessage } from '../lib/username';
 
 export type Profile = {
   id: string;
   display_name: string;
+  /** The account's handle; null until the user chooses one (existing accounts start null). */
+  username: string | null;
   avatar_color: string;
   bio: string;
   created_at: string;
@@ -26,9 +29,12 @@ type ProfileContextValue = {
   loading: boolean;
   error: string | null;
   refreshProfile: () => void;
-  needsSetup: boolean; // signed in, Supabase configured, but no profile row yet
-  createProfile: (displayName: string, avatarColor: string, role?: Profile['role']) => Promise<{ error: string | null }>;
-  updateProfile: (patch: Partial<Pick<Profile, 'display_name' | 'avatar_color' | 'bio' | 'teacher_requested'>>) => Promise<{ error: string | null }>;
+  needsSetup: boolean; // signed in, Supabase configured, but no username chosen yet
+  /** Picks the username (once) and creates the profile row if the account has none. */
+  claimUsername: (username: string, role?: Profile['role']) => Promise<{ error: string | null }>;
+  /** true = free, false = taken/invalid, null = couldn't check (the save is still authoritative). */
+  checkUsername: (username: string) => Promise<boolean | null>;
+  updateProfile: (patch: Partial<Pick<Profile, 'avatar_color' | 'bio' | 'teacher_requested'>>) => Promise<{ error: string | null }>;
 };
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
@@ -85,29 +91,29 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, revision]);
 
-  const createProfile = async (displayName: string, avatarColor: string, role: Profile['role'] = 'student') => {
+  // Sets the username once (and creates the profile row for a brand-new
+  // account). The database function takes the account from the session and
+  // enforces format + case-insensitive uniqueness; role is always 'student'
+  // here, teacher access is only ever a request an administrator approves.
+  const claimUsername: ProfileContextValue['claimUsername'] = async (username, role = 'student') => {
     if (!supabase || !user) return { error: 'Sign-in is not configured for this deployment.' };
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .insert({
-        id: user.id,
-        display_name: displayName.trim(),
-        avatar_color: avatarColor,
-        // The database rejects any other role from a client; teachers are verified by an administrator.
-        role: 'student',
-        teacher_requested: role === 'teacher',
-      })
-      .select()
-      .single();
+    const { error } = await supabase.rpc('claim_username', {
+      p_username: username.trim(),
+      p_teacher_requested: role === 'teacher',
+    });
+    if (error) return { error: usernameErrorMessage(error) };
 
-    if (error) {
-      const message = error.code === '23505' ? 'That username is already taken.' : error.message;
-      return { error: message };
-    }
-
+    const { data, error: loadError } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    if (loadError || !data) return { error: 'Your username was saved, but we couldn’t reload your profile. Refresh the page.' };
     setProfile(data as Profile);
     return { error: null };
+  };
+
+  const checkUsername: ProfileContextValue['checkUsername'] = async (username) => {
+    if (!supabase || !user) return null;
+    const { data, error } = await supabase.rpc('username_available', { p_username: username.trim() });
+    return error ? null : data === true;
   };
 
   const updateProfile: ProfileContextValue['updateProfile'] = async (patch) => {
@@ -129,8 +135,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     loading,
     error,
     refreshProfile: () => setRevision((value) => value + 1),
-    needsSetup: !!user && !!supabase && !loading && !error && !profile,
-    createProfile,
+    needsSetup: !!user && !!supabase && !loading && !error && !profile?.username,
+    claimUsername,
+    checkUsername,
     updateProfile,
   };
 
