@@ -1,7 +1,21 @@
 import { DEFAULT_EQUIPPED, ITEM_BY_ID } from '../data/shop';
+import { SPRITES_ON } from '../sprites/flag';
+import type { ReactNode } from 'react';
+import { SPRITES } from '../sprites/manifest';
+import { snapScale } from '../sprites/scale';
+import Sprite from '../sprites/Sprite';
+import type { Dir } from '../world/map';
 import type { Equipped } from '../types';
 
 type Props = { equipped?: Equipped; size?: number; className?: string; casting?: boolean };
+type ArtProps = Props & {
+  /** 'world' is the small walking sprite, 'battle' the large one. */
+  variant?: 'world' | 'battle';
+  facing?: Dir;
+  moving?: boolean;
+  hurt?: boolean;
+  pixelScale?: number;
+};
 
 const OUT = '#203829';
 const HAIR = '#4A3626';
@@ -69,7 +83,7 @@ function Headgear({ id, color }: { id: string; color: string }) {
   }
 }
 
-export default function TrainerArt({ equipped = DEFAULT_EQUIPPED, size = 120, className, casting = false }: Props) {
+function TrainerSvg({ equipped = DEFAULT_EQUIPPED, size = 120, className, casting = false }: Props) {
   const hat = ITEM_BY_ID[equipped.hat] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.hat];
   const robe = ITEM_BY_ID[equipped.robe] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.robe];
   const wand = ITEM_BY_ID[equipped.wand] ?? ITEM_BY_ID[DEFAULT_EQUIPPED.wand];
@@ -108,4 +122,40 @@ export default function TrainerArt({ equipped = DEFAULT_EQUIPPED, size = 120, cl
       </g>
     </svg>
   );
+}
+
+// The sprite explorer is a stack of layers, so each outfit shows on the character.
+function PlayerStack({ view, equipped, anim, frame, flip, width, height, scale, svg, className }: {
+  view: 'world' | 'battle';
+  equipped: Equipped;
+  anim: string;
+  frame?: number;
+  flip: boolean;
+  width: number;
+  height: number;
+  scale: number;
+  svg: ReactNode;
+  className?: string;
+}) {
+  const id = (name: string) => `player-${view}-${name}`;
+  const layers = [id('body'), id(`jacket-${equipped.robe}`), id('head'), id(`hat-${equipped.hat}`), id(`tool-${equipped.wand}`)];
+  return (
+    <div role="img" aria-label="Your explorer" className={className} style={{ position: 'relative', width, height }}>
+      {layers.map((layer, i) => (
+        <Sprite key={layer} id={layer} anim={anim} frame={frame} flip={flip} scale={scale} fallback={i === 0 ? svg : null} style={{ position: 'absolute', left: '50%', bottom: 0, marginLeft: -(SPRITES[layer]?.frameW ?? 0) * scale / 2 }} />
+      ))}
+    </div>
+  );
+}
+
+export default function TrainerArt({ variant = 'battle', facing = 'down', moving = false, hurt = false, pixelScale, ...props }: ArtProps) {
+  const svg = <TrainerSvg {...props} />;
+  if (!SPRITES_ON) return svg;
+  const { size = 180, casting, equipped = DEFAULT_EQUIPPED, className } = props;
+  const height = size * 1.5;
+  if (variant === 'world') {
+    const side = facing === 'left' || facing === 'right';
+    return <PlayerStack view="world" equipped={equipped} anim={side ? 'side' : facing} frame={moving ? undefined : 0} flip={facing === 'left'} width={size} height={height} scale={pixelScale ?? size / 16} svg={svg} className={className} />;
+  }
+  return <PlayerStack view="battle" equipped={equipped} anim={hurt ? 'hurt' : casting ? 'cast' : 'idle'} flip={false} width={size} height={height} scale={pixelScale ?? snapScale(size, 64)} svg={svg} className={className} />;
 }

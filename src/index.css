@@ -129,6 +129,41 @@ html.dark-mode :is(img, video, canvas, iframe) {
   filter: invert(1) hue-rotate(180deg);
 }
 
+/* Accessibility: on/off switch (Settings page).
+   Its colours are written as literal values, never as the translucent white
+   utilities the light theme rewrites (bg-white/15 becomes opaque white) and
+   never left to the dark-mode inversion above, which turned a white track
+   and white thumb into black-on-black. Inside html.dark-mode the switch
+   undoes the page inversion on itself, so what's written here is what shows. */
+.theme-switch[aria-checked='false'] {
+  background-color: #1F2933;
+  box-shadow: inset 0 0 0 1.5px #9CA3AF;
+}
+/* "On" keeps the theme's own green (bg-sky-400 on the element). */
+.theme-switch[aria-checked='true'] {
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.12);
+}
+.theme-switch-thumb {
+  background-color: #F3F4F6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.theme-switch[aria-checked='true'] .theme-switch-thumb {
+  background-color: #FFFFFF;
+}
+.theme-switch:focus-visible {
+  outline: 2px solid #67B986;
+  outline-offset: 3px;
+}
+html.dark-mode .theme-switch {
+  filter: invert(1) hue-rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch,
+  .theme-switch-thumb {
+    transition: none;
+  }
+}
+
 /* Accessibility: Lexend font */
 html.dyslexia-font body {
   font-family: 'Lexend', sans-serif;
@@ -335,7 +370,16 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
   .sandbox-prompt-shimmer { animation: none; }
 }
 
-/* Glitch Arena overworld */
+/* Arena overworld */
+@keyframes arena-sprite-run {
+  from { transform: translate3d(0, var(--sprite-y), 0); }
+  to { transform: translate3d(var(--sprite-x), var(--sprite-y), 0); }
+}
+.arena-sprite { animation-name: arena-sprite-run; animation-iteration-count: infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .arena-sprite { animation: none; }
+}
+
 @keyframes arena-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
@@ -358,7 +402,7 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
   }
 }
 
-/* ── Glitch Arena: world & battle animation ───────────────────────────── */
+/* ── Arena: world & battle animation ───────────────────────────── */
 @keyframes arena-sway {
   0%, 100% { transform: rotate(-1.6deg); }
   50% { transform: rotate(1.6deg); }
@@ -752,4 +796,29 @@ html.pro-mode.pro-light .letter-glitch-vignette--center {
 /* The drifting-code backdrop is meant to be barely there. */
 html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
   color: rgba(31, 184, 90, 0.14) !important;
+}
+
+/* ── Blast mini-game ─────────────────────────────────────────────────────
+   Bubbles drift with pure CSS (no per-frame JS). Reduced motion: no drift, no pop. */
+@keyframes blast-drift {
+  0%, 100% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1); }
+  50% { transform: translate(calc(var(--bx, 0px) + 6px), calc(var(--by, 0px) - 6px)) scale(1.04); }
+}
+@keyframes blast-pop {
+  0% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1); opacity: 1; }
+  40% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1.25); opacity: 1; }
+  100% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(0.2); opacity: 0; }
+}
+@keyframes blast-shake {
+  0%, 100% { transform: translate(var(--bx, 0px), var(--by, 0px)); }
+  25% { transform: translate(calc(var(--bx, 0px) - 6px), var(--by, 0px)); }
+  75% { transform: translate(calc(var(--bx, 0px) + 6px), var(--by, 0px)); }
+}
+.blast-bubble { transform: translate(var(--bx, 0px), var(--by, 0px)); animation: blast-drift var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite; }
+.blast-bubble[data-state='hit'] { animation: blast-pop 0.45s ease-out forwards; pointer-events: none; }
+.blast-bubble[data-state='wrong'] { animation: blast-shake 0.35s ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .blast-bubble { animation: none; }
+  .blast-bubble[data-state='hit'] { animation: none; opacity: 0; }
+  .blast-bubble[data-state='wrong'] { animation: none; }
 }

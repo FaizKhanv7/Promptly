@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Undo2 } from 'lucide-react';
 import { MODULES, getModule, XP, STEP_ORDER, STEP_LABELS, type StepId } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
@@ -12,7 +11,7 @@ import BlastGame from '../components/lesson/BlastGame';
 import LiveRaceGame from '../components/lesson/LiveRaceGame';
 import MatchRaceGame from '../components/lesson/MatchRaceGame';
 import RoyaleGame from '../components/lesson/RoyaleGame';
-import GameModeSelect, { type GameMode } from '../components/lesson/GameModeSelect';
+import GameModeSelect, { GAME_MODES, type GameMode } from '../components/lesson/GameModeSelect';
 import QuizStep from '../components/lesson/QuizStep';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
@@ -21,17 +20,21 @@ export default function ModulePage() {
   const { moduleId } = useParams<{ moduleId: string }>();
   const mod = moduleId ? getModule(moduleId) : undefined;
   const { isStepComplete, completeStep, isModuleUnlocked, quizAttempts, submitQuiz, moduleProgress } = useProgress();
-  const [currentStep, setCurrentStep] = useState<StepId>('article');
-  const [gameMode, setGameMode] = useState<GameMode | null>(null);
+  // The current step and game mode live in the URL (?step=game&mode=blast), not
+  // in component state. State here used to be reset to "article" whenever the
+  // page remounted (e.g. after a tab refocus triggered an auth refresh), and it
+  // was lost on refresh and ignored by the back button. The URL survives all of
+  // that and makes every screen linkable.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const stepParam = searchParams.get('step');
+  const currentStep: StepId = (STEP_ORDER as string[]).includes(stepParam ?? '') ? (stepParam as StepId) : 'article';
+  const modeParam = searchParams.get('mode');
+  const gameMode: GameMode | null = currentStep === 'game' && (GAME_MODES as string[]).includes(modeParam ?? '') ? (modeParam as GameMode) : null;
 
-  useEffect(() => {
-    setCurrentStep('article');
-    setGameMode(null);
-  }, [moduleId]);
+  const setGameMode = (mode: GameMode | null) => setSearchParams(mode ? { step: 'game', mode } : { step: 'game' });
 
   const goToStep = (step: StepId) => {
-    setCurrentStep(step);
-    setGameMode(null);
+    setSearchParams(step === 'article' ? {} : { step });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -144,18 +147,14 @@ export default function ModulePage() {
             )}
             {currentStep === 'game' && gameMode === 'sort' && (
               <GameStep
-                prompt={mod.steps.game.prompt}
-                buckets={mod.steps.game.buckets}
-                cards={mod.steps.game.cards}
+                module={mod}
                 complete={stepComplete('game')}
                 onComplete={() => completeStep(mod.id, 'game')}
               />
             )}
             {currentStep === 'game' && gameMode === 'blast' && (
               <BlastGame
-                prompt={mod.steps.game.prompt}
-                cards={mod.steps.game.cards}
-                blastTarget={mod.steps.game.blastTarget}
+                module={mod}
                 complete={stepComplete('game')}
                 onComplete={() => completeStep(mod.id, 'game')}
               />

@@ -3,6 +3,7 @@
 // ProgressContext, so replaying battles can't inflate the leaderboard.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PUZZLES, type PuzzleId } from './lib/puzzles';
 import { ENEMY_BY_ID } from './data/enemies';
 import { QUESTS } from './data/quests';
 import { DEFAULT_EQUIPPED, DEFAULT_OWNED, ITEM_BY_ID } from './data/shop';
@@ -31,6 +32,7 @@ const EMPTY_SAVE: ArenaSave = {
   battlesPlayed: 0,
   questsClaimed: [],
   chestsOpened: [],
+  puzzlesDone: [],
   metGuide: false,
   pads: ['pad-plaza'],
   lastDaily: '',
@@ -93,6 +95,7 @@ type ArenaContextValue = {
   claimDaily: () => { credits: number; streak: number } | null;
   dailyReady: boolean;
   finishMission: (args: { terminalId: string; history: HistoryEntry[]; askedIds: string[] }) => { credits: number; xp: number; paid: boolean };
+  finishPuzzle: (args: { id: PuzzleId; history: HistoryEntry[]; askedIds: string[] }) => { credits: number; xp: number; paid: boolean };
   missionDoneToday: (terminalId: string) => boolean;
   toggleMusic: () => void;
   resetArena: () => void;
@@ -291,6 +294,31 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     [save.missions],
   );
 
+  const finishPuzzle = useCallback(
+    ({ id, history, askedIds }: { id: PuzzleId; history: HistoryEntry[]; askedIds: string[] }) => {
+      const paid = !save.puzzlesDone.includes(id);
+      const credits = paid ? PUZZLES[id].credits : 0;
+      const xp = paid ? PUZZLES[id].xp : 0;
+      setSave((s) => {
+        const stats: Partial<Record<TopicId, TopicStat>> = { ...s.topicStats };
+        for (const h of history) {
+          const prev = stats[h.topic] ?? { right: 0, total: 0 };
+          stats[h.topic] = { right: prev.right + (h.correct ? 1 : 0), total: prev.total + 1 };
+        }
+        return {
+          ...s,
+          credits: s.credits + credits,
+          xp: s.xp + xp,
+          topicStats: stats,
+          recentQuestionIds: [...s.recentQuestionIds, ...askedIds].slice(-24),
+          puzzlesDone: paid ? [...s.puzzlesDone, id] : s.puzzlesDone,
+        };
+      });
+      return { credits, xp, paid };
+    },
+    [save.puzzlesDone],
+  );
+
   const toggleMusic = useCallback(() => setSave((s) => ({ ...s, music: !s.music })), []);
 
   const resetArena = useCallback(() => {
@@ -319,6 +347,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     claimDaily,
     dailyReady,
     finishMission,
+    finishPuzzle,
     missionDoneToday,
     toggleMusic,
     resetArena,

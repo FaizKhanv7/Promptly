@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { setActiveStorageUser } from '../lib/accountStorage';
+import { keepIfSameUser } from '../lib/sessionIdentity';
 
 function authMessage(error: { code?: string; message: string } | null) {
   if (!error) return null;
@@ -57,7 +58,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setActiveStorageUser(newSession?.user.id ?? null);
-      setSession(newSession);
+      // Supabase re-emits SIGNED_IN / TOKEN_REFRESHED every time a browser tab
+      // regains focus (and on each silent token refresh), each with a brand-new
+      // session object. Replacing state with it handed every consumer a new
+      // `user` identity, which re-ran the profile fetch, flipped RequireAccount
+      // to its "Loading your account…" screen and unmounted the whole page
+      // (that is what reset games and sent people back to the article step
+      // after switching tabs). Keep the existing object while it is still the
+      // same account at the same revision.
+      setSession((prev) => keepIfSameUser(prev, newSession));
     });
 
     return () => listener.subscription.unsubscribe();

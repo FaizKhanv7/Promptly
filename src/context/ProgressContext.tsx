@@ -114,7 +114,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [companionVersion],
   );
 
-  // The Glitch Arena keeps its own save; badges only need which enemies it has beaten.
+  // The arena keeps its own save; badges only need which enemies it has beaten.
   const arenaCleared = useMemo(
     () => readArenaCleared(),
     // eslint-disable-next-line react-hooks/exhaustive-deps

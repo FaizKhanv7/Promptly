@@ -19,7 +19,7 @@
 // prefers-reduced-motion, and the "List" tab offers the same fights and
 // shop without walking.
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { accountStorageKey } from '../../lib/accountStorage';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -36,9 +36,16 @@ import PetArt from '../art/PetArt';
 import TrainerArt from '../art/TrainerArt';
 import { AntennaPulse, BuildingSvg, CacheSvg, CircuitBit, CrateSvg, GateSvg, LedsSvg, NpcSvg, PadSvg, RackSvg, TerminalSvg } from '../art/WorldArt';
 import PropArt from '../art/PropArt';
+import { SPRITES_ON } from '../sprites/flag';
+import { TILE, worldTileSize } from '../sprites/scale';
+import Sprite from '../sprites/Sprite';
+import TerrainCanvas from './TerrainCanvas';
+import { canStep } from './movement';
 import { Bar } from '../ui';
 import Dialogue from './Dialogue';
 import MissionOverlay from './MissionOverlay';
+import PuzzleRoom from './PuzzleRoom';
+import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import QuestLog from './QuestLog';
 import WorldMapOverlay from './WorldMapOverlay';
 import { dialogFor, gateDialog, type DialogNode } from './dialogs';
@@ -121,7 +128,7 @@ function hash(x: number, y: number, s = 0): number {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
-const isGrassy = (k: TileKind | undefined) => k === 'grass' || k === 'flowers' || k === 'tree' || k === 'rock' || k === 'building';
+const isGrassy = (k: TileKind | undefined) => k === 'grass' || k === 'flowers' || k === 'tree' || k === 'rock' || k === 'cliff' || k === 'building';
 const isWet = (k: TileKind | undefined) => k === 'water' || k === 'bridge';
 const isRoad = (k: TileKind | undefined) => k === 'path' || k === 'bridge' || k === 'gateM' || k === 'gateB';
 
@@ -131,9 +138,18 @@ const nb = (x: number, y: number): Neighbors => ({
 });
 
 /** Ground tiles draw nothing here: the checker and grid are the world's own background. */
-const Tile = memo(function Tile({ kind, x, y, T, gateOpen }: { kind: TileKind; x: number; y: number; T: number; gateOpen: boolean }) {
+const Tile = memo(function Tile({ kind, x, y, T, gateOpen, sprite }: { kind: TileKind; x: number; y: number; T: number; gateOpen: boolean; sprite: boolean }) {
+  if (sprite) {
+    // TerrainCanvas draws the ground; only gates change at runtime.
+    if (kind !== 'gateM' && kind !== 'gateB') return null;
+    return (
+      <div className="absolute" style={{ left: x * T, top: y * T, width: T, height: T, zIndex: 10 + y }}>
+        <Sprite id="gate" frame={gateOpen ? 1 : 0} scale={T / TILE} className="absolute bottom-0 left-0" fallback={<GateSvg open={gateOpen} locked={!gateOpen} />} />
+      </div>
+    );
+  }
   // Racks and crates are drawn in the depth-sorted ObjectLayer, so the player can walk behind them.
-  if (kind === 'tree' || kind === 'rock') return null;
+  if (kind === 'tree' || kind === 'rock' || kind === 'cliff') return null;
   const traced = (kind === 'grass' || kind === 'flowers') && hash(x, y, 9) > 0.62;
   if (kind === 'grass' && !traced) return null;
 
@@ -192,9 +208,9 @@ const Tile = memo(function Tile({ kind, x, y, T, gateOpen }: { kind: TileKind; x
       {kind === 'flowers' && <LedsSvg />}
       {kind === 'bridge' && (
         <div className="absolute inset-0">
-          <div className="absolute inset-x-0 inset-y-[12%] border-y-[3px] border-[#26322C]" style={{ background: 'linear-gradient(180deg,#CBD8D1,#A9BAB1)', backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 11px, rgba(38,50,44,0.35) 11px 13px)' }} />
-          <div className="absolute inset-x-0 top-[7%] h-[5%] bg-[#5BE08A]" />
-          <div className="absolute inset-x-0 bottom-[7%] h-[5%] bg-[#5BE08A]" />
+          <div className="absolute inset-x-0 inset-y-[12%] border-y-[3px] border-[#241C18]" style={{ background: 'linear-gradient(180deg,#CBD8D1,#A9BAB1)', backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 11px, rgba(38,50,44,0.35) 11px 13px)' }} />
+          <div className="absolute inset-x-0 top-[7%] h-[5%] bg-[#9DF4BE]" />
+          <div className="absolute inset-x-0 bottom-[7%] h-[5%] bg-[#9DF4BE]" />
         </div>
       )}
       {(kind === 'gateM' || kind === 'gateB') && <GateSvg open={gateOpen} locked={!gateOpen} />}
@@ -204,13 +220,13 @@ const Tile = memo(function Tile({ kind, x, y, T, gateOpen }: { kind: TileKind; x
 
 type Range = { x0: number; x1: number; y0: number; y1: number };
 
-const TileLayer = memo(function TileLayer({ T, gateM, gateB, x0, x1, y0, y1 }: { T: number; gateM: boolean; gateB: boolean } & Range) {
+const TileLayer = memo(function TileLayer({ T, gateM, gateB, sprite, x0, x1, y0, y1 }: { T: number; gateM: boolean; gateB: boolean; sprite: boolean } & Range) {
   const tiles: React.ReactNode[] = [];
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const kind = GRID[y][x];
       const open = kind === 'gateM' ? gateM : kind === 'gateB' ? gateB : false;
-      tiles.push(<Tile key={`${x},${y}`} kind={kind} x={x} y={y} T={T} gateOpen={open} />);
+      tiles.push(<Tile key={`${x},${y}`} kind={kind} x={x} y={y} T={T} gateOpen={open} sprite={sprite} />);
     }
   }
   return <>{tiles}</>;
@@ -242,8 +258,8 @@ const BuildingLayer = memo(function BuildingLayer({ T, x0, x1, y0, y1 }: { T: nu
       {BUILDINGS.filter((b) => b.x + b.w >= x0 - 4 && b.x <= x1 + 4 && b.y + b.h >= y0 - 4 && b.y <= y1 + 4).map((b) => (
         <Slot key={b.id} x={b.x} y={b.y} w={b.w} h={b.h} T={T} z={10 + b.y + b.h - 1}>
           <div className="absolute inset-x-[2%] bottom-[-3%] h-[11%] rounded-[50%] bg-black/15" aria-hidden="true" />
-          <BuildingSvg id={b.id} />
-          {b.id === 'lab' && (
+          {SPRITES_ON ? <Sprite id={`building-${b.id}`} scale={T / TILE} className="absolute bottom-0 left-0" fallback={<BuildingSvg id={b.id} />} /> : <BuildingSvg id={b.id} />}
+          {!SPRITES_ON && b.id === 'lab' && (
             <div className="absolute" style={{ left: '80%', top: -T * 0.87 }}>
               <AntennaPulse />
             </div>
@@ -280,26 +296,44 @@ const DistrictGround = memo(function DistrictGround({ T }: { T: number }) {
 });
 
 /** The data stream's flowing light: one strip over the whole river, so it costs a single animated element. */
-const RiverFlow = memo(function RiverFlow({ T }: { T: number }) {
+const RiverFlow = memo(function RiverFlow({ T, sprite }: { T: number; sprite: boolean }) {
+  const light = sprite ? '255,255,255' : '110,255,170';
   return (
     <div
       className="arena-flow pointer-events-none absolute"
       aria-hidden="true"
-      style={{ left: RIVER.x * T, top: RIVER.y1 * T, width: T, height: (RIVER.y2 - RIVER.y1 + 1) * T, zIndex: 1, backgroundImage: 'repeating-linear-gradient(180deg, rgba(110,255,170,0) 0 28px, rgba(110,255,170,0.34) 28px 32px, rgba(110,255,170,0) 32px 64px)', backgroundSize: '100% 64px' }}
+      style={{ left: RIVER.x * T, top: RIVER.y1 * T, width: T, height: (RIVER.y2 - RIVER.y1 + 1) * T, zIndex: 1, backgroundImage: `repeating-linear-gradient(180deg, rgba(${light},0) 0 28px, rgba(${light},0.34) 28px 32px, rgba(${light},0) 32px 64px)`, backgroundSize: '100% 64px' }}
     />
   );
 });
 
 /** Racks and crates, sorted by row so the player walks behind the ones further south. */
-const ObjectLayer = memo(function ObjectLayer({ T, x0, x1, y0, y1 }: { T: number } & Range) {
+const BIOME_ORDER = ['plaza', 'farm', 'park', 'den', 'core'];
+const biomeIndex = (x: number, y: number) => Math.max(0, BIOME_ORDER.indexOf(districtAt(x, y)?.id ?? 'plaza'));
+
+const ObjectLayer = memo(function ObjectLayer({ T, sprite, x0, x1, y0, y1 }: { T: number; sprite: boolean } & Range) {
   const out: React.ReactNode[] = [];
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const kind = GRID[y][x];
-      if (kind !== 'tree' && kind !== 'rock') continue;
+      // Sprite cliffs are painted into the ground; the old art shows them as crates.
+      if (kind !== 'tree' && kind !== 'rock' && !(kind === 'cliff' && !sprite)) continue;
       out.push(
         <div key={`${x},${y}`} className="pointer-events-none absolute" style={{ left: x * T, top: y * T, width: T, height: T, zIndex: 10 + y }}>
-          {kind === 'tree' ? <RackSvg variant={Math.floor(hash(x, y, 15) * 8)} /> : <CrateSvg />}
+          {sprite ? (
+            <Sprite
+              id={kind === 'tree' ? 'tree' : 'boulder'}
+              frame={kind === 'tree' ? biomeIndex(x, y) * 2 + Math.floor(hash(x, y, 15) * 2) : biomeIndex(x, y)}
+              scale={T / TILE}
+              className="absolute bottom-0"
+              style={{ left: kind === 'tree' ? -T / 4 : 0 }}
+              fallback={kind === 'tree' ? <RackSvg variant={0} /> : <CrateSvg />}
+            />
+          ) : kind === 'tree' ? (
+            <RackSvg variant={Math.floor(hash(x, y, 15) * 8)} />
+          ) : (
+            <CrateSvg />
+          )}
         </div>,
       );
     }
@@ -326,6 +360,7 @@ type EntityLayerProps = {
   dialogOpen: boolean;
   cleared: string[];
   chestsOpened: string[];
+  puzzlesDone: string[];
   pads: string[];
   metGuide: boolean;
   claimable: boolean;
@@ -334,7 +369,7 @@ type EntityLayerProps = {
   hover: string;
 } & Range;
 
-const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, chestsOpened, pads, metGuide, claimable, missionDone, hover, x0, x1, y0, y1 }: EntityLayerProps) {
+const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, chestsOpened, puzzlesDone, pads, metGuide, claimable, missionDone, hover, x0, x1, y0, y1 }: EntityLayerProps) {
   const nearMap = new Map<string, number>();
   if (near) for (const part of near.split('|')) {
     const i = part.lastIndexOf('=');
@@ -357,8 +392,8 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
         const dist = nearMap.get(key) ?? 99;
         const adjacent = dist === 1 && !dialogOpen;
         const prompt = adjacent && (
-          <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border-2 border-[#26322C] bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-extrabold text-[#26322C] shadow-[0_2px_0_#26322C]" style={{ top: -T * 1.05 }} aria-hidden="true">
-            Click to {e.type === 'enemy' ? 'fight' : e.type === 'chest' ? 'open' : e.type === 'pad' ? 'use' : e.type === 'sign' ? 'start a mission' : 'talk'}
+          <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border border-black/10 bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-semibold text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ top: -T * 1.05 }} aria-hidden="true">
+            Click to {e.type === 'enemy' ? 'fight' : e.type === 'chest' ? 'open' : e.type === 'pad' ? 'use' : e.type === 'sign' ? 'start a mission' : e.type === 'puzzle' ? 'fix it' : 'talk'}
           </span>
         );
 
@@ -366,14 +401,14 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           const enemy = ENEMY_BY_ID[e.id];
           const done = cleared.includes(e.id);
           const big = enemy.kind === 'boss';
-          const s = T * (big ? 2.3 : 1.8);
+          const s = SPRITES_ON ? (enemy.kind === 'regular' ? 24 : 40) * (T / TILE) : T * (big ? 2.3 : 1.8);
           const aura = enemy.kind === 'boss' ? '#F2C94C' : enemy.kind === 'miniboss' ? '#B07AE6' : '#F2766B';
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} scale={big ? 1.8 : 1.3} />
               {!done && <div className="absolute left-1/2 rounded-full" style={{ width: s * 1.15, height: s * 1.15, marginLeft: -s * 0.575, bottom: -s * 0.1, background: `radial-gradient(circle, ${aura}66 0%, ${aura}00 68%)` }} aria-hidden="true" />}
-              <Anchored w={s} h={s} className="arena-breathe">
-                <MonsterArt enemyId={e.id} size={s} />
+              <Anchored w={s} h={s} className={SPRITES_ON ? '' : 'arena-breathe'}>
+                <MonsterArt enemyId={e.id} size={s} variant="world" pixelScale={T / TILE} />
               </Anchored>
               {dist <= 4 && (
                 <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * (big ? 1.55 : 1.2) - (adjacent ? 22 : 0) }} aria-hidden="true">
@@ -381,9 +416,9 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
                 </span>
               )}
               {!done ? (
-                <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#F8D9D6] px-1.5 text-[12px] font-extrabold leading-4 text-[#8C2F2C]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">!</span>
+                <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border border-black/10 bg-[#F8D9D6] px-1.5 text-[12px] font-semibold leading-4 text-[#8C2F2C]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">!</span>
               ) : (
-                <span className="absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#CDF7DD] px-1.5 text-[12px] font-extrabold leading-4 text-[#237A44]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">✓</span>
+                <span className="absolute inset-x-0 mx-auto w-fit rounded-full border border-black/10 bg-[#DEFBE9] px-1.5 text-[12px] font-semibold leading-4 text-[#1F8549]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">✓</span>
               )}
               {prompt}
             </Slot>
@@ -394,10 +429,14 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} />
-              {e.id === 'pip' && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2, height: T * 0.9, marginLeft: -T, bottom: -T * 0.25, background: 'radial-gradient(ellipse, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%)' }} aria-hidden="true" />}
+              {e.id === 'pip' && !SPRITES_ON && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2, height: T * 0.9, marginLeft: -T, bottom: -T * 0.25, background: 'radial-gradient(ellipse, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%)' }} aria-hidden="true" />}
               {e.id === 'pip' ? (
                 <Anchored w={T * 1.3} h={T * 1.3}>
                   <NpcSvg id="pip" />
+                </Anchored>
+              ) : SPRITES_ON ? (
+                <Anchored w={T} h={T * 1.5}>
+                  <Sprite id={`npc-${e.id}`} scale={T / TILE} fallback={<NpcSvg id={e.id} />} />
                 </Anchored>
               ) : (
                 <Anchored w={T * 1.0} h={T * 1.32} className="arena-breathe">
@@ -405,7 +444,7 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
                 </Anchored>
               )}
               {flag && (
-                <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#FBEBC0] px-1.5 text-[12px] font-extrabold leading-4 text-[#6B4B00]" style={{ top: -T * 0.75 }} aria-hidden="true">!</span>
+                <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border border-black/10 bg-[#FBEBC0] px-1.5 text-[12px] font-semibold leading-4 text-[#6B4B00]" style={{ top: -T * 0.75 }} aria-hidden="true">!</span>
               )}
               {prompt}
             </Slot>
@@ -415,11 +454,37 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} scale={0.8} />
-              <Anchored w={T * 0.85} h={T * 1.05}>
-                <TerminalSvg />
-              </Anchored>
+              {SPRITES_ON ? (
+                <Anchored w={T} h={T * 1.5}>
+                  <Sprite id="terminal" scale={T / TILE} fallback={<TerminalSvg />} />
+                </Anchored>
+              ) : (
+                <Anchored w={T * 0.85} h={T * 1.05}>
+                  <TerminalSvg />
+                </Anchored>
+              )}
               {!missionDone(e.id) && (
-                <span className="absolute inset-x-0 mx-auto w-fit rounded-full border-2 border-[#26322C] bg-[#CDF7DD] px-1.5 text-[11px] font-extrabold leading-4 text-[#237A44]" style={{ top: -T * 0.55 }} aria-hidden="true">?</span>
+                <span className="absolute inset-x-0 mx-auto w-fit rounded-full border border-black/10 bg-[#DEFBE9] px-1.5 text-[11px] font-semibold leading-4 text-[#1F8549]" style={{ top: -T * 0.55 }} aria-hidden="true">?</span>
+              )}
+              {prompt}
+            </Slot>
+          );
+        }
+        if (e.type === 'puzzle') {
+          const solved = puzzlesDone.includes(e.id);
+          return (
+            <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
+              <GroundShadow T={T} scale={0.8} />
+              <Anchored w={T} h={T * 1.5}>
+                <Sprite id={`puzzle-${e.id}`} frame={solved ? 1 : 0} scale={T / TILE} fallback={<TerminalSvg />} />
+              </Anchored>
+              {!solved && (
+                <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border border-black/10 bg-[#FBEBC0] px-1.5 text-[12px] font-semibold leading-4 text-[#6B4B00]" style={{ top: -T * 0.75 }} aria-hidden="true">!</span>
+              )}
+              {dist <= 3 && (
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 1.15 - (adjacent ? 22 : 0) }} aria-hidden="true">
+                  {PUZZLES[e.id].name}
+                </span>
               )}
               {prompt}
             </Slot>
@@ -429,9 +494,15 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               {pads.includes(e.id) && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 2.2, height: T * 1.0, marginLeft: -T * 1.1, bottom: -T * 0.3, background: 'radial-gradient(ellipse, rgba(91,224,138,0.45), rgba(91,224,138,0) 70%)' }} aria-hidden="true" />}
-              <Anchored w={T * 1.15} h={T * 0.95}>
-                <PadSvg active={pads.includes(e.id)} />
-              </Anchored>
+              {SPRITES_ON ? (
+                <div className="absolute bottom-0 left-0">
+                  <Sprite id="pad" frame={pads.includes(e.id) ? 1 : 0} scale={T / TILE} fallback={<PadSvg active={pads.includes(e.id)} />} />
+                </div>
+              ) : (
+                <Anchored w={T * 1.15} h={T * 0.95}>
+                  <PadSvg active={pads.includes(e.id)} />
+                </Anchored>
+              )}
               {dist <= 3 && (
                 <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 0.7 - (adjacent ? 22 : 0) }} aria-hidden="true">
                   {e.name}
@@ -446,9 +517,15 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
             {!opened && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 1.7, height: T * 0.8, marginLeft: -T * 0.85, bottom: -T * 0.2, background: 'radial-gradient(ellipse, rgba(91,224,138,0.5), rgba(91,224,138,0) 70%)' }} aria-hidden="true" />}
             <GroundShadow T={T} scale={0.9} />
-            <Anchored w={T * 0.95} h={T * 0.8}>
-              <CacheSvg open={opened} />
-            </Anchored>
+            {SPRITES_ON ? (
+              <div className="absolute bottom-0 left-0">
+                <Sprite id="chest" frame={opened ? 1 : 0} scale={T / TILE} fallback={<CacheSvg open={opened} />} />
+              </div>
+            ) : (
+              <Anchored w={T * 0.95} h={T * 0.8}>
+                <CacheSvg open={opened} />
+              </Anchored>
+            )}
             {prompt}
           </Slot>
         );
@@ -460,20 +537,20 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
 /** The HUD portrait. Memoized: it only changes on a level-up or an outfit change, not on every step. */
 const PlayerPlate = memo(function PlayerPlate({ equipped, level, into, needed }: { equipped: Equipped; level: number; into: number; needed: number }) {
   return (
-    <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border-[3px] border-[#26322C] bg-gradient-to-b from-[#FFFFFF] to-[#EAF9F0] p-2.5 shadow-[0_4px_0_#26322C]">
+    <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
       <div className="relative shrink-0">
-        <div className="relative h-16 w-16 overflow-hidden rounded-full border-[3px] border-[#26322C] bg-gradient-to-b from-[#DCF6E6] to-[#8BE3AE]">
+        <div className="relative h-16 w-16 overflow-hidden rounded-full border border-black/10 bg-gradient-to-b from-[#DEFBE9] to-[#46EA85]">
           <div className="absolute left-1/2 top-[3px] -translate-x-1/2" style={{ width: 64 }}>
             <TrainerArt equipped={equipped} size={64} />
           </div>
         </div>
-        <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-[#26322C] bg-[#F2C94C] text-xs font-extrabold text-[#26322C]" aria-label={`Level ${level}`}>
+        <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] text-xs font-semibold text-[#241C18]" aria-label={`Level ${level}`}>
           {level}
         </span>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-extrabold text-[#26322C]">Engineer</p>
-        <Bar value={needed ? into : 1} max={needed || 1} color="linear-gradient(180deg,#8BE3AE,#26A75C)" label="Engineer experience" height="h-3" />
+        <p className="text-sm font-semibold text-[#241C18]">Explorer</p>
+        <Bar value={needed ? into : 1} max={needed || 1} color="linear-gradient(180deg,#46EA85,#26A75C)" label="Explorer experience" height="h-3" />
         <p className="mt-0.5 text-[10px] font-bold text-[#615448]">{needed ? `${into} / ${needed} XP` : 'Max level'}</p>
       </div>
     </div>
@@ -487,11 +564,11 @@ function DockButton({ label, hint, onClick, hot = false, children }: { label: st
       onClick={onClick}
       aria-label={hint ? `${label} (${hint})` : label}
       title={hint ? `${label} (${hint})` : label}
-      className={`pointer-events-auto relative flex h-14 w-14 flex-col items-center justify-center rounded-2xl border-[3px] border-[#26322C] bg-gradient-to-b from-[#FFFFFF] to-[#DCF6E6] text-[#1B673B] shadow-[0_4px_0_#26322C] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0_#26322C] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#237A44] motion-reduce:transition-none ${hot ? 'ring-4 ring-[#F2C94C]' : ''}`}
+      className={`pointer-events-auto relative flex h-14 w-14 flex-col items-center justify-center rounded-2xl border border-black/10 bg-gradient-to-b from-[#FFFFFF] to-[#DEFBE9] text-[#1B673B] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] motion-reduce:transition-none ${hot ? 'ring-4 ring-[#F2C94C]' : ''}`}
     >
       {children}
-      <span className="mt-0.5 text-[10px] font-extrabold uppercase leading-none tracking-wide">{label}</span>
-      {hot && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-[#26322C] bg-[#F2C94C]" aria-hidden="true" />}
+      <span className="mt-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide">{label}</span>
+      {hot && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border border-black/10 bg-[#F2C94C]" aria-hidden="true" />}
     </button>
   );
 }
@@ -510,7 +587,10 @@ export default function Overworld() {
   const fxRef = useRef<FxApi>(null);
   const [size, setSize] = useState({ w: 1100, h: 640 });
   // Game-scale tiles, but never small enough to leave an empty margin around the map.
-  const T = Math.max(Math.round(Math.min(84, Math.max(44, size.w / 15))), Math.ceil(size.w / MAP_W), Math.ceil(size.h / MAP_H));
+  const T = SPRITES_ON ? worldTileSize(size.w, size.h, MAP_W, MAP_H) : Math.max(Math.round(Math.min(84, Math.max(44, size.w / 15))), Math.ceil(size.w / MAP_W), Math.ceil(size.h / MAP_H));
+  const [groundFailed, setGroundFailed] = useState(false);
+  const onGroundFail = useCallback(() => setGroundFailed(true), []);
+  const spriteGround = SPRITES_ON && !groundFailed;
 
   const [pos, setPos] = useState(() => loadPos(gates));
   const [prev, setPrev] = useState(pos);
@@ -524,6 +604,7 @@ export default function Overworld() {
   const [questOpen, setQuestOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [mission, setMission] = useState<string | null>(null);
+  const [puzzle, setPuzzle] = useState<PuzzleId | null>(null);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [hover, setHover] = useState('');
   /** The boss that just spotted the player (shows the alert before the fight starts). */
@@ -545,6 +626,7 @@ export default function Overworld() {
   /** An entity the player clicked from afar: interact once they've walked up to it. */
   const pendingRef = useRef<WorldEntity | null>(null);
   const stepRef = useRef<(d: Dir) => void>(() => {});
+  const lastStepAt = useRef(-Infinity);
   // Latest interact(), for timers and key handlers created once (they'd otherwise see stale save data).
   const interactRef = useRef<(e: WorldEntity) => void>(() => {});
   const moveTimer = useRef<number | null>(null);
@@ -552,7 +634,7 @@ export default function Overworld() {
   const bannerTimer = useRef<number | null>(null);
   const lastDistrict = useRef<string | null>(banner?.id ?? null);
   dialogRef.current = dialog;
-  overlayRef.current = mapOpen || mission !== null;
+  overlayRef.current = mapOpen || mission !== null || puzzle !== null;
   gatesRef.current = gates;
 
   useEffect(() => {
@@ -606,8 +688,9 @@ export default function Overworld() {
 
   // Camera
   const camAxis = (p: number, view: number, mapPx: number) => (mapPx <= view ? (mapPx - view) / 2 : Math.max(0, Math.min(mapPx - view, p - view / 2)));
-  const camX = camAxis(pos.x * T + T / 2, size.w, MAP_W * T);
-  const camY = camAxis(pos.y * T + T / 2, size.h, MAP_H * T);
+  // Whole pixels only: a fractional camera makes pixel art shimmer.
+  const camX = Math.round(camAxis(pos.x * T + T / 2, size.w, MAP_W * T));
+  const camY = Math.round(camAxis(pos.y * T + T / 2, size.h, MAP_H * T));
   const slide = reduce ? undefined : `transform ${STEP_MS}ms linear`;
   const screenOf = (tx: number, ty: number, fx = 0.5, fy = 0.5) => ({ x: (tx + fx) * T - camX, y: (ty + fy) * T - camY });
 
@@ -656,7 +739,7 @@ export default function Overworld() {
     if (!pad || !save.pads.includes(pad.id)) return;
     const spot = freeNeighbor(pad.x, pad.y, gatesRef.current);
     if (!spot) return;
-    fxRef.current?.burst(screenOf(posRef.current.x, posRef.current.y, 0.5, 0.6), { color: ['#5BE08A', '#B9F5CF', '#fff'], count: 22, speed: 240, size: 4, gravity: -60, life: 0.7 });
+    fxRef.current?.burst(screenOf(posRef.current.x, posRef.current.y, 0.5, 0.6), { color: ['#9DF4BE', '#B9F5CF', '#fff'], count: 22, speed: 240, size: 4, gravity: -60, life: 0.7 });
     playSfx('levelup', save.sound);
     setPrev(spot);
     posRef.current = spot;
@@ -671,14 +754,14 @@ export default function Overworld() {
       open({
         speaker: 'Pip',
         portrait: 'pip',
-        text: `Today’s daily data cache is already claimed. Streak: ${save.dailyStreak} day${save.dailyStreak === 1 ? '' : 's'}. Come back tomorrow, because every day in a row pays a bit more!`,
+        text: `Today’s daily supply cache is already claimed. Streak: ${save.dailyStreak} day${save.dailyStreak === 1 ? '' : 's'}. Come back tomorrow, because every day in a row pays a bit more!`,
       });
       return;
     }
     open({
       speaker: 'Pip',
       portrait: 'pip',
-      text: 'Your daily data cache is ready! Come back every day in a row and the reward grows.',
+      text: 'Your daily supply cache is ready! Come back every day in a row and the reward grows.',
       choices: [
         {
           label: 'Claim it',
@@ -723,12 +806,13 @@ export default function Overworld() {
       if (fresh) {
         playSfx('levelup', save.sound);
         const e = PADS.find((p) => p.id === id);
-        if (e) fxRef.current?.ring(screenOf(e.x, e.y, 0.5, 0.6), '#5BE08A', 150, 0.8);
+        if (e) fxRef.current?.ring(screenOf(e.x, e.y, 0.5, 0.6), '#9DF4BE', 150, 0.8);
       }
       return fresh;
     },
     openMap: () => setMapOpen(true),
     startMission: (terminalId: string) => setMission(terminalId),
+    startPuzzle: (id: PuzzleId) => setPuzzle(id),
     missionDoneToday,
   };
 
@@ -756,7 +840,7 @@ export default function Overworld() {
     const seenIds = new Set(seen.map((e) => e.id));
     const asked = aggroRef.current!;
     for (const id of [...asked]) if (!seenIds.has(id)) asked.delete(id);
-    if (dialog || mapOpen || mission !== null) return;
+    if (dialog || mapOpen || mission !== null || puzzle !== null) return;
     const hunter = seen.find((e) => !asked.has(e.id) && !save.cleared.includes(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared));
     if (!hunter) return;
     asked.add(hunter.id);
@@ -779,7 +863,7 @@ export default function Overworld() {
       reduce ? 150 : 900,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, dialog, mapOpen, mission]);
+  }, [pos, dialog, mapOpen, mission, puzzle]);
 
   /** The entity at a clicked tile. Sprites rise above their tile, so a click on a head counts too. */
   const pickEntity = (tx: number, ty: number): WorldEntity | undefined => {
@@ -800,6 +884,9 @@ export default function Overworld() {
     const nx = x + dx;
     const ny = y + dy;
     if (!inBounds(nx, ny)) return;
+    // Facing above still updates, so a refused tap turns the player instead of doing nothing.
+    const now = performance.now();
+    if (!canStep(now, lastStepAt.current, STEP_MS)) return;
 
     if (entityAt(nx, ny)) {
       // Characters, glitches and objects are used by clicking (or Enter), not by bumping into them.
@@ -818,6 +905,7 @@ export default function Overworld() {
     // A single, cheap dust puff at the feet we're leaving.
     fxRef.current?.burst(screenOf(x, y, 0.5, 0.9), { color: ['#B9D8C4', '#8FB9A0'], count: 2, speed: 30, size: 4, gravity: -10, life: 0.35, shape: 'smoke', spread: Math.PI });
     playSfx('step', save.sound);
+    lastStepAt.current = now;
     setPrev(posRef.current);
     posRef.current = { x: nx, y: ny };
     setPos(posRef.current);
@@ -916,7 +1004,7 @@ export default function Overworld() {
         ? ENEMY_BY_ID[e.id].name
         : e.type === 'npc'
           ? e.id === 'pip' ? 'Pip' : e.id === 'tipbot' ? 'a Tip Bot' : 'Vendor Bot'
-          : e.type === 'sign' ? 'a Study Terminal' : e.type === 'pad' ? `the ${e.name} teleport pad` : 'a data cache';
+          : e.type === 'sign' ? 'a Study Terminal' : e.type === 'pad' ? `the ${e.name} teleport pad` : e.type === 'puzzle' ? PUZZLES[e.id].name : 'a supply cache';
     setAnnounce(nearby.length > 0 ? `Next to ${nearby.map(name).join(' and ')}. Press Enter to interact.` : '');
   }, [nearby]);
 
@@ -978,26 +1066,26 @@ export default function Overworld() {
     if (activeQuest.id === 'q-pals') {
       const wanted = glitches.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].rescueSpeciesId && !save.pets.some((p) => p.speciesId === ENEMY_BY_ID[e.id].rescueSpeciesId));
       const n = nearest(wanted.length ? wanted : glitches);
-      if (n) return { x: n.x, y: n.y, label: 'A glitch you can rescue' };
+      if (n) return { x: n.x, y: n.y, label: 'A drifter you can rescue' };
     }
     if (activeQuest.id === 'q-thief') {
-      if (!gates.m) return { x: 52, y: 17, label: 'North firewall' };
-      return { x: at('token-thief').x, y: at('token-thief').y, label: 'Token Thief' };
+      if (!gates.m) return { x: 52, y: 17, label: 'North barrier' };
+      return { x: at('token-thief').x, y: at('token-thief').y, label: 'Charge Thief' };
     }
     if (activeQuest.id === 'q-jester') {
       if (!save.cleared.includes('token-thief')) {
-        return gates.m ? { x: at('token-thief').x, y: at('token-thief').y, label: 'Token Thief' } : { x: 52, y: 17, label: 'North firewall' };
+        return gates.m ? { x: at('token-thief').x, y: at('token-thief').y, label: 'Charge Thief' } : { x: 52, y: 17, label: 'North barrier' };
       }
-      if (!gates.b) return { x: 58, y: 34, label: 'East firewall' };
-      return { x: at('jargon-jester').x, y: at('jargon-jester').y, label: 'Jargon Jester' };
+      if (!gates.b) return { x: 58, y: 34, label: 'East barrier' };
+      return { x: at('jargon-jester').x, y: at('jargon-jester').y, label: 'Breach Warden' };
     }
     const n = nearest(glitches);
-    return n ? { x: n.x, y: n.y, label: 'Nearest glitch' } : { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
+    return n ? { x: n.x, y: n.y, label: 'Nearest drifter' } : { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
   }, [activeQuest, claimable, save.cleared, save.metGuide, save.pets, gates, pos]);
 
   // Edge-of-screen arrow pointing at the quest target when it's off-screen.
   const arrow = (() => {
-    if (!target || dialog || mapOpen || mission) return null;
+    if (!target || dialog || mapOpen || mission || puzzle) return null;
     const m = 64;
     const tx = (target.x + 0.5) * T - camX;
     const ty = (target.y + 0.5) * T - camY;
@@ -1031,7 +1119,7 @@ export default function Overworld() {
     <div
       ref={viewportRef}
       role="application"
-      aria-label="The Data Field map. Use the arrow keys or W A S D to walk. Click a glitch, character, terminal, chest or pad to interact with it, or face it and press Enter. Press M for the world map. The List tab offers the same fights without walking."
+      aria-label="The Shattered Reach map. Use the arrow keys or W A S D to walk. Click a drifter, character, terminal, chest or pad to interact with it, or face it and press Enter. Press M for the world map. The List tab offers the same fights without walking."
       className="relative h-full w-full select-none overflow-hidden bg-[#E3F5E9]"
     >
       {/* World. The ground is one CSS background: a checker plus a faint grid. */}
@@ -1043,19 +1131,23 @@ export default function Overworld() {
           transform: `translate3d(${-camX}px, ${-camY}px, 0)`,
           transition: slide,
           willChange: 'transform',
-          backgroundColor: '#E3F5E9',
-          backgroundImage: 'linear-gradient(rgba(63,191,115,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(63,191,115,0.16) 1px, transparent 1px), conic-gradient(#DBF0E2 25%, transparent 0 50%, #DBF0E2 0 75%, transparent 0)',
-          backgroundSize: `${T}px ${T}px, ${T}px ${T}px, ${T * 2}px ${T * 2}px`,
+          ...(spriteGround
+            ? { backgroundColor: '#241C18' }
+            : {
+                backgroundColor: '#E3F5E9',
+                backgroundImage: 'linear-gradient(rgba(63,191,115,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(63,191,115,0.16) 1px, transparent 1px), conic-gradient(#DBF0E2 25%, transparent 0 50%, #DBF0E2 0 75%, transparent 0)',
+                backgroundSize: `${T}px ${T}px, ${T}px ${T}px, ${T * 2}px ${T * 2}px`,
+              }),
           cursor: hover ? 'pointer' : 'default',
         }}
         onClick={onWorldClick}
         onMouseMove={onWorldMove}
         onMouseLeave={() => setHover('')}
       >
-        <DistrictGround T={T} />
-        <TileLayer T={T} gateM={gates.m} gateB={gates.b} {...range} />
-        <RiverFlow T={T} />
-        <ObjectLayer T={T} {...range} />
+        {spriteGround ? <TerrainCanvas T={T} onFail={onGroundFail} /> : <DistrictGround T={T} />}
+        <TileLayer T={T} gateM={gates.m} gateB={gates.b} sprite={spriteGround} {...range} />
+        {!spriteGround && <RiverFlow T={T} sprite={false} />}
+        <ObjectLayer T={T} sprite={SPRITES_ON} {...range} />
         <PropLayer T={T} {...range} />
         <BuildingLayer T={T} {...range} />
         <EntityLayer
@@ -1064,6 +1156,7 @@ export default function Overworld() {
           dialogOpen={!!dialog}
           cleared={save.cleared}
           chestsOpened={save.chestsOpened}
+          puzzlesDone={save.puzzlesDone}
           pads={save.pads}
           metGuide={save.metGuide}
           claimable={claimable}
@@ -1076,8 +1169,8 @@ export default function Overworld() {
         {activePet && (
           <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${prev.x * T}px, ${prev.y * T}px, 0)`, transition: slide, zIndex: 10 + prev.y }}>
             <GroundShadow T={T} scale={0.7} />
-            <Anchored w={T * 1.15} h={T * 1.15} className={moving ? 'arena-walk' : 'arena-breathe'}>
-              <PetArt speciesId={activePet.speciesId} stage={stageOf(activePet.level)} shiny={activePet.shiny} size={T * 1.15} />
+            <Anchored w={T * 1.5} h={T * 1.5} className={SPRITES_ON ? '' : moving ? 'arena-walk' : 'arena-breathe'}>
+              <PetArt speciesId={activePet.speciesId} stage={stageOf(activePet.level)} shiny={activePet.shiny} size={SPRITES_ON ? T * 1.5 : T * 1.15} variant="world" flip={facing === 'left'} pixelScale={T / TILE} />
             </Anchored>
           </div>
         )}
@@ -1085,11 +1178,17 @@ export default function Overworld() {
         {/* The engineer */}
         <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${pos.x * T}px, ${pos.y * T}px, 0)`, transition: slide, zIndex: 11 + pos.y }}>
           <GroundShadow T={T} scale={0.9} />
-          <Anchored w={T * 1.15} h={T * 1.37} className={moving ? 'arena-walk' : 'arena-breathe'}>
-            <div style={{ transform: facing === 'left' ? 'scaleX(-1)' : undefined }}>
-              <TrainerArt equipped={save.equipped} size={T * 1.15} />
-            </div>
-          </Anchored>
+          {SPRITES_ON ? (
+            <Anchored w={T} h={T * 1.5}>
+              <TrainerArt equipped={save.equipped} size={T} variant="world" facing={facing} moving={moving} pixelScale={T / TILE} />
+            </Anchored>
+          ) : (
+            <Anchored w={T * 1.15} h={T * 1.37} className={moving ? 'arena-walk' : 'arena-breathe'}>
+              <div style={{ transform: facing === 'left' ? 'scaleX(-1)' : undefined }}>
+                <TrainerArt equipped={save.equipped} size={T * 1.15} />
+              </div>
+            </Anchored>
+          )}
         </div>
       </div>
 
@@ -1109,16 +1208,16 @@ export default function Overworld() {
             type="button"
             onClick={() => setQuestOpen((o) => !o)}
             aria-expanded={questOpen}
-            className={`pointer-events-auto w-full rounded-2xl border-[3px] border-[#26322C] bg-[#FFFFFF] p-3 text-left shadow-[0_4px_0_#26322C] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#237A44] ${claimable ? 'ring-4 ring-[#F2C94C]/70' : ''}`}
+            className={`pointer-events-auto w-full rounded-2xl border border-black/10 bg-[#FFFFFF] p-3 text-left shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] ${claimable ? 'ring-4 ring-[#F2C94C]/70' : ''}`}
           >
-            <span className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-[#237A44]">
+            <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#1F8549]">
               <ScrollText className="h-3.5 w-3.5" aria-hidden="true" /> Quest {questOpen ? '(close)' : ''}
             </span>
             {activeQuest && activeProgress ? (
               <>
                 <span className="mt-0.5 block text-sm font-bold text-[#241C18]">{activeQuest.title}</span>
                 <span className="block text-xs text-[#615448]">{activeQuest.blurb}</span>
-                <span className="mt-1 block text-xs font-bold text-[#3B2F27]">{activeProgress.done ? 'Done! Talk to Pip for your reward.' : activeProgress.label}</span>
+                <span className="mt-1 block text-xs font-bold text-[#241C18]">{activeProgress.done ? 'Done! Talk to Pip for your reward.' : activeProgress.label}</span>
               </>
             ) : (
               <span className="mt-0.5 block text-sm font-bold text-[#241C18]">All quests complete!</span>
@@ -1150,8 +1249,8 @@ export default function Overworld() {
         {/* Quest direction arrow */}
         {arrow && (
           <div className="absolute z-[56] flex flex-col items-center" style={{ left: arrow.x, top: arrow.y, transform: 'translate(-50%, -50%)' }} aria-hidden="true">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-[#26322C] bg-[#F2C94C] shadow-[0_3px_0_#26322C]" style={{ transform: `rotate(${arrow.deg}deg)` }}>
-              <Navigation2 className="h-5 w-5 fill-[#26322C] text-[#26322C]" />
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ transform: `rotate(${arrow.deg}deg)` }}>
+              <Navigation2 className="h-5 w-5 fill-[#241C18] text-[#241C18]" />
             </span>
             <span className="mt-1 whitespace-nowrap rounded-full bg-[#241C18]/85 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]">
               {arrow.label} · {arrow.tiles}
@@ -1172,7 +1271,7 @@ export default function Overworld() {
               type="button"
               tabIndex={-1}
               aria-hidden="true"
-              className={`${c} flex h-14 w-14 touch-none items-center justify-center rounded-2xl border-2 border-[#26322C] bg-[#FFFFFF] shadow-[0_3px_0_#26322C] active:translate-y-0.5`}
+              className={`${c} flex h-14 w-14 touch-none items-center justify-center rounded-2xl border border-black/10 bg-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] active:translate-y-0.5`}
               onPointerDown={() => dpad(d, true)}
               onPointerUp={() => dpad(d, false)}
               onPointerLeave={() => dpad(d, false)}
@@ -1186,7 +1285,7 @@ export default function Overworld() {
           type="button"
           tabIndex={-1}
           aria-hidden="true"
-          className="pointer-events-auto absolute bottom-6 right-5 hidden h-16 w-16 items-center justify-center rounded-full border-2 border-[#26322C] bg-[#36C672] text-[#FFFFFF] shadow-[0_4px_0_#26322C] active:translate-y-0.5 [@media(pointer:coarse)]:flex"
+          className="pointer-events-auto absolute bottom-6 right-5 hidden h-16 w-16 items-center justify-center rounded-full border border-black/10 bg-[#36C672] text-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] active:translate-y-0.5 [@media(pointer:coarse)]:flex"
           onClick={() => {
             const [dx, dy] = DIRS[facingRef.current];
             const ent = entityAt(posRef.current.x + dx, posRef.current.y + dy);
@@ -1197,21 +1296,21 @@ export default function Overworld() {
         </button>
 
         <AnimatePresence>
-          {showHint && !dialog && !mapOpen && !mission && (
-            <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[55%] rounded-full bg-[#241C18]/80 px-4 py-2 text-center text-xs font-semibold text-[#FFFFFF] sm:text-sm [@media(pointer:coarse)]:hidden">
-              <b>Click</b> a character, glitch or chest to interact · click the ground to walk · <b>WASD</b> to move · <b>M</b> for the map
+          {showHint && !dialog && !mapOpen && !mission && !puzzle && (
+            <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-4 mx-auto hidden w-fit max-w-[55%] rounded-full sm:block bg-[#241C18]/80 px-4 py-2 text-center text-xs font-semibold text-[#FFFFFF] sm:text-sm [@media(pointer:coarse)]:hidden">
+              <b>Click</b> a character, drifter or chest to interact · click the ground to walk · <b>WASD</b> to move · <b>M</b> for the map
             </motion.p>
           )}
         </AnimatePresence>
 
         <AnimatePresence>
           {banner && (
-            <motion.div key={banner.id} initial={{ opacity: 0, y: -24, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: reduce ? 0.01 : 0.6 }} className="absolute inset-x-0 top-[16%] flex flex-col items-center px-4">
+            <motion.div key={banner.id} initial={{ opacity: 0, y: -24, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: reduce ? 0.01 : 0.6 }} className="absolute inset-x-0 top-[34%] flex flex-col items-center px-4 sm:top-[16%]">
               <span className="rounded-full bg-[#241C18]/75 px-4 py-1 text-[11px] font-bold uppercase tracking-[0.3em] text-[#B9F5CF]">Now entering</span>
-              <span className="mt-2 text-center text-4xl font-extrabold tracking-wide text-[#FFFFFF] sm:text-6xl" style={{ textShadow: '0 4px 0 #26322C, 0 0 28px rgba(0,0,0,0.5)' }}>
+              <span className="mt-2 text-center text-2xl font-semibold tracking-wide text-[#FFFFFF] sm:text-4xl" style={{ textShadow: '0 2px 0 #241C18, 0 0 18px rgba(0,0,0,0.5)' }}>
                 {banner.name}
               </span>
-              <span className="mt-2 rounded-full bg-[#241C18]/70 px-4 py-1 text-sm font-semibold text-[#FFFFFF]">{banner.blurb}</span>
+              <span className="mt-2 hidden rounded-full bg-[#241C18]/70 px-4 py-1 text-sm font-semibold text-[#FFFFFF] sm:inline">{banner.blurb}</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -1225,10 +1324,10 @@ export default function Overworld() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
               transition={{ type: 'spring', stiffness: 220, damping: 14 }}
-              className="pointer-events-auto absolute left-1/2 top-[28%] -translate-x-1/2 rounded-[28px] border-[4px] border-[#26322C] bg-gradient-to-b from-[#FFE9A8] to-[#F2C94C] px-10 py-5 text-center shadow-[0_8px_0_#26322C]"
+              className="pointer-events-auto absolute left-1/2 top-[28%] -translate-x-1/2 rounded-2xl border border-black/10 bg-gradient-to-b from-[#FFE9A8] to-[#F2C94C] px-10 py-5 text-center shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]"
             >
-              <span className="block text-xs font-extrabold uppercase tracking-[0.3em] text-[#6B4B00]">Level up!</span>
-              <span className="block text-5xl font-extrabold text-[#26322C]" style={{ textShadow: '0 3px 0 rgba(255,255,255,0.6)' }}>Engineer Lv {levelUp}</span>
+              <span className="block text-xs font-semibold uppercase tracking-[0.3em] text-[#6B4B00]">Level up!</span>
+              <span className="block text-5xl font-semibold text-[#241C18]" style={{ textShadow: '0 3px 0 rgba(255,255,255,0.6)' }}>Engineer Lv {levelUp}</span>
               <span className="block text-sm font-bold text-[#6B4B00]">More health for every battle</span>
             </motion.button>
           )}
@@ -1252,6 +1351,7 @@ export default function Overworld() {
         />
       )}
       {mission && <MissionOverlay terminalId={mission} onClose={() => setMission(null)} />}
+      {puzzle && <PuzzleRoom puzzleId={puzzle} onClose={() => setPuzzle(null)} />}
 
       {/* A boss spotted you */}
       <AnimatePresence>
@@ -1270,8 +1370,8 @@ export default function Overworld() {
                   exit={{ opacity: 0 }}
                   transition={{ duration: reduce ? 0.01 : 0.35 }}
                 >
-                  <span className="rounded-full border-[3px] border-[#26322C] bg-[#F2766B] px-4 py-0.5 text-3xl font-extrabold leading-tight text-[#FFFFFF] shadow-[0_4px_0_#26322C]">!</span>
-                  <span className="mt-1.5 whitespace-nowrap rounded-full border-2 border-[#26322C] bg-[#FFFFFF] px-3 py-0.5 text-xs font-extrabold text-[#8C2F2C]">{ENEMY_BY_ID[alertId].name} spotted you!</span>
+                  <span className="rounded-full border border-black/10 bg-[#F2766B] px-4 py-0.5 text-3xl font-semibold leading-tight text-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">!</span>
+                  <span className="mt-1.5 whitespace-nowrap rounded-full border border-black/10 bg-[#FFFFFF] px-3 py-0.5 text-xs font-semibold text-[#8C2F2C]">{ENEMY_BY_ID[alertId].name} spotted you!</span>
                 </motion.div>
               </div>
             );
@@ -1286,7 +1386,7 @@ export default function Overworld() {
             <motion.div initial={{ scale: 0.2, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: reduce ? 0 : 0.4, type: 'spring', stiffness: 220, damping: 14 }}>
               <MonsterArt enemyId={enc.id} size={Math.min(320, size.h * 0.45)} />
             </motion.div>
-            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : 0.65 }} className="mt-4 px-4 text-center text-3xl font-extrabold text-[#FFFFFF] sm:text-5xl" style={{ textShadow: '0 4px 0 #8C2F2C' }}>
+            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : 0.65 }} className="mt-4 px-4 text-center text-3xl font-semibold text-[#FFFFFF] sm:text-5xl" style={{ textShadow: '0 4px 0 #8C2F2C' }}>
               A wild {enc.name} appears!
             </motion.p>
           </motion.div>
@@ -1294,7 +1394,7 @@ export default function Overworld() {
       </AnimatePresence>
 
       {questOpen && (
-        <button type="button" aria-label="Close quest log" onClick={() => setQuestOpen(false)} className="pointer-events-auto absolute left-[min(324px,74vw)] top-3 z-[56] flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#26322C] bg-[#FFFFFF]">
+        <button type="button" aria-label="Close quest log" onClick={() => setQuestOpen(false)} className="pointer-events-auto absolute left-[min(324px,74vw)] top-3 z-[56] flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-[#FFFFFF]">
           <X className="h-4 w-4" />
         </button>
       )}

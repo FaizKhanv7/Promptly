@@ -11,10 +11,11 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative w-11 h-6 rounded-full shrink-0 transition-colors ${checked ? 'bg-sky-400' : 'bg-white/15'}`}
+      className={`theme-switch relative w-11 h-6 rounded-full shrink-0 transition-colors ${checked ? 'bg-sky-400' : ''}`}
     >
       <span
-        className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${
+        aria-hidden="true"
+        className={`theme-switch-thumb absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform ${
           checked ? 'translate-x-5' : 'translate-x-0'
         }`}
       />

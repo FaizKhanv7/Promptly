@@ -16,22 +16,22 @@ export function StarterPicker() {
   const { chooseStarter } = useArena();
   return (
     <Card className="p-6 sm:p-8">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#317F4F]">Welcome, engineer</p>
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1F8549]">Welcome, explorer</p>
       <h2 className="mt-1 text-2xl font-bold text-[#241C18]">Choose your first partner</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#615448]">
-        Glitches have corrupted the AI Lab’s systems. Answer questions to run programs, debug the glitches, and rescue bot pals who fight beside you. You can
+        The Fracture shattered this dimension and corrupted everything living in it. Answer questions to charge your abilities, beat the drifters, and rescue creatures who fight beside you. You can
         collect the others later.
       </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {STARTER_IDS.map((id) => {
           const s = SPECIES_BY_ID[id];
           return (
-            <div key={id} className="flex flex-col items-center rounded-2xl border-2 border-[#3B2F27]/30 bg-[#F9FAFB] p-4 text-center">
+            <div key={id} className="flex flex-col items-center rounded-2xl border border-black/10 bg-[#F9FAFB] p-4 text-center">
               <PetArt speciesId={id} size={120} />
               <h3 className="mt-2 text-lg font-bold text-[#241C18]">{s.name}</h3>
               <div className="mt-1 flex gap-1.5">
                 <Chip>{ROLE_INFO[s.role].label}</Chip>
-                <Chip color="#237A44" bg="#CDF7DD">
+                <Chip color="#1F8549" bg="#DEFBE9">
                   {TOPICS[s.topic].label}
                 </Chip>
               </div>
@@ -61,7 +61,7 @@ function ListIndex({ basics }: { basics: typeof ENEMIES }) {
   const { save } = useArena();
   const clearedCount = basics.filter((e) => save.cleared.includes(e.id)).length;
   const sections: { id: string; label: string }[] = [
-    { id: 'zone-basics', label: 'Glitches' },
+    { id: 'zone-basics', label: 'Drifters' },
     { id: 'quest-log', label: 'Quest log' },
     { id: 'zones-soon', label: 'More zones' },
   ];
@@ -78,7 +78,7 @@ function ListIndex({ basics }: { basics: typeof ENEMIES }) {
         </div>
         <nav aria-label="Jump to a section" className="flex flex-wrap gap-1.5">
           {sections.map((s) => (
-            <button key={s.id} type="button" onClick={() => jumpTo(s.id)} className="rounded-full border-2 border-[#3B2F27]/25 bg-[#F9FAFB] px-3 py-1 text-xs font-bold text-[#3B2F27] hover:bg-[#CDF7DD]">
+            <button key={s.id} type="button" onClick={() => jumpTo(s.id)} className="rounded-full border border-black/10 bg-[#F9FAFB] px-3 py-1 text-xs font-bold text-[#241C18] hover:bg-[#DEFBE9]">
               {s.label}
             </button>
           ))}
@@ -93,9 +93,9 @@ function ListIndex({ basics }: { basics: typeof ENEMIES }) {
               <button
                 type="button"
                 onClick={() => jumpTo(`enemy-${enemy.id}`)}
-                className="group flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[#F0FBF4] focus-visible:bg-[#F0FBF4]"
+                className="group flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[#F6FCF8] focus-visible:bg-[#F6FCF8]"
               >
-                <span className="w-6 shrink-0 text-right text-xs font-extrabold tabular-nums text-[#615448]">{String(i + 1).padStart(2, '0')}</span>
+                <span className="w-6 shrink-0 text-right text-xs font-semibold tabular-nums text-[#615448]">{String(i + 1).padStart(2, '0')}</span>
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#241C18] group-hover:underline">{enemy.name}</span>
                 {enemy.kind === 'boss' && (
                   <Chip color="#8C2F2C" bg="#F8D9D6">
@@ -108,7 +108,7 @@ function ListIndex({ basics }: { basics: typeof ENEMIES }) {
                   </Chip>
                 )}
                 {cleared ? (
-                  <span className="inline-flex w-16 shrink-0 items-center justify-end gap-1 text-xs font-bold text-[#237A44]">
+                  <span className="inline-flex w-16 shrink-0 items-center justify-end gap-1 text-xs font-bold text-[#1F8549]">
                     <Check className="h-3.5 w-3.5" aria-hidden="true" /> Cleared
                   </span>
                 ) : locked ? (
@@ -142,15 +142,15 @@ export function ListView() {
         <Card className="flex items-center gap-4 p-5">
           <TrainerArt equipped={save.equipped} size={92} />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#615448]">Engineer</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#615448]">Explorer</p>
             <p className="text-xl font-bold text-[#241C18]">Level {trainer.level}</p>
             <div className="mt-2">
-              <Bar value={trainer.needed ? trainer.into : 1} max={trainer.needed || 1} color="#42AF6C" label="Engineer experience" />
+              <Bar value={trainer.needed ? trainer.into : 1} max={trainer.needed || 1} color="#26A75C" label="Explorer experience" />
             </div>
             <p className="mt-1 text-xs text-[#615448]">{trainer.needed ? `${trainer.into} / ${trainer.needed} XP to next level` : 'Max level'}</p>
-            <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#3B2F27]">
+            <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#241C18]">
               <KeyRound className="h-4 w-4 text-[#9A6A00]" aria-hidden="true" />
-              Alignment Keys {save.keys.length} / {allKeys}
+              Power Cores {save.keys.length} / {allKeys}
             </p>
           </div>
         </Card>
@@ -163,7 +163,7 @@ export function ListView() {
               <p className="text-xl font-bold text-[#241C18]">{petDisplayName(activePet)}</p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 <Chip>{ROLE_INFO[species.role].label}</Chip>
-                <Chip color="#237A44" bg="#CDF7DD">
+                <Chip color="#1F8549" bg="#DEFBE9">
                   Lv {activePet.level}
                 </Chip>
                 {activePet.shiny && (
@@ -180,7 +180,7 @@ export function ListView() {
                   label="Partner experience"
                 />
               </div>
-              <Link to="/arena/pets" className="mt-2 inline-block text-sm font-semibold text-[#299151] underline underline-offset-2">
+              <Link to="/arena/pets" className="mt-2 inline-block text-sm font-semibold text-[#1F8549] underline underline-offset-2">
                 Change partner
               </Link>
             </div>
@@ -196,7 +196,7 @@ export function ListView() {
             </h2>
             <p className="text-sm text-[#615448]">{ZONES.basics.blurb}</p>
           </div>
-          <Link to={`/modules/${ZONES.basics.moduleId}`} className="text-sm font-semibold text-[#299151] underline underline-offset-2">
+          <Link to={`/modules/${ZONES.basics.moduleId}`} className="text-sm font-semibold text-[#1F8549] underline underline-offset-2">
             Study the AI Fundamentals module
           </Link>
         </div>
@@ -230,25 +230,25 @@ export function ListView() {
                         </Chip>
                       )}
                       {cleared && (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#237A44]">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#1F8549]">
                           <Check className="h-3.5 w-3.5" aria-hidden="true" /> Cleared
                         </span>
                       )}
                     </div>
                     <p className="mt-0.5 text-sm text-[#615448]">{enemy.tagline}</p>
                     <p className="mt-1 text-xs text-[#615448]">
-                      Weak to: <span className="font-semibold text-[#3B2F27]">{TOPICS[enemy.weakness].label}</span>
+                      Weak to: <span className="font-semibold text-[#241C18]">{TOPICS[enemy.weakness].label}</span>
                       {enemy.gimmick && (
                         <>
                           {' '}
-                          · <span className="font-semibold text-[#3B2F27]">{enemy.gimmick}</span>
+                          · <span className="font-semibold text-[#241C18]">{enemy.gimmick}</span>
                         </>
                       )}
                     </p>
                     {rescue && !rescueOwned && (
-                      <p className="mt-1 text-xs font-semibold text-[#299151]">Align it to rescue a pet.</p>
+                      <p className="mt-1 text-xs font-semibold text-[#1F8549]">Calm it to rescue a pet.</p>
                     )}
-                    {rescue && rescueOwned && <p className="mt-1 text-xs text-[#237A44]">You have {rescue.name}.</p>}
+                    {rescue && rescueOwned && <p className="mt-1 text-xs text-[#1F8549]">You have {rescue.name}.</p>}
                     {enemy.dropItemId && !cleared && <p className="mt-1 text-xs font-semibold text-[#9A6A00]">First win drops an exclusive hat and an Alignment Key.</p>}
 
                     <div className="mt-3">
@@ -277,12 +277,12 @@ export function ListView() {
         </h2>
         <ul className="grid gap-3 sm:grid-cols-3">
           {(['prompting', 'hood', 'safety'] as ZoneId[]).map((z) => (
-            <li key={z} className="rounded-2xl border-2 border-dashed border-[#3B2F27]/30 bg-[#FFFFFF]/60 p-4">
+            <li key={z} className="rounded-2xl border-2 border-dashed border-[#241C18]/30 bg-[#FFFFFF]/60 p-4">
               <p className="flex items-center gap-1.5 text-sm font-bold text-[#615448]">
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" /> {ZONES[z].name}
               </p>
               <p className="mt-1 text-xs text-[#615448]">{ZONES[z].blurb}</p>
-              <p className="mt-2 text-xs font-semibold text-[#3B2F27]">Boss: {ZONES[z].boss}</p>
+              <p className="mt-2 text-xs font-semibold text-[#241C18]">Boss: {ZONES[z].boss}</p>
             </li>
           ))}
         </ul>
