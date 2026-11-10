@@ -4,7 +4,7 @@
 //   node scripts/validate-game-banks.mjs fundamentals tools
 //
 // Needs Node >= 22.18 / 24 (runs the .ts data files directly). Exit code 1 on any error.
-// Warnings (e.g. the existing quiz's answer-length bias in bank A) never fail the run.
+// Errors include missing banks, duplicate choices, and answer-length patterns.
 import { readFileSync, existsSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -41,7 +41,6 @@ const jaccard = (a, b) => {
 const errors = [];
 const warnings = [];
 const err = (m, msg) => errors.push(`[${m}] ${msg}`);
-const warn = (m, msg) => warnings.push(`[${m}] ${msg}`);
 
 const { MODULES } = await import(pathToFileURL(path.join(root, 'src/data/modules.ts')).href);
 const { getSource } = await import(pathToFileURL(path.join(root, 'src/data/sources.ts')).href);
@@ -107,7 +106,13 @@ for (const mod of targets) {
   for (const q of mod.steps.quiz.questions) seenText.push({ text: q.prompt, label: `A/mc/${q.id}` });
   for (const c of mod.steps.flashcards.cards) seenText.push({ text: `${c.term} ${c.definition}`, label: `A/pair/${c.term}` });
 
-  const stats = { sort: {}, mc: {}, pairs: {} };
+  const stats = {
+    sort: { A: { n: mod.steps.game.cards.length } },
+    mc: { A: { n: mod.steps.quiz.questions.length } },
+    pairs: { A: { n: mod.steps.flashcards.cards.length } },
+  };
+  if (stats.sort.A.n < 6) err(m, `sort A: needs at least 6 cards`);
+  if (stats.pairs.A.n < 8) err(m, `pairs A: needs at least 8 pairs`);
 
   // ---- sort / blast cards
   const buckets = mod.steps.game.buckets;
@@ -135,6 +140,18 @@ for (const mod of targets) {
     if (cards.length - per[target] < 3) err(m, `sort ${bank}: Blast needs >= 3 decoy cards`);
     stats.sort[bank] = { n: cards.length, perBucket: per, fromVideo: cards.filter((c) => c.origin?.kind === 'video').length };
   }
+  if (m === 'tools') {
+    for (const bank of ['A', 'B', 'C']) {
+      const cards = bank === 'A' ? mod.steps.game.cards : data.sort?.[bank];
+      if (!cards?.length) continue;
+      const strong = cards.filter((c) => c.bucket === 'Strong prompt').map((c) => c.text.length);
+      const weak = cards.filter((c) => c.bucket === 'Weak prompt').map((c) => c.text.length);
+      if (!strong.length || !weak.length) continue;
+      if (Math.min(...strong) >= Math.min(...weak) || Math.max(...strong) <= Math.max(...weak)) {
+        err(m, `sort ${bank}: prompt length predicts the label; include both concise and detailed strong prompts alongside short and long weak prompts`);
+      }
+    }
+  }
 
   // ---- multiple choice
   const mcStats = (qs) => {
@@ -143,11 +160,24 @@ for (const mod of targets) {
       const max = Math.max(...lens);
       return lens[q.correctIndex] === max && lens.filter((l) => l === max).length === 1;
     }).length;
+    const shortest = qs.filter((q) => {
+      const lens = q.choices.map((c) => c.length);
+      const min = Math.min(...lens);
+      return lens[q.correctIndex] === min && lens.filter((l) => l === min).length === 1;
+    }).length;
     const pos = [0, 0, 0, 0];
     qs.forEach((q) => (pos[q.correctIndex] = (pos[q.correctIndex] ?? 0) + 1));
-    return { n: qs.length, longestIsCorrect: longest, pos, diff: ['easy', 'medium', 'hard'].map((d) => qs.filter((q) => q.difficulty === d).length) };
+    return { n: qs.length, longestIsCorrect: longest, shortestIsCorrect: shortest, pos, diff: ['easy', 'medium', 'hard'].map((d) => qs.filter((q) => q.difficulty === d).length) };
   };
-  warn(m, `A/mc (existing quiz) answer-length tell: correct is the unique longest in ${mcStats(mod.steps.quiz.questions.map((q) => ({ ...q, difficulty: 'x' }))).longestIsCorrect}/${mod.steps.quiz.questions.length}; shuffled at play time.`);
+  const originalQuiz = mcStats(mod.steps.quiz.questions.map((q) => ({ ...q, difficulty: 'x' })));
+  if (mod.steps.quiz.passingScore !== 0.8) err(m, `mastery quiz must require 80% to complete (found ${mod.steps.quiz.passingScore})`);
+  if (mod.steps.quiz.questions.length < 8) err(m, `A/mc: needs at least 8 questions`);
+  for (const q of mod.steps.quiz.questions) {
+    if (q.choices.length !== 4 || new Set(q.choices.map(norm)).size !== 4) err(m, `A/mc/${q.id}: needs four distinct choices`);
+    if (!Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex > 3) err(m, `A/mc/${q.id}: bad correctIndex`);
+  }
+  if (originalQuiz.longestIsCorrect / originalQuiz.n > 0.3) err(m, `A/mc: correct is the unique longest in ${originalQuiz.longestIsCorrect}/${originalQuiz.n} questions (max 30%)`);
+  if (originalQuiz.shortestIsCorrect / originalQuiz.n > 0.3) err(m, `A/mc: correct is the unique shortest in ${originalQuiz.shortestIsCorrect}/${originalQuiz.n} questions (max 30%)`);
   for (const bank of ['B', 'C']) {
     const qs = data.mc?.[bank];
     if (!Array.isArray(qs) || qs.length < 10) {
@@ -173,7 +203,8 @@ for (const mod of targets) {
       noteText(q.prompt, label);
     }
     const s = mcStats(qs);
-    if (s.longestIsCorrect / s.n > 0.4) err(m, `mc ${bank}: correct answer is the longest option in ${s.longestIsCorrect}/${s.n} questions (max 40%) — rebalance distractors`);
+    if (s.longestIsCorrect / s.n > 0.3) err(m, `mc ${bank}: correct answer is the longest option in ${s.longestIsCorrect}/${s.n} questions (max 30%) — rebalance distractors`);
+    if (s.shortestIsCorrect / s.n > 0.3) err(m, `mc ${bank}: correct answer is the shortest option in ${s.shortestIsCorrect}/${s.n} questions (max 30%) — rebalance distractors`);
     for (let i = 0; i < 4; i++) if (s.pos[i] < 1 || s.pos[i] > Math.ceil(s.n / 2)) err(m, `mc ${bank}: correctIndex ${i} appears ${s.pos[i]}x of ${s.n} — spread the correct answers across positions`);
     if (s.diff[0] < 2 || s.diff[2] < 2) err(m, `mc ${bank}: need at least 2 easy and 2 hard questions (easy/med/hard = ${s.diff.join('/')})`);
     stats.mc[bank] = { ...s, fromVideo: qs.filter((q) => q.origin?.kind === 'video').length };

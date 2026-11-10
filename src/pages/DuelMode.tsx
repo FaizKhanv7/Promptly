@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, XCircle, Swords, ArrowLeft, Trophy } from 'lucide-react';
 import { useGameRoom } from '../lib/multiplayer';
+import { usePersistentState } from '../lib/usePersistentState';
+import { accountStorageKey } from '../lib/accountStorage';
 import RoomSetup from '../components/lesson/RoomSetup';
 import { COURTROOM_SCENARIOS, VERDICT_OPTIONS, type VerdictId } from '../data/challenges';
 
@@ -33,9 +35,10 @@ export default function DuelMode() {
     [room.roomCode],
   );
 
-  const [roundIndex, setRoundIndex] = useState(0);
-  const [picked, setPicked] = useState<VerdictId | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
+  const [roundIndex, setRoundIndex] = usePersistentState(accountStorageKey('promptly-duel-index-v1'), () => 0, (v): v is number => Number.isInteger(v) && Number(v) >= 0);
+  const [picked, setPicked] = usePersistentState<VerdictId | null>(accountStorageKey('promptly-duel-picked-v1'), () => null, (v): v is VerdictId | null => v === null || VERDICT_OPTIONS.some((o) => o.id === v));
+  const [correctCount, setCorrectCount] = usePersistentState(accountStorageKey('promptly-duel-score-v1'), () => 0, (v): v is number => Number.isInteger(v) && Number(v) >= 0);
+  const reportProgress = room.setSelfProgress;
 
   // A fresh duel gets a fresh local scoreboard even if the room object
   // (and its realtime channel) is reused for a rematch. The lobby phase
@@ -54,23 +57,27 @@ export default function DuelMode() {
   const pick = (v: VerdictId) => {
     if (picked || !scenario) return;
     setPicked(v);
-    const nextCorrect = correctCount + (v === scenario.correctVerdict ? 1 : 0);
-    setCorrectCount(nextCorrect);
-    const answered = roundIndex + 1;
+    setCorrectCount((n) => n + (v === scenario.correctVerdict ? 1 : 0));
 
-    window.setTimeout(() => {
-      if (isLastRound) {
-        room.setSelfProgress(Math.round((nextCorrect / rounds.length) * 100), true);
-      } else {
-        room.setSelfProgress(Math.round((nextCorrect / answered) * 100), false);
+    // The transition is scheduled by an effect so a refresh during feedback resumes it safely.
+  };
+
+  useEffect(() => {
+    if (room.phase !== 'racing' || picked === null || !scenario) return;
+    const id = window.setTimeout(() => {
+      const answered = roundIndex + 1;
+      reportProgress(Math.round((correctCount / answered) * 100), isLastRound);
+      if (!isLastRound) {
         setRoundIndex((i) => i + 1);
         setPicked(null);
       }
     }, 900);
-  };
+    return () => window.clearTimeout(id);
+  }, [room.phase, picked, scenario, roundIndex, correctCount, isLastRound, reportProgress, setRoundIndex, setPicked]);
 
   const others = room.racers.filter((r) => r.id !== room.selfId);
   const self = room.racers.find((r) => r.id === room.selfId);
+  const duelRank = [...room.racers].sort((a, b) => b.progress - a.progress || (a.elapsedMs ?? Infinity) - (b.elapsedMs ?? Infinity));
 
   return (
     <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
@@ -80,7 +87,7 @@ export default function DuelMode() {
           Same case. Same clock. Different verdicts?
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          Race a classmate through the same Ethics Courtroom cases, live. Fastest accurate verdicts win.
+          Race a classmate through the same Ethics Courtroom cases, live. Highest accuracy wins, with speed breaking ties.
         </p>
 
         {(room.phase === 'setup' || room.phase === 'lobby') && (
@@ -157,7 +164,7 @@ export default function DuelMode() {
             <p className="text-white text-3xl font-light tracking-tight mb-1">
               {correctCount}/{rounds.length} correct
             </p>
-            <p className="text-white/40 text-xs mb-6">Your final score</p>
+            <p className="text-white/40 text-xs mb-6">Your final score · {duelRank[0]?.name ?? "No player"} leads on accuracy, then time</p>
 
             <div className="flex flex-col gap-2 max-w-xs mx-auto mb-6">
               {others.map((r) => (

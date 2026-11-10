@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { usePersistentState } from '../lib/usePersistentState';
+import { accountStorageKey } from '../lib/accountStorage';
 import { Link } from 'react-router-dom';
 import { RotateCcw, ArrowLeft } from 'lucide-react';
 import { CONCEPT_NODES, CONCEPT_EDGES, nodePosition } from '../data/conceptMap';
@@ -10,9 +12,9 @@ function edgeKey(e: { from: string; to: string }) {
 }
 
 export default function ConceptMapBuilder() {
-  const [pendingFrom, setPendingFrom] = useState<string | null>(null);
-  const [drawn, setDrawn] = useState<DrawnEdge[]>([]);
-  const [checked, setChecked] = useState(false);
+  const [pendingFrom, setPendingFrom] = usePersistentState<string | null>(accountStorageKey('promptly-challenge-map-pending-v1'), () => null, (v): v is string | null => v === null || CONCEPT_NODES.some((n) => n.id === v));
+  const [drawn, setDrawn] = usePersistentState<DrawnEdge[]>(accountStorageKey('promptly-challenge-map-edges-v1'), () => [], (v): v is DrawnEdge[] => Array.isArray(v) && v.every((e) => e && CONCEPT_NODES.some((n) => n.id === e.from) && CONCEPT_NODES.some((n) => n.id === e.to)));
+  const [checked, setChecked] = usePersistentState(accountStorageKey('promptly-challenge-map-checked-v1'), () => false, (v): v is boolean => typeof v === 'boolean');
 
   const correctSet = useMemo(() => new Set(CONCEPT_EDGES.map(edgeKey)), []);
   const drawnSet = useMemo(() => new Set(drawn.map(edgeKey)), [drawn]);

@@ -16,6 +16,9 @@ import {
   initialBlastState,
   BLAST_SECONDS,
   BLAST_MISS_PENALTY_MS,
+  BLAST_MAX_MISSES,
+  BLAST_CARD_COUNT,
+  buildBlastQuestions,
   parseStored,
   hostOf,
   rankPlayers,
@@ -114,9 +117,36 @@ test('blastLayout is stable for a seed', () => {
   assert.notDeepEqual(blastLayout(ids, 11), blastLayout(ids, 12));
 });
 
+test('Blast questions offer one correct choice and fresh decoys', () => {
+  const cards = [
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `a${i}`, bucket: 'A' })),
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `b${i}`, bucket: 'B' })),
+  ];
+  const questions = buildBlastQuestions(cards, 28);
+  assert.equal(questions.length, BLAST_CARD_COUNT);
+  for (const question of questions) {
+    assert.equal(question.choices.length, 4);
+    assert.equal(question.choices.filter((choice) => choice.bucket === question.answer.bucket).length, 1);
+    assert.ok(question.choices.includes(question.answer));
+  }
+  assert.deepEqual(questions, buildBlastQuestions(cards, 28));
+});
+
+test('prompt Blast advances after each answer and fails after three misses', () => {
+  let state = blastReducer(initialBlastState(), { type: 'start', attemptId: 'prompt', bankId: 'A', seed: 2, order: ['0:a', '0:b', '1:a', '1:b', '2:a', '2:b'], targets: 3, mode: 'prompt', now: 0 });
+  state = blastReducer(state, { type: 'blast', id: '0:a', correct: false, now: 100 });
+  assert.equal(state.remainingMs, BLAST_SECONDS * 1000 - 100, 'Quizlet-style wrong answers change points, not time');
+  assert.equal(blastReducer(state, { type: 'blast', id: '0:b', correct: true, now: 101 }), state, 'stale shot from previous prompt is ignored');
+  state = blastReducer(state, { type: 'blast', id: '1:b', correct: true, now: 200 });
+  state = blastReducer(state, { type: 'blast', id: '2:b', correct: true, now: 300 });
+  assert.equal(state.status, 'ended');
+  assert.equal(state.endReason, 'cleared');
+  assert.equal(state.hit.length, 2);
+});
+
 // ── Blast state machine ───────────────────────────────────────────────────
 const start = (now = 0, targets = 3): BlastState =>
-  blastReducer(initialBlastState(), { type: 'start', attemptId: 'x', bankId: 'B', seed: 1, order: ['t1', 't2', 't3', 'd1', 'd2'], targets, now });
+  blastReducer(initialBlastState(), { type: 'start', attemptId: 'x', bankId: 'B', seed: 1, order: ['t1', 't2', 't3', 'd1', 'd2', 'd3'], targets, now });
 
 test('Blast clock follows a deadline, not setTimeout ticks: hidden-tab time is not lost or charged', () => {
   let s = start(0);
@@ -179,6 +209,17 @@ test('a miss that exhausts the clock ends the round', () => {
   s = blastReducer(s, { type: 'blast', id: 'd1', correct: false, now: BLAST_SECONDS * 1000 - 500 });
   assert.equal(s.status, 'ended');
   assert.equal(s.endReason, 'time');
+});
+
+test('three wrong targets end Blast before click-everything can clear it', () => {
+  let s = start(0);
+  for (const [index, id] of ['d1', 'd2', 'd3'].entries()) {
+    s = blastReducer(s, { type: 'blast', id, correct: false, now: index * 100 });
+  }
+  assert.equal(s.wrong.length, BLAST_MAX_MISSES);
+  assert.equal(s.status, 'ended');
+  assert.equal(s.endReason, 'misses');
+  assert.equal(blastReducer(s, { type: 'blast', id: 't1', correct: true, now: 400 }), s);
 });
 
 // ── persisted sessions ────────────────────────────────────────────────────

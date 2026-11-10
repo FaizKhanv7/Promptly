@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { usePersistentState } from '../lib/usePersistentState';
+import { accountStorageKey } from '../lib/accountStorage';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, XCircle, ArrowRight, RotateCcw, ArrowLeft } from 'lucide-react';
@@ -7,10 +8,10 @@ import CarvisOrb from '../components/CarvisOrb';
 import type { OrbState } from '../lib/carvisOrb';
 
 export default function HallucinationHunt() {
-  const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [submitted, setSubmitted] = useState(false);
-  const [scores, setScores] = useState<number[]>([]); // fraction correct per scenario, 0-1
+  const [index, setIndex] = usePersistentState(accountStorageKey('promptly-challenge-hunt-index-v1'), () => 0, (v): v is number => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= HUNT_SCENARIOS.length);
+  const [selected, setSelected] = usePersistentState<number[]>(accountStorageKey('promptly-challenge-hunt-selected-v1'), () => [], (v): v is number[] => Array.isArray(v) && v.every(Number.isInteger));
+  const [submitted, setSubmitted] = usePersistentState(accountStorageKey('promptly-challenge-hunt-submitted-v1'), () => false, (v): v is boolean => typeof v === 'boolean');
+  const [scores, setScores] = usePersistentState<number[]>(accountStorageKey('promptly-challenge-hunt-scores-v1'), () => [], (v): v is number[] => Array.isArray(v) && v.every((x) => typeof x === 'number')); // fraction correct per scenario, 0-1
 
   const scenario = HUNT_SCENARIOS[index];
   const isLast = index === HUNT_SCENARIOS.length - 1;
@@ -22,29 +23,24 @@ export default function HallucinationHunt() {
 
   const toggle = (i: number) => {
     if (submitted) return;
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+    setSelected((prev) => prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]);
   };
 
   const submit = () => {
-    const correct = scenario.sentences.filter((s, i) => s.isError === selected.has(i)).length;
+    const correct = scenario.sentences.filter((s, i) => s.isError === selected.includes(i)).length;
     setScores((prev) => [...prev, correct / scenario.sentences.length]);
     setSubmitted(true);
   };
 
   const next = () => {
     setIndex((i) => i + 1);
-    setSelected(new Set());
+    setSelected([]);
     setSubmitted(false);
   };
 
   const restart = () => {
     setIndex(0);
-    setSelected(new Set());
+    setSelected([]);
     setSubmitted(false);
     setScores([]);
   };
@@ -118,7 +114,7 @@ export default function HallucinationHunt() {
 
             <div className="flex flex-col gap-2.5">
               {scenario.sentences.map((s, i) => {
-                const isSelected = selected.has(i);
+                const isSelected = selected.includes(i);
                 const showResult = submitted;
                 const wasRight = showResult && s.isError === isSelected;
 

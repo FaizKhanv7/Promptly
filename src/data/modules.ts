@@ -3,6 +3,8 @@
 // in article sections, flashcards, game cards, and quiz explanations is
 // tagged with a sourceId resolving against src/data/sources.ts: nothing
 // here is asserted without a citation.
+import { QUIZ_REVISIONS } from './quizRevisions.ts';
+import { INLINE_REVISIONS } from './inlineRevisions.ts';
 
 export type InlineQuestion = {
   id: string;
@@ -232,7 +234,7 @@ export const MODULES: Module[] = [
             prompt: 'What is the key difference between narrow AI and general AI (AGI)?',
             choices: [
               'Narrow AI is older technology; general AI is newer',
-              'Narrow AI does one specific task; general AI would reason broadly across any task, and doesn’t exist yet',
+              'Narrow AI is task-specific; AGI would be general',
               'There is no real difference, they’re marketing terms',
             ],
             correctIndex: 1,
@@ -243,7 +245,7 @@ export const MODULES: Module[] = [
             prompt: 'How does machine learning differ from traditional rule-based software?',
             choices: [
               'ML is always faster than rule-based code',
-              'ML learns patterns from labeled examples instead of following hand-written rules',
+              'ML learns patterns from examples',
               'ML only works on images, not text',
             ],
             correctIndex: 1,
@@ -254,7 +256,7 @@ export const MODULES: Module[] = [
             prompt: 'What does an LLM actually do when it generates a response?',
             choices: [
               'It looks up the answer in a verified database',
-              'It repeatedly predicts the most statistically likely next word',
+              'It predicts likely next words',
               'It reasons step by step the way a calculator does',
             ],
             correctIndex: 1,
@@ -266,7 +268,7 @@ export const MODULES: Module[] = [
             prompt: 'A chatbot states a confident but completely wrong statistic. What should you conclude?',
             choices: [
               'It must be true since the tone is confident',
-              'The model hallucinated: confident tone is not evidence of accuracy',
+              'It hallucinated; confidence proves nothing',
               'The chatbot is intentionally trying to deceive you',
             ],
             correctIndex: 1,
@@ -278,7 +280,7 @@ export const MODULES: Module[] = [
             prompt: 'What triggered the AI research slowdowns known as "AI winters"?',
             choices: [
               'Governments banned AI research outright',
-              'Early approaches failed to scale to real-world problems, and funding was cut after reports like the 1973 Lighthill Report',
+              'Poor results led to funding cuts',
               'All AI researchers moved to other fields permanently',
             ],
             correctIndex: 1,
@@ -302,7 +304,7 @@ export const MODULES: Module[] = [
             prompt: 'What did the 2017 "Attention Is All You Need" paper introduce?',
             choices: [
               'The first neural network ever built',
-              'The transformer architecture, which made today’s large language models practical to train',
+              'The transformer architecture',
               'The concept of machine learning itself',
             ],
             correctIndex: 1,
@@ -405,6 +407,7 @@ export const MODULES: Module[] = [
           { term: 'Verification Habit', definition: 'Cross-checking any AI-generated factual claim against a source you trust before relying on it.', sourceId: 'hallucination-survey-2023' },
           { term: 'Fabricated Citation', definition: 'A source an AI invents that looks completely real but does not exist: a well-documented failure mode.', sourceId: 'mata-v-avianca-2023' },
           { term: 'AI Policy', definition: 'A teacher or school’s specific rules on acceptable AI use for an assignment: always check before using AI on schoolwork.', sourceId: 'ed-gov-ai-report-2023' },
+          { term: 'Prompt Context', definition: 'Background the AI would not otherwise know, added to a prompt so its response fits your task and audience.', sourceId: 'prompt-report-2024' },
         ],
       },
       video: {
@@ -413,16 +416,18 @@ export const MODULES: Module[] = [
         description: 'A walkthrough of writing effective prompts and a real example of an AI hallucination causing real-world harm.',
       },
       game: {
-        prompt: 'Sort each prompt as Weak or Strong.',
+        prompt: 'Judge whether each prompt gives useful direction. Length alone does not make a prompt strong.',
         buckets: ['Weak prompt', 'Strong prompt'],
         blastTarget: 'Strong prompt',
         cards: [
-          { id: 'g1', text: '"Write about dogs"', bucket: 'Weak prompt', why: 'No audience, length, or focus specified.', sourceId: 'prompt-report-2024' },
-          { id: 'g2', text: '"Explain to a 10th grader, in 3 sentences, why dogs pant to cool down"', bucket: 'Strong prompt', why: 'Specifies audience, length, and focus.', sourceId: 'prompt-report-2024' },
-          { id: 'g3', text: '"Help"', bucket: 'Weak prompt', why: 'Gives the model no task at all.', sourceId: 'prompt-report-2024' },
-          { id: 'g4', text: '"Quiz me with 5 questions on the causes of WWI, one at a time, and tell me if I’m right"', bucket: 'Strong prompt', why: 'Clear task, format, and interaction style.', sourceId: 'prompt-report-2024' },
-          { id: 'g5', text: '"Make my essay better"', bucket: 'Weak prompt', why: 'No constraints on what "better" means: tone, length, focus all unclear.', sourceId: 'prompt-report-2024' },
-          { id: 'g6', text: '"Critique this paragraph’s argument structure only, don’t rewrite it, in 3 bullet points"', bucket: 'Strong prompt', why: 'Specific constraint (structure only), format, and length.', sourceId: 'prompt-report-2024' },
+          { id: 'g1', text: '"Write something about dogs for school"', bucket: 'Weak prompt', why: 'The request has a topic but no useful focus, audience or output goal.', sourceId: 'prompt-report-2024' },
+          { id: 'g2', text: '"Explain why dogs pant to cool down in three sentences for a 10th grader"', bucket: 'Strong prompt', why: 'It is concise and still names the precise question, audience and length.', sourceId: 'prompt-report-2024' },
+          { id: 'g3', text: '"I am in the library with a blue notebook, I have biology on Friday, and I ate lunch early. Help me with this in a really good way"', bucket: 'Weak prompt', why: 'The extra details do not identify the biology task or the help needed.', sourceId: 'prompt-report-2024' },
+          { id: 'g4', text: '"I know the assassination in WWI but confuse how alliances widened the conflict. Quiz me with five questions, one at a time, and explain each answer"', bucket: 'Strong prompt', why: 'The background, precise gap and quiz format all help the model target a real learning need.', sourceId: 'prompt-report-2024' },
+          { id: 'g5', text: '"My school-lunch essay is due soon, I chose a title last weekend, and I want it to be good. Make it better, more interesting and more impressive"', bucket: 'Weak prompt', why: 'The filler and praise words do not say which part of the essay needs work.', sourceId: 'prompt-report-2024' },
+          { id: 'g6', text: '"Critique this paragraph’s argument in three bullets; do not rewrite it"', bucket: 'Strong prompt', why: 'A short request can be strong when it gives a clear task and useful boundary.', sourceId: 'prompt-report-2024' },
+          { id: 'g7', text: '"Quiz me on photosynthesis"', bucket: 'Strong prompt', why: 'A very short prompt can still be useful when the task and topic are clear.', sourceId: 'prompt-report-2024' },
+          { id: 'g8', text: '"I have a green poster board and two markers. Our club meets Tuesday. Write something good and detailed about recycling for my poster"', bucket: 'Weak prompt', why: 'It is long, but irrelevant details and vague quality words never state the message or task.', sourceId: 'prompt-report-2024' },
         ],
       },
       quiz: {
@@ -431,7 +436,7 @@ export const MODULES: Module[] = [
           {
             id: 'q1',
             prompt: 'What should you do before using any AI tool on a school assignment?',
-            choices: ['Nothing, tools are always fine to use', 'Check your teacher/school’s specific AI policy for that assignment', 'Ask a friend if it’s okay'],
+            choices: ['Nothing, tools are always fine to use', 'Check that assignment’s AI policy', 'Ask a friend if it’s okay'],
             correctIndex: 1,
             explanation: 'Policies vary by teacher and assignment; only the assigning teacher’s rules actually apply.',
             sourceId: 'ed-gov-ai-report-2023',
@@ -447,7 +452,7 @@ export const MODULES: Module[] = [
           {
             id: 'q3',
             prompt: 'If an AI’s first response isn’t quite right, what’s the best next step?',
-            choices: ['Start a brand new conversation from scratch', 'Reply asking it to revise, shorten, or refocus', 'Give up on the tool entirely'],
+            choices: ['Start a brand new conversation from scratch', 'Ask it to revise the reply', 'Give up on the tool entirely'],
             correctIndex: 1,
             explanation: 'Iterating on a response is normal and usually faster than starting over.',
           },
@@ -455,8 +460,8 @@ export const MODULES: Module[] = [
             id: 'q4',
             prompt: 'What is the best test for whether AI-assisted work is okay to submit?',
             choices: [
-              'If it sounds good, submit it',
-              'If you couldn’t explain the answer in your own words to your teacher, you probably shouldn’t submit it',
+              'If its wording sounds polished enough to submit',
+              'If you cannot explain it yourself, work through it more',
               'If nobody will notice',
             ],
             correctIndex: 1,
@@ -466,7 +471,7 @@ export const MODULES: Module[] = [
             id: 'q5',
             prompt: 'In the 2023 Mata v. Avianca case, what went wrong?',
             choices: [
-              'Lawyers submitted a brief with six fabricated, AI-invented case citations',
+              'They cited six AI-invented cases',
               'A law firm was hacked by an AI system',
               'A court banned AI use entirely nationwide',
             ],
@@ -479,7 +484,7 @@ export const MODULES: Module[] = [
             prompt: 'Why can’t you trust an AI tool’s confident tone as evidence of accuracy?',
             choices: [
               'Confident tone always means the model is unsure',
-              'The model sounds equally confident whether it’s right or hallucinating',
+              'Confidence can hide hallucinations',
               'AI tools never use a confident tone',
             ],
             correctIndex: 1,
@@ -489,7 +494,7 @@ export const MODULES: Module[] = [
           {
             id: 'q7',
             prompt: 'An AI tool gives you a source URL for a claim in your essay. What’s the right move?',
-            choices: ['Cite it immediately', 'Click through and confirm the source actually exists and supports the claim', 'Remove the claim entirely, sources are never worth checking'],
+            choices: ['Cite it immediately', 'Verify the source and its support', 'Remove the claim entirely, sources are never worth checking'],
             correctIndex: 1,
             explanation: 'Verifying citations before use is the single most important AI-literacy habit for schoolwork.',
             sourceId: 'mata-v-avianca-2023',
@@ -499,7 +504,7 @@ export const MODULES: Module[] = [
             prompt: 'Which is a genuinely strong use of AI as a study partner?',
             choices: [
               'Asking it to write your essay so you can submit it',
-              'Asking it to quiz you on material you’ve already studied',
+              'Ask it to quiz you on studied material',
               'Copying its answer without reading it',
             ],
             correctIndex: 1,
@@ -602,6 +607,7 @@ export const MODULES: Module[] = [
           { term: 'Disclosure', definition: 'Stating that and how you used AI in your work, similar to citing any other source.', sourceId: 'mla-genai-citation' },
           { term: 'NIST AI RMF', definition: 'A U.S. government framework describing what makes AI trustworthy: valid, safe, secure, accountable, explainable, private, and fair.', sourceId: 'nist-ai-rmf-2023' },
           { term: 'Media Literacy', definition: 'Skills for evaluating whether a claim, image, or video is credible: increasingly essential given AI-generated misinformation.', sourceId: 'cisa-deepfakes-2023' },
+          { term: 'Independent Confirmation', definition: 'Checking a claim or clip against a separate credible source before treating it as genuine.', sourceId: 'cisa-deepfakes-2023' },
         ],
       },
       video: {
@@ -630,8 +636,8 @@ export const MODULES: Module[] = [
             id: 'q1',
             prompt: 'What’s the key difference between AI assistance and AI-generated work?',
             choices: [
-              'Assistance supports work you did; generated work is AI producing the final product for you',
-              'There is no meaningful difference',
+              'Assistance supports; generation replaces your work',
+              'There is no difference if both uses involve the same chatbot',
               'Assistance is always graded higher',
             ],
             correctIndex: 0,
@@ -640,7 +646,7 @@ export const MODULES: Module[] = [
           {
             id: 'q2',
             prompt: 'According to the 2018 "Gender Shades" study, what was the error rate gap for facial-analysis systems?',
-            choices: ['No measurable gap existed', 'Up to 34.7% for darker-skinned women vs. 0.8% for lighter-skinned men', 'Exactly 50% for everyone'],
+            choices: ['About the same error rate for both groups', '34.7% versus 0.8% for those groups', 'Exactly 50% for everyone'],
             correctIndex: 1,
             explanation: 'This is a peer-reviewed, independently replicated finding, not an estimate.',
             sourceId: 'gender-shades-2018',
@@ -648,7 +654,7 @@ export const MODULES: Module[] = [
           {
             id: 'q3',
             prompt: 'Who independently confirmed demographic accuracy differences in face recognition after the Gender Shades study?',
-            choices: ['NIST, testing 189 algorithms on over 18 million images', 'No one ever replicated the finding', 'A single anonymous blog post'],
+            choices: ['NIST analyzed 189 algorithms', 'No one ever replicated the finding', 'A single anonymous blog post'],
             correctIndex: 0,
             explanation: 'NIST’s 2019 FRVT report is a large-scale government replication of the bias finding.',
             sourceId: 'nist-frvt-2019',
@@ -658,7 +664,7 @@ export const MODULES: Module[] = [
             prompt: 'What does the FTC’s 2022 ed-tech policy statement restrict?',
             choices: [
               'It bans all AI tools from schools',
-              'It restricts ed-tech companies from using student data for unrelated commercial purposes',
+              'Using student data for unrelated commercial purposes',
               'It requires all schools to use a specific AI vendor',
             ],
             correctIndex: 1,
@@ -669,8 +675,8 @@ export const MODULES: Module[] = [
             id: 'q5',
             prompt: 'What is a deepfake?',
             choices: [
-              'Any photo taken with a phone camera',
-              'AI-generated fake video, audio, or image showing a real person doing/saying something they never did',
+              'A manipulated video of a fictional character',
+              'AI media falsely portraying a real person',
               'A type of neural network architecture',
             ],
             correctIndex: 1,
@@ -682,7 +688,7 @@ export const MODULES: Module[] = [
             prompt: 'What’s the best defense against being fooled by a deepfake?',
             choices: [
               'Trust any video that looks realistic',
-              'Cross-check with multiple credible sources and look for the original',
+              'Find the original and cross-check sources',
               'Assume everything online is true unless proven otherwise',
             ],
             correctIndex: 1,
@@ -693,8 +699,8 @@ export const MODULES: Module[] = [
             id: 'q7',
             prompt: 'What does "disclosure" mean in the context of AI and academic work?',
             choices: [
-              'Deleting your AI chat history',
-              'Stating that and how you used AI, similar to citing a source',
+              'Delete the chat after submitting an AI-assisted assignment',
+              'Explain whether and how you used AI',
               'Never mentioning AI was used',
             ],
             correctIndex: 1,
@@ -796,6 +802,7 @@ export const MODULES: Module[] = [
           { term: 'Recommendation System', definition: 'AI that predicts what content or product you’ll want next, based on patterns from similar users.' },
           { term: 'Algorithmic Lending', definition: 'Using AI models to help evaluate credit applications, now regulated to require specific, accurate denial reasons.', sourceId: 'cfpb-circular-2023' },
           { term: 'Data Scientist', definition: 'A role analyzing and preparing the data that AI models learn from; projected by BLS to grow much faster than average through 2034.', sourceId: 'bls-ai-employment-2026' },
+          { term: 'Level 1 Automation', definition: 'Driver assistance that automates steering or speed, while the human driver remains responsible for driving.', sourceId: 'sae-j3016-2021' },
         ],
       },
       video: {
@@ -822,7 +829,7 @@ export const MODULES: Module[] = [
           {
             id: 'q1',
             prompt: 'What does AlphaFold do?',
-            choices: ['Predicts a protein’s 3D shape from its amino acid sequence', 'Diagnoses diseases directly', 'Drives cars autonomously'],
+            choices: ['Predicts a protein’s 3D shape', 'Directly diagnoses diseases from a scan', 'Drives cars autonomously'],
             correctIndex: 0,
             explanation: 'AlphaFold solved a decades-old structural biology problem, described in a 2021 Nature paper.',
             sourceId: 'alphafold-nature-2021',
@@ -830,7 +837,7 @@ export const MODULES: Module[] = [
           {
             id: 'q2',
             prompt: 'Which 2024 Nobel Prize recognized AlphaFold, and who specifically received that half?',
-            choices: ['Physics, to Hopfield and Hinton', 'Chemistry, jointly to Hassabis and Jumper', 'Medicine, to Baker'],
+            choices: ['Physics, to Hopfield and Hinton', 'Chemistry; Hassabis and Jumper', 'Medicine, to Baker'],
             correctIndex: 1,
             explanation: 'This is the Chemistry prize; the Physics prize that same year was a separate award for neural-network foundations.',
             sourceId: 'nobel-chemistry-2024',
@@ -838,7 +845,7 @@ export const MODULES: Module[] = [
           {
             id: 'q3',
             prompt: 'In healthcare AI, what is the common pattern researchers describe?',
-            choices: ['AI fully replaces doctors', 'AI is assistive: it speeds up or flags things, but a human expert makes the final call', 'AI is never used in medicine'],
+            choices: ['AI replaces clinicians whenever scans are clear', 'AI flags results; a clinician decides', 'AI is never used in medicine'],
             correctIndex: 1,
             explanation: 'Across radiology, drug discovery, and triage, AI assists a professional who remains responsible.',
           },
@@ -863,7 +870,7 @@ export const MODULES: Module[] = [
             prompt: 'Why did the CFPB issue guidance on AI-assisted lending decisions in 2023?',
             choices: [
               'To ban AI from banking entirely',
-              'To require lenders give specific, accurate denial reasons even when an AI model made the call',
+              'Require specific reasons for credit denials',
               'To require all loans be approved automatically',
             ],
             correctIndex: 1,
@@ -873,7 +880,7 @@ export const MODULES: Module[] = [
           {
             id: 'q7',
             prompt: 'According to the Bureau of Labor Statistics, what is projected for data scientist jobs through 2034?',
-            choices: ['Decline sharply', 'Grow significantly faster than average', 'Stay exactly flat'],
+            choices: ['Grow at the same pace as other jobs', 'Faster than the average occupation', 'Stay exactly flat'],
             correctIndex: 1,
             explanation: 'BLS projects data scientist employment to grow much faster than the average occupation.',
             sourceId: 'bls-ai-employment-2026',
@@ -882,7 +889,7 @@ export const MODULES: Module[] = [
             id: 'q8',
             prompt: 'What did BLS also note alongside AI-driven job growth?',
             choices: [
-              'AI is expected to reduce demand in some other occupations',
+              'Demand may fall in some occupations',
               'AI has no effect on any job market anywhere',
               'All jobs will be automated by 2030',
             ],
@@ -974,6 +981,8 @@ export const MODULES: Module[] = [
           { term: 'Training Data (Creative AI)', definition: 'The large collections of existing images, music, and text a generative model learns statistical patterns from: often scraped from the internet, sometimes including copyrighted work.' },
           { term: 'Copyrightability', definition: 'Whether a work qualifies for copyright protection; per the U.S. Copyright Office, purely prompt-generated AI output does not, but human-shaped output can.', sourceId: 'copyright-office-part2-2025' },
           { term: 'Human Authorship Requirement', definition: 'The legal principle, confirmed by a 2025 federal appeals court ruling, that copyright protection requires a human author.', sourceId: 'thaler-v-perlmutter-2025' },
+          { term: 'Expressive Control', definition: 'A person’s meaningful creative choices over the final work, beyond simply entering a prompt.', sourceId: 'copyright-office-part2-2025' },
+          { term: 'Prompt-Only Output', definition: 'AI-generated expression produced from a prompt without enough human shaping to qualify for copyright protection.', sourceId: 'copyright-office-part2-2025' },
         ],
       },
       video: {
@@ -991,6 +1000,7 @@ export const MODULES: Module[] = [
           { id: 'g3', text: 'A photo entirely generated by an AI system with no human prompt or editing at all', bucket: 'Not copyrightable', why: 'No human authorship at any stage: confirmed non-copyrightable by a 2025 federal appeals court.', sourceId: 'thaler-v-perlmutter-2025' },
           { id: 'g4', text: 'A songwriter uses AI to generate a rough chord progression, then writes original lyrics and melody around it', bucket: 'Copyrightable', why: 'The human-authored lyrics and melody are original creative expression.', sourceId: 'copyright-office-part2-2025' },
           { id: 'g5', text: 'A student submits an unedited AI-written poem from a single prompt', bucket: 'Not copyrightable', why: 'Purely prompt-generated output without human-shaped expression isn’t copyrightable.', sourceId: 'copyright-office-part2-2025' },
+          { id: 'g6', text: 'A designer sketches original shapes, uses AI for color ideas, then paints the final layout by hand', bucket: 'Copyrightable', why: 'The designer’s own shapes and final composition are human-authored creative expression.', sourceId: 'copyright-office-part2-2025' },
         ],
       },
       quiz: {
@@ -999,7 +1009,7 @@ export const MODULES: Module[] = [
           {
             id: 'q1',
             prompt: 'What technique do most modern AI image generators use?',
-            choices: ['Diffusion: learning to reverse a noise-adding process', 'Simple copy-paste of training images', 'Random pixel generation with no learning'],
+            choices: ['Diffusion, which reverses image noise', 'Simple copy-paste of training images', 'Random pixel generation with no learning'],
             correctIndex: 0,
             explanation: 'Diffusion models learn to denoise step by step, guided by a prompt.',
             sourceId: 'ddpm-2020',
@@ -1008,8 +1018,8 @@ export const MODULES: Module[] = [
             id: 'q2',
             prompt: 'Why do AI image generators often struggle with hands or text within images?',
             choices: [
-              'They intentionally avoid drawing them',
-              'They work from learned statistical patterns, not a literal understanding of anatomy or spelling',
+              'They lack enough hardware to draw letters accurately',
+              'They learn visual patterns, not anatomy or spelling',
               'It’s a hardware limitation only',
             ],
             correctIndex: 1,
@@ -1019,7 +1029,7 @@ export const MODULES: Module[] = [
           {
             id: 'q3',
             prompt: 'What did the 2021 latent diffusion technique add?',
-            choices: ['Made diffusion image generation efficient and enabled text-prompt guidance', 'Invented the first neural network', 'Removed the need for training data'],
+            choices: ['Efficient generation with text guidance', 'Made generation faster by removing all model training', 'Removed the need for training data'],
             correctIndex: 0,
             explanation: 'Latent diffusion is the technical basis of most modern text-to-image tools.',
             sourceId: 'latent-diffusion-2021',
@@ -1029,7 +1039,7 @@ export const MODULES: Module[] = [
             prompt: 'What is the strongest pattern for human-AI creative collaboration, per this module?',
             choices: [
               'Letting AI make all final creative decisions',
-              'Using AI for exploration (drafts, mood boards) while a human shapes the finished work',
+              'AI explores; a human shapes the final work',
               'Never using AI for anything creative',
             ],
             correctIndex: 1,
@@ -1038,7 +1048,7 @@ export const MODULES: Module[] = [
           {
             id: 'q5',
             prompt: 'Per the U.S. Copyright Office’s January 2025 report, is output from a single text prompt alone copyrightable?',
-            choices: ['Yes, automatically', 'No, a prompt alone doesn’t give sufficient control over expressive elements', 'Only for images, not text'],
+            choices: ['Yes; any written prompt automatically grants authorship', 'No; a prompt alone lacks expressive control', 'Only for images, not text'],
             correctIndex: 1,
             explanation: 'The Office requires a human to have determined sufficient expressive elements for protection to apply.',
             sourceId: 'copyright-office-part2-2025',
@@ -1048,7 +1058,7 @@ export const MODULES: Module[] = [
             prompt: 'What did the March 2025 Thaler v. Perlmutter ruling confirm?',
             choices: [
               'AI companies own all AI-generated content',
-              'Human authorship is legally required for copyright protection',
+              'Human authorship is required',
               'AI-generated work is always copyrightable',
             ],
             correctIndex: 1,
@@ -1059,8 +1069,8 @@ export const MODULES: Module[] = [
             id: 'q7',
             prompt: 'Is whether AI training on copyrighted material itself infringes copyright a settled question?',
             choices: [
-              'Yes, fully settled by law',
-              'No, it’s an actively contested legal question, still being analyzed as of the Copyright Office’s most recent pre-publication report',
+              'Yes; all cases have settled training as lawful',
+              'No; the legal question remains contested',
               'It was settled in the 1990s',
             ],
             correctIndex: 1,
@@ -1071,8 +1081,8 @@ export const MODULES: Module[] = [
             id: 'q8',
             prompt: 'For school or competition work involving AI-assisted creative output, what’s the safest approach?',
             choices: [
-              'Assume it’s always fine',
-              'Check the specific rules, disclose AI use where required, and make sure the meaningful creative decisions are genuinely yours',
+              'Assume AI use is permitted if it helps your own creativity',
+              'Check rules, disclose use, make the creative choices',
               'Never disclose AI use under any circumstances',
             ],
             correctIndex: 1,
@@ -1153,6 +1163,7 @@ export const MODULES: Module[] = [
           { term: 'AI Alignment', definition: 'Research into making sure an AI system does what we actually intend, not just what was literally specified.' },
           { term: 'International AI Safety Report', definition: 'An ongoing, internationally chaired expert report on AI safety and risk, contributed to by dozens of countries plus the UN, EU, and OECD.', sourceId: 'intl-ai-safety-report-2026' },
           { term: 'EU AI Act', definition: 'European Union legislation, in effect since 2024, that regulates AI systems using a risk-based tiering system.', sourceId: 'eu-ai-act-2024' },
+          { term: 'Agent Oversight', definition: 'Human review of an AI agent’s linked actions, since each step can introduce an error.', sourceId: 'intl-ai-safety-report-2026' },
         ],
       },
       video: {
@@ -1179,7 +1190,7 @@ export const MODULES: Module[] = [
           {
             id: 'q1',
             prompt: 'What is multimodal AI?',
-            choices: ['AI that only works with text', 'AI that reasons across text, images, audio, and video together', 'AI that runs exclusively on phones'],
+            choices: ['AI that combines only text with numerical tables', 'AI across text, images, audio and video', 'AI that runs exclusively on phones'],
             correctIndex: 1,
             explanation: 'Multimodal systems combine multiple types of input/output into one reasoning system.',
           },
@@ -1187,8 +1198,8 @@ export const MODULES: Module[] = [
             id: 'q2',
             prompt: 'What distinguishes an "AI agent" from a basic chatbot?',
             choices: [
-              'Agents take multi-step actions (browsing, running code, using tools) to complete tasks',
-              'Agents are always smaller than chatbots',
+              'Agents take multiple actions toward a goal',
+              'Agents are simply faster chatbots with no tool access',
               'There is no real difference',
             ],
             correctIndex: 0,
@@ -1197,7 +1208,7 @@ export const MODULES: Module[] = [
           {
             id: 'q3',
             prompt: 'What did a 2025 AAAI survey of 475 AI researchers find about reaching AGI by scaling current approaches?',
-            choices: ['100% agreed it would happen soon', '76% believed scaling alone is unlikely to yield AGI', 'The survey found no disagreement at all'],
+            choices: ['100% agreed it would happen soon', '76% doubted scaling alone would yield AGI', 'The survey found that scaling was universally accepted'],
             correctIndex: 1,
             explanation: 'This is a specific documented finding, not a consensus that AGI is impossible by any method.',
             sourceId: 'aaai-presidential-panel-2025',
@@ -1206,8 +1217,8 @@ export const MODULES: Module[] = [
             id: 'q4',
             prompt: 'How should you treat confident AGI predictions in the news?',
             choices: [
-              'As settled scientific fact',
-              'As one researcher’s opinion on a genuinely open, disputed question',
+              'As a settled fact because experts never disagree',
+              'As an open and disputed prediction',
               'As always false',
             ],
             correctIndex: 1,
@@ -1219,7 +1230,7 @@ export const MODULES: Module[] = [
             prompt: 'What problem does AI alignment research address?',
             choices: [
               'Making AI systems run faster',
-              'Making sure an AI system does what we actually intend, not just what was literally specified',
+              'Align behavior with human intent',
               'Making AI systems cheaper to build',
             ],
             correctIndex: 1,
@@ -1229,8 +1240,8 @@ export const MODULES: Module[] = [
             id: 'q6',
             prompt: 'What is the International AI Safety Report?',
             choices: [
-              'A single company’s internal memo',
-              'An internationally chaired expert report on AI safety, with contributors from dozens of countries plus the UN, EU, and OECD',
+              'A private memo written by one AI company and never reviewed',
+              'An international expert safety assessment',
               'A work of speculative fiction',
             ],
             correctIndex: 1,
@@ -1242,7 +1253,7 @@ export const MODULES: Module[] = [
             prompt: 'What does the EU AI Act do?',
             choices: [
               'Bans all AI in the European Union',
-              'Regulates AI systems using a risk-based tiering system',
+              'Risk-based rules for AI systems',
               'Only applies to social media companies',
             ],
             correctIndex: 1,
@@ -1254,7 +1265,7 @@ export const MODULES: Module[] = [
             prompt: 'What is the best long-term habit for staying AI-literate as tools keep changing?',
             choices: [
               'Memorize every current tool’s exact capabilities',
-              'Follow credible, technically grounded sources and keep verifying claims rather than trusting hype',
+              'Follow credible sources and verify claims',
               'Stop learning about AI once you finish this course',
             ],
             correctIndex: 1,
@@ -1366,6 +1377,7 @@ export const MODULES: Module[] = [
           { term: 'Energy-Delay Product', definition: 'A metric combining a chip’s energy use and processing speed, used to compare hardware efficiency.', sourceId: 'loihi-open-neuromorphic' },
           { term: 'Model Size (Parameters)', definition: 'Roughly, how many adjustable internal values a model has; larger models generally need more computation to train and to run.' },
           { term: 'IEA (International Energy Agency)', definition: 'An intergovernmental organization that tracks and forecasts global energy use, including electricity demand from AI and data centers.', sourceId: 'iea-energy-ai-2025' },
+          { term: 'Smaller Model', definition: 'A model with fewer adjustable values that may be sufficient for a simple task while using less computation.' },
         ],
       },
       video: {
@@ -1393,7 +1405,7 @@ export const MODULES: Module[] = [
           {
             id: 'q1',
             prompt: 'What did researchers estimate for training one large Transformer model with neural architecture search?',
-            choices: ['Emissions comparable to roughly 5 cars\' lifetime footprint', 'Zero measurable emissions', 'Exactly the same as one Google search'],
+            choices: ['Roughly five cars’ lifetime emissions', 'Zero measurable emissions', 'Exactly the same as one Google search'],
             correctIndex: 0,
             explanation: 'University of Massachusetts Amherst researchers estimated over 626,000 lbs of CO2-equivalent for this training process.',
             sourceId: 'strubell-mit-2019',
@@ -1417,7 +1429,7 @@ export const MODULES: Module[] = [
           {
             id: 'q4',
             prompt: 'What share of data-center energy use is AI projected to reach by 2030, per a 2025 study prepared for IEA 4E?',
-            choices: ['35-50%, up from roughly 5-15% in 2023', 'Exactly 100%', 'It will drop to 1%'],
+            choices: ['35–50% by 2030', 'Exactly 100%', 'It will drop to 1%'],
             correctIndex: 0,
             explanation: 'A substantial projected increase in AI\'s specific share of data-center energy use.',
             sourceId: 'iea-4e-data-centre-2025',
@@ -1426,7 +1438,7 @@ export const MODULES: Module[] = [
             id: 'q5',
             prompt: 'What\'s the difference between "training" and "inference" for an AI model?',
             choices: [
-              'Training builds the model from data (expensive, usually one-time); inference is using it to answer requests (cheaper per use, but constant)',
+              'Training builds; inference uses the model',
               'They\'re the same process with different names',
               'Inference always costs more total energy than training',
             ],
@@ -1437,7 +1449,7 @@ export const MODULES: Module[] = [
             id: 'q6',
             prompt: 'What is neuromorphic computing?',
             choices: [
-              'Hardware physically designed to mimic neurons and synapses for energy efficiency',
+              'Brain-inspired chips for efficiency',
               'A purely software technique needing no special hardware',
               'A method for encrypting AI training data',
             ],
@@ -1448,7 +1460,7 @@ export const MODULES: Module[] = [
           {
             id: 'q7',
             prompt: 'What did Intel\'s Loihi chip demonstrate in pre-silicon benchmarks on a sparse-coding task?',
-            choices: ['Over 5,000x better energy-delay product than conventional hardware', 'No measurable difference from conventional hardware', '5% worse efficiency than conventional hardware'],
+            choices: ['Over 5,000× better energy-delay', 'No measurable difference from conventional hardware', '5% worse efficiency than conventional hardware'],
             correctIndex: 0,
             explanation: 'A striking efficiency gain on that specific benchmark task.',
             sourceId: 'loihi-open-neuromorphic',
@@ -1457,7 +1469,7 @@ export const MODULES: Module[] = [
             id: 'q8',
             prompt: 'What\'s a practical AI-literacy takeaway about sustainability from this module?',
             choices: [
-              'The biggest, most powerful model isn\'t automatically the right choice for every task, given its resource cost',
+              'Match model size to the task and resources',
               'AI has no real resource cost, so this consideration never matters',
               'You should always default to the largest available model for any task',
             ],
@@ -1469,6 +1481,23 @@ export const MODULES: Module[] = [
     },
   },
 ];
+
+for (const mod of MODULES) {
+  const revisions = QUIZ_REVISIONS[mod.id];
+  if (!revisions || revisions.length !== mod.steps.quiz.questions.length) throw new Error(`Missing quiz revisions for ${mod.id}`);
+  mod.steps.quiz.questions = mod.steps.quiz.questions.map((question, index) => ({
+    ...question,
+    ...(revisions[index].prompt ? { prompt: revisions[index].prompt } : {}),
+    choices: revisions[index].choices,
+    correctIndex: 0,
+  }));
+  for (const section of mod.steps.article.sections) {
+    if (!section.checkpoint) continue;
+    const revision = INLINE_REVISIONS[section.checkpoint.id];
+    if (!revision) throw new Error(`Missing quick-check revision for ${section.checkpoint.id}`);
+    section.checkpoint = { ...section.checkpoint, ...revision, correctIndex: 0 };
+  }
+}
 
 export function getModule(moduleId: string) {
   return MODULES.find((m) => m.id === moduleId);

@@ -1,0 +1,76 @@
+import { makeModuleBanks } from './bankFactory.ts';
+
+const q = {
+  physical: 'But behind that answer are physical computers using electricity.',
+  train: 'Training builds a model by adjusting it using huge amounts of data. It can require many specialized chips working for days or weeks.',
+  infer: 'Inference happens later, when the trained model answers your request. One response usually costs far less than training, but millions of responses add up.',
+  footprint: 'Electricity use also affects AI’s carbon footprint: the greenhouse gas emissions associated with the power used to train and run it.',
+  study: 'That was one particularly demanding experiment, not the footprint of every AI model.',
+  center: 'Often in a data center: a real building filled with servers that need power and cooling. The “cloud” has a physical address.',
+  iea: 'In a 2025 report, it projected that data centers’ electricity use could more than double by 2030, reaching around 945 terawatt-hours.',
+  share: 'A separate study prepared for the IEA estimated that AI’s share of data-center energy use could rise from roughly five to fifteen percent in 2023 to thirty-five to fifty percent by 2030.',
+  projections: 'In a 2025 report, it projected that data centers’ electricity use could more than double by 2030, reaching around 945 terawatt-hours.',
+  params: 'Parameters are adjustable values the model learns during training.',
+  smaller: 'A larger model generally takes more computation to train and run, though the exact cost also depends on its design, hardware, and task. For a simple job, a smaller model may be enough.',
+  neuro: 'Neuromorphic computing designs chips inspired by biological neurons and synapses.',
+  loihi: 'Intel’s experimental Loihi chip is one example.',
+  delay: 'To compare chips, researchers sometimes use the energy-delay product: energy used multiplied by the time needed to finish the same task.',
+  caution: 'A chip’s advantage on one test does not mean it will be better at every AI task.',
+  habit: 'Ask whether the task needs AI, whether a smaller tool can do it, and whether the answer is worth checking before asking for more.',
+};
+
+export const banks = makeModuleBanks('sustainability', 'Reason about the physical energy cost and efficient use of AI.', q, {
+  B: [
+    ['A chatbot response uses electricity in physical computers even though it appears on a screen.', 'True', 'The computers behind an AI response consume real electricity.', 'physical', 'easy'],
+    ['Training adjusts a model on large datasets and may run specialized chips for days.', 'True', 'The video describes training as an intensive model-building process.', 'train', 'medium'],
+    ['One inference always consumes more energy than the entire training run.', 'Misconception', 'A single response usually costs much less than training, although repeated requests add up.', 'infer', 'medium'],
+    ['The cloud has no buildings, servers, cooling equipment or physical footprint.', 'Misconception', 'Data centers are physical facilities that require power and cooling.', 'center', 'easy'],
+    ['A 2025 IEA report projected that data-center electricity demand could more than double by 2030.', 'True', 'The cited report gives a projection, not a guaranteed outcome.', 'iea', 'hard'],
+    ['The five-car training estimate describes every AI model, large and small.', 'Misconception', 'The video says that estimate was for one particularly demanding experiment.', 'study', 'hard'],
+    ['A small model may be sufficient when the task is simple.', 'True', 'The script explicitly recommends considering whether a smaller model is enough.', 'smaller', 'medium'],
+    ['Neuromorphic chips are inspired by biological neurons and synapses.', 'True', 'That is how the video describes neuromorphic computing.', 'neuro', 'medium'],
+  ],
+  C: [
+    ['Millions of individual AI responses can add up to substantial inference energy use.', 'True', 'Each response is cheaper than training, but high volume matters.', 'infer', 'medium'],
+    ['AI carbon footprint includes emissions tied to electricity used for both training and running models.', 'True', 'The lesson defines the footprint through power used to train and operate AI.', 'footprint', 'medium'],
+    ['A data center is only a virtual name for software and needs no cooling.', 'Misconception', 'A data center is a physical server building with power and cooling needs.', 'center', 'easy'],
+    ['The forecast for AI’s 2030 data-center energy share is a guaranteed measurement.', 'Misconception', 'The script identifies future percentages as projections, not certainties.', 'projections', 'hard'],
+    ['Parameters are learned values adjusted during model training.', 'True', 'The video defines model parameters as adjustable learned values.', 'params', 'easy'],
+    ['The largest available model is always the most resource-efficient choice for a simple task.', 'Misconception', 'A smaller model may be sufficient, and larger ones generally require more computation.', 'smaller', 'medium'],
+    ['Energy-delay product combines energy consumed with time needed for the same task.', 'True', 'It is the product of energy use and completion time.', 'delay', 'hard'],
+    ['One chip benchmark proves the chip will be best at every AI workload.', 'Misconception', 'An advantage on one test cannot establish superiority on all tasks.', 'caution', 'hard'],
+  ],
+}, [
+  ['What physical resource powers an AI answer?', 'A response looks instant on a phone. What is happening behind the screen?', 'Computers consume electricity', 'The cloud uses no hardware', 'Every answer trains a new model', 'Only the phone battery is involved', 'AI responses come from real computers that use electricity.', 'physical', 'easy'],
+  ['What happens during model training?', 'A team adjusts a model using huge amounts of data over many days. Which stage is this?', 'Building the model from data', 'Answering one user request', 'Cooling an empty data center', 'Checking one source citation', 'Training adjusts model values and can require many specialized chips.', 'train', 'medium'],
+  ['What is inference?', 'A model has already been trained and now answers a question. What stage is that?', 'Using the model for a response', 'Collecting every training example', 'Constructing a new server room', 'Comparing two chip benchmarks', 'Inference is the later use of a trained model to answer requests.', 'infer', 'easy'],
+  ['What does AI carbon footprint refer to?', 'A class asks about emissions associated with model power use. Which measure fits?', 'Emissions tied to its electricity', 'Only the number of model parameters', 'Only the size of a data center', 'The length of a chatbot answer', 'The footprint includes emissions associated with the power used to train and run AI.', 'footprint', 'medium'],
+  ['Why should the five-car estimate not be applied to every model?', 'A headline uses one demanding Transformer study as a universal number. What is wrong?', 'One especially demanding experiment', 'It measured every model ever made', 'It excluded all training electricity', 'It was a forecast of car sales', 'The video explicitly limits that estimate to one unusually demanding experiment.', 'study', 'hard'],
+  ['What is a data center?', 'Someone says the cloud has no physical address. Which correction follows the video?', 'A powered building of servers', 'A purely imaginary network location', 'A model’s list of learned values', 'A single phone running every model', 'The cloud often relies on real buildings full of servers that need electricity and cooling.', 'center', 'easy'],
+  ['How should an IEA 2030 electricity figure be interpreted?', 'A report projects around 945 terawatt-hours for data centers in 2030. What is it?', 'A projection rather than a guarantee', 'A measured 2024 total for all AI', 'A fixed limit on every model', 'A number for one chatbot request', 'The video distinguishes future IEA projections from guaranteed outcomes.', 'iea', 'hard'],
+  ['What are model parameters?', 'A student asks what values change as a model learns. What are they called?', 'Adjustable learned values', 'The building’s cooling fans', 'One response’s citation list', 'The final exam instructions', 'Parameters are adjustable values learned during training.', 'params', 'medium'],
+  ['What inspires neuromorphic computing?', 'An experimental chip takes inspiration from neural biology. Which elements?', 'Biological neurons and synapses', 'Only large internet data centers', 'A car’s steering control system', 'The wording of image prompts', 'Neuromorphic hardware is designed around ideas from neurons and synapses.', 'neuro', 'medium'],
+  ['What does a lower energy-delay product mean?', 'Two chips finish the same task; one uses less energy and time together. What metric captures that?', 'A better energy-and-speed combination', 'A guarantee on all AI workloads', 'A larger number of parameters', 'A higher carbon cost by definition', 'Energy-delay product multiplies energy and time; lower is better for that measured task.', 'delay', 'hard'],
+], {
+  B: [
+    ['Training', 'The stage that builds a model by adjusting it with large amounts of data.', 'train'],
+    ['Inference', 'The later stage when an already trained model answers a request.', 'infer'],
+    ['Carbon footprint', 'Greenhouse gas emissions tied to electricity used to train and run AI.', 'footprint'],
+    ['Data center', 'A physical building full of servers that need electricity and cooling.', 'center'],
+    ['IEA projection', 'A forecast of possible future data-center electricity use rather than a guarantee.', 'iea'],
+    ['Model parameter', 'An adjustable value that a model learns during training.', 'params'],
+    ['Smaller model', 'A potentially sufficient and less compute-intensive option for a simple task.', 'smaller'],
+    ['Neuromorphic chip', 'A research design that uses brain-inspired circuitry in pursuit of efficient computation.', 'neuro'],
+  ],
+  C: [
+    ['Physical AI cost', 'Real electricity used by computers behind a seemingly virtual AI answer.', 'physical'],
+    ['Inference volume', 'Many individually cheaper responses whose total energy use can add up.', 'infer'],
+    ['Training estimate', 'A result from one demanding experiment that should not be generalized to all models.', 'study'],
+    ['Projected share', 'An uncertain forecast of how much data-center energy AI might use later.', 'share'],
+    ['Loihi', 'An experimental Intel chip mentioned as an example of neuromorphic research.', 'loihi'],
+    ['Energy-delay product', 'Energy use multiplied by the time needed to complete the same benchmark task.', 'delay'],
+    ['Benchmark limit', 'A reason one successful chip test cannot prove superiority on every AI task.', 'caution'],
+    ['Efficient tool choice', 'Considering whether AI or a smaller tool is enough before using more resources.', 'habit'],
+  ],
+});
+

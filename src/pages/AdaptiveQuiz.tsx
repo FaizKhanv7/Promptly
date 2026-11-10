@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { usePersistentState } from '../lib/usePersistentState';
+import { accountStorageKey } from '../lib/accountStorage';
+import { shuffleChoices, mulberry32, newSeed } from '../lib/gameLogic';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, XCircle, RotateCcw, ArrowLeft, Gauge } from 'lucide-react';
@@ -17,19 +20,19 @@ function pickNext(target: Difficulty, askedIds: Set<string>): AdaptiveQuestion |
     target === 'easy' ? ['easy', 'medium', 'hard'] : target === 'medium' ? ['medium', 'easy', 'hard'] : ['hard', 'medium', 'easy'];
   for (const d of order) {
     const candidates = ADAPTIVE_QUESTIONS.filter((q) => q.difficulty === d && !askedIds.has(q.id));
-    if (candidates.length > 0) return candidates[Math.floor(Math.random() * candidates.length)];
+    if (candidates.length > 0) return shuffleChoices(candidates[Math.floor(Math.random() * candidates.length)], mulberry32(newSeed()));
   }
   return null;
 }
 
 export default function AdaptiveQuiz() {
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
-  const [askedIds, setAskedIds] = useState<Set<string>>(new Set());
-  const [current, setCurrent] = useState<AdaptiveQuestion | null>(() => pickNext('easy', new Set()));
-  const [selected, setSelected] = useState<number | null>(null);
-  const [history, setHistory] = useState<{ difficulty: Difficulty; correct: boolean }[]>([]);
+  const [difficulty, setDifficulty] = usePersistentState<Difficulty>(accountStorageKey('promptly-adaptive-difficulty-v1'), () => 'easy', (v): v is Difficulty => DIFFICULTY_ORDER.includes(v as Difficulty));
+  const [askedIds, setAskedIds] = usePersistentState<string[]>(accountStorageKey('promptly-adaptive-asked-v1'), () => [], (v): v is string[] => Array.isArray(v) && v.every((id) => typeof id === 'string'));
+  const [current, setCurrent] = usePersistentState<AdaptiveQuestion | null>(accountStorageKey('promptly-adaptive-current-v1'), () => pickNext('easy', new Set()), (v): v is AdaptiveQuestion | null => v === null || (typeof v === 'object' && typeof (v as AdaptiveQuestion).id === 'string' && Array.isArray((v as AdaptiveQuestion).choices)));
+  const [selected, setSelected] = usePersistentState<number | null>(accountStorageKey('promptly-adaptive-selected-v1'), () => null, (v): v is number | null => v === null || Number.isInteger(v));
+  const [history, setHistory] = usePersistentState<{ difficulty: Difficulty; correct: boolean }[]>(accountStorageKey('promptly-adaptive-history-v1'), () => [], (v): v is { difficulty: Difficulty; correct: boolean }[] => Array.isArray(v) && v.every((item) => item && typeof item.correct === 'boolean'));
 
-  const done = history.length >= TOTAL_QUESTIONS || (!current && selected === null);
+  const done = !current && selected === null;
   const highestReached = useMemo(() => {
     let best: Difficulty = 'easy';
     for (const h of history) {
@@ -49,23 +52,22 @@ export default function AdaptiveQuiz() {
       : DIFFICULTY_ORDER[Math.max(DIFFICULTY_ORDER.indexOf(current.difficulty) - 1, 0)];
     setDifficulty(nextDifficulty);
 
-    const nextAsked = new Set(askedIds);
-    nextAsked.add(current.id);
-    setAskedIds(nextAsked);
+    setAskedIds((ids) => [...ids, current.id]);
+  };
 
-    window.setTimeout(() => {
-      if (history.length + 1 >= TOTAL_QUESTIONS) {
-        setCurrent(null);
-        return;
-      }
-      setCurrent(pickNext(nextDifficulty, nextAsked));
+  useEffect(() => {
+    if (selected === null || !current) return;
+    const id = window.setTimeout(() => {
+      if (history.length >= TOTAL_QUESTIONS) setCurrent(null);
+      else setCurrent(pickNext(difficulty, new Set(askedIds)));
       setSelected(null);
     }, 900);
-  };
+    return () => window.clearTimeout(id);
+  }, [selected, current, history.length, difficulty, askedIds, setCurrent, setSelected]);
 
   const restart = () => {
     setDifficulty('easy');
-    setAskedIds(new Set());
+    setAskedIds([]);
     setCurrent(pickNext('easy', new Set()));
     setSelected(null);
     setHistory([]);

@@ -157,35 +157,33 @@ export default function ModulePage() {
                 module={mod}
                 complete={stepComplete('game')}
                 onComplete={() => completeStep(mod.id, 'game')}
+                onExit={() => setGameMode(null)}
               />
             )}
             {currentStep === 'game' && gameMode === 'live' && (
               <LiveRaceGame
-                questions={mod.steps.quiz.questions}
-                moduleId={mod.id}
+                module={mod}
                 complete={stepComplete('game')}
                 onComplete={() => completeStep(mod.id, 'game')}
               />
             )}
             {currentStep === 'game' && gameMode === 'match' && (
               <MatchRaceGame
-                cards={mod.steps.flashcards.cards}
-                moduleId={mod.id}
+                module={mod}
                 complete={stepComplete('game')}
                 onComplete={() => completeStep(mod.id, 'game')}
               />
             )}
             {currentStep === 'game' && gameMode === 'royale' && (
               <RoyaleGame
-                questions={mod.steps.quiz.questions}
-                moduleId={mod.id}
+                module={mod}
                 complete={stepComplete('game')}
                 onComplete={() => completeStep(mod.id, 'game')}
               />
             )}
             {currentStep === 'quiz' && (
               <QuizStep
-                questions={mod.steps.quiz.questions}
+                module={mod}
                 passingScore={mod.steps.quiz.passingScore}
                 unlocked={quizUnlocked}
                 bestAttempt={bestAttempt}

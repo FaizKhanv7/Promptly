@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { newSeed, shuffleChoices, mulberry32 } from '../../lib/gameLogic';
 import { CheckCircle2, XCircle, HelpCircle } from 'lucide-react';
 import type { InlineQuestion } from '../../data/modules';
 import { getSource } from '../../data/sources';
@@ -8,6 +9,8 @@ import { getSource } from '../../data/sources';
 // actually landed before they move on.
 export default function InlineCheck({ question }: { question: InlineQuestion }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const [seed] = useState(newSeed);
+  const shown = useMemo(() => shuffleChoices(question, mulberry32(seed)), [question, seed]);
   const source = question.sourceId ? getSource(question.sourceId) : undefined;
 
   return (
@@ -19,9 +22,9 @@ export default function InlineCheck({ question }: { question: InlineQuestion }) 
       <p className="text-white text-sm font-normal mb-4">{question.prompt}</p>
 
       <div className="flex flex-col gap-2">
-        {question.choices.map((choice, i) => {
+        {shown.choices.map((choice, i) => {
           const isSelected = selected === i;
-          const isCorrect = i === question.correctIndex;
+          const isCorrect = i === shown.correctIndex;
           const showState = selected !== null;
 
           return (

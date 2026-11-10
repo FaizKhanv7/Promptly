@@ -37,6 +37,14 @@ export type JoinOptions = {
   joinedAt?: number;
   /** True for the player who created the code. Joiners fail with "room not found" if nobody is there. */
   creator: boolean;
+  resume?: {
+    config: RoomConfig;
+    round: number;
+    raceStartedAt: number;
+    progress: number;
+    finished: boolean;
+    elapsedMs: number | null;
+  };
 };
 
 const GRACE_MS = 2500;
@@ -47,6 +55,7 @@ export class RoomClient {
   private self: RoomPlayer | null = null;
   private creator = false;
   private graceTimer: ReturnType<typeof setTimeout> | null = null;
+  private peerReplyTimers = new Set<ReturnType<typeof setTimeout>>();
   private sawOthers = false;
   private snap: RoomSnapshot = { phase: 'setup', roomCode: null, players: [], hostId: null, config: null, round: 0, connection: 'connecting', error: null, raceStartedAt: null };
 
@@ -78,8 +87,8 @@ export class RoomClient {
     this.leave(false);
     this.creator = opts.creator;
     this.sawOthers = false;
-    this.self = { id: opts.selfId, name: opts.name.trim().slice(0, 24) || 'Player', color: opts.color, joinedAt: opts.joinedAt ?? Date.now(), progress: 0, finished: false, elapsedMs: null };
-    this.set({ phase: 'lobby', roomCode: opts.code, players: [], hostId: null, config: null, round: 0, connection: 'connecting', error: null, raceStartedAt: null });
+    this.self = { id: opts.selfId, name: opts.name.trim().slice(0, 24) || 'Player', color: opts.color, joinedAt: opts.joinedAt ?? Date.now(), progress: opts.resume?.progress ?? 0, finished: opts.resume?.finished ?? false, elapsedMs: opts.resume?.elapsedMs ?? null };
+    this.set({ phase: opts.resume ? (opts.resume.finished ? 'finished' : 'racing') : 'lobby', roomCode: opts.code, players: [], hostId: null, config: opts.resume?.config ?? null, round: opts.resume?.round ?? 0, connection: 'connecting', error: null, raceStartedAt: opts.resume?.raceStartedAt ?? null });
 
     const channel = this.client.channel(`game-${this.gameKey}-${opts.code}`, { config: { presence: { key: opts.selfId }, broadcast: { self: false } } });
     this.channel = channel;
@@ -137,7 +146,7 @@ export class RoomClient {
       }
     }
     // Everyone finished → results phase.
-    if (this.snap.phase === 'racing' && players.length > 0 && players.every((p) => p.finished)) this.set({ phase: 'finished' });
+    if (this.snap.phase === 'racing' && players.some((p) => p.id === this.self?.id) && players.every((p) => p.finished)) this.set({ phase: 'finished' });
   }
 
   private checkRoomExists() {
@@ -155,11 +164,13 @@ export class RoomClient {
   private onPeerJoin(key: string) {
     if (!this.self || key === this.self.id) return;
     // Defer a tick so the presence sync has updated the host calculation.
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      this.peerReplyTimers.delete(timer);
       if (this.isHost && this.snap.phase !== 'lobby') {
         void this.channel?.send({ type: 'broadcast', event: 'room-state', payload: { phase: this.snap.phase, config: this.snap.config, round: this.snap.round, from: this.self!.id } });
       }
     }, 150);
+    this.peerReplyTimers.add(timer);
   }
 
   private fromHost(payload: { from?: string } | undefined) {
@@ -180,6 +191,7 @@ export class RoomClient {
   private onRoomState(payload: { phase: RoomPhase; config: RoomConfig | null; round: number; from?: string }) {
     if (!this.fromHost(payload) || this.snap.phase !== 'lobby') return;
     if (payload.phase === 'racing' && payload.config) this.beginRace(payload.config, payload.round);
+    if (payload.phase === 'finished' && payload.config) this.set({ phase: 'finished', config: payload.config, round: payload.round, raceStartedAt: null });
   }
 
   private onLobby(payload: { from?: string }) {
@@ -222,6 +234,8 @@ export class RoomClient {
   leave(resetState = true) {
     if (this.graceTimer) clearTimeout(this.graceTimer);
     this.graceTimer = null;
+    for (const timer of this.peerReplyTimers) clearTimeout(timer);
+    this.peerReplyTimers.clear();
     const channel = this.channel;
     this.channel = null;
     if (channel) {

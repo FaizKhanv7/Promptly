@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { usePersistentState } from '../lib/usePersistentState';
+import { accountStorageKey } from '../lib/accountStorage';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, XCircle, ArrowRight, RotateCcw, ArrowLeft, Search } from 'lucide-react';
 import { DETECTIVE_SCENARIOS, BIAS_CAUSE_OPTIONS, type BiasCauseId } from '../data/challenges';
 
 export default function BiasDetective() {
-  const [index, setIndex] = useState(0);
-  const [cause, setCause] = useState<BiasCauseId | null>(null);
-  const [scores, setScores] = useState<boolean[]>([]);
+  const [index, setIndex] = usePersistentState(accountStorageKey('promptly-challenge-bias-detective-index-v1'), () => 0, (v): v is number => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= DETECTIVE_SCENARIOS.length);
+  const [cause, setCause] = usePersistentState<BiasCauseId | null>(accountStorageKey('promptly-challenge-bias-detective-choice-v1'), () => null, (v): v is BiasCauseId | null => v === null || typeof v === 'string');
+  const [scores, setScores] = usePersistentState<boolean[]>(accountStorageKey('promptly-challenge-bias-detective-scores-v1'), () => [], (v): v is boolean[] => Array.isArray(v) && v.every((x) => typeof x === 'boolean'));
 
   const scenario = DETECTIVE_SCENARIOS[index];
   const isLast = index === DETECTIVE_SCENARIOS.length - 1;

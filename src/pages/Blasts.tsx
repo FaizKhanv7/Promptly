@@ -1,4 +1,5 @@
-﻿import { useState, useRef, useEffect, useCallback } from 'react';
+﻿import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { shuffleChoices, mulberry32, newSeed } from '../lib/gameLogic';
 import {
   Heart,
   Bookmark,
@@ -160,14 +161,20 @@ function QuizDrawer({
 }) {
   const { awardXp } = useProgress();
   const [index, setIndex] = useState(0);
+  const [attemptSeed, setAttemptSeed] = useState(() => newSeed());
+  const questions = useMemo(() => {
+    const rand = mulberry32(attemptSeed);
+    return blast.quiz.map((question) => shuffleChoices(question, rand));
+  }, [blast, attemptSeed]);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [result, setResult] = useState<{ score: number; passed: boolean; awarded: boolean } | null>(null);
-  const question = blast.quiz[index];
+  const question = questions[index];
   const isLast = index === blast.quiz.length - 1;
 
   useEffect(() => {
     if (!open) return;
+    setAttemptSeed(newSeed());
     setIndex(0);
     setSelected(null);
     setScore(0);

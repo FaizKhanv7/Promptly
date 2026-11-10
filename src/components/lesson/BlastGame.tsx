@@ -1,51 +1,49 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Target, Timer, CheckCircle2, Circle, RotateCw, Pause, Play, Star, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Crosshair, CheckCircle2, Circle, RotateCw, Pause, Play, Target, Star, XCircle, Zap, X } from 'lucide-react';
 import type { GameCard, Module } from '../../data/modules';
 import { getSource } from '../../data/sources';
 import { getSortCards } from '../../lib/gameBanks';
 import {
-  BLAST_MISS_PENALTY_MS,
   BLAST_SECONDS,
-  blastLayout,
+  buildBlastQuestions,
   blastReducer,
   blastRemaining,
   blastStars,
   initialBlastState,
-  seededShuffle,
-  mulberry32,
   type BlastAction,
   type BlastState,
 } from '../../lib/gameLogic';
 import { useAttempt } from '../../lib/useAttempt';
+import BlastField from './BlastField';
 
-/**
- * Blast: clear every card that belongs to the target category before time runs
- * out. A wrong blast costs 2 seconds, so spamming doesn't work.
- *
- * Why this was rebuilt: the old component kept its whole round in local state of
- * a page that could be unmounted (a tab refocus remounted the module page), used
- * a chain of setTimeouts for the clock, ran per-bubble JS animations, never told
- * the player which category to blast, and "Play again" re-randomised everything.
- *
- * Now: all rules live in a pure reducer (lib/gameLogic.ts, unit-tested); the
- * clock is a deadline, not a tick count; hiding the tab pauses the round; the
- * attempt (question bank, shuffle, round state) is saved per tab and restored,
- * paused, after a remount or refresh; bubbles drift with CSS only.
- */
-export default function BlastGame({ module: mod, complete, onComplete }: { module: Module; complete: boolean; onComplete: () => void }) {
-  const target = mod.steps.game.blastTarget;
-  const { attempt, progress: state, setProgress, newAttempt, restoredAt } = useAttempt<BlastState>(mod.id, 'sort', 'blast', initialBlastState);
+/** One prompt at a time, four moving choices, and a deadline-based clock. */
+export default function BlastGame({ module: mod, complete, onComplete, onExit }: { module: Module; complete: boolean; onComplete: () => void; onExit: () => void }) {
+  const { attempt, progress: state, setProgress, newAttempt } = useAttempt<BlastState>(mod.id, 'sort', 'blast', initialBlastState);
 
   const dispatch = useCallback((action: BlastAction) => setProgress((s) => blastReducer(s, action)), [setProgress]);
 
-  const cards = useMemo(() => getSortCards(mod, attempt.bank), [mod, attempt.bank]);
-  const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
-  const targets = useMemo(() => cards.filter((c) => c.bucket === target).length, [cards, target]);
+  const bankCards = useMemo(() => getSortCards(mod, attempt.bank), [mod, attempt.bank]);
+  const questions = useMemo(() => buildBlastQuestions(bankCards, attempt.seed).map((question, index) => ({
+    prompt: `Which card belongs in “${question.answer.bucket}”?`,
+    answerId: `${index}:${question.answer.id}`,
+    choices: question.choices.map((card) => ({ ...card, id: `${index}:${card.id}` })),
+  })), [bankCards, attempt.seed]);
+  const cardById = useMemo(() => new Map(questions.flatMap((question) => question.choices).map((card) => [card.id, card])), [questions]);
+  const answered = state.hit.length + state.wrong.length;
+  const currentQuestion = questions[Math.min(answered, questions.length - 1)];
+  const roundOrder = useMemo(() => currentQuestion?.choices.map((card) => card.id) ?? [], [currentQuestion]);
 
-  // A reload/remount mid-round must never resume a live clock by itself.
+  // Leaving Blast (exit, another page, refresh) throws the round away: coming back always lands on
+  // a fresh "ready" screen with a new shuffle. `fresh` keeps the stale saved round from flashing.
+  const resetOnce = useRef(false);
+  const [fresh, setFresh] = useState(state.status === 'ready');
   useEffect(() => {
-    if (restoredAt !== null) dispatch({ type: 'restore', savedAt: restoredAt });
-    // Only once, for the state restored at mount.
+    if (!resetOnce.current) {
+      resetOnce.current = true;
+      if (state.status !== 'ready') newAttempt();
+    }
+    setFresh(true);
+    // Only once, for whatever was saved at mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -77,15 +75,15 @@ export default function BlastGame({ module: mod, complete, onComplete }: { modul
   }, [state.status, dispatch]);
 
   const start = () => {
-    const rand = mulberry32(attempt.seed);
-    const order = seededShuffle(cards, rand).map((c) => c.id);
-    dispatch({ type: 'start', attemptId: `${attempt.bank}-${attempt.seed}`, bankId: attempt.bank, seed: attempt.seed, order, targets, now: Date.now() });
+    const order = questions.flatMap((question) => question.choices.map((card) => card.id));
+    dispatch({ type: 'start', attemptId: `${attempt.bank}-${attempt.seed}`, bankId: attempt.bank, seed: attempt.seed, order, targets: questions.length, mode: 'prompt', now: Date.now() });
   };
 
   const blast = useCallback(
-    (card: GameCard) => dispatch({ type: 'blast', id: card.id, correct: card.bucket === target, now: Date.now() }),
-    [dispatch, target],
+    (card: GameCard) => dispatch({ type: 'blast', id: card.id, correct: card.id === currentQuestion?.answerId, now: Date.now() }),
+    [dispatch, currentQuestion],
   );
+
 
   const finishButton = (
     <button
@@ -93,7 +91,7 @@ export default function BlastGame({ module: mod, complete, onComplete }: { modul
       onClick={onComplete}
       disabled={complete}
       className={`inline-flex items-center gap-2 text-sm px-5 py-2.5 rounded-full transition-colors ${
-        complete ? 'bg-sky-400/10 border border-sky-400/40 text-sky-300 cursor-default' : 'bg-white text-black hover:bg-white/90'
+        complete ? 'blast-finish-complete cursor-default' : 'blast-primary'
       }`}
     >
       {complete ? <CheckCircle2 className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
@@ -101,22 +99,31 @@ export default function BlastGame({ module: mod, complete, onComplete }: { modul
     </button>
   );
 
+  if (!fresh) return null;
+
+  if (state.status !== 'ready' && state.mode !== 'prompt') {
+    return <section className="blast-arena max-w-5xl p-5"><h2 className="text-2xl font-semibold">Blast has a new format</h2><p className="blast-muted mt-2 text-sm">Start a fresh round to play with moving answer choices.</p><button type="button" onClick={newAttempt} className="blast-primary mt-5 rounded-full px-5 py-2.5 text-sm">Start new Blast</button></section>;
+  }
+
   // ── ready ──────────────────────────────────────────────────────────────
   if (state.status === 'ready') {
     return (
-      <div className="max-w-xl">
-        <div className="border-t border-white/10 pt-8 text-center">
-          <Target className="w-9 h-9 text-sky-300 mx-auto mb-4" strokeWidth={1.25} />
-          <p className="text-white/50 text-xs uppercase tracking-widest mb-2">Your target</p>
-          <p className="text-white text-xl font-normal mb-3">Blast every card that is “{target}”</p>
-          <p className="text-white/50 text-xs mb-6 max-w-sm mx-auto leading-relaxed">
-            {BLAST_SECONDS} seconds · {targets} correct target{targets === 1 ? '' : 's'} hidden among {cards.length - targets} decoys. A wrong blast costs {BLAST_MISS_PENALTY_MS / 1000} seconds.
-          </p>
-          <button type="button" onClick={start} className="inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-6 py-2.5 rounded-full hover:bg-white/90 transition-colors">
-            Start
-          </button>
+      <section className="blast-arena relative max-w-5xl p-2 sm:p-5">
+        <div className="relative z-10">
+          <div>
+            <p className="blast-eyebrow mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em]"><Crosshair className="h-3.5 w-3.5" /> Blast</p>
+            <h2 className="max-w-xl text-3xl font-semibold leading-tight sm:text-4xl">Find the answer. Pop the target.</h2>
+            <p className="blast-muted mt-3 max-w-lg text-sm leading-relaxed">A prompt appears above moving answer targets. Hit the right one to score. A wrong shot costs one point and shows the answer.</p>
+            <div className="mt-6 flex flex-wrap gap-2 text-xs">
+              <span className="blast-chip rounded-full px-3 py-2">{BLAST_SECONDS}s on the clock</span>
+              <span className="blast-chip rounded-full px-3 py-2">{questions.length} prompts</span>
+              <span className="blast-chip rounded-full px-3 py-2">4 moving choices</span>
+              <span className="blast-chip rounded-full px-3 py-2">+1 right · −1 wrong</span>
+            </div>
+            <button type="button" onClick={start} className="blast-primary mt-8 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"><Zap className="h-4 w-4" /> Start blasting</button>
+          </div>
         </div>
-      </div>
+      </section>
     );
   }
 
@@ -124,36 +131,35 @@ export default function BlastGame({ module: mod, complete, onComplete }: { modul
   if (state.status === 'ended') {
     const stars = blastStars(state);
     const cleared = state.endReason === 'cleared';
-    const missedTargets = state.order.map((id) => cardById.get(id)).filter((c): c is GameCard => !!c && c.bucket === target && !state.hit.includes(c.id));
-    const wrongBlasts = state.wrong.map((id) => cardById.get(id)).filter((c): c is GameCard => !!c);
-    const review = [...missedTargets.map((c) => ({ c, kind: 'missed' as const })), ...wrongBlasts.map((c) => ({ c, kind: 'wrong' as const }))];
+    const review = state.wrong.map((id) => {
+      const index = Number(id.slice(0, id.indexOf(':')));
+      return { chosen: cardById.get(id), question: questions[index] };
+    }).filter((item) => item.chosen && item.question);
     return (
-      <div className="max-w-xl">
-        <div className="border-t border-white/10 pt-8 text-center">
+      <section className="blast-arena relative max-w-5xl p-2 sm:p-5">
+        <div className="relative z-10 mx-auto max-w-2xl text-center">
           <div className="flex justify-center gap-1 mb-3" aria-label={`${stars} of 3 stars`}>
             {[0, 1, 2].map((i) => (
-              <Star key={i} className={`w-6 h-6 ${i < stars ? 'text-amber-300 fill-amber-300' : 'text-white/20'}`} strokeWidth={1.5} />
+              <Star key={i} className={`w-6 h-6 ${i < stars ? 'text-amber-500 fill-amber-500' : 'blast-muted'}`} strokeWidth={1.5} />
             ))}
           </div>
-          <p className="text-white/40 text-xs uppercase tracking-widest mb-2">{cleared ? 'Cleared' : 'Time up'}</p>
-          <p className="text-white text-3xl font-light mb-1">
+          <p className="blast-accent text-xs font-semibold uppercase tracking-[0.2em] mb-2">{cleared ? 'Round complete' : 'Time up'}</p>
+          <p className="text-4xl font-semibold mb-1">
             {state.hit.length}/{state.targets}
           </p>
-          <p className="text-white/50 text-sm mb-1">
+          <p className="blast-muted text-sm mb-1">
             {state.score} points · best streak {state.bestStreak} · {state.wrong.length} wrong
           </p>
-          {cleared && <p className="text-white/40 text-xs mb-1">{Math.ceil(state.remainingMs / 1000)}s left on the clock</p>}
+          {cleared && <p className="blast-muted text-xs mb-1">{Math.ceil(state.remainingMs / 1000)}s left on the clock</p>}
 
           {review.length > 0 && (
-            <div className="text-left mt-6 rounded-xl border border-white/10 p-4">
-              <p className="text-white/40 text-xs uppercase tracking-widest mb-3">Worth another look</p>
+            <div className="blast-review text-left mt-6 rounded-2xl p-5">
+              <p className="blast-accent text-xs font-semibold uppercase tracking-widest mb-3">Worth another look</p>
               <ul className="space-y-3">
-                {review.map(({ c, kind }) => (
-                  <li key={`${kind}-${c.id}`} className="text-xs leading-relaxed">
-                    <span className="text-white/80">{c.text}</span>
-                    <span className={`block mt-0.5 ${kind === 'missed' ? 'text-amber-200/80' : 'text-red-200/80'}`}>
-                      {kind === 'missed' ? 'You missed this target' : `Not a “${target}” card; it is “${c.bucket}”`}. {c.why}
-                    </span>
+                {review.map(({ chosen, question }) => (
+                  <li key={chosen!.id} className="text-xs leading-relaxed">
+                    <span>{question.prompt}</span>
+                    <span className="blast-review-wrong block mt-0.5">You shot “{chosen!.text}”. The answer was “{cardById.get(question.answerId)?.text}”.</span>
                   </li>
                 ))}
               </ul>
@@ -164,160 +170,125 @@ export default function BlastGame({ module: mod, complete, onComplete }: { modul
             <button
               type="button"
               onClick={newAttempt}
-              className="inline-flex items-center gap-2 text-sm px-5 py-2.5 rounded-full border border-white/15 text-white/70 hover:text-white hover:border-white/30 transition-colors"
+              className="blast-secondary inline-flex items-center gap-2 text-sm px-5 py-2.5 rounded-full transition-colors"
             >
               <RotateCw className="w-3.5 h-3.5" />
               Play again with new cards
             </button>
-            {finishButton}
+            {cleared && finishButton}
           </div>
         </div>
-      </div>
+      </section>
     );
   }
 
   // ── playing / paused ───────────────────────────────────────────────────
   const paused = state.status === 'paused';
   const last = state.lastId ? cardById.get(state.lastId) : undefined;
-  const lastCorrect = last ? last.bucket === target : false;
+  const lastCorrect = !!state.lastId && state.hit.includes(state.lastId);
+  const lastQuestion = state.lastId ? questions[Number(state.lastId.slice(0, state.lastId.indexOf(':')))] : undefined;
   const source = last?.sourceId ? getSource(last.sourceId) : undefined;
+  const level = 1 + Math.floor(state.hit.length / 2);
 
   return (
-    <div className="max-w-2xl">
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <p className="text-white/70 text-sm font-light min-w-0">
-          Blast every <span className="text-white font-normal">“{target}”</span> card
-        </p>
-        <div className="flex items-center gap-3 shrink-0">
-          <Clock state={state} />
+    <section className="blast-arena blast-immersive fixed inset-0 z-[200] flex flex-col">
+      <header className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-3 blast-bar border-b px-4 blast-divider sm:h-16 sm:px-8">
+        <p className="flex items-center gap-2.5 text-base font-bold"><Target className="blast-accent h-5 w-5" /> Blast</p>
+        <p className="hidden truncate text-sm font-semibold sm:block">{mod.title} Quiz</p>
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => dispatch({ type: paused ? 'resume' : 'pause', now: Date.now() })}
             aria-label={paused ? 'Resume' : 'Pause'}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-white/15 text-white/60 hover:text-white hover:border-white/30 transition-colors"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors blast-iconbtn"
           >
-            {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
           </button>
+          <button type="button" onClick={onExit} aria-label="Exit Blast" className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors blast-iconbtn"><X className="h-5 w-5" /></button>
         </div>
+      </header>
+      <div className="relative z-10 shrink-0 px-4 py-3 text-center sm:px-10 sm:py-4">
+        <p aria-live="polite" className="blast-question mx-auto max-w-5xl text-lg font-bold leading-snug sm:text-2xl">{currentQuestion?.prompt}</p>
       </div>
-      <p className="text-white/40 text-xs mb-3" aria-live="polite">
-        {state.hit.length}/{state.targets} cleared · {state.score} pts{state.streak > 1 ? ` · streak ${state.streak}` : ''}
-      </p>
+      <TimeBar state={state} />
 
-      <div className="relative rounded-2xl liquid-glass overflow-hidden min-h-[380px]">
-        <Field order={state.order} cardById={cardById} seed={state.seed} hit={state.hit} wrong={state.wrong} onBlast={blast} disabled={paused} />
+      <div className="relative z-10 min-h-0 flex-1">
+        <BlastField order={roundOrder} cardById={cardById} correctId={currentQuestion?.answerId ?? ''} hit={state.hit} wrong={state.wrong} onBlast={blast} disabled={paused} />
+        <TimeNumber state={state} />
+
+        <div className="pointer-events-none absolute bottom-3 left-4 z-20 w-40 text-xs font-bold sm:left-7 sm:w-52">
+          <p className="flex justify-between blast-level"><span>Lvl {level}</span><span>{state.hit.length}/{state.targets}</span></p>
+          <span className="blast-track mt-1.5 block h-2 overflow-hidden rounded-full"><span className="blast-level-fill block h-full rounded-full transition-[width] duration-300" style={{ width: `${(state.hit.length / Math.max(1, state.targets)) * 100}%` }} /></span>
+        </div>
+        <div className="pointer-events-none absolute bottom-3 right-4 z-20 w-40 text-right text-xs font-bold sm:right-7 sm:w-52">
+          <p className="blast-muted">Streak</p>
+          <span className="mt-1.5 flex gap-1" aria-label={`Streak ${state.streak}`}>
+            {Array.from({ length: 10 }, (_, i) => <span key={i} className="blast-streak-seg" data-on={i < state.streak} />)}
+          </span>
+        </div>
+
+        {last && !paused && (
+          <div key={state.lastId} aria-live="polite" className={`blast-toast absolute left-1/2 top-2 z-30 w-[min(92%,34rem)] -translate-x-1/2 rounded-2xl border p-3 text-xs ${lastCorrect ? 'blast-feedback-correct' : 'blast-feedback-wrong'}`}>
+            <span className="flex gap-2">
+              {lastCorrect ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
+              <span>
+                {lastCorrect ? '+1 point. ' : '−1 point. '}
+                {lastCorrect ? last.why : `The answer was “${lastQuestion ? cardById.get(lastQuestion.answerId)?.text : ''}”. ${lastQuestion ? cardById.get(lastQuestion.answerId)?.why : ''}`}
+                {source && (
+                  <a href={source.url} target="_blank" rel="noreferrer" className="blast-accent block mt-1 underline">
+                    Source: {source.title}
+                  </a>
+                )}
+              </span>
+            </span>
+          </div>
+        )}
+
         {paused && (
-          <div role="dialog" aria-label="Game paused" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 backdrop-blur-md text-center p-6">
-            <Pause className="w-8 h-8 text-white/70" strokeWidth={1.25} />
-            <p className="text-white text-lg font-normal">Paused</p>
-            <p className="text-white/50 text-xs">Your round is saved. The clock is stopped.</p>
+          <div role="dialog" aria-label="Game paused" className="blast-paused absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 p-6 text-center backdrop-blur-md">
+            <Pause className="blast-accent h-8 w-8" strokeWidth={1.25} />
+            <p className="text-xl font-semibold">Paused</p>
+            <p className="blast-muted text-xs">Your round is saved. The clock is stopped.</p>
             <button
               type="button"
               autoFocus
               onClick={() => dispatch({ type: 'resume', now: Date.now() })}
-              className="mt-1 inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-6 py-2.5 rounded-full hover:bg-white/90 transition-colors"
+              className="blast-primary mt-1 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-medium transition-colors"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="h-3.5 w-3.5" />
               Resume
             </button>
           </div>
         )}
       </div>
-
-      <div aria-live="polite" className="min-h-[3.25rem]">
-        {last && (
-          <div className={`mt-3 rounded-xl p-3 text-xs flex gap-2 ${lastCorrect ? 'bg-emerald-400/10 text-emerald-200' : 'bg-red-400/10 text-red-200'}`}>
-            {lastCorrect ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" /> : <XCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />}
-            <span>
-              {lastCorrect ? '' : `−${BLAST_MISS_PENALTY_MS / 1000}s. `}
-              {last.why}
-              {source && (
-                <a href={source.url} target="_blank" rel="noreferrer" className="block mt-1 text-sky-300/80 hover:text-sky-200">
-                  Source: {source.title}
-                </a>
-              )}
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
+    </section>
   );
 }
 
-/** Countdown. Owns its own 100 ms re-render so the bubble field never re-renders for the clock. */
-function Clock({ state }: { state: BlastState }) {
+/** Re-renders every 100 ms while playing so the field itself never re-renders for the clock. */
+function useRemainingMs(state: BlastState) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (state.status !== 'playing') return;
     const id = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(id);
   }, [state.status]);
-  const ms = blastRemaining(state, state.status === 'playing' ? now : Date.now());
-  const pct = Math.max(0, Math.min(100, (ms / state.totalMs) * 100));
+  return blastRemaining(state, state.status === 'playing' ? now : Date.now());
+}
+
+/** Thin bar under the question that fills as time runs out. */
+function TimeBar({ state }: { state: BlastState }) {
+  const ms = useRemainingMs(state);
+  const elapsed = Math.max(0, Math.min(100, (1 - ms / state.totalMs) * 100));
   return (
-    <span className="inline-flex flex-col items-end gap-1">
-      <span className={`inline-flex items-center gap-1.5 text-xs tabular-nums ${ms < 8000 ? 'text-red-300' : 'text-white/60'}`}>
-        <Timer className="w-3.5 h-3.5" />
-        {Math.ceil(ms / 1000)}s
-      </span>
-      <span className="block w-20 h-1 rounded-full bg-white/10 overflow-hidden" aria-hidden="true">
-        <span className={`block h-full ${ms < 8000 ? 'bg-red-400/80' : 'bg-sky-400/70'}`} style={{ width: `${pct}%` }} />
-      </span>
-    </span>
+    <div className="blast-timebar relative z-10 h-2 shrink-0" role="progressbar" aria-label="Time elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsed)}>
+      <div className="blast-timebar-fill h-full" data-low={ms < 8000} style={{ width: `${elapsed}%` }} />
+    </div>
   );
 }
 
-/** The bubble grid. Memoised: it re-renders only when a bubble is blasted, never on clock ticks. */
-const Field = memo(function Field({
-  order,
-  cardById,
-  seed,
-  hit,
-  wrong,
-  onBlast,
-  disabled,
-}: {
-  order: string[];
-  cardById: Map<string, GameCard>;
-  seed: number;
-  hit: string[];
-  wrong: string[];
-  onBlast: (card: GameCard) => void;
-  disabled: boolean;
-}) {
-  const layout = useMemo(() => blastLayout(order, seed), [order, seed]);
-  return (
-    <div role="group" aria-label="Blast field" className="grid grid-cols-3 sm:grid-cols-4 gap-3 p-4 place-items-center">
-      {layout.map((l) => {
-        const card = cardById.get(l.id);
-        if (!card) return null;
-        const state = hit.includes(l.id) ? 'hit' : wrong.includes(l.id) ? 'wrong' : 'idle';
-        return (
-          <button
-            key={l.id}
-            type="button"
-            disabled={disabled || state !== 'idle'}
-            onClick={() => onBlast(card)}
-            data-state={state}
-            aria-label={card.text}
-            className={`blast-bubble rounded-full border flex items-center justify-center text-center p-2 transition-colors ${
-              state === 'wrong' ? 'border-red-400/60 bg-red-400/15' : 'border-sky-400/30 bg-sky-400/10 hover:bg-sky-400/20 hover:border-sky-400/50'
-            }`}
-            style={
-              {
-                width: l.size,
-                height: l.size,
-                '--bx': `${l.dx}px`,
-                '--by': `${l.dy}px`,
-                '--dur': `${l.dur}s`,
-                '--delay': `${l.delay}s`,
-              } as React.CSSProperties
-            }
-          >
-            <span className="text-white/85 text-[10px] leading-tight line-clamp-4">{card.text}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-});
+/** Big faded seconds counter at the top of the field. */
+function TimeNumber({ state }: { state: BlastState }) {
+  const ms = useRemainingMs(state);
+  return <p className="blast-time-number pointer-events-none absolute left-1/2 top-2 z-0 -translate-x-1/2 text-3xl font-bold tabular-nums" data-low={ms < 8000} aria-hidden="true">{Math.ceil(ms / 1000)}</p>;
+}
