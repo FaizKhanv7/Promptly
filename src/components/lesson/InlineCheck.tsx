@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { newSeed, shuffleChoices, mulberry32 } from '../../lib/gameLogic';
+import { recordLearning } from '../../lib/learningEvents';
+import LessonAssist from './LessonAssist';
 import { CheckCircle2, XCircle, HelpCircle } from 'lucide-react';
 import type { InlineQuestion } from '../../data/modules';
 import { getSource } from '../../data/sources';
@@ -7,7 +9,7 @@ import { getSource } from '../../data/sources';
 // An ungraded "quick check" embedded mid-article. Immediate feedback,
 // re-answerable, purely to help the student notice whether the section
 // actually landed before they move on.
-export default function InlineCheck({ question }: { question: InlineQuestion }) {
+export default function InlineCheck({ question, moduleId }: { question: InlineQuestion; moduleId: string }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [seed] = useState(newSeed);
   const shown = useMemo(() => shuffleChoices(question, mulberry32(seed)), [question, seed]);
@@ -31,7 +33,7 @@ export default function InlineCheck({ question }: { question: InlineQuestion }) 
             <button
               key={i}
               type="button"
-              onClick={() => setSelected(i)}
+              onClick={() => { setSelected(i); recordLearning({ source: 'lesson', concept: moduleId, activity: question.id, correct: i === question.correctIndex }); }}
               className={`text-left text-sm px-4 py-2.5 rounded-lg border transition-colors flex items-center gap-2.5 ${
                 showState && isCorrect
                   ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200'
@@ -51,6 +53,7 @@ export default function InlineCheck({ question }: { question: InlineQuestion }) 
       {selected !== null && (
         <div className="mt-4 pt-4 border-t border-white/10">
           <p className="text-white/60 text-xs font-light leading-relaxed">{question.explanation}</p>
+          <LessonAssist key={selected} moduleId={moduleId} questionId={question.id} choiceIndex={selected} reviewed={question.explanation} />
           {source && (
             <a
               href={source.url}

@@ -1,3 +1,4 @@
+import LessonAssist from './LessonAssist';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Play, Pause, Square, Volume2 } from 'lucide-react';
 import type { ArticleSection } from '../../data/modules';
@@ -6,6 +7,7 @@ import { speak, stopSpeaking } from '../../lib/speechPulse';
 import InlineCheck from './InlineCheck';
 
 type ArticleStepProps = {
+  moduleId: string;
   sections: ArticleSection[];
   complete: boolean;
   onComplete: () => void;
@@ -16,7 +18,7 @@ type ArticleStepProps = {
 
 const sectionText = (s: ArticleSection) => `${s.heading}. ${s.paragraphs.join(' ')}`;
 
-export default function ArticleStep({ sections, complete, onComplete, onNext, nextLabel }: ArticleStepProps) {
+export default function ArticleStep({ moduleId, sections, complete, onComplete, onNext, nextLabel }: ArticleStepProps) {
   // A real audio-first path through the article, not a novelty: reads
   // section by section using the same browser TTS as the assistant. A
   // session counter guards against speechSynthesis.cancel()'s onend/onerror
@@ -147,7 +149,8 @@ export default function ArticleStep({ sections, complete, onComplete, onNext, ne
               </div>
             )}
 
-            {section.checkpoint && <InlineCheck question={section.checkpoint} />}
+            <LessonAssist moduleId={moduleId} sectionId={section.id} reviewed={section.paragraphs[0]} />
+            {section.checkpoint && <InlineCheck moduleId={moduleId} question={section.checkpoint} />}
           </section>
         ))}
       </div>

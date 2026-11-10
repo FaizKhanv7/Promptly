@@ -12,6 +12,7 @@ import type { QuizResponse } from '../components/lesson/QuizStep';
 
 const BADGE_DATES_STORAGE_KEY = 'neuron-badge-dates-v1';
 const BONUS_XP_STORAGE_KEY = 'neuron-bonus-xp-v1';
+const GUEST_PROGRESS_KEY = 'promptly-guest-progress-v1';
 
 export type XpCelebration = { id: string; amount: number; label: string };
 type BonusXpAwards = Record<string, number>;
@@ -84,11 +85,23 @@ function loadBonusXp(): BonusXpAwards {
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [completedSteps, setCompletedSteps] = useState<Set<string>>(() => new Set());
-  const [quizAttempts, setQuizAttempts] = useState<QuizAttempts>({});
+  const [guestSave] = useState(() => {
+    if (user) return { steps: [], quizzes: {} };
+    try {
+      const value = JSON.parse(localStorage.getItem(accountStorageKey(GUEST_PROGRESS_KEY)) || '{}');
+      const validSteps = new Set(MODULES.flatMap(m => STEP_ORDER.map(s => stepId(m.id, s))));
+      return { steps: Array.isArray(value.steps) ? value.steps.filter((id: unknown) => typeof id === 'string' && validSteps.has(id)) : [], quizzes: value.quizzes && typeof value.quizzes === 'object' ? value.quizzes : {} };
+    } catch { return { steps: [], quizzes: {} }; }
+  });
+  const [completedSteps, setCompletedSteps] = useState<Set<string>>(() => new Set(guestSave.steps));
+  const [quizAttempts, setQuizAttempts] = useState<QuizAttempts>(guestSave.quizzes);
   const [bonusXp, setBonusXp] = useState<BonusXpAwards>(loadBonusXp);
   const [xpCelebration, setXpCelebration] = useState<XpCelebration | null>(null);
   const [syncState, setSyncState] = useState<'local' | 'syncing' | 'synced' | 'error'>(user ? 'syncing' : 'local');
+  useEffect(() => {
+    if (user) return;
+    try { localStorage.setItem(accountStorageKey(GUEST_PROGRESS_KEY), JSON.stringify({ steps: [...completedSteps], quizzes: quizAttempts })); } catch { /* Optional device persistence. */ }
+  }, [completedSteps, quizAttempts, user]);
 
   // Companion training state lives in its own localStorage keys (see
   // lib/companion.ts), written directly by the Companion page rather than

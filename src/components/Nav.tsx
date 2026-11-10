@@ -13,7 +13,8 @@ const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.modules', to: '/modules' },
   { key: 'nav.blasts', to: '/blasts' },
   { key: 'nav.arena', to: '/arena' },
-  { key: 'nav.leaderboard', to: '/leaderboard' },
+  { key: 'nav.tour', to: '/tour' },
+  { key: 'nav.reference', to: '/reference' },
 ];
 
 export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) {
@@ -81,7 +82,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
         </Link>
 
         <div className="hidden lg:flex items-center gap-1.5">
-          {signedIn && NAV_LINKS.map((link) => (
+          {NAV_LINKS.map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -179,7 +180,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             </button>
 
             <div className="relative z-[56] h-full flex flex-col items-center justify-center gap-6">
-              {signedIn && NAV_LINKS.map((link, i) => (
+              {NAV_LINKS.map((link, i) => (
                 <motion.div
                   key={link.to}
                   initial={{ opacity: 0, y: 20 }}

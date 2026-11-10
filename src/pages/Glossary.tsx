@@ -1,3 +1,4 @@
+import { conceptMatches } from '../lib/conceptSearch';
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { GLOSSARY, GLOSSARY_CATEGORIES, type GlossaryTerm } from '../data/glossary';
@@ -11,7 +12,7 @@ export default function Glossary() {
     return GLOSSARY.filter((t) => {
       if (category !== 'All' && t.category !== category) return false;
       if (!q) return true;
-      return t.term.toLowerCase().includes(q) || t.definition.toLowerCase().includes(q);
+      return conceptMatches(`${t.term} ${t.definition}`, q);
     });
   }, [query, category]);
 
@@ -34,7 +35,8 @@ export default function Glossary() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search terms..."
+              aria-label="Search AI concepts"
+              placeholder="Try why AI makes things up…"
               className="w-full bg-white/5 border border-white/10 rounded-full pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-sky-400/40"
             />
           </div>

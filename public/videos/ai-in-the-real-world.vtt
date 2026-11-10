@@ -1,0 +1,160 @@
+WEBVTT
+
+00:00:00.070 --> 00:00:02.940
+AI isn’t only a chatbot. It shows up
+
+00:00:02.940 --> 00:00:07.230
+in laboratories, hospitals, cars, shopping apps, and banks.
+
+00:00:07.740 --> 00:00:09.680
+What it does— and who makes the final
+
+00:00:09.680 --> 00:00:13.130
+decision— depends on the setting. Start with science.
+
+00:00:13.690 --> 00:00:16.390
+Proteins do important jobs in living things, and
+
+00:00:16.390 --> 00:00:20.710
+their three-dimensional shapes matter. AlphaFold, developed by Google
+
+00:00:20.710 --> 00:00:23.770
+DeepMind, predicts a protein’s shape from its sequence.
+
+00:00:24.240 --> 00:00:26.440
+The work behind it earned Demis Hassabis and
+
+00:00:26.440 --> 00:00:29.430
+John Jumper half of the 2024 Nobel Prize
+
+00:00:29.430 --> 00:00:32.760
+in Chemistry. In healthcare, AI might flag an
+
+00:00:32.760 --> 00:00:35.500
+area on a scan for closer review. That’s
+
+00:00:35.550 --> 00:00:38.870
+assistive AI: it helps a trained professional notice
+
+00:00:38.930 --> 00:00:42.020
+or process something. A clinician still evaluates the
+
+00:00:42.020 --> 00:00:44.790
+result and makes the medical decision. An AI
+
+00:00:44.790 --> 00:00:48.260
+flag is not a diagnosis by itself. Now
+
+00:00:48.290 --> 00:00:52.540
+let’s look at cars. The SAE J3016 standard
+
+00:00:52.580 --> 00:00:55.620
+describes six levels of driving automation, from Level
+
+00:00:55.620 --> 00:00:59.220
+Zero to Level Five. Automatic emergency braking that
+
+00:00:59.220 --> 00:01:01.850
+intervenes only for a moment is Level Zero.
+
+00:01:02.300 --> 00:01:05.580
+It doesn’t continuously drive the car. Adaptive cruise
+
+00:01:05.580 --> 00:01:08.100
+control alone is Level One because it helps
+
+00:01:08.100 --> 00:01:11.920
+control speed while the driver steers. Lane-centering alone
+
+00:01:11.920 --> 00:01:14.360
+is also Level One: it helps steer while
+
+00:01:14.360 --> 00:01:17.400
+the driver controls speed. When a car assists
+
+00:01:17.400 --> 00:01:20.370
+with steering and speed together, that’s Level Two.
+
+00:01:20.880 --> 00:01:22.710
+The driver must still watch the road and
+
+00:01:22.710 --> 00:01:25.320
+be ready to act. At Level Three, a
+
+00:01:25.320 --> 00:01:28.020
+system can drive under specific conditions, and the
+
+00:01:28.020 --> 00:01:30.690
+driver may stop monitoring until the system asks
+
+00:01:30.690 --> 00:01:33.740
+them to take over. A driverless robotaxi that
+
+00:01:33.740 --> 00:01:36.120
+operates only in a mapped zone is Level
+
+00:01:36.120 --> 00:01:39.140
+Four. Level Five would mean driving under all
+
+00:01:39.140 --> 00:01:42.450
+conditions without a human driver. The key question
+
+00:01:42.450 --> 00:01:44.520
+is not what a feature is called. It’s
+
+00:01:44.520 --> 00:01:47.150
+what the system actually controls— and what the
+
+00:01:47.150 --> 00:01:50.420
+human still has to do. AI also shapes
+
+00:01:50.420 --> 00:01:53.600
+what you see online. A recommendation system uses
+
+00:01:53.650 --> 00:01:56.610
+patterns in activity to predict which video, song,
+
+00:01:56.670 --> 00:01:59.630
+or product you might want next. Those suggestions
+
+00:01:59.630 --> 00:02:02.010
+can be useful, but they also influence what
+
+00:02:02.050 --> 00:02:05.960
+gets your attention. In finance, algorithmic lending uses
+
+00:02:05.960 --> 00:02:09.620
+models to help evaluate credit applications. A computer’s
+
+00:02:09.620 --> 00:02:13.600
+decision is not automatically fair or self-explanatory. In
+
+00:02:13.600 --> 00:02:16.740
+the United States, lenders using complex AI models
+
+00:02:16.740 --> 00:02:19.610
+still have to give specific, accurate reasons when
+
+00:02:19.610 --> 00:02:22.380
+they deny credit. Who works on these systems?
+
+00:02:23.040 --> 00:02:26.320
+A data scientist prepares and analyzes data, studies
+
+00:02:26.350 --> 00:02:28.890
+patterns, and helps test whether a model works
+
+00:02:28.890 --> 00:02:33.540
+as intended. Doctors, engineers, designers, and policy experts
+
+00:02:33.630 --> 00:02:36.350
+bring knowledge from their own fields, too. Across
+
+00:02:36.420 --> 00:02:39.890
+every industry, ask three questions: What is the
+
+00:02:39.890 --> 00:02:42.580
+AI doing? How do we check its result?
+
+00:02:43.010 --> 00:02:45.980
+And which human is responsible for the decision?

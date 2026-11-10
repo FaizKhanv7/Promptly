@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { accountStorageKey } from '../lib/accountStorage';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Undo2 } from 'lucide-react';
 import { MODULES, getModule, XP, STEP_ORDER, STEP_LABELS, type StepId } from '../data/modules';
@@ -30,6 +32,8 @@ export default function ModulePage() {
   const currentStep: StepId = (STEP_ORDER as string[]).includes(stepParam ?? '') ? (stepParam as StepId) : 'article';
   const modeParam = searchParams.get('mode');
   const gameMode: GameMode | null = currentStep === 'game' && (GAME_MODES as string[]).includes(modeParam ?? '') ? (modeParam as GameMode) : null;
+
+  useEffect(() => { if (mod) { try { localStorage.setItem(accountStorageKey('promptly-last-lesson'), JSON.stringify({ moduleId: mod.id, step: currentStep })); } catch { /* Optional resume. */ } } }, [mod, currentStep]);
 
   const setGameMode = (mode: GameMode | null) => setSearchParams(mode ? { step: 'game', mode } : { step: 'game' });
 
@@ -108,6 +112,7 @@ export default function ModulePage() {
             {currentStep === 'article' && (
               <ArticleStep
                 key={mod.id}
+                moduleId={mod.id}
                 sections={mod.steps.article.sections}
                 complete={stepComplete('article')}
                 onComplete={() => completeStep(mod.id, 'article')}

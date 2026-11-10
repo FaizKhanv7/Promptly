@@ -1,370 +1,799 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Dices, Pause, Play, RotateCcw, Thermometer, User, X } from 'lucide-react';
-import ChapterPath from '../components/tour/ChapterPath';
-import PromptTray from '../components/tour/PromptTray';
-import useTypewriter from '../components/tour/useTypewriter';
-import TourWorld from '../components/tour/world/TourWorld';
-import { restPose } from '../components/tour/world/path';
-import { CHAPTERS } from '../components/tour/chapters';
-import { buildTourData, DEFAULT_PROMPT } from '../components/tour/tourModel';
-import { useProgress } from '../context/ProgressContext';
-import '../components/tour/tour.css';
+import {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Link } from "react-router-dom";
+import { useReducedMotion } from "framer-motion";
+import { decode, encode } from "gpt-tokenizer";
+import {
+  CHAPTERS,
+  CINEMA_DURATION,
+  LAST_CHAPTER,
+  TOKEN_LIMIT,
+  buildCues,
+  captionAt,
+  cardOpacity,
+  cinemaChapter,
+  smooth,
+  typedCount,
+  watchedWholeCinema,
+  type CinemaClock,
+} from "../components/tour/film/timeline";
+import { wordLimit } from "../components/tour/film/layout";
+import { createFilmAudio, type FilmAudio } from "../components/tour/film/audio/engine";
+import {
+  REVIEWED_ANSWER,
+  REVIEWED_PROMPT,
+} from "../components/tour/reviewedExample";
+import { useProgress } from "../context/ProgressContext";
+import { learningTask, type LearningResult } from "../lib/learningAi";
+import { accountStorageKey } from "../lib/accountStorage";
+import { recordLearning } from "../lib/learningEvents";
+import "../components/tour/cinema.css";
 
-type Position = { chapter: number; beat: number };
+const World = lazy(() => import("../components/tour/film/FilmWorld"));
+export const TOUR_XP_AWARD_ID = "ai-tour-complete";
+const SAVE = "promptly-cinema-v4";
+const FINALE_AT = CHAPTERS[LAST_CHAPTER].at + 9;
+const IDEAS = [
+  "Why is the Earth round?",
+  "Why is the sky blue?",
+  "How do vaccines work?",
+];
 
-const EASE = [0.16, 1, 0.3, 1] as const;
-const FINALE = CHAPTERS.length - 1;
-export const TOUR_XP_AWARD_ID = 'ai-tour-complete';
+function loadCinema() {
+  try {
+    const value = JSON.parse(
+      localStorage.getItem(accountStorageKey(SAVE)) || "null",
+    );
+    if (
+      value &&
+      typeof value.prompt === "string" &&
+      value.prompt.length <= 600 &&
+      Number.isFinite(value.time) &&
+      value.time >= 0 &&
+      value.time < CINEMA_DURATION - 1 &&
+      Array.isArray(value.seen)
+    )
+      return {
+        prompt: value.prompt as string,
+        time: value.time as number,
+        seen: value.seen.filter(
+          (n: unknown) =>
+            Number.isInteger(n) && Number(n) >= 0 && Number(n) <= LAST_CHAPTER,
+        ) as number[],
+      };
+  } catch {
+    /* The film also works without local storage. */
+  }
+  return { prompt: REVIEWED_PROMPT, time: 0, seen: [] as number[] };
+}
 
-function Headline({ lead, bold, reduced, big }: { lead: string; bold: string; reduced: boolean; big: boolean }) {
-  const words = [...lead.split(' ').map((w) => ({ w, b: false })), ...bold.split(' ').map((w) => ({ w, b: true }))];
+function Glyph({
+  kind,
+}: {
+  kind: "play" | "pause" | "back" | "next" | "sound" | "muted";
+}) {
   return (
-    <h1 className={`font-light leading-[1.1] tracking-tight text-[#241C18] ${big ? 'text-4xl sm:text-5xl md:text-6xl' : 'text-2xl sm:text-3xl lg:text-4xl'}`}>
-      {words.map(({ w, b }, i) => (
-        <motion.span
-          key={`${w}-${i}`}
-          className={`inline-block ${b ? 'font-semibold' : ''}`}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14, filter: 'blur(8px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          transition={{ duration: 0.6, delay: 0.1 + i * 0.07, ease: EASE }}
-        >
-          {w}
-          {i < words.length - 1 && ' '}
-          {!b && words[i + 1]?.b && <br />}
-        </motion.span>
-      ))}
-    </h1>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      {kind === "play" ? (
+        <path d="m8 5 10 7-10 7V5Z" fill="currentColor" />
+      ) : kind === "pause" ? (
+        <path d="M8 5v14M16 5v14" stroke="currentColor" strokeWidth="2.5" />
+      ) : kind === "sound" || kind === "muted" ? (
+        <>
+          <path d="m4 9 4 0 5-4v14l-5-4H4V9Z" stroke="currentColor" strokeWidth="1.4" />
+          <path
+            d={kind === "sound" ? "M17 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" : "m17 9 5 6m0-6-5 6"}
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </>
+      ) : (
+        <path
+          d={kind === "back" ? "m15 5-7 7 7 7" : "m9 5 7 7-7 7"}
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
   );
 }
 
-const pill = 'inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-all';
-const pillOutline = `${pill} border border-[#E5E7EB] bg-[#FFFFFF] text-[#241C18] hover:bg-[#F9FAFB]`;
-const pillMint = `${pill} border border-[#8BE3AE] bg-[#DEFBE9] text-[#1B673B] hover:bg-[#C8F5DA]`;
-const pillDark = `${pill} bg-[#241814] text-[#FFFFFF] hover:bg-[#3D2C24] shadow-sm`;
+function StillFallback() {
+  return (
+    <div className="cinema-fallback" aria-hidden="true">
+      {Array.from({ length: 160 }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: `${20 + ((i * 73) % 60)}%`,
+            top: `${12 + ((i * 29) % 64)}%`,
+            opacity: 0.12 + (i % 6) * 0.09,
+            transform: `scale(${0.4 + (i % 5) * 0.3})`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+class FilmBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <StillFallback /> : this.props.children;
+  }
+}
+
+const formatTime = (time: number) =>
+  `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, "0")}`;
+const TOTAL = formatTime(CINEMA_DURATION);
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  Boolean(target.closest("input, textarea, select, button, a, summary, [contenteditable]"));
 
 export default function AiTour() {
-  const reduced = Boolean(useReducedMotion());
+  const [saved] = useState(loadCinema);
+  const clock = useRef<CinemaClock>({
+    time: saved.time,
+    chapter: cinemaChapter(saved.time),
+    playing: false,
+    jump: true,
+  });
+  const watched = useRef(new Set(saved.seen));
+  const [chapter, setChapter] = useState(clock.current.chapter);
+  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [prompt, setPrompt] = useState(saved.prompt);
+  const [draft, setDraft] = useState(saved.prompt);
+  const [again, setAgain] = useState("");
+  const [result, setResult] = useState<LearningResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [quietMotion, setQuietMotion] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [volume, setVolume] = useState(0.85);
+  const [caption, setCaption] = useState("");
+  const [finale, setFinale] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const [seekTick, setSeekTick] = useState(0);
+  const [compact, setCompact] = useState(() => window.innerWidth < 768);
+  const reduced = Boolean(useReducedMotion()) || quietMotion;
+
+  const controller = useRef<AbortController | null>(null);
+  const audio = useRef<FilmAudio | null>(null);
+  const progress = useRef<HTMLSpanElement>(null);
+  const timeLabel = useRef<HTMLSpanElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const coldOpen = useRef<HTMLDivElement>(null);
+  const typedText = useRef<HTMLSpanElement>(null);
   const { awardXp } = useProgress();
-  const [pos, setPos] = useState<Position>({ chapter: 0, beat: 0 });
-  const [autoplay, setAutoplay] = useState(false);
-  const [flying, setFlying] = useState(false);
-  const [draft, setDraft] = useState(DEFAULT_PROMPT);
-  const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
-  const [headIndex, setHeadIndex] = useState(0);
-  const [temperature, setTemperature] = useState(1);
-  const [rollKey, setRollKey] = useState(0);
-  const [replayKey, setReplayKey] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
+  const award = useRef(awardXp);
+  award.current = awardXp;
+  const currentPrompt = useRef(prompt);
+  currentPrompt.current = prompt;
 
-  const data = useMemo(() => buildTourData(prompt), [prompt]);
-  const chapter = CHAPTERS[pos.chapter];
-  const beats = useMemo(() => chapter.beats(data), [chapter, data]);
-  const caption = beats[Math.min(pos.beat, beats.length - 1)];
-  const { visible, done } = useTypewriter(caption, reduced, 60);
-  const isLast = pos.chapter === FINALE && pos.beat === beats.length - 1;
-  const isIntro = pos.chapter === 0;
-
-  const posRef = useRef(pos);
-  posRef.current = pos;
-  const goTo = useCallback((chapterIndex: number, beat = 0) => {
-    // Leaving the prompt stop commits whatever the learner typed.
-    if (posRef.current.chapter === 0 && chapterIndex !== 0) setPrompt(draftRef.current.trim() || DEFAULT_PROMPT);
-    setPos({ chapter: chapterIndex, beat });
-  }, []);
-
-  const next = useCallback(() => {
-    const count = CHAPTERS[pos.chapter].beats(data).length;
-    if (pos.beat < count - 1) setPos({ chapter: pos.chapter, beat: pos.beat + 1 });
-    else if (pos.chapter < FINALE) goTo(pos.chapter + 1, 0);
-    else setAutoplay(false);
-  }, [pos, data, goTo]);
-
-  const back = useCallback(() => {
-    if (pos.beat > 0) setPos({ chapter: pos.chapter, beat: pos.beat - 1 });
-    else if (pos.chapter > 0) goTo(pos.chapter - 1, CHAPTERS[pos.chapter - 1].beats(data).length - 1);
-  }, [pos, data, goTo]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
-      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
-        e.preventDefault();
-        next();
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-        e.preventDefault();
-        back();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [next, back]);
-
-  // Autoplay waits for Pip to finish and for the ride to arrive.
-  const holdMs = Math.min(9000, Math.max(3800, caption.length * 30));
-  const waitingForPrompt = pos.chapter === 0 && pos.beat === 1;
-  useEffect(() => {
-    if (!autoplay || !done || flying || waitingForPrompt || isLast) return;
-    const t = window.setTimeout(next, holdMs);
-    return () => window.clearTimeout(t);
-  }, [autoplay, done, flying, waitingForPrompt, isLast, next, holdMs, pos]);
-
-  useEffect(() => {
-    if (pos.chapter === FINALE) awardXp(TOUR_XP_AWARD_ID, 50, 'AI Tour complete');
-    // award once per arrival
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos.chapter]);
-
-  // The whole page is the ride: no scrolling behind it.
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-
-  const rest = restPose(pos.chapter, pos.beat);
-  // Frame each sight in the open part of the screen: right of the narration
-  // on wide screens, above it on phones.
-  const [vw, setVw] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const on = () => setVw(window.innerWidth);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  const frame = useMemo(() => (vw >= 1024 ? { x: pos.chapter === 8 ? 0.2 : 0.17, y: 0 } : { x: 0, y: pos.chapter === 0 ? 0.28 : 0.2 }), [vw, pos.chapter]);
-  const controls = useMemo(
-    () => ({ headIndex, temperature, rollKey, replayKey, onPick: setPicked }),
-    [headIndex, temperature, rollKey, replayKey],
+  const reviewed = prompt === REVIEWED_PROMPT;
+  const answer =
+    result?.text ||
+    (reviewed
+      ? REVIEWED_ANSWER
+      : "A response is built by adding a token, using the expanded context, and predicting again.");
+  const tokenIds = useMemo(() => encode(prompt), [prompt]);
+  const tokens = useMemo(
+    () => tokenIds.slice(0, TOKEN_LIMIT).map((id) => ({ id, text: decode([id]) })),
+    [tokenIds],
   );
+  const words = useMemo(
+    () => answer.split(/\s+/).filter(Boolean).slice(0, wordLimit(compact)),
+    [answer, compact],
+  );
+  const typed = useMemo(() => {
+    const text = prompt.replace(/\s+/g, " ").trim();
+    return text.length > 84 ? `${text.slice(0, 83)}…` : text;
+  }, [prompt]);
+  const cues = useMemo(
+    () =>
+      buildCues({
+        tokenIds: tokens.map((t) => t.id),
+        wordCount: words.length,
+        typedChars: typed.length,
+      }),
+    [tokens, words.length, typed.length],
+  );
+  const copy = CHAPTERS[chapter];
 
-  // Little controls that belong to the current stop.
-  let tray: React.ReactNode = null;
-  if (waitingForPrompt) {
-    tray = <PromptTray draft={draft} setDraft={setDraft} onLaunch={next} reduced={reduced} />;
-  } else if (pos.chapter === 3) {
-    tray = (
-      <div className="flex flex-wrap gap-2">
-        {data.heads.map((h, i) => {
-          const on = pos.beat >= 2 || headIndex === i;
-          return (
-            <button
-              key={h.name}
-              type="button"
-              disabled={pos.beat >= 2}
-              onClick={() => setHeadIndex(i)}
-              className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] transition-all disabled:cursor-default"
-              style={{ color: h.color, borderColor: on ? h.color : '#E5E7EB', backgroundColor: on ? `${h.color}14` : '#FFFFFF' }}
-            >
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: h.color }} />
-              {h.name}
-            </button>
-          );
-        })}
-      </div>
-    );
-  } else if (pos.chapter === 5 && pos.beat >= 1) {
-    tray = (
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-[240px] flex-1 items-center gap-3 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-4 py-2">
-          <Thermometer className="h-4 w-4 shrink-0 text-[#D29922]" />
-          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#75685B]">Temperature</span>
-          <input
-            type="range"
-            min={0.2}
-            max={2}
-            step={0.05}
-            value={temperature}
-            onChange={(e) => setTemperature(Number(e.target.value))}
-            className="min-w-0 flex-1 bg-transparent accent-[#26A75C]"
-            aria-label="Temperature"
-          />
-          <span className="w-9 text-right text-sm tabular-nums text-[#1F8549]">{temperature.toFixed(2)}</span>
-        </label>
-        {pos.beat >= 2 && (
-          <button type="button" onClick={() => setRollKey((k) => k + 1)} className={pillMint}>
-            <Dices className="h-4 w-4" /> Roll again
-          </button>
-        )}
-        {pos.beat >= 2 && picked && <span className="text-sm text-[#63564A]">Picked: <span className="font-medium text-[#1F8549]">{picked}</span></span>}
-      </div>
-    );
-  } else if (pos.chapter === 6) {
-    tray = (
-      <button type="button" onClick={() => setReplayKey((k) => k + 1)} className={pillOutline}>
-        <RotateCcw className="h-4 w-4" /> Replay the answer
-      </button>
-    );
-  } else if (isLast) {
-    tray = (
-      <div className="flex flex-wrap gap-2">
-        <Link to="/modules" className={pillDark}>
-          Start Learning <ArrowRight className="h-4 w-4" />
-        </Link>
-        <Link to="/dashboard" className={pillOutline}>
-          <User className="h-4 w-4 text-[#317F4F]" /> Go to Dashboard
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            setAutoplay(false);
-            goTo(0, 1);
-          }}
-          className={pillMint}
-        >
-          <RotateCcw className="h-4 w-4" /> Take it again
-        </button>
-      </div>
-    );
-  }
+  const [webgl] = useState(() => {
+    try {
+      const canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl2");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      return Boolean(gl);
+    } catch {
+      return false;
+    }
+  });
+
+  /** Everything on the page that follows the film clock, written straight to the DOM. */
+  const view = useRef({ started, reduced, typed });
+  view.current = { started, reduced, typed };
+  const paint = useCallback((time: number) => {
+    const { started: live, reduced: still, typed: line } = view.current;
+    if (progress.current)
+      progress.current.style.transform = `scaleX(${time / CINEMA_DURATION})`;
+    if (timeLabel.current) {
+      const label = `${formatTime(time)} / ${TOTAL}`;
+      if (timeLabel.current.textContent !== label) timeLabel.current.textContent = label;
+    }
+    if (card.current) {
+      const shown = live ? cardOpacity(time) : 0;
+      card.current.style.opacity = String(shown);
+      card.current.style.visibility = shown > 0.01 ? "visible" : "hidden";
+      card.current.style.transform = still ? "none" : `translateY(${(1 - shown) * 14}px)`;
+      card.current.style.filter = still || shown > 0.98 ? "none" : `blur(${(1 - shown) * 7}px)`;
+    }
+    if (coldOpen.current && typedText.current) {
+      const title = CHAPTERS[1].at;
+      const zoom = smooth(time, title, title + 0.7);
+      const shown = live && time < title + 0.7 ? smooth(time, 0.2, 0.9) * (1 - zoom) : 0;
+      coldOpen.current.style.opacity = String(shown);
+      coldOpen.current.style.visibility = shown > 0.01 ? "visible" : "hidden";
+      coldOpen.current.style.transform = still ? "none" : `scale(${1 + zoom * 1.5})`;
+      const text = still ? line : line.slice(0, typedCount(time, line.length));
+      if (typedText.current.textContent !== text) typedText.current.textContent = text;
+    }
+    const nextCaption = live ? captionAt(time) : "";
+    setCaption((current) => (current === nextCaption ? current : nextCaption));
+    const showFinale = live && time >= FINALE_AT;
+    setFinale((current) => (current === showFinale ? current : showFinale));
+  }, []);
+
+  const persist = () => {
+    try {
+      const finished = clock.current.time >= CINEMA_DURATION - 1;
+      localStorage.setItem(
+        accountStorageKey(SAVE),
+        JSON.stringify({
+          prompt: currentPrompt.current,
+          time: finished ? 0 : clock.current.time,
+          seen: finished ? [] : [...watched.current],
+        }),
+      );
+    } catch {
+      /* Optional resume. */
+    }
+  };
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
+
+  useEffect(() => {
+    const engine = createFilmAudio();
+    audio.current = engine;
+    const save = () => persistRef.current();
+    const resize = () => setCompact(window.innerWidth < 768);
+    window.addEventListener("pagehide", save);
+    window.addEventListener("resize", resize);
+    return () => {
+      save();
+      window.removeEventListener("pagehide", save);
+      window.removeEventListener("resize", resize);
+      controller.current?.abort();
+      engine.dispose();
+      audio.current = null;
+    };
+  }, []);
+
+  useEffect(() => audio.current?.setCues(cues), [cues]);
+  useEffect(() => paint(clock.current.time), [paint, started, reduced, typed, chapter]);
+
+  useEffect(() => {
+    clock.current.playing = playing;
+    audio.current?.setPlaying(playing, clock.current.time);
+    if (!playing) {
+      persistRef.current();
+      return;
+    }
+    let frame = 0;
+    let previous = performance.now();
+    const tick = (now: number) => {
+      const delta = Math.min(0.08, (now - previous) / 1000);
+      previous = now;
+      if (document.visibilityState === "visible")
+        clock.current.time = Math.min(CINEMA_DURATION, clock.current.time + delta);
+      const time = clock.current.time;
+      const current = cinemaChapter(time);
+      const scene = CHAPTERS[current];
+      if (time - scene.at >= scene.duration - 0.2) watched.current.add(current);
+      if (current !== clock.current.chapter) {
+        clock.current.chapter = current;
+        setChapter(current);
+        persistRef.current();
+      }
+      paint(time);
+      audio.current?.frame(time);
+      if (time >= CINEMA_DURATION) {
+        clock.current.playing = false;
+        setPlaying(false);
+        setEnded(true);
+        if (watchedWholeCinema([...watched.current])) {
+          award.current(TOUR_XP_AWARD_ID, 50, "AI journey complete");
+          recordLearning({
+            source: "tour",
+            concept: "fundamentals",
+            activity: "cinematic-tour-complete",
+            correct: null,
+          });
+        }
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, paint]);
+
+  const prepare = async (question: string) => {
+    controller.current?.abort();
+    const abort = new AbortController();
+    controller.current = abort;
+    setBusy(true);
+    setError("");
+    try {
+      const value = await learningTask({ task: "tour", prompt: question }, abort.signal);
+      if (!abort.signal.aborted) setResult(value);
+    } catch (e) {
+      if (!abort.signal.aborted)
+        setError(e instanceof Error ? e.message : "The live response is unavailable.");
+    } finally {
+      if (!abort.signal.aborted) setBusy(false);
+    }
+  };
+
+  const applySound = (on: boolean, level = volume) => {
+    setSoundOn(on);
+    if (on) audio.current?.unlock();
+    audio.current?.setVolume(on ? level : 0);
+  };
+  /** Makes `next` the question the tour follows, from the beginning. */
+  const adopt = (next: string) => {
+    controller.current?.abort();
+    setPrompt(next);
+    currentPrompt.current = next;
+    setDraft(next);
+    setResult(null);
+    setError("");
+    watched.current.clear();
+    seek(0);
+  };
+  /** Starts the tour for the question in the box. A new question starts from the top. */
+  const start = (withSound: boolean) => {
+    applySound(withSound);
+    const next = draft.trim() || prompt;
+    const changed = next !== prompt;
+    if (changed) adopt(next);
+    setStarted(true);
+    setPlaying(true);
+    if (changed || !result) void prepare(next);
+  };
+  const seekTo = (time: number) => {
+    const index = cinemaChapter(time);
+    clock.current.time = time;
+    clock.current.chapter = index;
+    clock.current.jump = true;
+    setChapter(index);
+    setEnded(false);
+    setSeekTick((n) => n + 1);
+    audio.current?.seek(time);
+    paint(time);
+    persistRef.current();
+  };
+  const seek = (index: number) =>
+    seekTo(CHAPTERS[Math.min(LAST_CHAPTER, Math.max(0, index))].at);
+  /** From the end card: follow a new question through the whole tour again. */
+  const askAgain = () => {
+    const next = again.trim();
+    if (!next) return;
+    setAgain("");
+    if (next === prompt) watched.current.clear();
+    else {
+      adopt(next);
+      void prepare(next);
+    }
+    seek(0);
+    setStarted(true);
+    setPlaying(true);
+  };
+  const replay = () => {
+    watched.current.clear();
+    seek(0);
+    setStarted(true);
+    setPlaying(true);
+  };
+  const togglePlay = () => {
+    if (!started) start(soundOn);
+    else if (ended) replay();
+    else setPlaying((v) => !v);
+  };
+
+  // Keyboard: space plays and pauses, arrows move between stops, M mutes.
+  const keys = useRef({ togglePlay, seek, applySound, soundOn, chapter, started });
+  keys.current = { togglePlay, seek, applySound, soundOn, chapter, started };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
+      const k = keys.current;
+      if (event.key === " " || event.key === "k") {
+        event.preventDefault();
+        k.togglePlay();
+      } else if (event.key === "ArrowRight" && k.started) k.seek(k.chapter + 1);
+      else if (event.key === "ArrowLeft" && k.started) k.seek(k.chapter - 1);
+      else if (event.key.toLowerCase() === "m") k.applySound(!k.soundOn);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Like a video player, the controls step back while the film plays untouched.
+  useEffect(() => {
+    if (!playing) {
+      setIdle(false);
+      return;
+    }
+    let timer = 0;
+    const wake = () => {
+      setIdle(false);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setIdle(true), 3200);
+    };
+    wake();
+    const events = ["pointermove", "pointerdown", "keydown"] as const;
+    events.forEach((name) => window.addEventListener(name, wake));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, wake));
+    };
+  }, [playing]);
+
+  const liveMissing = !result && !reviewed && !busy;
+  const provenance = result
+    ? `Live answer${result.model ? ` · ${result.model}` : ""}`
+    : reviewed
+      ? "Reviewed example · NASA Space Place"
+      : busy
+        ? "Writing a live answer"
+        : "Live answer unavailable";
+  const resuming = saved.time > 0 && (draft.trim() || prompt) === saved.prompt;
 
   return (
-    <div className="relative h-[100svh] min-h-[560px] overflow-hidden">
-      {/* The world inside the AI */}
-      <div className="absolute inset-0">
-        <TourWorld
-          t={rest.t}
-          chapter={pos.chapter}
-          beat={pos.beat}
-          data={data}
-          mood={pos.chapter === 0 && pos.beat === 1 ? { ...chapter.mood, energy: 0.45 } : chapter.mood}
-          reduced={reduced}
-          controls={controls}
-          onFlying={setFlying}
-          frame={frame}
-          showCore={pos.chapter === 0 || pos.chapter === 8 || (pos.chapter === 1 && flying)}
-        />
+    <div
+      className={`cinema ${started ? "has-started" : ""} ${reduced ? "is-reduced" : ""} ${idle ? "is-idle" : ""}`}
+    >
+      <h1 className="cinema-sr">Inside the model: a guided tour of how a language model answers</h1>
+      <div className="cinema-universe">
+        <FilmBoundary>
+          <Suspense fallback={<StillFallback />}>
+            {webgl ? (
+              <World
+                clock={clock}
+                tokens={tokens}
+                words={words}
+                prompt={prompt}
+                reduced={reduced}
+                playing={playing}
+                poster={!started}
+                compact={compact}
+                chapter={chapter}
+                seekTick={seekTick}
+              />
+            ) : (
+              <StillFallback />
+            )}
+          </Suspense>
+        </FilmBoundary>
       </div>
-      {/* Soft light behind the narration so it stays readable over the scene */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-[radial-gradient(ellipse_at_12%_100%,rgba(255,255,255,0.97)_0%,rgba(255,255,255,0.85)_32%,rgba(255,255,255,0)_68%)] lg:h-full lg:bg-[radial-gradient(ellipse_at_0%_78%,rgba(255,255,255,0.96)_0%,rgba(255,255,255,0.8)_30%,rgba(255,255,255,0)_58%)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.9),rgba(255,255,255,0))]" />
+      <div className="cinema-grade" aria-hidden="true" />
+      <div className="cinema-bar cinema-bar-top" aria-hidden="true" />
+      <div className="cinema-bar cinema-bar-bottom" aria-hidden="true" />
 
-      <div className="pointer-events-none relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col px-4 pb-4 pt-4 sm:px-8 sm:pb-8 md:px-12">
-        <div className="pointer-events-auto">
-          <ChapterPath chapters={CHAPTERS} current={pos.chapter} progress={(pos.beat + 1) / beats.length} onSelect={(i) => goTo(i)} />
+      <header className="cinema-header">
+        <Link to="/" className="cinema-brand">
+          <img src="/edupip.png" alt="" />
+          <span>
+            PROMPTLY<span>Inside the model</span>
+          </span>
+        </Link>
+        <div className="cinema-header-right">
+          <span className="cinema-film-label">A guided tour</span>
+          <button
+            type="button"
+            aria-pressed={quietMotion}
+            onClick={() => setQuietMotion((v) => !v)}
+          >
+            {quietMotion ? "Full motion" : "Gentler motion"}
+          </button>
+          <Link to="/modules" className="cinema-exit">
+            Exit <span aria-hidden="true">↗</span>
+          </Link>
         </div>
+      </header>
 
-        <div className={`flex flex-1 flex-col ${isIntro ? 'justify-center' : 'justify-end'}`}>
-          <div className="pointer-events-auto w-full max-w-[460px]">
-            <AnimatePresence mode="wait">
-              <motion.div key={chapter.id} exit={{ opacity: 0, y: -10, transition: { duration: 0.25 } }}>
-                <Headline lead={chapter.headline.lead} bold={chapter.headline.bold} reduced={reduced} big={isIntro} />
-              </motion.div>
-            </AnimatePresence>
+      {started && (
+        <nav className="cinema-chapters" aria-label="Tour stops">
+          {CHAPTERS.map((scene, i) => (
+            <button
+              type="button"
+              key={scene.label}
+              aria-label={`Stop ${i + 1}: ${scene.label}`}
+              aria-current={chapter === i ? "step" : undefined}
+              onClick={() => seek(i)}
+            >
+              <em>
+                {String(i + 1).padStart(2, "0")} / {scene.label}
+              </em>
+              <span />
+            </button>
+          ))}
+        </nav>
+      )}
 
-            {/* Pip narrates */}
-            <div className="mt-4 relative sm:mt-5">
-              <div className="relative">
-                <div className="absolute -left-3 bottom-4 h-6 w-6 bg-[rgba(252,254,252,0.94)]" style={{ clipPath: 'polygon(100% 0, 0 50%, 100% 100%)' }} />
-                <div className="rounded-2xl border border-[#CDEFD9] bg-[rgba(252,254,252,0.94)] p-4 shadow-[0_14px_40px_-26px_rgba(35,105,62,0.55)] backdrop-blur-sm">
-                  <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#26A75C] sm:text-[11px]">
-                    {flying && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#DEFBE9] px-2 py-0.5 text-[9px] tracking-[0.16em] text-[#1B673B]">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#26A75C]" /> travelling
-                      </span>
-                    )}
-                  </div>
-                  <p className="relative mt-1 text-sm font-light leading-relaxed text-[#241C18] sm:text-[15px]" aria-live="polite">
-                    <span className="invisible" aria-hidden="true">
-                      {caption}
-                    </span>
-                    <span className="absolute inset-0">
-                      {visible}
-                      {!done && <span className="tour-caret ml-0.5 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-[#26A75C]" />}
-                    </span>
-                  </p>
-                </div>
-              </div>
-              <div className="absolute -left-12 bottom-0 h-14 w-14 shrink-0 sm:-left-14 sm:h-16 sm:w-16">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.img
-                    key={chapter.pose}
-                    src={`/${chapter.pose}.png`}
-                    alt=""
-                    draggable={false}
-                    className="absolute inset-0 h-full w-full select-none object-contain drop-shadow-[0_8px_10px_rgba(35,105,62,0.2)]"
-                    initial={reduced ? { opacity: 0 } : { scale: 0.4, opacity: 0, rotate: -12, y: 10 }}
-                    animate={reduced ? { opacity: 1 } : { scale: 1, opacity: 1, rotate: [-3, 3, -3], y: [0, -5, 0] }}
-                    exit={reduced ? { opacity: 0, transition: { duration: 0.15 } } : { scale: 0.5, opacity: 0, y: -10, rotate: 0, transition: { duration: 0.2 } }}
-                    transition={
-                      reduced
-                        ? { duration: 0.2 }
-                        : {
-                            scale: { type: 'spring', damping: 12, stiffness: 260 },
-                            opacity: { duration: 0.2 },
-                            rotate: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
-                            y: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
-                          }
-                    }
-                  />
-                </AnimatePresence>
-              </div>
-            </div>
+      <div ref={coldOpen} className="cinema-coldopen" aria-hidden="true">
+        <span ref={typedText} />
+        <i />
+      </div>
 
-            <AnimatePresence mode="wait">
-              {tray && (
-                <motion.div
-                  key={`${pos.chapter}-${waitingForPrompt}-${isLast}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6, transition: { duration: 0.15 } }}
-                  className="mt-3"
+      <div
+        ref={card}
+        className={`cinema-card ${chapter === 1 ? "is-title" : ""}`}
+        aria-hidden={!started}
+      >
+        {copy.title.length > 0 && (
+          <>
+            <p className="cinema-kicker">
+              <span />
+              {chapter === 1
+                ? "Promptly presents"
+                : `Stop ${String(chapter + 1).padStart(2, "0")} / ${copy.label}`}
+            </p>
+            <h2>
+              {copy.title.map((line, i) => (
+                <span key={line} className={i ? "cinema-title-soft" : ""}>
+                  {line}
+                </span>
+              ))}
+            </h2>
+          </>
+        )}
+      </div>
+
+      {!started && (
+        <section className="cinema-entry" aria-labelledby="cinema-entry-title">
+          <p className="cinema-kicker">
+            <span />A guided tour in 3D · {TOTAL}
+          </p>
+          <h2 id="cinema-entry-title">
+            <span>Inside</span>
+            <span className="cinema-title-soft">the model.</span>
+          </h2>
+          <p className="cinema-lede">
+            Ask anything, then follow your question through a language model: from words to
+            tokens, through meaning, attention and layers, to its answer.
+          </p>
+          <form
+            className="cinema-ask"
+            onSubmit={(e) => {
+              e.preventDefault();
+              start(true);
+            }}
+          >
+            <label htmlFor="cinema-prompt">Ask the model anything</label>
+            <input
+              id="cinema-prompt"
+              type="text"
+              maxLength={600}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Why is the Earth round?"
+              autoComplete="off"
+            />
+            <div className="cinema-ask-ideas">
+              {IDEAS.map((idea) => (
+                <button
+                  type="button"
+                  key={idea}
+                  aria-pressed={draft.trim() === idea}
+                  onClick={() => setDraft(idea)}
                 >
-                  {tray}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
-              <button type="button" onClick={back} disabled={pos.chapter === 0 && pos.beat === 0} className={`${pillOutline} disabled:opacity-40`}>
-                <ArrowLeft className="h-4 w-4" /> Back
-              </button>
-              {!isLast && !waitingForPrompt && (
-                <motion.button type="button" onClick={next} whileTap={{ scale: 0.97 }} className={`${pillDark} relative overflow-hidden px-6`}>
-                  {autoplay && done && !flying && (
-                    <motion.span
-                      key={`${pos.chapter}-${pos.beat}`}
-                      className="absolute inset-y-0 left-0 bg-[rgba(255,255,255,0.16)]"
-                      initial={{ width: '0%' }}
-                      animate={{ width: '100%' }}
-                      transition={{ duration: holdMs / 1000, ease: 'linear' }}
-                    />
-                  )}
-                  <span className="relative inline-flex items-center gap-2">
-                    {isIntro ? 'Begin the tour' : 'Next'} <ArrowRight className="h-4 w-4" />
-                  </span>
-                </motion.button>
-              )}
-              <button type="button" onClick={() => setAutoplay((a) => !a)} aria-pressed={autoplay} className={pillMint}>
-                {autoplay ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                {autoplay ? 'Pause' : 'Autoplay'}
-              </button>
-              <div className="ml-auto flex gap-1.5">
-                {beats.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-label={`Step ${i + 1}`}
-                    onClick={() => setPos({ chapter: pos.chapter, beat: i })}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${i === pos.beat ? 'w-6 bg-[#317F4F]' : i < pos.beat ? 'w-1.5 bg-[#8BE3AE]' : 'w-1.5 bg-[#E5E7EB]'}`}
-                  />
-                ))}
-              </div>
+                  {idea}
+                </button>
+              ))}
             </div>
-
-            <div className="mt-4 sm:mt-6">
-              <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-[#75685B] hover:text-[#241C18] transition-colors">
-                <X className="h-4 w-4" /> Exit tour
-              </Link>
+            <div className="cinema-entry-actions">
+              <button type="submit" className="cinema-enter">
+                <Glyph kind="play" />
+                {resuming ? "Resume with sound" : "Begin with sound"}
+                <span>{TOTAL}</span>
+              </button>
+              <button type="button" className="cinema-quiet" onClick={() => start(false)}>
+                Watch silently
+              </button>
             </div>
+            <small>
+              Your question is sent to a hosted AI model to write the answer. Leave personal
+              details out.
+            </small>
+          </form>
+        </section>
+      )}
+
+      {started && chapter >= 2 && chapter <= 7 && (
+        <aside className="cinema-following" aria-label="The question we are following">
+          <span>Following</span>
+          <p>{prompt}</p>
+          {chapter === 2 && (
+            <small>
+              {tokenIds.length} tokens · GPT-family tokenization
+              {tokenIds.length > tokens.length ? ` · first ${tokens.length} shown` : ""}
+            </small>
+          )}
+          {(chapter === 6 || chapter === 7) && <small>{provenance}</small>}
+        </aside>
+      )}
+
+      {started && finale && (
+        <section className="cinema-finale" aria-label="Your question and the model's answer">
+          <div className="cinema-recap">
+            <span>You asked</span>
+            <p className="cinema-recap-question">{prompt}</p>
+            <span>{liveMissing ? "No live answer this time" : "The model answered"}</span>
+            <p>
+              {liveMissing
+                ? `${error || "The live model could not be reached."} The scene showed how an answer is generated instead.`
+                : answer}
+            </p>
+            {!liveMissing && (
+              <small>{provenance}. Check important claims against a reliable source.</small>
+            )}
           </div>
+          <form
+            className="cinema-again"
+            onSubmit={(e) => {
+              e.preventDefault();
+              askAgain();
+            }}
+          >
+            <label htmlFor="cinema-again" className="cinema-sr">
+              Ask another question
+            </label>
+            <input
+              id="cinema-again"
+              type="text"
+              maxLength={600}
+              value={again}
+              onChange={(e) => setAgain(e.target.value)}
+              placeholder="Ask another question"
+              autoComplete="off"
+            />
+            <button type="submit" disabled={!again.trim()}>
+              Ask <span aria-hidden="true">↗</span>
+            </button>
+          </form>
+          <div className="cinema-finale-actions">
+            <Link to="/modules/fundamentals">
+              Keep exploring <span aria-hidden="true">↗</span>
+            </Link>
+            <button type="button" onClick={replay}>
+              Watch again
+            </button>
+            {ended && <span role="status">Tour complete</span>}
+          </div>
+        </section>
+      )}
+
+      <p className="cinema-caption" aria-live="polite">
+        {caption && <span key={caption}>{caption}</span>}
+      </p>
+
+      <footer className="cinema-footer">
+        <div className="cinema-playback">
+          <button
+            type="button"
+            className="cinema-play"
+            aria-label={playing ? "Pause the tour" : ended ? "Watch again" : "Play the tour"}
+            onClick={togglePlay}
+          >
+            <Glyph kind={playing ? "pause" : "play"} />
+          </button>
+          <span ref={timeLabel} className="cinema-time">
+            {formatTime(clock.current.time)} / {TOTAL}
+          </span>
+          <div className="cinema-timeline" aria-hidden="true">
+            <span
+              ref={progress}
+              style={{ transform: `scaleX(${clock.current.time / CINEMA_DURATION})` }}
+            />
+            {CHAPTERS.slice(1).map((s) => (
+              <i key={s.at} style={{ left: `${(s.at / CINEMA_DURATION) * 100}%` }} />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="cinema-skip"
+            aria-label="Previous stop"
+            disabled={!started || chapter === 0}
+            onClick={() => seek(chapter - 1)}
+          >
+            <Glyph kind="back" />
+          </button>
+          <button
+            type="button"
+            className="cinema-skip"
+            aria-label="Next stop"
+            disabled={!started || chapter === LAST_CHAPTER}
+            onClick={() => seek(chapter + 1)}
+          >
+            <Glyph kind="next" />
+          </button>
         </div>
-      </div>
+        <div className="cinema-footer-options">
+          <button type="button" aria-pressed={soundOn} onClick={() => applySound(!soundOn)}>
+            <Glyph kind={soundOn ? "sound" : "muted"} />
+            <span>{soundOn ? "Sound on" : "Sound off"}</span>
+          </button>
+          {soundOn && (
+            <input
+              className="cinema-volume"
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={volume}
+              aria-label="Volume"
+              onChange={(e) => {
+                const level = Number(e.target.value);
+                setVolume(level);
+                audio.current?.setVolume(level);
+              }}
+            />
+          )}
+          <details
+            className="cinema-about"
+            onToggle={(e) => {
+              if (e.currentTarget.open) setPlaying(false);
+            }}
+          >
+            <summary>About the tour</summary>
+            <div>
+              <strong>An illustration of a language model.</strong>
+              <p>
+                The scenes illustrate tokens, meaning, attention, layers and generation. The beams,
+                neighbouring words and probability bars are examples. They do not show a hosted
+                model’s hidden activity or measured attention.
+              </p>
+              <p>
+                Tokenization uses GPT o200k; other models can use different token IDs. The live
+                answer is written by a hosted model (Google Gemini, with Groq as a backup) and
+                replayed for the scene. It still needs fact-checking.
+              </p>
+              <p>Music and sound effects are generated in your browser. Space plays and pauses, the arrow keys move between stops, and M mutes.</p>
+              {error && <p>{error}</p>}
+              <Link to="/reference">Sources & credits ↗</Link>
+            </div>
+          </details>
+        </div>
+      </footer>
     </div>
   );
 }

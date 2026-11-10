@@ -1,0 +1,32 @@
+[
+  {
+    "file": "short1.mp4",
+    "source": "ai-fundamentals.mp4",
+    "start": 67.19,
+    "end": 87.61
+  },
+  {
+    "file": "short2.mp4",
+    "source": "ai-fundamentals.mp4",
+    "start": 48.03,
+    "end": 67.19
+  },
+  {
+    "file": "short3.mp4",
+    "source": "ethical-ai-usage.mp4",
+    "start": 53.06,
+    "end": 78.68
+  },
+  {
+    "file": "short5.mp4",
+    "source": "practical-ai-tools.mp4",
+    "start": 36.0,
+    "end": 65.6
+  },
+  {
+    "file": "short4.mp4",
+    "source": "ai-fundamentals.mp4",
+    "start": 87.61,
+    "end": 121.43
+  }
+]

@@ -5,7 +5,7 @@
 (function () {
   try {
     var path = location.pathname;
-    var pro = path.indexOf('/pro') === 0 || path.indexOf('/teacher') === 0;
+    var pro = (path === '/pro' || path.indexOf('/pro/') === 0) || path.indexOf('/teacher') === 0;
     var arena = path.indexOf('/arena') === 0;
     var root = document.documentElement;
     if (pro) root.classList.add('pro-mode');

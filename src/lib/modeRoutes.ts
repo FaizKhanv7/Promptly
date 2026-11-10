@@ -1,6 +1,7 @@
 // Standard <-> Pro switching lands you on the equivalent page in the other
 // mode rather than always dumping you on its home. Pages with no counterpart
 // fall back to the other mode's home.
+export const isProPath = (path: string) => path === '/pro' || path.startsWith('/pro/');
 
 export function toProPath(pathname: string): string {
   if (pathname === '/modules' || pathname.startsWith('/modules/')) return '/pro/modules';

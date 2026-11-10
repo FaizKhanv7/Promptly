@@ -1,4 +1,5 @@
-﻿import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { accountStorageKey } from '../lib/accountStorage';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { shuffleChoices, mulberry32, newSeed } from '../lib/gameLogic';
 import {
   Heart,
@@ -39,8 +40,8 @@ const BLASTS: BlastVideo[] = [
   {
     id: 1,
     src: '/videos/short1.mp4',
-    creator: 'Aria Chen',
-    handle: '@ariachen_ai',
+    creator: 'Promptly course',
+    handle: '@promptly',
     title: 'What is a neural network?',
     avatarColor: '#317F4F',
     quiz: [
@@ -61,8 +62,8 @@ const BLASTS: BlastVideo[] = [
   {
     id: 2,
     src: '/videos/short2.mp4',
-    creator: 'Marcus Obi',
-    handle: '@marcusobi',
+    creator: 'Promptly course',
+    handle: '@promptly',
     title: 'How AI learns from data',
     avatarColor: '#6B5B8A',
     quiz: [
@@ -83,8 +84,8 @@ const BLASTS: BlastVideo[] = [
   {
     id: 3,
     src: '/videos/short3.mp4',
-    creator: 'Lena Park',
-    handle: '@lenapark_tech',
+    creator: 'Promptly course',
+    handle: '@promptly',
     title: 'Bias in AI — a real problem',
     avatarColor: '#A0522D',
     quiz: [
@@ -105,8 +106,8 @@ const BLASTS: BlastVideo[] = [
   {
     id: 4,
     src: '/videos/short5.mp4',
-    creator: 'Dev Anand',
-    handle: '@devanand_edu',
+    creator: 'Promptly course',
+    handle: '@promptly',
     title: 'Prompt engineering 101',
     avatarColor: '#278F4F',
     quiz: [
@@ -126,9 +127,9 @@ const BLASTS: BlastVideo[] = [
   },
   {
     id: 5,
-    src: '/videos/ai-fundamentals.mp4',
-    creator: 'Sofia Reyes',
-    handle: '@sofiareyes',
+    src: '/videos/short4.mp4',
+    creator: 'Promptly course',
+    handle: '@promptly',
     title: 'AI fundamentals every student needs',
     avatarColor: '#B85C38',
     quiz: [
@@ -386,17 +387,12 @@ function BlastPlayerCard({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [subscribed, setSubscribed] = useState(false);
+  const [liked, setLiked] = useState(() => { try { return localStorage.getItem(accountStorageKey(`blast-like-${blast.id}`)) === 'true'; } catch { return false; } });
+  const [saved, setSaved] = useState(() => { try { return localStorage.getItem(accountStorageKey(`blast-save-${blast.id}`)) === 'true'; } catch { return false; } });
   const [quizOpen, setQuizOpen] = useState(false);
   const [muted, setMuted] = useState(true);
   const [progress, setProgress] = useState(0);
   const [copied, setCopied] = useState(false);
-
-  // Random static counts
-  const [likeCount, setLikeCount] = useState(140 + blast.id * 37);
-  const [saveCount, setSaveCount] = useState(24 + blast.id * 8);
 
   // Play/pause based on active slide
   useEffect(() => {
@@ -437,12 +433,12 @@ function BlastPlayerCard({
 
   const toggleLike = () => {
     setLiked((p) => !p);
-    setLikeCount((c) => (liked ? c - 1 : c + 1));
+    try { localStorage.setItem(accountStorageKey(`blast-like-${blast.id}`), JSON.stringify(!liked)); } catch { /* Device save is optional. */ }
   };
 
   const toggleSave = () => {
     setSaved((p) => !p);
-    setSaveCount((c) => (saved ? c - 1 : c + 1));
+    try { localStorage.setItem(accountStorageKey(`blast-save-${blast.id}`), JSON.stringify(!saved)); } catch { /* Device save is optional. */ }
   };
 
   const handleShare = () => {
@@ -455,23 +451,24 @@ function BlastPlayerCard({
 
   return (
     <>
-      <div className="flex items-center justify-center gap-4 sm:gap-6 w-full max-w-4xl mx-auto px-4">
+      <div className="blast-player-layout flex items-center justify-center gap-4 sm:gap-6 w-full max-w-4xl mx-auto px-4">
         {/* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Centered Rounded Vertical Video Card ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ */}
         <div
-          className="relative w-[340px] sm:w-[380px] md:w-[410px] aspect-[9/16] max-h-[calc(100vh-140px)] rounded-3xl overflow-hidden bg-black shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 flex-shrink-0 select-none group keep-white"
+          className="blast-video-frame relative w-[340px] sm:w-[380px] md:w-[410px] aspect-[9/16] max-h-[calc(100vh-140px)] rounded-3xl overflow-hidden bg-black shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 flex-shrink-0 select-none group keep-white"
           onClick={togglePlay}
         >
           {/* Video */}
           <video
             ref={videoRef}
-            src={blast.src}
-            className="w-full h-full object-cover cursor-pointer"
+            src={isActive ? blast.src : undefined}
+            poster={blast.src.replace(/\.mp4$/i, '.jpg')}
+            className="w-full h-full object-contain cursor-pointer"
             loop
             playsInline
             muted={muted}
             onTimeUpdate={handleTimeUpdate}
-            preload="metadata"
-          />
+            preload={isActive ? 'metadata' : 'none'}
+          ><track kind="captions" src={blast.src.replace(/\.mp4$/i, '.vtt')} srcLang="en" label="English" default /></video>
 
           {/* Dark gradient overlays ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â stronger top scrim so controls are always legible */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/50 pointer-events-none" />
@@ -507,7 +504,8 @@ function BlastPlayerCard({
             className="absolute bottom-3 inset-x-4 z-20"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Creator Row */}
+            <p className="text-xs leading-relaxed text-white mb-4">{blast.quiz[0].explanation}</p>
+            {/* Course credit */}
             <div className="flex items-center gap-2.5 mb-2.5">
               {/* Profile Avatar */}
               <div
@@ -524,26 +522,7 @@ function BlastPlayerCard({
                 </span>
               </div>
 
-              {/* Subscribe button */}
-              <motion.button
-                whileTap={{ scale: 0.94 }}
-                onClick={() => setSubscribed((s) => !s)}
-                className="flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm transition-all duration-200"
-                style={
-                  subscribed
-                    ? {
-                        backgroundColor: 'rgba(255,255,255,0.2)',
-                        color: 'rgba(255,255,255,0.85)',
-                        border: '1px solid rgba(255,255,255,0.3)',
-                      }
-                    : {
-                        backgroundColor: '#FFFFFF',
-                        color: '#241C18',
-                      }
-                }
-              >
-                {subscribed ? 'Subscribed' : 'Subscribe'}
-              </motion.button>
+              <span className="text-[9px] text-white/80">Learning clip</span>
             </div>
 
             {/* Video Title */}
@@ -562,7 +541,7 @@ function BlastPlayerCard({
         </div>
 
         {/* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ YouTube-Style Action Column on the Right ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ */}
-        <div className="flex flex-col items-center gap-4 flex-shrink-0">
+        <div className="blast-action-rail flex flex-col items-center gap-4 flex-shrink-0">
           {/* Like */}
           <ActionButton
             icon={
@@ -572,7 +551,7 @@ function BlastPlayerCard({
                 strokeWidth={liked ? 0 : 2}
               />
             }
-            label={likeCount}
+            label={liked ? 'Liked' : 'Like'}
             active={liked}
             activeColor="#EF4444"
             onClick={toggleLike}
@@ -594,7 +573,7 @@ function BlastPlayerCard({
                 strokeWidth={saved ? 0 : 2}
               />
             }
-            label={saveCount}
+            label={saved ? 'Saved' : 'Save'}
             active={saved}
             activeColor="#317F4F"
             onClick={toggleSave}

@@ -14,7 +14,7 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'Is this course actually free?',
     answer:
-      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free to use. Create an account to access lessons and save your progress across devices.',
+      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free to use. Explore lessons without an account. Sign in to sync your progress across devices.',
   },
   {
     question: 'Do I need any coding or AI experience?',
@@ -32,9 +32,9 @@ const FAQ_ITEMS: FAQItem[] = [
       'Each badge is a unique, procedurally generated 3D shape you earn by mastering a module or hitting an XP milestone. They’re shown on your dashboard and public profile.',
   },
   {
-    question: 'Can I use the built-in AI assistant to do my homework for me?',
+    question: 'How do the AI learning features help me?',
     answer:
-      'It’s built to coach, not to do the work for you: it explains concepts and asks guiding questions rather than producing submittable answers, the same line this course’s ethics module teaches. Always check your teacher’s specific AI policy before using any AI tool on an assignment.',
+      'Inline explanations, prompt experiments, and feedback help you understand the concept you are working on. Check AI explanations against the lesson sources, and follow your teacher’s AI policy for assignments.',
   },
   {
     question: 'Where do the facts in this course come from?',
@@ -44,7 +44,7 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'How is my progress saved?',
     answer:
-      'Sign in with your email and password to keep your progress with your account across devices.',
+      'Guest progress stays on this device. Sign in with your email and password to keep account progress across devices.',
   },
   {
     question: 'Is the leaderboard public? Does it show my real name or email?',
@@ -77,18 +77,18 @@ export default function HeroContent() {
 
             <div className="flex flex-wrap items-center gap-3.5 mt-8">
               <Link
-                to="/modules"
+                to="/tour"
                 className="inline-flex items-center gap-2.5 bg-[#241814] text-[#FFFFFF] text-sm font-medium px-7 py-3.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-sm hover:shadow-md"
               >
-                {t('hero.startLearning')}
+                Step inside AI
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/tour"
+                to="/modules"
                 className="group inline-flex items-center gap-2 bg-[#DEFBE9] hover:bg-[#C8F5DA] text-[#1B673B] border border-[#8BE3AE] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
               >
                 <Rocket className="w-4 h-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                {t('hero.takeTour')}
+                Explore the lessons
               </Link>
             </div>
 
@@ -222,11 +222,11 @@ export default function HeroContent() {
         <div className="relative max-w-3xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-[#E5E7EB] text-[#23693E] text-xs font-medium mb-6">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Join thousands of students learning AI</span>
+            <span>Explore AI with curiosity and evidence</span>
           </div>
           <h2 className="text-[#241C18] text-3xl sm:text-4xl font-light tracking-tight">Start learning the skills shaping tomorrow</h2>
           <p className="text-[#63564A] text-base mt-4 max-w-lg mx-auto font-light">
-            Interactive, sourced, and free to use. Create an account to begin.
+            Interactive, sourced, and free to explore. Sign in whenever you want to sync your progress.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3.5 mt-8">
             <Link

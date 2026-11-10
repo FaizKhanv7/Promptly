@@ -8,6 +8,8 @@ import { accountStorageKey } from '../../lib/accountStorage';
 import { buildQuestionAttempt, type BankId, type BankRotation } from '../../lib/gameLogic';
 import { commitRotation, getQuestions, pickBankForNewAttempt } from '../../lib/gameBanks';
 import { usePersistentState } from '../../lib/usePersistentState';
+import { recordLearning } from '../../lib/learningEvents';
+import LessonAssist from './LessonAssist';
 
 export type QuizResponse = { questionId: string; selectedIndex: number; isCorrect: boolean };
 type QuizState = {
@@ -38,6 +40,7 @@ export default function QuizStep({ module: mod, passingScore, unlocked, bestAtte
   const startQuiz = () => reset({ ...pickBankForNewAttempt(mod.id, 'mc'), mode: 'active', index: 0, selected: null, score: 0, responses: [], result: null });
   const handleCheck = (choiceIndex: number) => {
     if (state.selected !== null) return;
+    recordLearning({ source: 'quiz', concept: mod.id, activity: question.id, correct: choiceIndex === question.correctIndex });
     const correct = choiceIndex === question.correctIndex;
     const original = questions.find((q) => q.id === question.id);
     const originalIndex = original?.choices.indexOf(question.choices[choiceIndex]) ?? -1;
@@ -78,6 +81,7 @@ export default function QuizStep({ module: mod, passingScore, unlocked, bestAtte
       })}</div>
       {state.selected !== null && <div className="mt-5 pt-5 border-t border-white/10">
         <p className="text-white/60 text-xs font-light leading-relaxed">{question.explanation}</p>
+        <LessonAssist key={question.id} moduleId={mod.id} questionId={question.id} choiceIndex={state.selected} reviewed={question.explanation} />
         {source && <a href={source.url} target="_blank" rel="noreferrer" className="inline-block mt-2 text-sky-400/80 hover:text-sky-300 text-xs transition-colors">Source: {source.title}</a>}
         <div className="flex justify-end mt-6"><button type="button" onClick={handleNext} className="inline-flex items-center gap-2 bg-white text-black text-sm px-5 py-2 rounded-full hover:bg-white/90">{isLast ? 'Finish quiz' : 'Next question'}</button></div>
       </div>}

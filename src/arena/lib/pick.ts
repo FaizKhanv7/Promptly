@@ -1,3 +1,4 @@
+import { loadLearningEvents } from '../../lib/learningEvents.ts';
 // Adaptive question selection. The more a player misses a topic, the more
 // often it comes up, which is the learning half of the game. Per-topic
 // accuracy comes from the saved stats (see ArenaContext).
@@ -26,7 +27,9 @@ function tierOrder(wanted: Difficulty): Difficulty[] {
 /** Higher weight for topics the player gets wrong more often (Laplace-smoothed). */
 function topicWeight(topic: TopicId, stats: Partial<Record<TopicId, TopicStat>>, weakness: TopicId): number {
   const s = stats[topic];
-  const accuracy = ((s?.right ?? 0) + 1) / ((s?.total ?? 0) + 2);
+  const shared = typeof window === 'undefined' ? [] : loadLearningEvents().filter(e => e.source !== 'arena' && e.concept === topic && e.correct !== null).slice(-6);
+  const sharedRight = shared.filter(e => e.correct).length;
+  const accuracy = ((s?.right ?? 0) + sharedRight + 1) / ((s?.total ?? 0) + shared.length + 2);
   return (0.6 + 2 * (1 - accuracy)) * (topic === weakness ? 1.3 : 1);
 }
 

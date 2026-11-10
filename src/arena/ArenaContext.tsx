@@ -1,3 +1,4 @@
+import { recordLearning } from '../lib/learningEvents';
 // Arena save state. Lives in localStorage (same approach as the rest of the
 // site's guest progress). It is deliberately separate from the course XP in
 // ProgressContext, so replaying battles can't inflate the leaderboard.
@@ -157,6 +158,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
 
   const finishBattle = useCallback(
     ({ enemyId, won, rescued, history, askedIds }: FinishArgs): BattleReward => {
+      history.forEach(h => recordLearning({ source: 'arena', concept: h.topic, activity: h.qid, correct: h.correct }));
       const enemy = ENEMY_BY_ID[enemyId];
       const firstClear = won && !save.cleared.includes(enemyId);
       const scale = firstClear ? 1 : 0.5;
@@ -270,6 +272,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
   const missionDoneToday = useCallback((terminalId: string) => save.missions[terminalId] === today(), [save.missions]);
   const finishMission = useCallback(
     ({ terminalId, history, askedIds }: { terminalId: string; history: HistoryEntry[]; askedIds: string[] }) => {
+      history.forEach(h => recordLearning({ source: 'arena', concept: h.topic, activity: h.qid, correct: h.correct }));
       const right = history.filter((h) => h.correct).length;
       const paid = save.missions[terminalId] !== today();
       const credits = paid ? right * 8 + (right === history.length && history.length > 0 ? 10 : 0) : 0;
@@ -296,6 +299,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
 
   const finishPuzzle = useCallback(
     ({ id, history, askedIds }: { id: PuzzleId; history: HistoryEntry[]; askedIds: string[] }) => {
+      history.forEach(h => recordLearning({ source: 'arena', concept: h.topic, activity: h.qid, correct: h.correct }));
       const paid = !save.puzzlesDone.includes(id);
       const credits = paid ? PUZZLES[id].credits : 0;
       const xp = paid ? PUZZLES[id].xp : 0;

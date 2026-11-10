@@ -1,0 +1,154 @@
+WEBVTT
+
+00:00:00.070 --> 00:00:02.200
+When you ask an AI a question, the
+
+00:00:02.200 --> 00:00:04.940
+answer appears on a screen. But behind that
+
+00:00:04.940 --> 00:00:09.160
+answer are physical computers using electricity. So what
+
+00:00:09.190 --> 00:00:13.060
+does AI actually cost to run? First, separate
+
+00:00:13.060 --> 00:00:16.360
+training from inference. Training builds a model by
+
+00:00:16.360 --> 00:00:19.210
+adjusting it using huge amounts of data. It
+
+00:00:19.210 --> 00:00:22.200
+can require many specialized chips working for days
+
+00:00:22.260 --> 00:00:25.670
+or weeks. Inference happens later, when the trained
+
+00:00:25.670 --> 00:00:29.510
+model answers your request. One response usually costs
+
+00:00:29.510 --> 00:00:32.510
+far less than training, but millions of responses
+
+00:00:32.540 --> 00:00:36.250
+add up. Electricity use also affects AI’s carbon
+
+00:00:36.250 --> 00:00:39.350
+footprint: the greenhouse gas emissions associated with the
+
+00:00:39.390 --> 00:00:41.980
+power used to train and run it. In
+
+00:00:41.980 --> 00:00:45.350
+a 2019 study, researchers estimated that training a
+
+00:00:45.350 --> 00:00:47.920
+large Transformer with an extensive search for the
+
+00:00:47.950 --> 00:00:51.450
+best design produced emissions comparable to roughly five
+
+00:00:51.450 --> 00:00:54.580
+average cars over their lifetimes. That was one
+
+00:00:54.610 --> 00:00:58.140
+particularly demanding experiment, not the footprint of every
+
+00:00:58.140 --> 00:01:02.190
+AI model. Where does this computing happen? Often
+
+00:01:02.220 --> 00:01:04.740
+in a data center: a real building filled
+
+00:01:04.740 --> 00:01:07.590
+with servers that need power and cooling. The
+
+00:01:07.630 --> 00:01:11.370
+“cloud” has a physical address. The International Energy
+
+00:01:11.370 --> 00:01:15.000
+Agency, or IEA, studies energy use around the
+
+00:01:15.000 --> 00:01:18.560
+world. In a 2025 report, it projected that
+
+00:01:18.590 --> 00:01:21.250
+data centers’ electricity use could more than double
+
+00:01:21.250 --> 00:01:26.500
+by 2030, reaching around 945 terawatt-hours. A separate
+
+00:01:26.500 --> 00:01:29.590
+study prepared for the IEA estimated that AI’s
+
+00:01:29.590 --> 00:01:32.140
+share of data-center energy use could rise from
+
+00:01:32.140 --> 00:01:35.670
+roughly five to fifteen percent in 2023 to
+
+00:01:35.670 --> 00:01:39.060
+thirty-five to fifty percent by 2030. Those are
+
+00:01:39.060 --> 00:01:42.600
+projections, not guarantees. The size of a model
+
+00:01:42.600 --> 00:01:46.290
+matters too. Parameters are adjustable values the model
+
+00:01:46.290 --> 00:01:49.510
+learns during training. A larger model generally takes
+
+00:01:49.510 --> 00:01:52.220
+more computation to train and run, though the
+
+00:01:52.220 --> 00:01:55.470
+exact cost also depends on its design, hardware,
+
+00:01:55.600 --> 00:01:58.440
+and task. For a simple job, a smaller
+
+00:01:58.440 --> 00:02:01.760
+model may be enough. Researchers are also exploring
+
+00:02:01.760 --> 00:02:06.360
+more efficient hardware. Neuromorphic computing designs chips inspired
+
+00:02:06.360 --> 00:02:10.910
+by biological neurons and synapses. Intel’s experimental Loihi
+
+00:02:10.910 --> 00:02:14.480
+chip is one example. To compare chips, researchers
+
+00:02:14.480 --> 00:02:18.720
+sometimes use the energy-delay product: energy used multiplied
+
+00:02:18.720 --> 00:02:20.470
+by the time needed to finish the same
+
+00:02:20.470 --> 00:02:23.740
+task. A lower result means a better combination
+
+00:02:23.740 --> 00:02:26.840
+of energy use and speed. A chip’s advantage
+
+00:02:26.840 --> 00:02:28.660
+on one test does not mean it will
+
+00:02:28.660 --> 00:02:31.530
+be better at every AI task. Here’s the
+
+00:02:31.530 --> 00:02:34.870
+practical idea: AI can be useful, and its
+
+00:02:34.870 --> 00:02:37.810
+resources are real. Ask whether the task needs
+
+00:02:37.810 --> 00:02:40.250
+AI, whether a smaller tool can do it,
+
+00:02:40.580 --> 00:02:43.100
+and whether the answer is worth checking before
+
+00:02:43.100 --> 00:02:43.910
+asking for more.

@@ -1,0 +1,172 @@
+WEBVTT
+
+00:00:00.090 --> 00:00:02.330
+You’ve probably used AI today without thinking about
+
+00:00:02.330 --> 00:00:05.540
+it. Maybe your email filtered spam, your phone
+
+00:00:05.540 --> 00:00:08.200
+suggested the next word, or an app recommended
+
+00:00:08.200 --> 00:00:11.440
+something to watch. But what is AI? And
+
+00:00:11.440 --> 00:00:13.640
+what can it actually do? Let’s start with
+
+00:00:13.640 --> 00:00:16.710
+a useful distinction. Almost all AI we use
+
+00:00:16.710 --> 00:00:19.640
+today is narrow AI. It’s built to do
+
+00:00:19.640 --> 00:00:22.380
+a particular kind of task, like recognizing speech,
+
+00:00:22.800 --> 00:00:26.400
+recommending videos, or spotting spam. It can be
+
+00:00:26.400 --> 00:00:28.860
+impressive at that job without understanding everything around
+
+00:00:28.860 --> 00:00:32.620
+it. General AI, or AGI, would be different:
+
+00:00:33.160 --> 00:00:35.430
+a system able to reason broadly across many
+
+00:00:35.430 --> 00:00:38.580
+kinds of tasks at a human level. That’s
+
+00:00:38.580 --> 00:00:41.550
+still hypothetical. Nobody has built it, and experts
+
+00:00:41.550 --> 00:00:43.510
+disagree about whether or when it might happen.
+
+00:00:44.950 --> 00:00:46.700
+So how does today’s AI get good at
+
+00:00:46.700 --> 00:00:49.670
+its jobs? One common approach is machine learning.
+
+00:00:50.230 --> 00:00:52.020
+Instead of writing a separate rule for every
+
+00:00:52.060 --> 00:00:56.240
+possible situation, developers give a system examples. The
+
+00:00:56.240 --> 00:00:58.560
+system adjusts itself to find patterns in those
+
+00:00:58.560 --> 00:01:02.240
+examples. A spam filter, for instance, can learn
+
+00:01:02.240 --> 00:01:07.380
+from emails labeled “spam” and “not spam.” A
+
+00:01:07.380 --> 00:01:09.900
+neural network is one type of machine learning
+
+00:01:09.900 --> 00:01:13.460
+model. It passes information through layers of connected
+
+00:01:13.460 --> 00:01:16.970
+units. During training, the connections change as the
+
+00:01:16.970 --> 00:01:20.620
+model gets feedback on its guesses. No single
+
+00:01:20.620 --> 00:01:23.950
+unit understands an email or a picture; useful
+
+00:01:23.950 --> 00:01:27.770
+patterns emerge from the network working together. That
+
+00:01:27.770 --> 00:01:31.920
+brings us to large language models, or LLMs.
+
+00:01:32.850 --> 00:01:35.260
+They’re neural networks trained on enormous amounts of
+
+00:01:35.300 --> 00:01:38.710
+text. They generate a response piece by piece,
+
+00:01:39.220 --> 00:01:41.200
+predicting what text is likely to come next.
+
+00:01:42.140 --> 00:01:45.400
+That’s why they can write explanations, stories, and
+
+00:01:45.430 --> 00:01:48.990
+code that sound remarkably natural. But sounding confident
+
+00:01:49.150 --> 00:01:51.550
+is not the same as being correct. An
+
+00:01:51.580 --> 00:01:54.500
+AI hallucination is an answer that seems plausible
+
+00:01:54.910 --> 00:01:58.630
+but contains false information. If a fact matters,
+
+00:01:58.780 --> 00:02:01.780
+check it against a reliable source. People have
+
+00:02:01.780 --> 00:02:03.570
+been asking whether machines can think for a
+
+00:02:03.570 --> 00:02:07.140
+long time. In 1950, Alan Turing proposed a
+
+00:02:07.140 --> 00:02:10.500
+famous conversation-based test: could a person tell whether
+
+00:02:10.500 --> 00:02:12.420
+they were talking to a machine or another
+
+00:02:12.420 --> 00:02:15.890
+human? The Turing Test raised a powerful question,
+
+00:02:15.990 --> 00:02:18.300
+though passing a conversation test would not, by
+
+00:02:18.300 --> 00:02:22.630
+itself, prove a machine understands the world. Much
+
+00:02:22.630 --> 00:02:24.910
+later, a design called the transformer helped make
+
+00:02:24.910 --> 00:02:30.400
+modern LLMs possible. Introduced in 2017, it gave
+
+00:02:30.400 --> 00:02:32.660
+models an effective way to use relationships between
+
+00:02:32.660 --> 00:02:35.430
+different parts of a sequence. It’s a major
+
+00:02:35.430 --> 00:02:37.630
+reason today’s language tools can work with long,
+
+00:02:37.960 --> 00:02:42.540
+complex prompts. Here’s the big picture: today’s AI
+
+00:02:42.540 --> 00:02:44.760
+learns patterns from data and can be incredibly
+
+00:02:44.760 --> 00:02:47.940
+useful. It can also make mistakes, and it
+
+00:02:47.940 --> 00:02:50.980
+isn’t the same as human understanding. The best
+
+00:02:51.010 --> 00:02:53.170
+question to ask isn’t just, “Can AI do
+
+00:02:53.170 --> 00:02:56.050
+this?” It’s also, “How does it work, and
+
+00:02:56.050 --> 00:02:57.270
+when should I check its answer?”

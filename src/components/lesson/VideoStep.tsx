@@ -22,11 +22,12 @@ export default function VideoStep({ title, embedUrl, description, complete, onCo
         {embedUrl && isLocalFile(embedUrl) ? (
           <video
             src={embedUrl}
+            poster={embedUrl.replace(/\.mp4$/i, '.jpg')}
             title={title}
             className="absolute inset-0 w-full h-full"
             controls
-            preload="metadata"
-          />
+            preload="none"
+          ><track kind="captions" src={embedUrl.replace(/\.mp4$/i, '.vtt')} srcLang="en" label="English" default /></video>
         ) : embedUrl ? (
           <iframe
             src={embedUrl}

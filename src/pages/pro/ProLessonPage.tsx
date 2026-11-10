@@ -1,3 +1,4 @@
+import { recordLearning } from '../../lib/learningEvents';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -132,6 +133,7 @@ export default function ProLessonPage() {
   const handleSubmitCheckpoint = () => {
     setSubmittedCheckpoint(true);
     // Check if all questions are correct
+    lesson.checkpoint.forEach(q => recordLearning({ source: 'lab', concept: track?.id === 'using-ai-responsibly' ? 'ethics' : 'fundamentals', activity: `${lessonId}:${q.id}`, correct: selectedAnswers[q.id] === q.correctIndex }));
     const allCorrect = lesson.checkpoint.every(
       (q) => selectedAnswers[q.id] === q.correctIndex
     );

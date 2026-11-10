@@ -1,3 +1,5 @@
+import { conceptMatches } from '../lib/conceptSearch';
+import { useState } from 'react';
 import { FileText, AlertTriangle } from 'lucide-react';
 import { SOURCE_GROUPS } from '../data/sources';
 
@@ -19,13 +21,15 @@ const LIBRARIES = [
   },
   { label: 'Supabase', detail: 'Backend used for authentication, progress sync, profiles, and the leaderboard.', url: 'https://supabase.com' },
   {
-    label: '"Helvetica Neue Light" web font',
-    detail: 'Font stylesheet loaded from onlinewebfonts.com.',
-    url: 'https://db.onlinewebfonts.com',
+    label: 'Plus Jakarta Sans, Lexend & JetBrains Mono',
+    detail: 'Web fonts provided through Google Fonts.',
+    url: 'https://fonts.google.com',
   },
 ];
 
 export default function Reference() {
+  const [query, setQuery] = useState('');
+  const matchingGroups = SOURCE_GROUPS.map(group => ({ ...group, sources: group.sources.filter(source => conceptMatches(`${group.module} ${source.title} ${source.publisher} ${source.note || ''}`, query)) })).filter(group => group.sources.length);
   return (
     <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
       <div className="max-w-5xl mx-auto">
@@ -35,9 +39,7 @@ export default function Reference() {
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
           Every factual claim in this course's articles, flashcards, mini-games, and quizzes is grounded in a
-          specific, cited source below, not generated without verification. All code, design, and educational
-          writing on this site was created by our team, with the exception of the open-source libraries and web
-          font listed at the bottom of this page.
+          specific, cited source below, not generated without verification. The site includes team-created materials, open-source tools, and AI-assisted development. Live AI explanations are labeled and should be checked against the reviewed lesson and its sources.
         </p>
 
         <div className="mt-10 pt-8 border-t border-white/10">
@@ -46,8 +48,10 @@ export default function Reference() {
             Grouped by module. Each entry links to the primary source: a government agency, standards body,
             peer-reviewed paper, or established educational nonprofit.
           </p>
+          <div className="resource-search"><label htmlFor="source-search">Find a source by topic, title, or publisher</label><input id="source-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try attention, copyright, or data centres" /></div>
+          {!matchingGroups.length && <p className="text-sm text-[#64705b]">No sources match that search. Try a topic or publisher.</p>}
           <div className="flex flex-col gap-8">
-            {SOURCE_GROUPS.map((group) => (
+            {matchingGroups.map((group) => (
               <div key={group.module}>
                 <h3 className="text-sky-300/80 text-xs uppercase tracking-widest mb-3">{group.module}</h3>
                 <ul className="flex flex-col gap-3">
@@ -115,15 +119,10 @@ export default function Reference() {
               same examples with correct labels, computed on the fly rather than hand-authored.
             </p>
             <p>
-              <span className="text-white/80">Badges</span> are 9 (soon more) procedurally generated 3D shapes built
-              from Three.js primitives. No image assets. So every badge is code, not art.
+              <span className="text-white/80">Badges</span> are earned procedurally generated 3D shapes built from Three.js primitives.
             </p>
             <p>
-              <span className="text-white/80">The homework assistant</span> proxies to Groq's chat completion API
-              through a Supabase Edge Function, so the API key never reaches the browser. It's honest about being
-              text-in, spoken-out (browser text-to-speech) rather than a real conversational voice pipeline. There's
-              no way to sample that speech's actual audio in-browser, so the assistant orb's "reactive" pulsing while
-              it talks is timed to real word-boundary events, not fabricated.
+              <span className="text-white/80">AI learning experiments</span> use server-side Groq calls for a learner’s question, response comparisons, inline explanations, and feedback. Prompts are bounded and outputs are checked before display. Lesson examples use the reviewed section text and can cite only source IDs from that section. The cinematic tour’s tokenization is real GPT-family tokenization; its pixel worlds illustrate context, layers, and generation rather than measuring a hosted model’s internals. Reviewed examples are labeled separately from live outputs. Its optional ambient score is generated in the browser from original oscillator arrangements; no third-party music is used.
             </p>
           </div>
         </div>
@@ -131,9 +130,8 @@ export default function Reference() {
         <div className="mt-10 pt-8 border-t border-white/10">
           <h2 className="text-white text-base font-normal mb-3">Framework & template statement</h2>
           <p className="text-white/60 text-sm font-light leading-relaxed">
-            This website was built from scratch by our team using React, TypeScript, and Tailwind CSS.
-            No pre-built website template or theme was used. All layout, components, and visual design
-            were created by the team specifically for this project.
+            This website uses React, TypeScript, and Tailwind CSS, with AI assistance for development, review, and explanation features.
+            No pre-built website template or theme was used. The team reviews and maintains the implementation and educational material. The Resources and AI Reflection documents the assistance used and the team’s decisions.
           </p>
         </div>
 
@@ -144,24 +142,24 @@ export default function Reference() {
           </div>
           <p className="text-white/50 text-xs font-light leading-relaxed mb-5">
             Per competition rules, this page must link to a completed Student Copyright Checklist and
-            Work Log, submitted as PDFs. These are team- and event-specific documents that need to be
-            filled out and signed by your team before submission. Add the real, completed files here.
+            Resources and AI Reflection, submitted as PDFs. These are team- and event-specific documents that need to be
+            completed by the team before submission. The Copyright Checklist is limited to one page; the Resources and AI Reflection is limited to four pages. Completed files have not yet been supplied.
           </p>
           <div className="flex flex-col gap-3">
-            <a
-              href="#"
+            <div
+              role="note"
               className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 px-4 py-3 text-white/40 text-sm hover:border-white/30 hover:text-white/60 transition-colors"
             >
               <FileText className="w-4 h-4 shrink-0" />
-              Student Copyright Checklist (PDF): add link before submission
-            </a>
-            <a
-              href="#"
+              Student Copyright Checklist · awaiting completed team PDF
+            </div>
+            <div
+              role="note"
               className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 px-4 py-3 text-white/40 text-sm hover:border-white/30 hover:text-white/60 transition-colors"
             >
               <FileText className="w-4 h-4 shrink-0" />
-              Work Log (PDF): add link before submission
-            </a>
+              Resources and AI Reflection · awaiting completed team PDF
+            </div>
           </div>
         </div>
       </div>

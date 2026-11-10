@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.930
+That brings us to large language models, or
+
+00:00:03.030 --> 00:00:07.550
+LLMs. They’re neural networks trained on enormous amounts
+
+00:00:07.550 --> 00:00:10.670
+of text. They generate a response piece by
+
+00:00:10.670 --> 00:00:13.190
+piece, predicting what text is likely to come
+
+00:00:13.190 --> 00:00:17.150
+next. That’s why they can write explanations, stories,
+
+00:00:17.610 --> 00:00:20.880
+and code that sound remarkably natural. But sounding
+
+00:00:20.880 --> 00:00:22.870
+confident is not the same as being correct.
+
+00:00:23.730 --> 00:00:26.320
+An AI hallucination is an answer that seems
+
+00:00:26.380 --> 00:00:30.460
+plausible but contains false information. If a fact
+
+00:00:30.460 --> 00:00:32.690
+matters, check it against a reliable source.
