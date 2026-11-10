@@ -1,0 +1,153 @@
+/* Chunky 3D pill button — friendly, toy-like press effect. */
+
+.btn3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn3d:focus-visible {
+  outline: 3px solid #317f4f;
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+/* Decorative strokes that sit behind the button and "splash" outward on hover. */
+.btn3d__splash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 340px;
+  height: 208px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.btn3d__splash path {
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0;
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.05s, opacity 0.3s ease;
+}
+
+.btn3d:hover .btn3d__splash path,
+.btn3d:focus-visible .btn3d__splash path {
+  opacity: 0.55;
+  stroke-dashoffset: 0;
+}
+
+.btn3d__splash path:nth-child(odd) {
+  transition-delay: 0.15s;
+}
+
+.btn3d__splash path:nth-child(even) {
+  transition-delay: 0.25s;
+}
+
+/* The extruded face. The 3D depth comes from a hard offset shadow that
+   shrinks as the button is pressed. */
+.btn3d__face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.95rem 2rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transform: translateY(0);
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+  will-change: transform;
+}
+
+.btn3d__face--dark {
+  color: #ffffff;
+  background: linear-gradient(180deg, #3d2c24 0%, #241814 55%, #1c120d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 6px 0 #120b08,
+    0 12px 20px rgba(36, 24, 20, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn3d__face--green {
+  color: #ffffff;
+  background: linear-gradient(180deg, #3fae74 0%, #2c8a5c 55%, #1f6b45 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 6px 0 #174f31,
+    0 12px 20px rgba(31, 133, 73, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Glossy highlight across the top of the face. */
+.btn3d__shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 45%);
+  pointer-events: none;
+}
+
+.btn3d__label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.btn3d:hover .btn3d__face {
+  transform: translateY(-3px);
+}
+
+.btn3d:hover .btn3d__face--dark {
+  box-shadow:
+    0 9px 0 #120b08,
+    0 18px 26px rgba(36, 24, 20, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn3d:hover .btn3d__face--green {
+  box-shadow:
+    0 9px 0 #174f31,
+    0 18px 26px rgba(31, 133, 73, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.btn3d:active .btn3d__face {
+  transform: translateY(5px);
+  transition-duration: 0.05s;
+}
+
+.btn3d:active .btn3d__face--dark {
+  box-shadow:
+    0 1px 0 #120b08,
+    0 4px 10px rgba(36, 24, 20, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn3d:active .btn3d__face--green {
+  box-shadow:
+    0 1px 0 #174f31,
+    0 4px 10px rgba(31, 133, 73, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn3d__splash path,
+  .btn3d__face {
+    transition: none;
+  }
+}

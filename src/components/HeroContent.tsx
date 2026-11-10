@@ -9,6 +9,7 @@ import WhyItMattersScroll from './WhyItMattersScroll';
 import NewsFeedStrip from './NewsFeedStrip';
 import TechText from './TechText';
 import FolderFloat from './FolderFloat';
+import Button3D from './Button3D';
 
 const FAQ_ITEMS: FAQItem[] = [
   {
@@ -75,21 +76,15 @@ export default function HeroContent() {
               {t('hero.subtitle')}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 mt-8">
-              <Link
-                to="/modules"
-                className="inline-flex items-center gap-2.5 bg-[#241814] text-[#FFFFFF] text-sm font-medium px-7 py-3.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-sm hover:shadow-md"
-              >
+            <div className="flex flex-wrap items-center gap-4 mt-8">
+              <Button3D to="/modules" variant="dark">
                 {t('hero.startLearning')}
                 <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/tour"
-                className="group inline-flex items-center gap-2 bg-[#DEFBE9] hover:bg-[#C8F5DA] text-[#1B673B] border border-[#8BE3AE] text-sm font-medium px-6 py-3.5 rounded-full transition-all shadow-xs"
-              >
-                <Rocket className="w-4 h-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Button3D>
+              <Button3D to="/tour" variant="green">
+                <Rocket className="w-4 h-4" />
                 {t('hero.takeTour')}
-              </Link>
+              </Button3D>
             </div>
 
             <div className="flex flex-wrap items-center gap-6 mt-10 pt-6 border-t border-[#E5E7EB]/70 text-xs text-[#75685B]">
@@ -228,14 +223,11 @@ export default function HeroContent() {
           <p className="text-[#63564A] text-base mt-4 max-w-lg mx-auto font-light">
             Interactive, sourced, and free to use. Create an account to begin.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3.5 mt-8">
-            <Link
-              to="/modules"
-              className="inline-flex items-center gap-2 bg-[#241814] text-[#FFFFFF] text-sm font-medium px-8 py-3.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-md"
-            >
+          <div className="flex flex-wrap items-center justify-center gap-4 mt-8">
+            <Button3D to="/modules" variant="dark">
               {t('hero.startLearning')}
               <ArrowRight className="w-4 h-4" />
-            </Link>
+            </Button3D>
           </div>
         </div>
       </section>
