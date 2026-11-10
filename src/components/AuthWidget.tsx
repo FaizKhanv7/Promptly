@@ -87,17 +87,14 @@ export default function AuthWidget({ variant = 'desktop', onNavigate }: AuthWidg
     );
   }
 
-  const isLoginPage = location.pathname === '/login';
+  // no longer needed — sign-in button always uses the pill style
+  // const isLoginPage = location.pathname === '/login';
 
   if (variant === 'desktop') {
     return (
       <Link
         to="/login"
-        className={`text-sm px-3.5 py-1.5 rounded-full transition-all duration-200 inline-flex items-center gap-1.5 ${
-          isLoginPage
-            ? 'bg-[#E5E7EB] text-[#241C18] font-medium shadow-xs'
-            : 'text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]'
-        }`}
+        className="inline-flex items-center gap-1.5 bg-[#241814] text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-[#3D2C24] transition-all shadow-sm"
       >
         <LogIn className="w-3.5 h-3.5" />
         <span>Sign in</span>
@@ -109,9 +106,7 @@ export default function AuthWidget({ variant = 'desktop', onNavigate }: AuthWidg
     <Link
       to="/login"
       onClick={onNavigate}
-      className={`text-2xl font-light hover:text-[#317F4F] transition-colors inline-flex items-center gap-2 ${
-        isLoginPage ? 'text-[#317F4F] font-normal' : 'text-[#241C18]'
-      }`}
+      className="text-2xl font-light hover:text-[#317F4F] transition-colors inline-flex items-center gap-2 text-[#241C18]"
     >
       <LogIn className="w-5 h-5" />
       <span>Sign in</span>

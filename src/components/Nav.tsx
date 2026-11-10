@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X, HelpCircle, Accessibility } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import AuthWidget from './AuthWidget';
+import { useAuth } from '../context/AuthContext';
+import { loadArenaSession, type ArenaSession } from '../lib/arenaSession';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { TranslationKey } from '../lib/i18n';
 import ModeSwitch from './ModeSwitch';
@@ -20,6 +22,13 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   const lastScrollY = useRef(0);
   const location = useLocation();
   const { t } = useAccessibility();
+  const { user } = useAuth();
+  const [arenaSession, setArenaSession] = useState<ArenaSession | null>(loadArenaSession);
+  const signedIn = Boolean(user || arenaSession);
+
+  useEffect(() => {
+    setArenaSession(loadArenaSession());
+  }, [location.pathname]);
 
   // Auto-hide navbar on tour page
   const isTourPage = location.pathname === '/tour';
@@ -72,7 +81,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
         </Link>
 
         <div className="hidden lg:flex items-center gap-1.5">
-          {NAV_LINKS.map((link) => (
+          {signedIn && NAV_LINKS.map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -107,13 +116,15 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           <div className="ml-1">
             <AuthWidget variant="desktop" />
           </div>
-          <Link
-            to="/dashboard"
-            className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
-          >
-            {t('nav.dashboard')}
-          </Link>
-          <ModeSwitch className="ml-3" />
+          {signedIn && (
+            <Link
+              to="/dashboard"
+              className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
+            >
+              {t('nav.dashboard')}
+            </Link>
+          )}
+          {signedIn && <ModeSwitch className="ml-3" />}
         </div>
 
         <button
@@ -168,7 +179,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             </button>
 
             <div className="relative z-[56] h-full flex flex-col items-center justify-center gap-6">
-              {NAV_LINKS.map((link, i) => (
+              {signedIn && NAV_LINKS.map((link, i) => (
                 <motion.div
                   key={link.to}
                   initial={{ opacity: 0, y: 20 }}
@@ -185,27 +196,29 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                   </Link>
                 </motion.div>
               ))}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 20 }}
-                transition={{ delay: 0.4 }}
-              >
-                <Link
-                  to="/dashboard"
-                  onClick={() => setIsOpen(false)}
-                  className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-medium px-8 py-3 rounded-full mt-4 shadow-md"
+              {signedIn && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 20 }}
+                  transition={{ delay: 0.4 }}
                 >
-                  {t('nav.dashboard')}
-                </Link>
-              </motion.div>
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setIsOpen(false)}
+                    className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-medium px-8 py-3 rounded-full mt-4 shadow-md"
+                  >
+                    {t('nav.dashboard')}
+                  </Link>
+                </motion.div>
+              )}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
                 transition={{ delay: 0.42 }}
               >
-                <ModeSwitch size="lg" onSwitch={() => setIsOpen(false)} />
+                {signedIn && <ModeSwitch size="lg" onSwitch={() => setIsOpen(false)} />}
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
