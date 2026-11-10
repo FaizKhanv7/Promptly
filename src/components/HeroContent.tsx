@@ -61,42 +61,76 @@ export default function HeroContent() {
   return (
     <div>
       {/* ── Top: headline + simplified overview ─────────────────────────────── */}
-      <section className="min-h-screen flex flex-col justify-center px-6 sm:px-8 md:px-12 pt-28 pb-20">
+      <section data-tour-id="hero" className="relative min-h-screen flex flex-col justify-center px-6 sm:px-8 md:px-12 pt-28 pb-20 overflow-hidden">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full">
-          <div className="lg:col-span-7">
-            <h1 className="text-[#241C18] text-4xl sm:text-5xl md:text-6xl font-light leading-[1.12] tracking-tight">
+          <div className="relative lg:col-span-7">
+            {/* Colour anchors: a saturated emerald and a warm ember glow keep
+                the headline column from reading as flat off-white. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-20 -top-24 h-80 w-80 -z-10 rounded-full bg-[radial-gradient(circle,rgba(34,160,100,0.22),transparent_65%)] blur-2xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-36 top-6 h-72 w-72 -z-10 rounded-full bg-[radial-gradient(circle,rgba(226,132,48,0.18),transparent_65%)] blur-2xl"
+            />
+
+            <h1 className="text-[#191410] text-4xl sm:text-5xl md:text-6xl font-light leading-[1.12] tracking-tight">
               {t('hero.line1')}
               <br />
               {t('hero.line2')}
               <br />
-              <span className="font-semibold text-[#241C18]">{t('hero.line3')}</span>
+              <span className="font-semibold bg-[linear-gradient(100deg,#0B6B43_0%,#2E9463_45%,#C2552C_100%)] bg-clip-text text-transparent">
+                {t('hero.line3')}
+              </span>
             </h1>
 
-            <p className="text-[#63564A] text-base sm:text-lg mt-6 font-light max-w-lg leading-relaxed">
+            <p className="text-[#4E4338] text-base sm:text-lg mt-6 font-light max-w-lg leading-relaxed">
               {t('hero.subtitle')}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 mt-8">
-              <Button3D to="/modules" variant="dark">
+            <div data-tour-target="hero-cta" className="flex flex-wrap items-center gap-3 mt-8">
+              <Link
+                to="/modules"
+                className="group inline-flex items-center gap-2 bg-[#241814] text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-sm hover:shadow-md"
+              >
                 {t('hero.startLearning')}
-                <ArrowRight className="w-4 h-4" />
-              </Button3D>
-              <Button3D to="/tour" variant="green">
-                <Rocket className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link
+                to="/tour"
+                className="inline-flex items-center gap-2 bg-white/70 text-[#241C18] text-sm font-medium px-5 py-2.5 rounded-full border border-[#241814]/15 hover:bg-white hover:border-[#241814]/30 backdrop-blur-sm transition-all"
+              >
+                <Rocket className="w-4 h-4 text-[#C2552C]" />
                 {t('hero.takeTour')}
-              </Button3D>
+              </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 mt-10 pt-6 border-t border-[#E5E7EB]/70 text-xs text-[#75685B]">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#317F4F]">
-                <CheckCircle2 className="w-4 h-4" /> {t('hero.free')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#317F4F]" /> {t('hero.noAccount')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#317F4F]" /> {t('hero.sourced')}
-              </span>
+            <div className="mt-10 pt-6">
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[linear-gradient(to_right,rgba(11,107,67,0.4),rgba(194,85,44,0.35),rgba(229,231,235,0))]"
+              />
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-[#4E4338]">
+                <span className="inline-flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DCF3E4] text-[#0B6B43]">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="font-medium text-[#0B6B43]">{t('hero.free')}</span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FBEEDA] text-[#B4731B]">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  </span>
+                  {t('hero.noAccount')}
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FBE4DA] text-[#C2552C]">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  </span>
+                  {t('hero.sourced')}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -175,29 +209,37 @@ export default function HeroContent() {
       </section>
 
       {/* ── How a unit works ──────────────────────────────────────────── */}
-      <section className="px-4 sm:px-6 md:px-8 py-16 bg-[#FFFFFF]">
+      <section data-tour-id="how-it-works" className="px-4 sm:px-6 md:px-8 py-16 bg-[#FFFFFF]">
         <div className="max-w-5xl mx-auto">
           <p className="text-[#317F4F] text-xs tracking-widest uppercase mb-3 font-semibold">How it works</p>
           <h2 className="text-[#241C18] text-2xl sm:text-3xl font-light tracking-tight max-w-lg mb-6">
             Every module is one unit: five steps, in order.
           </h2>
 
-          <HowItWorksShowcase />
+          <div data-tour-target="how-it-works-orbit">
+            <HowItWorksShowcase />
+          </div>
         </div>
       </section>
 
       {/* ── Module preview ────────────────────────────────────────────── */}
-      <CurriculumAccordion />
+      <div data-tour-id="curriculum" data-tour-target="curriculum-accordion">
+        <CurriculumAccordion />
+      </div>
 
       {/* ── Why it matters (sourced) ──────────────────────────────────── */}
-      <WhyItMattersScroll />
+      <div data-tour-id="why-matters" data-tour-target="why-matters-scroll">
+        <WhyItMattersScroll />
+      </div>
 
       {/* ── FAQ ────────────────────────────────────────────────────────── */}
-      <section className="px-6 sm:px-8 md:px-12 py-20 border-t border-[#E5E7EB]">
+      <section data-tour-id="faq" className="px-6 sm:px-8 md:px-12 py-20 border-t border-[#E5E7EB]">
         <div className="max-w-3xl mx-auto">
           <p className="text-[#317F4F] text-xs tracking-widest uppercase mb-3 font-semibold">FAQ</p>
           <h2 className="text-[#241C18] text-2xl sm:text-3xl font-light tracking-tight mb-10">Common questions</h2>
-          <FAQ items={FAQ_ITEMS} />
+          <div data-tour-target="faq-list">
+            <FAQ items={FAQ_ITEMS} />
+          </div>
         </div>
       </section>
 

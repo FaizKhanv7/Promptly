@@ -4,6 +4,7 @@ import ParticleText from '../components/ParticleText';
 import LetterGlitch from '../components/LetterGlitch';
 import PixelSnow from '../components/PixelSnow';
 import Footer from '../components/Footer';
+import PipTour from '../components/PipTour';
 
 export default function Home() {
   return (
@@ -58,6 +59,9 @@ export default function Home() {
         <HeroContent />
         <Footer />
       </div>
+
+      {/* Pip mascot tour + chat assistant */}
+      <PipTour />
     </>
   );
 }
