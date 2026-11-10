@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { usePersistentState } from '../lib/usePersistentState';
+import { accountStorageKey } from '../lib/accountStorage';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, XCircle, ArrowRight, RotateCcw, ArrowLeft, Gavel } from 'lucide-react';
 import { COURTROOM_SCENARIOS, VERDICT_OPTIONS, type VerdictId } from '../data/challenges';
 
 export default function EthicsCourtroom() {
-  const [index, setIndex] = useState(0);
-  const [verdict, setVerdict] = useState<VerdictId | null>(null);
-  const [scores, setScores] = useState<boolean[]>([]);
+  const [index, setIndex] = usePersistentState(accountStorageKey('promptly-challenge-courtroom-index-v1'), () => 0, (v): v is number => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= COURTROOM_SCENARIOS.length);
+  const [verdict, setVerdict] = usePersistentState<VerdictId | null>(accountStorageKey('promptly-challenge-courtroom-choice-v1'), () => null, (v): v is VerdictId | null => v === null || typeof v === 'string');
+  const [scores, setScores] = usePersistentState<boolean[]>(accountStorageKey('promptly-challenge-courtroom-scores-v1'), () => [], (v): v is boolean[] => Array.isArray(v) && v.every((x) => typeof x === 'boolean'));
 
   const scenario = COURTROOM_SCENARIOS[index];
   const isLast = index === COURTROOM_SCENARIOS.length - 1;

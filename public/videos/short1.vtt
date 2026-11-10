@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.240
+A neural network is one type of machine
+
+00:00:02.370 --> 00:00:05.880
+learning model. It passes information through layers of
+
+00:00:05.910 --> 00:00:09.680
+connected units. During training, the connections change as
+
+00:00:09.680 --> 00:00:13.090
+the model gets feedback on its guesses. No
+
+00:00:13.090 --> 00:00:15.430
+single unit understands an email or a picture;
+
+00:00:16.360 --> 00:00:19.080
+useful patterns emerge from the network working together.

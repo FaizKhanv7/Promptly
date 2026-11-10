@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { usePersistentState } from '../lib/usePersistentState';
+import { accountStorageKey } from '../lib/accountStorage';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw, ArrowLeft, Sparkles, AlertTriangle, Scale } from 'lucide-react';
@@ -14,8 +15,8 @@ const OUTCOME_STYLE = {
 } as const;
 
 export default function EthicsStory() {
-  const [nodeId, setNodeId] = useState(STORY_START_ID);
-  const [path, setPath] = useState<string[]>([STORY_START_ID]);
+  const [nodeId, setNodeId] = usePersistentState(accountStorageKey('promptly-challenge-story-node-v1'), () => STORY_START_ID, (v): v is string => typeof v === 'string' && v in STORY_NODES);
+  const [path, setPath] = usePersistentState<string[]>(accountStorageKey('promptly-challenge-story-path-v1'), () => [STORY_START_ID], (v): v is string[] => Array.isArray(v) && v.every((id) => typeof id === 'string' && id in STORY_NODES));
   const node = STORY_NODES[nodeId];
 
   const choose = (nextId: string) => {

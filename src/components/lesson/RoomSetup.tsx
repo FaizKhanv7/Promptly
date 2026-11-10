@@ -53,15 +53,16 @@ export default function RoomSetup({ room, title }: { room: ReturnType<typeof use
             ))}
           </div>
 
+          {room.connection !== 'online' && <p className="text-amber-200/70 text-xs mb-3">{room.connection === 'connecting' ? 'Connecting to room…' : 'Connection lost. Reconnecting…'}</p>}
           {room.isHost ? (
             <button
               type="button"
               onClick={room.startRace}
-              disabled={room.racers.length < 1}
+              disabled={room.racers.length < 2}
               className="inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-6 py-2.5 rounded-full hover:bg-white/90 transition-colors"
             >
               <Crown className="w-4 h-4" />
-              Start race for everyone
+              {room.racers.length < 2 ? 'Waiting for another player' : 'Start race for everyone'}
             </button>
           ) : (
             <p className="text-white/40 text-xs inline-flex items-center gap-2">

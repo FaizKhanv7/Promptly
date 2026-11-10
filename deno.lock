@@ -1,0 +1,41 @@
+{
+  "version": "5",
+  "remote": {
+    "https://deno.land/std@0.224.0/async/delay.ts": "f90dd685b97c2f142b8069082993e437b1602b8e2561134827eeb7c12b95c499",
+    "https://deno.land/std@0.224.0/http/server.ts": "f9313804bf6467a1704f45f76cb6cd0a3396a3b31c316035e6a4c2035d1ea514",
+    "https://esm.sh/@supabase/supabase-js@2.49.1": "947c71e163ca8bb5b538eccb5ee86fbc8da6bcb916a861586db5fad1af4701bb"
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@react-three/drei@^10.7.8",
+        "npm:@react-three/fiber@^9.7.0",
+        "npm:@react-three/postprocessing@^3.0.5",
+        "npm:@resvg/resvg-js@^2.6.2",
+        "npm:@supabase/supabase-js@^2.112.3",
+        "npm:@tensorflow/tfjs@^4.22.0",
+        "npm:@types/node@^24.13.3",
+        "npm:@types/react-dom@^19.2.3",
+        "npm:@types/react@^19.2.17",
+        "npm:@types/three@~0.185.4",
+        "npm:@vitejs/plugin-react@^6.0.4",
+        "npm:autoprefixer@^10.5.4",
+        "npm:framer-motion@^13.1.0",
+        "npm:gpt-tokenizer@^4.0.4",
+        "npm:gsap@^3.15.0",
+        "npm:lucide-react@^1.31.0",
+        "npm:motion@14",
+        "npm:oxlint@^1.75.0",
+        "npm:postcss@^8.5.26",
+        "npm:postprocessing@^6.39.4",
+        "npm:react-dom@^19.2.8",
+        "npm:react-router-dom@^7.18.2",
+        "npm:react@^19.2.8",
+        "npm:tailwindcss@^3.4.19",
+        "npm:three@~0.185.1",
+        "npm:typescript@~6.0.2",
+        "npm:vite@^8.2.0"
+      ]
+    }
+  }
+}

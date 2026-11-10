@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { usePersistentState } from '../lib/usePersistentState';
+import { accountStorageKey } from '../lib/accountStorage';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, XCircle, ArrowRight, RotateCcw, ArrowLeft, Bug } from 'lucide-react';
 import { DEBUG_SCENARIOS, PIPELINE_STAGES, type PipelineStageId } from '../data/challenges';
 
 export default function DebugTheAI() {
-  const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<PipelineStageId | null>(null);
-  const [scores, setScores] = useState<boolean[]>([]);
+  const [index, setIndex] = usePersistentState(accountStorageKey('promptly-challenge-debug-ai-index-v1'), () => 0, (v): v is number => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= DEBUG_SCENARIOS.length);
+  const [picked, setPicked] = usePersistentState<PipelineStageId | null>(accountStorageKey('promptly-challenge-debug-ai-choice-v1'), () => null, (v): v is PipelineStageId | null => v === null || typeof v === 'string');
+  const [scores, setScores] = usePersistentState<boolean[]>(accountStorageKey('promptly-challenge-debug-ai-scores-v1'), () => [], (v): v is boolean[] => Array.isArray(v) && v.every((x) => typeof x === 'boolean'));
 
   const scenario = DEBUG_SCENARIOS[index];
   const isLast = index === DEBUG_SCENARIOS.length - 1;

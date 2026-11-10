@@ -14,7 +14,7 @@ const MODES: { mode: GameMode; title: string; description: string; Icon: typeof 
   {
     mode: 'blast',
     title: 'Blast',
-    description: 'Blast all the correct targets before time runs out.',
+    description: 'Blast the correct moving asteroid for each prompt.',
     Icon: Target,
     tags: [{ Icon: Clock, label: 'Timed · Solo' }],
   },
@@ -28,9 +28,9 @@ const MODES: { mode: GameMode; title: string; description: string; Icon: typeof 
   {
     mode: 'match',
     title: 'Match',
-    description: 'Memorize and match every pair before your opponents.',
+    description: 'Match every visible pair against the clock, solo or with friends.',
     Icon: LayoutGrid,
-    tags: [{ Icon: Users, label: 'Live multiplayer' }],
+    tags: [{ Icon: Users, label: 'Solo or multiplayer' }],
   },
   {
     mode: 'royale',

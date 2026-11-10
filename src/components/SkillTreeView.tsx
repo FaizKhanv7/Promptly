@@ -164,9 +164,7 @@ export default function SkillTreeView() {
                   >
                     <Icon className="h-8 w-8" strokeWidth={2.1} aria-hidden="true" />
                   </span>
-                  <span className="keep-white pointer-events-none absolute left-1/2 top-[calc(100%+12px)] z-30 w-max max-w-[180px] -translate-x-1/2 rounded-xl bg-[#0D6E32] px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-1 group-hover:opacity-100 group-focus-visible:translate-y-1 group-focus-visible:opacity-100">
-                    {module.title}
-                  </span>
+                  <span className="skill-node-label">{isNext && <span className="block text-[9px] uppercase tracking-wider">Start here · </span>}{module.title}</span>
                 </Link>
               </motion.div>
             </div>

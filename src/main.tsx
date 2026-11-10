@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, useLocation } from 'react-router-dom';
 import './index.css';
+import './components/learning.css';
 import App from './App.tsx';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProgressProvider } from './context/ProgressContext';
@@ -11,7 +12,8 @@ import { ThemeProvider } from './context/ThemeContext';
 
 function AccountProviders() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen bg-[#FAF8F5]" />;
+  const { pathname } = useLocation();
+  if (loading) return <div className={`min-h-screen ${pathname === '/tour' ? 'bg-[#091A12]' : 'bg-[#FAF8F5]'}`} />;
   const accountKey = user?.id ?? 'guest';
   return <ThemeProvider key={accountKey}>
     <AccessibilityProvider key={accountKey}>

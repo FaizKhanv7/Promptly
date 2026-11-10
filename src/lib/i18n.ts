@@ -87,7 +87,7 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
   'hero.startLearning': { en: 'Start Learning', es: 'Empezar a aprender', zh: '开始学习', hi: 'सीखना शुरू करें' },
   'hero.goToDashboard': { en: 'Go to Dashboard', es: 'Ir al panel', zh: '前往仪表板', hi: 'डैशबोर्ड पर जाएँ' },
   'hero.free': { en: '100% Free & Open', es: '100% gratis y abierto', zh: '100% 免费开放', hi: '100% मुफ़्त और खुला' },
-  'hero.noAccount': { en: 'Account Required', es: 'Cuenta necesaria', zh: '需要账号', hi: 'खाता ज़रूरी है' },
+  'hero.noAccount': { en: 'Explore without an account', es: 'Explora sin cuenta', zh: '无需账号即可探索', hi: 'बिना खाते के सीखें' },
   'hero.sourced': { en: 'Sourced & Non-profit', es: 'Con fuentes y sin fines de lucro', zh: '有据可查 · 非营利', hi: 'स्रोत-आधारित और गैर-लाभकारी' },
   'news.heading': { en: 'AI in the news', es: 'La IA en las noticias', zh: '人工智能新闻', hi: 'ख़बरों में एआई' },
 

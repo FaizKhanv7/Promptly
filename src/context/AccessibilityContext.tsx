@@ -1,3 +1,4 @@
+import { isProPath } from '../lib/modeRoutes';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { translate, type Language, type TranslationKey } from '../lib/i18n';
@@ -54,7 +55,7 @@ const AccessibilityContext = createContext<AccessibilityContextValue | null>(nul
 export function AccessibilityProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const { pathname } = useLocation();
-  const proSection = pathname.startsWith('/pro') || pathname.startsWith('/teacher');
+  const proSection = isProPath(pathname) || pathname.startsWith('/teacher');
   // The Arena is a game with its own painted art, so it never recolours.
   const arena = pathname.startsWith('/arena');
 

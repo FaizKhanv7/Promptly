@@ -1,0 +1,169 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:03.180
+AI tools keep changing. So instead of trying
+
+00:00:03.180 --> 00:00:05.660
+to memorize every new product, it helps to
+
+00:00:05.660 --> 00:00:08.670
+understand the directions the technology is moving and
+
+00:00:08.670 --> 00:00:12.110
+the questions that stay important. One direction is
+
+00:00:12.110 --> 00:00:15.910
+multimodal AI. A multimodal system can work across
+
+00:00:15.940 --> 00:00:20.280
+text, images, audio, and video. Imagine asking about
+
+00:00:20.280 --> 00:00:22.880
+a photograph, then discussing it by voice while
+
+00:00:22.880 --> 00:00:25.770
+the system also reads a document. The goal
+
+00:00:25.770 --> 00:00:27.990
+is to connect those different kinds of information
+
+00:00:28.060 --> 00:00:31.420
+in one task. Another direction is the AI
+
+00:00:31.450 --> 00:00:34.730
+agent. A chatbot mainly responds to a question.
+
+00:00:35.220 --> 00:00:37.300
+An agent can take a series of steps
+
+00:00:37.300 --> 00:00:40.100
+toward a goal. Search for information, use a
+
+00:00:40.100 --> 00:00:43.350
+software tool, run code, check a result, and
+
+00:00:43.350 --> 00:00:46.510
+continue. That can be useful, but each action
+
+00:00:46.510 --> 00:00:48.960
+creates another chance for an error, so people
+
+00:00:48.960 --> 00:00:50.940
+still need to review what the agent did.
+
+00:00:51.600 --> 00:00:55.640
+Then there’s on-device AI. Smaller, efficient models that
+
+00:00:55.640 --> 00:00:57.650
+run on a phone or laptop instead of
+
+00:00:57.650 --> 00:01:00.510
+sending every task to a distant server. This
+
+00:01:00.510 --> 00:01:02.780
+can make some tasks faster and can improve
+
+00:01:02.830 --> 00:01:04.950
+privacy when the data stays on the device.
+
+00:01:05.470 --> 00:01:08.020
+The trade-off is that a smaller, local model
+
+00:01:08.020 --> 00:01:10.080
+may not handle every task as well as
+
+00:01:10.080 --> 00:01:13.930
+a larger system. What about artificial general intelligence,
+
+00:01:14.050 --> 00:01:17.210
+or AGI? AGI would be a system with
+
+00:01:17.210 --> 00:01:20.600
+broad, flexible reasoning across many different tasks at
+
+00:01:20.600 --> 00:01:23.960
+a human level. It remains hypothetical, and researchers
+
+00:01:23.960 --> 00:01:26.660
+disagree about whether or when it might exist.
+
+00:01:27.230 --> 00:01:30.540
+In a 2025 survey associated with the AAAI
+
+00:01:30.570 --> 00:01:34.500
+presidential panel, 76% of respondents said that simply
+
+00:01:34.500 --> 00:01:37.590
+scaling up current AI approaches was unlikely to
+
+00:01:37.590 --> 00:01:40.890
+produce AGI. That’s a survey result, not a
+
+00:01:40.890 --> 00:01:43.990
+prediction that settles the debate. A different question
+
+00:01:44.060 --> 00:01:45.890
+is how to make AI do what people
+
+00:01:46.000 --> 00:01:50.500
+actually intend. This is called AI alignment. Picture
+
+00:01:50.500 --> 00:01:52.900
+a video app told to maximize watch time.
+
+00:01:53.420 --> 00:01:55.780
+It might promote content that keeps people scrolling,
+
+00:01:56.050 --> 00:01:58.110
+even if that content isn’t useful to them.
+
+00:01:58.660 --> 00:02:01.320
+The system followed its measured goal, but missed
+
+00:02:01.370 --> 00:02:04.970
+the broader purpose. The International AI Safety Report
+
+00:02:05.070 --> 00:02:07.810
+brings experts from many countries together to assess
+
+00:02:07.840 --> 00:02:11.270
+AI capabilities and risks. It helps people compare
+
+00:02:11.270 --> 00:02:14.460
+evidence and uncertainties rather than treating one confident
+
+00:02:14.460 --> 00:02:18.450
+forecast as fact. Rules are changing too. The
+
+00:02:18.450 --> 00:02:21.790
+European Union’s AI Act uses a risk-based approach,
+
+00:02:22.000 --> 00:02:24.480
+with different requirements for different kinds of AI
+
+00:02:24.480 --> 00:02:28.220
+systems. Its provisions take effect in stages. The
+
+00:02:28.220 --> 00:02:30.660
+details will keep evolving, so check a current
+
+00:02:30.660 --> 00:02:33.460
+official source when a rule matters. The most
+
+00:02:33.460 --> 00:02:37.280
+durable AI skill is curiosity with judgment. Ask
+
+00:02:37.280 --> 00:02:39.980
+what a system can do, what evidence supports
+
+00:02:39.980 --> 00:02:43.070
+the claim, where it can fail, who benefits,
+
+00:02:43.280 --> 00:02:45.840
+and who might be harmed. The future is
+
+00:02:45.840 --> 00:02:49.700
+uncertain. Staying AI-literate means being ready to learn,
+
+00:02:49.920 --> 00:02:52.320
+check, and update what you think you know.

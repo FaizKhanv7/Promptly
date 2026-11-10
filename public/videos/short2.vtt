@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.630
+One common approach is machine learning. Instead of
+
+00:00:02.630 --> 00:00:05.090
+writing a separate rule for every possible situation,
+
+00:00:05.640 --> 00:00:08.890
+developers give a system examples. The system adjusts
+
+00:00:08.890 --> 00:00:12.060
+itself to find patterns in those examples. A
+
+00:00:12.060 --> 00:00:14.990
+spam filter, for instance, can learn from emails
+
+00:00:15.070 --> 00:00:17.650
+labeled “spam” and “not spam.”

@@ -35,7 +35,7 @@ export const ROYALE_CARDS: RoyaleCard[] = [
     cost: 1,
     description: 'Cheap and fast, but not built for a real fight.',
     icon: 'chatbot',
-    color: '#87F2B0',
+    color: '#4dd6a0',
     hp: 40,
     damage: 8,
     range: 6,
@@ -63,7 +63,7 @@ export const ROYALE_CARDS: RoyaleCard[] = [
     cost: 3,
     description: 'A ranged generalist that chips away from a distance.',
     icon: 'cpu',
-    color: '#21E66C',
+    color: '#38bdf8',
     hp: 85,
     damage: 15,
     range: 24,
@@ -77,7 +77,7 @@ export const ROYALE_CARDS: RoyaleCard[] = [
     cost: 4,
     description: 'A reliable, high-HP frontline model built to take a hit.',
     icon: 'bot',
-    color: '#46EA85',
+    color: '#ff8f5a',
     hp: 175,
     damage: 20,
     range: 7,
@@ -91,7 +91,7 @@ export const ROYALE_CARDS: RoyaleCard[] = [
     cost: 5,
     description: 'A heavyweight architecture that splashes damage nearby.',
     icon: 'layers',
-    color: '#fb923c',
+    color: '#fbbf24',
     hp: 235,
     damage: 30,
     range: 8,
@@ -118,7 +118,7 @@ export const ROYALE_CARDS: RoyaleCard[] = [
     cost: 2,
     description: 'Locks enemy troops up on the training set for a few seconds.',
     icon: 'snowflake',
-    color: '#9CF4BE',
+    color: '#7dd3fc',
     radius: 14,
     effect: 'stun',
     stunMs: 2500,
@@ -130,7 +130,7 @@ export const ROYALE_CARDS: RoyaleCard[] = [
     cost: 3,
     description: 'A targeted adjustment that repairs your own units.',
     icon: 'sparkles',
-    color: '#3EEA80',
+    color: '#34d399',
     radius: 14,
     effect: 'heal',
     power: 60,
@@ -150,13 +150,22 @@ export const ROYALE_TOWER_STATS = {
 
 export type TowerKey = 'playerLeft' | 'playerRight' | 'playerKing' | 'botLeft' | 'botRight' | 'botKing';
 
+// The arena is a portrait field, 100 wide by 160 tall, in its own units. The
+// river runs across the middle with a bridge in each lane.
+export const FIELD_W = 100;
+export const FIELD_H = 160;
+export const RIVER_Y = 80;
+export const RIVER_HALF = 5;
+export const BRIDGE_X = { left: 20, right: 80 } as const;
+export const BRIDGE_HALF = 9;
+
 export const TOWER_POSITIONS: Record<TowerKey, { x: number; y: number }> = {
-  botKing: { x: 50, y: 8 },
-  botLeft: { x: 20, y: 18 },
-  botRight: { x: 80, y: 18 },
-  playerKing: { x: 50, y: 92 },
-  playerLeft: { x: 20, y: 82 },
-  playerRight: { x: 80, y: 82 },
+  botKing: { x: 50, y: 24 },
+  botLeft: { x: 20, y: 36 },
+  botRight: { x: 80, y: 36 },
+  playerKing: { x: 50, y: 136 },
+  playerLeft: { x: 20, y: 124 },
+  playerRight: { x: 80, y: 124 },
 };
 
 export const MAX_ENERGY = 8;

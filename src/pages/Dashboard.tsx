@@ -1,3 +1,4 @@
+import LearningPlan from '../components/LearningPlan';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RotateCcw, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Cloud, CloudOff, Loader2, Trophy, UserCircle, Flame } from 'lucide-react';
@@ -86,6 +87,8 @@ export default function Dashboard() {
             to appear on the leaderboard.
           </div>
         )}
+
+        <LearningPlan />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 mt-10 md:divide-x md:divide-white/10">
           <div className="md:col-span-1 md:pr-8">
@@ -190,7 +193,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <ClassroomPanel />
+        {user ? <ClassroomPanel /> : <p className="mt-8 text-sm text-[#64705b]">Learning without an account? Your progress stays on this device. <Link to="/login" className="underline">Sign in</Link> for private classroom assignments and account sync.</p>}
 
         {profile?.role === 'teacher' && profile.teacher_verified && <section className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-sky-300/20 bg-sky-300/[0.05] p-5 sm:flex-row sm:items-center">
           <div>

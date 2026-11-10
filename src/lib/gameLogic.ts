@@ -89,6 +89,17 @@ export function buildSortAttempt<T extends { id: string }>(cards: readonly T[], 
 
 export const BLAST_SECONDS = 30;
 export const BLAST_MISS_PENALTY_MS = 2000;
+export const BLAST_MAX_MISSES = 3;
+export const BLAST_CARD_COUNT = 6;
+
+/** Six prompts per run, each with one answer and three choices from other categories. */
+export function buildBlastQuestions<T extends { id: string; bucket: string }>(cards: readonly T[], seed: number, count = BLAST_CARD_COUNT): { answer: T; choices: T[] }[] {
+  const rand = mulberry32(seed ^ 0x1b1a57);
+  return seededShuffle(cards, rand).slice(0, count).map((answer) => {
+    const decoys = seededShuffle(cards.filter((card) => card.bucket !== answer.bucket), rand).slice(0, 3);
+    return { answer, choices: seededShuffle([answer, ...decoys], rand) };
+  });
+}
 
 export type BlastLayoutItem = { id: string; dx: number; dy: number; size: number; delay: number; dur: number };
 
@@ -126,11 +137,12 @@ export type BlastState = {
   bestStreak: number;
   score: number;
   lastId: string | null;
-  endReason: 'cleared' | 'time' | null;
+  endReason: 'cleared' | 'time' | 'misses' | null;
+  mode?: 'category' | 'prompt';
 };
 
 export type BlastAction =
-  | { type: 'start'; attemptId: string; bankId: BankId; seed: number; order: string[]; targets: number; now: number }
+  | { type: 'start'; attemptId: string; bankId: BankId; seed: number; order: string[]; targets: number; now: number; mode?: 'category' | 'prompt' }
   | { type: 'pause'; now: number }
   | { type: 'resume'; now: number }
   | { type: 'tick'; now: number }
@@ -155,6 +167,7 @@ export function initialBlastState(): BlastState {
     score: 0,
     lastId: null,
     endReason: null,
+    mode: 'category',
   };
 }
 
@@ -163,8 +176,8 @@ export function blastRemaining(s: BlastState, now: number): number {
   return Math.max(0, s.remainingMs);
 }
 
-function endBlast(s: BlastState, reason: 'cleared' | 'time', remaining: number): BlastState {
-  const bonus = reason === 'cleared' ? Math.floor(remaining / 1000) : 0;
+function endBlast(s: BlastState, reason: 'cleared' | 'time' | 'misses', remaining: number): BlastState {
+  const bonus = reason === 'cleared' && s.mode !== 'prompt' ? Math.floor(remaining / 1000) : 0;
   return { ...s, status: 'ended', endReason: reason, remainingMs: remaining, resumedAt: null, score: s.score + bonus };
 }
 
@@ -179,6 +192,7 @@ export function blastReducer(s: BlastState, a: BlastAction): BlastState {
         seed: a.seed,
         order: a.order,
         targets: a.targets,
+        mode: a.mode ?? 'category',
         resumedAt: a.now,
       };
     case 'pause': {
@@ -197,6 +211,7 @@ export function blastReducer(s: BlastState, a: BlastAction): BlastState {
     case 'blast': {
       if (s.status !== 'playing') return s;
       if (!s.order.includes(a.id) || s.hit.includes(a.id) || s.wrong.includes(a.id)) return s;
+      if (s.mode === 'prompt' && Number(a.id.slice(0, a.id.indexOf(':'))) !== s.hit.length + s.wrong.length) return s;
       const left = blastRemaining(s, a.now);
       if (left <= 0) return endBlast(s, 'time', 0);
       if (a.correct) {
@@ -206,23 +221,25 @@ export function blastReducer(s: BlastState, a: BlastAction): BlastState {
           hit: [...s.hit, a.id],
           streak,
           bestStreak: Math.max(s.bestStreak, streak),
-          score: s.score + 10 + Math.min(streak - 1, 5) * 2,
+          score: s.mode === 'prompt' ? s.score + 1 : s.score + 10 + Math.min(streak - 1, 5) * 2,
           lastId: a.id,
           remainingMs: left,
           resumedAt: a.now,
         };
-        return next.hit.length >= next.targets ? endBlast(next, 'cleared', left) : next;
+        return (next.mode === 'prompt' ? next.hit.length + next.wrong.length : next.hit.length) >= next.targets ? endBlast(next, 'cleared', left) : next;
       }
-      const afterPenalty = left - BLAST_MISS_PENALTY_MS;
+      const afterPenalty = s.mode === 'prompt' ? left : left - BLAST_MISS_PENALTY_MS;
       const next: BlastState = {
         ...s,
         wrong: [...s.wrong, a.id],
         streak: 0,
-        score: Math.max(0, s.score - 5),
+        score: Math.max(0, s.score - (s.mode === 'prompt' ? 1 : 5)),
         lastId: a.id,
         remainingMs: Math.max(0, afterPenalty),
         resumedAt: a.now,
       };
+      if (next.mode !== 'prompt' && next.wrong.length >= BLAST_MAX_MISSES) return endBlast(next, 'misses', next.remainingMs);
+      if (next.mode === 'prompt' && next.hit.length + next.wrong.length >= next.targets) return endBlast(next, 'cleared', next.remainingMs);
       return afterPenalty <= 0 ? endBlast(next, 'time', 0) : next;
     }
     case 'restore': {

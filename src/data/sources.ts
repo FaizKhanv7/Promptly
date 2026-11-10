@@ -15,6 +15,8 @@ export const SOURCE_GROUPS: { module: string; sources: Source[] }[] = [
   {
     module: 'AI Fundamentals',
     sources: [
+      { id: 'nasa-sky-blue', title: 'Why Is the Sky Blue?', publisher: 'NASA Space Place', year: '2022', url: 'https://spaceplace.nasa.gov/blue-sky/en/', note: 'Source for the reviewed sky example in the AI tour.' },
+      { id: 'gpt4-technical-report', title: 'GPT-4 Technical Report', publisher: 'OpenAI / arXiv:2303.08774', year: '2023', url: 'https://arxiv.org/abs/2303.08774', note: 'Next-token pretraining, reasoning benchmarks, and reliability limitations (sections 1, 3, and 4).' },
       {
         id: 'ai4k12-five-big-ideas',
         title: 'Five Big Ideas in AI (poster)',

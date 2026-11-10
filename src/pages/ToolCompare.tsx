@@ -1,3 +1,4 @@
+import PromptWorkbench from '../components/PromptWorkbench';
 import { useMemo, useState } from 'react';
 import { AI_TOOLS, TOOL_CATEGORIES, COST_TIERS, type ToolCategory, type CostTier } from '../data/aiTools';
 
@@ -22,6 +23,7 @@ export default function ToolCompare() {
           verdict. School policies on AI tools vary; when in doubt, ask your teacher.
         </p>
 
+        <PromptWorkbench />
         <div className="flex flex-wrap gap-3 mt-8">
           <select
             value={category}

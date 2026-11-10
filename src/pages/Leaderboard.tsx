@@ -51,12 +51,12 @@ export default function Leaderboard() {
         <header className="border-b border-[#2C503A] px-5 pb-5 pt-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-lg font-extrabold tracking-tight text-[#F0FBF4]">Ruby League</p>
-              <p className="mt-1 text-xs font-medium text-[#B6C5BA]">Reach the top 3 for a reward!</p>
+              <p className="text-lg font-extrabold tracking-tight text-[#F0FBF4]">Sample league</p>
+              <p className="mt-1 text-xs font-medium text-[#B6C5BA]">An illustration of a learning leaderboard.</p>
             </div>
             <div className="flex items-center gap-1.5 rounded-full bg-[#1B3C28] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#F1C54C]">
               <Sparkles className="h-3.5 w-3.5" />
-              3 days
+              Preview
             </div>
           </div>
 

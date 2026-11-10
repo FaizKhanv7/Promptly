@@ -1,3 +1,4 @@
+import { isProPath } from '../lib/modeRoutes';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { accountStorageKey } from '../lib/accountStorage';
@@ -11,7 +12,7 @@ function loadMode(): AppMode {
   try {
     // A direct link into /pro (or /teacher) should start professional, not
     // render one standard-mode frame before ProLayout flips it.
-    if (window.location.pathname.startsWith('/pro')) {
+    if (isProPath(window.location.pathname)) {
       return 'professional';
     }
     const raw = window.localStorage.getItem(accountStorageKey(STORAGE_KEY));
@@ -38,7 +39,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // The professional look only belongs to the pro section and the teacher
   // workspace; a stored "professional" choice must not recolour a standard
   // page reached some other way.
-  const onProRoute = pathname.startsWith('/pro') || pathname.startsWith('/teacher');
+  const onProRoute = isProPath(pathname) || pathname.startsWith('/teacher');
 
   useEffect(() => {
     try {
