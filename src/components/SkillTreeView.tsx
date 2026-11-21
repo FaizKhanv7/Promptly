@@ -19,17 +19,17 @@ const NODE_POSITIONS = [
 ];
 
 const NODE_COLORS: Record<MasteryLevel, { fill: string; ring: string; icon: string; shadow: string }> = {
-  'not-started': { fill: '#EDFDF3', ring: '#BCEDCF', icon: '#1FBF5C', shadow: 'rgba(18, 158, 72, 0.18)' },
-  attempted: { fill: '#E5FCEE', ring: '#4EE889', icon: '#14B351', shadow: 'rgba(18, 158, 72, 0.24)' },
-  familiar: { fill: '#DBFBE7', ring: '#1DE66A', icon: '#119D47', shadow: 'rgba(18, 158, 72, 0.28)' },
-  proficient: { fill: '#D4FAE3', ring: '#17CB5C', icon: '#108D40', shadow: 'rgba(18, 158, 72, 0.32)' },
-  mastered: { fill: '#C1F8D6', ring: '#13A94C', icon: '#0E7F39', shadow: 'rgba(14, 126, 57, 0.36)' },
+  'not-started': { fill: '#EDFDF3', ring: '#BBF7D2', icon: '#1FB85A', shadow: 'rgba(24, 143, 70, 0.18)' },
+  attempted: { fill: '#E5FCEE', ring: '#3EEA80', icon: '#188F46', shadow: 'rgba(24, 143, 70, 0.24)' },
+  familiar: { fill: '#DDFBE8', ring: '#3EEA80', icon: '#188F46', shadow: 'rgba(24, 143, 70, 0.28)' },
+  proficient: { fill: '#DDFBE8', ring: '#1FB85A', icon: '#136E37', shadow: 'rgba(24, 143, 70, 0.32)' },
+  mastered: { fill: '#BBF7D2', ring: '#188F46', icon: '#136E37', shadow: 'rgba(19, 110, 55, 0.36)' },
 };
 
 function CircularProgress({ percent, color }: { percent: number; color: string }) {
   return (
     <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="45" fill="none" stroke="#C8EFD7" strokeWidth="5" />
+      <circle cx="50" cy="50" r="45" fill="none" stroke="#BBF7D2" strokeWidth="5" />
       <motion.circle
         cx="50"
         cy="50"
@@ -58,11 +58,11 @@ function TreasureChest({ top, side }: { top: number; side: 'left' | 'right' }) {
       transition={{ delay: 0.55, type: 'spring', stiffness: 320, damping: 20 }}
       whileHover={reduceMotion ? undefined : { y: -5, scale: 1.06 }}
     >
-      <div className="relative h-14 w-[72px] drop-shadow-[0_8px_8px_rgba(112,77,20,0.22)]" role="img" aria-label="Course reward chest">
-        <div className="absolute bottom-0 h-9 w-full rounded-b-[10px] border-2 border-[#A96916] bg-[#D89121] shadow-[inset_0_-7px_0_rgba(128,73,12,0.17)]" />
-        <div className="absolute bottom-0 left-1/2 h-9 w-3 -translate-x-1/2 border-x-2 border-[#A96916] bg-[#F5C34B]" />
-        <div className="absolute top-1 h-7 w-full origin-bottom rounded-t-[13px] border-2 border-[#A96916] bg-[#F7C94D] shadow-[inset_0_-5px_0_rgba(184,121,19,0.2)] transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-[-4deg]" />
-        <div className="absolute top-5 left-1/2 z-10 h-4 w-4 -translate-x-1/2 rounded-sm border-2 border-[#A96916] bg-[#FFF1A8]" />
+      <div className="relative h-14 w-[72px] drop-shadow-[0_8px_8px_rgba(15,82,48,0.22)]" role="img" aria-label="Course reward chest">
+        <div className="absolute bottom-0 h-9 w-full rounded-b-[10px] border-2 border-[#136E37] bg-[#1FB85A] shadow-[inset_0_-7px_0_rgba(15,82,48,0.17)]" />
+        <div className="absolute bottom-0 left-1/2 h-9 w-3 -translate-x-1/2 border-x-2 border-[#136E37] bg-[#3EEA80]" />
+        <div className="absolute top-1 h-7 w-full origin-bottom rounded-t-[13px] border-2 border-[#136E37] bg-[#3EEA80] shadow-[inset_0_-5px_0_rgba(24,143,70,0.2)] transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-[-4deg]" />
+        <div className="absolute top-5 left-1/2 z-10 h-4 w-4 -translate-x-1/2 rounded-sm border-2 border-[#136E37] bg-[#DDFBE8]" />
       </div>
       <span className="sr-only">Reward chest</span>
     </motion.div>
@@ -87,7 +87,7 @@ function PipMoment({ src, message, delay }: { src: string; message: string; dela
         animate={reduceMotion ? undefined : { y: [0, -7, 0], rotate: [-3, 3, -3] }}
         transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut', delay: delay * 4 }}
       />
-      <p className="mt-1 text-center text-xs font-semibold leading-relaxed text-[#1D8F49]">{message}</p>
+      <p className="mt-1 text-center text-xs font-semibold leading-relaxed text-[#188F46]">{message}</p>
     </motion.div>
   );
 }
@@ -109,7 +109,7 @@ export default function SkillTreeView() {
           <path
             d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
             fill="none"
-            stroke="#98F1BA"
+            stroke="#BBF7D2"
             strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray="1 18"
@@ -117,7 +117,7 @@ export default function SkillTreeView() {
           <path
             d="M 200 74 C 200 122, 120 148, 120 216 C 120 274, 280 300, 280 358 C 280 416, 200 442, 200 500 C 200 558, 120 584, 120 642 C 120 700, 280 726, 280 784 C 280 842, 200 868, 200 926"
             fill="none"
-            stroke="#E1FCEB"
+            stroke="#DDFBE8"
             strokeWidth="2"
             strokeLinecap="round"
             strokeDasharray="1 18"
@@ -155,7 +155,7 @@ export default function SkillTreeView() {
                 <Link
                   to={`/modules/${module.id}`}
                   aria-label={`${module.title}, ${progress}% complete`}
-                  className="group relative block h-24 w-24 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#2BE271]/35"
+                  className="group relative block h-24 w-24 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#3EEA80]/35"
                 >
                   <CircularProgress percent={progress} color={colors.ring} />
                   <span

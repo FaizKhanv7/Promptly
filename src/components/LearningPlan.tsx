@@ -1,22 +1,11 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MODULES, STEP_LABELS, STEP_ORDER, stepId } from "../data/modules";
-import {
-  LEARNING_UPDATED,
-  loadLearningEvents,
-  recommendConcept,
-} from "../lib/learningEvents";
+import { recommendConcept, type LearningEvent } from "../lib/learningEvents";
 import { accountStorageKey } from "../lib/accountStorage";
 import { useProgress } from "../context/ProgressContext";
 
-export default function LearningPlan() {
-  const [events, setEvents] = useState(loadLearningEvents);
+export default function LearningPlan({ events }: { events: LearningEvent[] }) {
   const { completedSteps } = useProgress();
-  useEffect(() => {
-    const refresh = () => setEvents(loadLearningEvents());
-    window.addEventListener(LEARNING_UPDATED, refresh);
-    return () => window.removeEventListener(LEARNING_UPDATED, refresh);
-  }, []);
   const suggestion = recommendConcept(events);
   const current = MODULES.find((m) =>
     STEP_ORDER.some((step) => !completedSteps.has(stepId(m.id, step))),
@@ -97,13 +86,13 @@ export default function LearningPlan() {
             </p>
           </Link>
         )}
-        <Link to="/challenges">
-          <span>03 / Practice with a purpose</span>
+        <Link to="/blasts">
+          <span>03 / Quick review</span>
           <strong>
-            Check a claim. Spot a misconception.{" "}
+            Watch a Blast{" "}
             <span aria-hidden="true">↗</span>
           </strong>
-          <p>Short activities that build the habits behind your scores.</p>
+          <p>Short videos with a quick quiz, for a few minutes of review.</p>
         </Link>
       </div>
     </section>

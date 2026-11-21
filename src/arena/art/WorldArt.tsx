@@ -132,7 +132,7 @@ export function BuildingSvg({ id }: { id: 'lab' | 'kiosk' | 'dome' }) {
         <rect x="52" y="52" width="16" height="34" rx="2" fill="#2F3B36" stroke={OUT} strokeWidth="2.5" />
         <line x1="60" y1="52" x2="60" y2="86" stroke="#50EC8B" strokeWidth="1.5" />
         <rect x="48" y="12" width="24" height="16" rx="3" fill="#203829" stroke={OUT} strokeWidth="2.5" />
-        <text x="60" y="24.5" textAnchor="middle" fontSize="11" fontWeight="800" fill="#50EC8B" fontFamily="monospace">AI</text>
+        <text x="60" y="24.5" textAnchor="middle" fontSize="11" fontWeight="800" fill="#50EC8B">AI</text>
         <line x1="96" y1="30" x2="96" y2="8" stroke={OUT} strokeWidth="3" strokeLinecap="round" />
         <path d="M88 10 Q96 2 104 10" fill="none" stroke={OUT} strokeWidth="2.5" strokeLinecap="round" />
         <circle cx="96" cy="6" r="2.6" fill="#F26B5E" stroke={OUT} strokeWidth="1.5" />
@@ -148,7 +148,7 @@ export function BuildingSvg({ id }: { id: 'lab' | 'kiosk' | 'dome' }) {
           <path key={i} d={`M${8 + i * 16} 6 h8 l-3 20 h-8 z`} fill="#50EC8B" />
         ))}
         <rect x="14" y="31" width="22" height="14" rx="2" fill="#0A2414" stroke="#9DF4BE" strokeWidth="1.5" />
-        <text x="25" y="42" textAnchor="middle" fontSize="9" fontWeight="800" fill="#50EC8B" fontFamily="monospace">SHOP</text>
+        <text x="25" y="42" textAnchor="middle" fontSize="9" fontWeight="800" fill="#50EC8B">SHOP</text>
         <rect x="42" y="31" width="24" height="14" rx="2" fill="#46584F" stroke={OUT} strokeWidth="1.5" />
         <circle cx="54" cy="38" r="4" fill="#F2C94C" stroke={OUT} strokeWidth="1.5" />
       </svg>
@@ -174,7 +174,7 @@ export function NpcSvg({ id }: { id: 'pip' | 'vendor' | 'tipbot' }) {
     return (
       <div className="relative h-full w-full" role="img" aria-label="Pip, your guide">
         {!SPRITES_ON && <div className="absolute inset-[4%] rounded-full bg-[#AAF6C7]/70 blur-[7px]" aria-hidden="true" />}
-        <img src="/edupip.png" alt="" draggable={false} className="arena-float relative h-full w-full select-none object-contain drop-shadow-[0_3px_0_rgba(32, 56, 41,0.3)]" />
+        <img src="/edupip.png" alt="" draggable={false} className="arena-float relative h-full w-full select-none object-contain drop-shadow-[0_3px_0_rgba(32,56,41,0.3)]" />
       </div>
     );
   }
@@ -190,7 +190,7 @@ export function NpcSvg({ id }: { id: 'pip' | 'vendor' | 'tipbot' }) {
       <circle cx="35" cy="30" r="2.4" fill={LED} />
       <path d="M26 35 Q30 37.5 34 35" stroke={LED} strokeWidth="1.6" fill="none" strokeLinecap="round" />
       <rect x="15" y="46" width="30" height="22" rx="6" fill="#50EC8B" stroke={OUT} strokeWidth="2.5" />
-      <text x="30" y="62" textAnchor="middle" fontSize="13" fontWeight="800" fill={OUT} fontFamily="monospace">{tip ? 'i' : '$'}</text>
+      <text x="30" y="62" textAnchor="middle" fontSize="13" fontWeight="800" fill={OUT}>{tip ? 'i' : '$'}</text>
       <rect x="5" y="48" width="9" height="6" rx="3" fill="#E6F8ED" stroke={OUT} strokeWidth="2" />
       <rect x="46" y="48" width="9" height="6" rx="3" fill="#E6F8ED" stroke={OUT} strokeWidth="2" />
       <rect x="14" y="68" width="32" height="7" rx="3.5" fill="#2B4B37" stroke={OUT} strokeWidth="2" />
@@ -229,7 +229,7 @@ export function TerminalSvg() {
       <rect x="9" y="42" width="22" height="4" rx="2" fill="#2B4B37" stroke={OUT} strokeWidth="2" />
       <rect x="4" y="6" width="32" height="26" rx="4" fill="#203829" stroke={OUT} strokeWidth="2.5" />
       <rect x="8" y="10" width="24" height="18" rx="2" fill="#0A2414" />
-      <text x="20" y="25" textAnchor="middle" fontSize="15" fontWeight="800" fill={LED} fontFamily="monospace">?</text>
+      <text x="20" y="25" textAnchor="middle" fontSize="15" fontWeight="800" fill={LED}>?</text>
     </svg>
   );
 }

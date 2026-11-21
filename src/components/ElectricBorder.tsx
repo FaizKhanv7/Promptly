@@ -19,7 +19,7 @@ interface ElectricBorderProps {
 
 const ElectricBorder = ({
   children,
-  color = '#5227FF',
+  color = '#0F5230',
   speed = 1,
   chaos = 0.12,
   borderRadius = 24,

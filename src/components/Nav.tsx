@@ -6,6 +6,7 @@ import AuthWidget from './AuthWidget';
 import { useAuth } from '../context/AuthContext';
 import { loadArenaSession, type ArenaSession } from '../lib/arenaSession';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { AccessibilityPanel } from './AccessibilityControls';
 import type { TranslationKey } from '../lib/i18n';
 import ModeSwitch from './ModeSwitch';
 
@@ -14,18 +15,36 @@ const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.blasts', to: '/blasts' },
   { key: 'nav.arena', to: '/arena' },
   { key: 'nav.tour', to: '/tour' },
-  { key: 'nav.reference', to: '/reference' },
+  { key: 'nav.calendar', to: '/calendar' },
+  { key: 'nav.teachers', to: '/classroom' },
 ];
+
+const GUEST_LINK: Record<string, string> = {
+  '/modules': '/explore/modules',
+  '/blasts': '/explore/blasts',
+  '/arena': '/explore/arena',
+  '/tour': '/explore/tour',
+  '/calendar': '/explore/calendar',
+  '/classroom': '/explore/teachers',
+};
 
 export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const lastScrollY = useRef(0);
   const location = useLocation();
-  const { t } = useAccessibility();
+  const { t, fontScale } = useAccessibility();
+  const compactNavigation = fontScale > 100;
   const { user } = useAuth();
   const [arenaSession, setArenaSession] = useState<ArenaSession | null>(loadArenaSession);
-  const signedIn = Boolean(user || arenaSession);
+  // Signed-out visitors only see links they can open; everything else needs
+  // an account (the Sign in button), so no link bounces them to the login page.
+  // Signed-out visitors see the same links, pointed at public overviews of
+  // each feature (Modules opens the module tabs on the home page), so no link
+  // ever bounces them to the login page. Signing in is the Sign in button.
+  const links = user
+    ? NAV_LINKS
+    : NAV_LINKS.map((l) => ({ ...l, to: arenaSession && l.to === '/arena' ? l.to : GUEST_LINK[l.to] ?? l.to }));
 
   useEffect(() => {
     setArenaSession(loadArenaSession());
@@ -39,8 +58,10 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
     }
   }, [isTourPage]);
 
-  const isActive = (to: string) =>
-    to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+  const isActive = (to: string) => {
+    if (to === '/classroom' && location.pathname === '/teacher') return true;
+    return location.pathname === to || location.pathname.startsWith(`${to}/`);
+  };
 
   // Hide on scroll-down, reveal on scroll-up. Stays put near the top of the
   // page (and whenever the mobile menu is open) so it doesn't flicker.
@@ -74,6 +95,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
       <motion.nav
         animate={{ y: hidden ? '-100%' : '0%' }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
+        onFocusCapture={() => setHidden(false)}
         className="fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 sm:px-8 md:px-12 py-4 bg-[#FFFFFF]/85 backdrop-blur-md border-b border-[#E5E7EB]/80 transition-all duration-300"
       >
         <Link to="/" className="flex items-center gap-2.5 text-[#241C18] font-light text-lg tracking-wide group">
@@ -81,12 +103,13 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           <span className="font-semibold tracking-wider text-[#241C18]">PROMPTLY</span>
         </Link>
 
-        <div className="hidden lg:flex items-center gap-1.5">
-          {NAV_LINKS.map((link) => (
+        <div className={`hidden items-center gap-1 ${compactNavigation ? '' : 'xl:flex'}`}>
+          {links.map((link) => (
             <Link
               key={link.to}
               to={link.to}
-              className={`text-sm px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+              aria-current={isActive(link.to) ? 'page' : undefined}
+              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm transition-colors duration-200 2xl:px-3.5 ${
                 isActive(link.to)
                   ? 'bg-[#E5E7EB] text-[#241C18] font-medium shadow-xs'
                   : 'text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]'
@@ -95,16 +118,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
               {t(link.key)}
             </Link>
           ))}
-          <Link
-            to="/settings"
-            aria-label="Accessibility settings"
-            title="Accessibility settings"
-            className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ml-1 ${
-              isActive('/settings') ? 'text-[#317F4F] bg-[#E5E7EB]' : 'text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]'
-            }`}
-          >
-            <Accessibility className="w-4 h-4" />
-          </Link>
+          <AccessibilityPanel />
           <button
             type="button"
             onClick={onOpenTutorial}
@@ -117,7 +131,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           <div className="ml-1">
             <AuthWidget variant="desktop" />
           </div>
-          {signedIn && (
+          {user && (
             <Link
               to="/dashboard"
               className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
@@ -125,13 +139,14 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
               {t('nav.dashboard')}
             </Link>
           )}
-          {signedIn && <ModeSwitch className="ml-3" />}
+          <ModeSwitch className="ml-2" />
         </div>
 
         <button
-          className="lg:hidden relative z-[60] w-10 h-10 flex items-center justify-center text-[#241C18]"
+          className={`relative z-[60] flex h-10 w-10 items-center justify-center text-[#241C18] ${compactNavigation ? '' : 'xl:hidden'}`}
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label="Toggle menu"
+          aria-expanded={isOpen}
         >
           <AnimatePresence mode="wait" initial={false}>
             {isOpen ? (
@@ -163,7 +178,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
 
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-[55] lg:hidden">
+          <div className={`fixed inset-0 z-[55] overflow-y-auto bg-white ${compactNavigation ? '' : 'xl:hidden'}`}>
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -179,8 +194,8 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
               <X size={24} />
             </button>
 
-            <div className="relative z-[56] h-full flex flex-col items-center justify-center gap-6">
-              {NAV_LINKS.map((link, i) => (
+            <div className="relative z-[56] flex min-h-full flex-col items-center justify-center gap-4 px-6 pb-8 pt-20">
+              {links.map((link, i) => (
                 <motion.div
                   key={link.to}
                   initial={{ opacity: 0, y: 20 }}
@@ -190,14 +205,15 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 >
                   <Link
                     to={link.to}
-                    className="text-[#241C18] text-2xl font-light hover:text-[#317F4F] transition-colors"
+                    aria-current={isActive(link.to) ? 'page' : undefined}
+                    className="text-[#241C18] text-2xl font-light hover:text-[#136E37] transition-colors"
                     onClick={() => setIsOpen(false)}
                   >
                     {t(link.key)}
                   </Link>
                 </motion.div>
               ))}
-              {signedIn && (
+              {user && (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -219,7 +235,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 exit={{ opacity: 0, y: 20 }}
                 transition={{ delay: 0.42 }}
               >
-                {signedIn && <ModeSwitch size="lg" onSwitch={() => setIsOpen(false)} />}
+                <ModeSwitch size="lg" onSwitch={() => setIsOpen(false)} />
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, y: 20 }}

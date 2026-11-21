@@ -20,21 +20,21 @@ const SAMPLE_LEARNERS: Learner[] = [
 ];
 
 const PODIUM = [
-  { Icon: Trophy, fill: '#E6B34E', label: 'Gold' },
+  { Icon: Trophy, fill: '#3EEA80', label: 'Gold' },
   { Icon: Medal, fill: '#B9C5D2', label: 'Silver' },
-  { Icon: Award, fill: '#E39A52', label: 'Bronze' },
-  { Icon: Sparkles, fill: '#78EDA5', label: 'Sapphire' },
+  { Icon: Award, fill: '#1FB85A', label: 'Bronze' },
+  { Icon: Sparkles, fill: '#84F1AE', label: 'Sapphire' },
 ];
 
 function RankMark({ rank }: { rank: number }) {
   if (rank > 3) {
-    return <span className="w-7 text-center text-sm font-bold text-[#65B283]">{rank}</span>;
+    return <span className="w-7 text-center text-sm font-bold text-[#1FB85A]">{rank}</span>;
   }
 
-  const colors = ['#F4C44A', '#C4D0D8', '#E5A35C'];
+  const colors = ['#3EEA80', '#C4D0D8', '#1FB85A'];
   return (
     <span
-      className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold text-[#28563A] shadow-sm"
+      className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold text-[#0F5230] shadow-sm"
       style={{ backgroundColor: colors[rank - 1] }}
     >
       {rank}
@@ -47,14 +47,14 @@ export default function Leaderboard() {
 
   return (
     <section className="min-h-screen bg-[#EDFAF2] px-4 pb-20 pt-24 sm:px-6 md:pt-28">
-      <div className="mx-auto max-w-md overflow-hidden rounded-[2rem] border border-[#1C3927] bg-[#112519] shadow-[0_22px_60px_rgba(21, 62, 37,0.25)]">
-        <header className="border-b border-[#2C503A] px-5 pb-5 pt-6">
+      <div className="mx-auto max-w-md overflow-hidden rounded-[2rem] border border-[#062C18] bg-[#112519] shadow-[0_22px_60px_rgba(6,44,24,0.25)]">
+        <header className="border-b border-[#0F5230] px-5 pb-5 pt-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-lg font-extrabold tracking-tight text-[#F0FBF4]">Sample league</p>
               <p className="mt-1 text-xs font-medium text-[#B6C5BA]">An illustration of a learning leaderboard.</p>
             </div>
-            <div className="flex items-center gap-1.5 rounded-full bg-[#1B3C28] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#F1C54C]">
+            <div className="flex items-center gap-1.5 rounded-full bg-[#062C18] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#3EEA80]">
               <Sparkles className="h-3.5 w-3.5" />
               Preview
             </div>
@@ -85,7 +85,7 @@ export default function Leaderboard() {
               initial={reduceMotion ? false : { opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.3, delay: 0.18 + index * 0.05 }}
-              className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[#183623] ${index === 0 ? 'bg-[#163321]' : ''}`}
+              className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[#062C18] ${index === 0 ? 'bg-[#062C18]' : ''}`}
             >
               <RankMark rank={index + 1} />
               <div
@@ -104,7 +104,7 @@ export default function Leaderboard() {
           ))}
         </ol>
 
-        <footer className="border-t border-[#2C503A] bg-[#153220] px-5 py-3 text-center text-[11px] font-medium text-[#A9BBAD]">
+        <footer className="border-t border-[#0F5230] bg-[#062C18] px-5 py-3 text-center text-[11px] font-medium text-[#A9BBAD]">
           Sample standings for the current preview.
         </footer>
       </div>

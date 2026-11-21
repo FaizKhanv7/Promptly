@@ -142,7 +142,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   // Browser caches from older versions must never be uploaded to a new account.
   useEffect(() => {
     if (!supabase || !user) return;
-    let cancelled = false;
+    let canceled = false;
     setSyncState('syncing');
 
     (async () => {
@@ -155,7 +155,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           .order('attempted_at', { ascending: true }),
       ]);
 
-      if (cancelled) return;
+      if (canceled) return;
       if (stepErr || quizErr) {
         if (stepErr) console.error('Failed to load step completions from Supabase', stepErr);
         if (quizErr) console.error('Failed to load quiz attempts from Supabase', quizErr);
@@ -179,7 +179,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setQuizAttempts((current) => ({ ...remoteQuiz, ...current }));
       setSyncState('synced');
     })();
-    return () => { cancelled = true; };
+    return () => { canceled = true; };
   }, [user?.id]);
 
   const isStepComplete = (moduleId: string, step: StepId) => completedSteps.has(stepId(moduleId, step));

@@ -35,7 +35,7 @@ export default function HowItWorksShowcase() {
         showPath
         paused={false}
         baseWidth={1000}
-        pathColor="rgba(49, 127, 79, 0.2)"
+        pathColor="rgba(19, 110, 55, 0.2)"
       />
     </div>
   );

@@ -13,7 +13,7 @@ export default function LearningSync() {
   const userId = user?.id;
   useEffect(() => {
     if (!userId || !supabase) return;
-    let cancelled = false;
+    let canceled = false;
     supabase
       .from("learning_events")
       .select("id,concept,activity,correct,source,at")
@@ -21,7 +21,7 @@ export default function LearningSync() {
       .order("at", { ascending: false })
       .limit(200)
       .then(({ data, error }) => {
-        if (cancelled || error || !data) return;
+        if (canceled || error || !data) return;
         mergeLearningEvents(data as LearningEvent[]);
         const pending = loadLearningEvents();
         if (pending.length)
@@ -44,7 +44,7 @@ export default function LearningSync() {
     };
     window.addEventListener("promptly:learning-recorded", save);
     return () => {
-      cancelled = true;
+      canceled = true;
       window.removeEventListener("promptly:learning-recorded", save);
     };
   }, [userId]);

@@ -124,12 +124,12 @@ function LiveMetrics({ reducedMotion }: { reducedMotion: boolean }) {
 
   return (
     <div className="hidden md:block decorative-backdrop" aria-hidden="true">
-      <div className="fixed top-[22%] right-[6%] font-mono text-[#8C7A64]/[0.12] text-[11px] leading-relaxed select-none">
+      <div className="fixed top-[22%] right-[6%] font-mono text-[#6F635B]/[0.12] text-[11px] leading-relaxed select-none">
         epoch {String(epoch).padStart(3, '0')}/100
         <br />
         loss: {loss.toFixed(3)}
       </div>
-      <div className="fixed bottom-[18%] left-[5%] font-mono text-[#8C7A64]/[0.12] text-[11px] leading-relaxed select-none">
+      <div className="fixed bottom-[18%] left-[5%] font-mono text-[#6F635B]/[0.12] text-[11px] leading-relaxed select-none">
         confidence: {(0.7 + ((epoch * 7) % 30) / 100).toFixed(2)}
         <br />
         tokens/s: {480 + ((epoch * 13) % 90)}
@@ -150,7 +150,7 @@ export default function CodeBackdrop() {
         rainColumns.map((c) => (
           <span
             key={c.id}
-            className="code-rain-particle font-mono text-[#8C7A64]/[0.06] whitespace-pre text-center"
+            className="code-rain-particle font-mono text-[#6F635B]/[0.06] whitespace-pre text-center"
             style={{
               left: `${c.left}%`,
               fontSize: `${c.size}px`,
@@ -166,7 +166,7 @@ export default function CodeBackdrop() {
       {particles.map((p) => (
         <span
           key={p.id}
-          className="code-particle font-mono text-[#8C7A64]/[0.12] whitespace-nowrap"
+          className="code-particle font-mono text-[#6F635B]/[0.12] whitespace-nowrap"
           style={{
             left: `${p.left}%`,
             fontSize: `${p.size}px`,

@@ -1,6 +1,6 @@
 import type { TileKind } from './map';
 
-/** Flat colours per tile, shared by the minimap and the full world map. */
+/** Flat colors per tile, shared by the minimap and the full world map. */
 export const MAP_COLORS: Record<TileKind, string> = {
   grass: '#374e4a',
   flowers: '#547e64',

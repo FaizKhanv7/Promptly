@@ -3,8 +3,9 @@
 import { useEffect, useRef } from 'react';
 
 import './TechText.css';
+import { UI_FONT } from '../lib/typography';
 
-const LABEL_FONT = '10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+const LABEL_FONT = `10px ${UI_FONT}`;
 const FALLOFF_STEPS = 8;
 const SPRING = 320;
 const DAMPING = 22;

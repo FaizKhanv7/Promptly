@@ -1,182 +1,150 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, ClipboardCheck, Crown, Loader2, Users } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowRight, CheckCircle2, ClipboardCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { DEMO_ASSIGNMENTS, DEMO_CLASSROOM, DEMO_STUDENTS, type DemoAssignment } from '../data/classroomDemo';
 import { useAuth } from '../context/AuthContext';
-import { useProfile } from '../context/ProfileContext';
+import { useProgress } from '../context/ProgressContext';
+import { MODULES, STEP_ORDER, stepId } from '../data/modules';
 import {
+  CLASSROOM_LABS,
   getClassroomLeaderboard,
   getStudentClassrooms,
   joinClassroom,
-  type Classroom,
-  type ClassroomAssignment,
   type ClassroomStudent,
 } from '../lib/classrooms';
 
-type Tab = 'work' | 'leaderboard';
+const dateLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const tabs = [
+  { id: 'work', label: 'Assigned work', Icon: ClipboardCheck },
+  { id: 'leaderboard', label: 'Class leaderboard', Icon: Users },
+] as const;
+type Tab = (typeof tabs)[number]['id'];
+type Classes = Awaited<ReturnType<typeof getStudentClassrooms>>;
 
-function formatDue(date: string | null) {
-  if (!date) return 'No due date';
-  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(date));
-}
-
-function assignmentHref(assignment: ClassroomAssignment | DemoAssignment) {
-  return assignment.module_id ? `/modules/${assignment.module_id}` : '/pro';
-}
-
-// `variant="pro"` is the dark Professional-mode look (the Pro dashboard);
-// the default is the white Standard theme.
-export default function ClassroomPanel({ variant = 'standard' }: { variant?: 'standard' | 'pro' }) {
-  const pro = variant === 'pro';
-  const { user, isConfigured } = useAuth();
-  const { profile } = useProfile();
+export default function ClassroomPanel({ initialCode = '' }: { initialCode?: string }) {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const { completedSteps } = useProgress();
   const [tab, setTab] = useState<Tab>('work');
-  const [classrooms, setClassrooms] = useState<Classroom[]>([]);
-  const [assignments, setAssignments] = useState<ClassroomAssignment[]>([]);
-  const [leaderboard, setLeaderboard] = useState<ClassroomStudent[]>([]);
-  const [selectedClassroomId, setSelectedClassroomId] = useState('');
-  const [code, setCode] = useState('');
-  const [state, setState] = useState<'loading' | 'ready' | 'joining' | 'error'>('loading');
-  const [message, setMessage] = useState('');
-
-  const usingDemo = !isConfigured || !user || profile?.role !== 'student';
-  const demoLeaderboard = useMemo(() => [...DEMO_STUDENTS].sort((a, b) => b.xp - a.xp), []);
-
-  const refresh = async () => {
-    if (!user || usingDemo) {
-      setState('ready');
-      return;
-    }
-    setState('loading');
-    try {
-      const result = await getStudentClassrooms(user.id);
-      setClassrooms(result.classrooms);
-      setAssignments(result.assignments);
-      const selectedId = result.classrooms.some((classroom) => classroom.id === selectedClassroomId)
-        ? selectedClassroomId
-        : result.classrooms[0]?.id ?? '';
-      setSelectedClassroomId(selectedId);
-      if (selectedId) setLeaderboard(await getClassroomLeaderboard(selectedId));
-      setState('ready');
-    } catch (error) {
-      setState('error');
-      setMessage(error instanceof Error ? error.message : 'Unable to load your classes.');
-    }
-  };
+  const [data, setData] = useState<Classes | null>(null);
+  const [activeId, setActiveId] = useState('');
+  const [code, setCode] = useState(initialCode.slice(0, 8));
+  const [joining, setJoining] = useState(false);
+  const [joinMessage, setJoinMessage] = useState('');
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [ranking, setRanking] = useState<{ id: string; students?: ClassroomStudent[]; error?: boolean } | null>(null);
+  const active = data?.classrooms.find((room) => room.id === activeId) ?? data?.classrooms[0];
+  const classroomId = active?.id;
 
   useEffect(() => {
-    void refresh();
-    // The authenticated user and role are the inputs that determine class scope.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, profile?.role]);
+    if (!userId) return;
+    let canceled = false;
+    getStudentClassrooms(userId)
+      .then((result) => { if (!canceled) setData(result); })
+      .catch(() => { if (!canceled) setError('Your classes could not load. Try refreshing.'); });
+    return () => { canceled = true; };
+  }, [userId, reload]);
 
-  const join = async (event: React.FormEvent) => {
+  useEffect(() => {
+    if (tab !== 'leaderboard' || !classroomId) return;
+    let canceled = false;
+    getClassroomLeaderboard(classroomId)
+      .then((students) => { if (!canceled) setRanking({ id: classroomId, students }); })
+      .catch(() => { if (!canceled) setRanking({ id: classroomId, error: true }); });
+    return () => { canceled = true; };
+  }, [classroomId, tab, reload]);
+
+  const join = async (event: FormEvent) => {
     event.preventDefault();
-    const normalized = code.trim().toUpperCase();
-    if (!normalized) return;
-    if (usingDemo) {
-      if (normalized === DEMO_CLASSROOM.join_code) {
-        setMessage('Presentation class joined in this browser. Configure Supabase Auth to save real classroom membership.');
-        setCode('');
-        setState('ready');
-      } else {
-        setState('error');
-        setMessage('Use DEMO42 in presentation preview, or sign in with a Supabase student profile to join a real class.');
-      }
-      return;
-    }
-    setState('joining');
-    setMessage('');
+    if (!userId || joining || !code.trim()) return;
+    setJoining(true);
+    setError('');
+    setJoinMessage('');
     try {
-      await joinClassroom(normalized);
+      const id = await joinClassroom(code);
+      setActiveId(id);
       setCode('');
-      setMessage('You joined the class. Your assigned work is ready below.');
-      await refresh();
-    } catch (error) {
-      setState('error');
-      setMessage(error instanceof Error ? error.message : 'That join code did not work.');
+      setTab('work');
+      setJoinMessage('Class joined. Your assignments are below.');
+      setReload((n) => n + 1);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to join this class.');
+    } finally {
+      setJoining(false);
     }
   };
 
-  const selectClassroom = async (classroomId: string) => {
-    setSelectedClassroomId(classroomId);
-    if (usingDemo) return;
-    try {
-      setLeaderboard(await getClassroomLeaderboard(classroomId));
-    } catch (error) {
-      setState('error');
-      setMessage(error instanceof Error ? error.message : 'Unable to load that class leaderboard.');
-    }
-  };
-
-  const visibleClassrooms = usingDemo ? [DEMO_CLASSROOM] : classrooms;
-  const visibleAssignments = usingDemo ? DEMO_ASSIGNMENTS : assignments;
-  const visibleLeaderboard = usingDemo ? demoLeaderboard : leaderboard;
+  const assignments = data?.assignments.filter((item) => item.classroom_id === classroomId) ?? [];
+  const shownRanking = ranking?.id === classroomId ? ranking : null;
 
   return (
-    <section className="mt-12 rounded-3xl border border-white/10 bg-white/[0.035] p-5 sm:p-7">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[.18em] text-sky-300">Classroom</p>
-          <h2 className="mt-1 text-2xl font-light text-white">Your assigned learning</h2>
-          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/50">
-            Join with your teacher’s code to see due dates and your private class leaderboard.
-          </p>
+    <section className="mt-5 rounded-3xl border border-[#E3E8E4] bg-[#F6F7F6] p-5 sm:p-6" aria-label="Your classrooms">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-lg">
+          <h3 className="text-lg font-semibold text-[#241C18]">Your assigned learning</h3>
+          <p className="mt-1 text-sm leading-relaxed text-[#5B4F45]">Enter a code from your teacher to join a class and see your work.</p>
         </div>
-        {profile?.role === 'teacher' && profile.teacher_verified ? (
-          <Link to="/teacher" className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ${pro ? 'bg-sky-300 text-[#04140a]' : 'keep-white bg-[#241814] text-white'}`}>
-            Open teacher dashboard <Crown className="h-4 w-4" />
-          </Link>
-        ) : (
-          <form onSubmit={join} className="flex w-full max-w-sm gap-2">
-            <input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={8} placeholder="Join code" className={`min-w-0 flex-1 rounded-xl border border-white/15 bg-[#06160d] px-3 py-2.5 text-sm uppercase tracking-[.16em] text-white outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-white/30 ${pro ? 'focus:border-sky-300' : 'focus:border-emerald-400'}`} />
-            <button disabled={state === 'joining'} className={`rounded-xl px-4 py-2.5 text-sm font-medium disabled:opacity-50 ${pro ? 'bg-white text-[#07140b]' : 'keep-white bg-[#241814] text-white'}`}>Join</button>
-          </form>
-        )}
+        <form onSubmit={join} className="w-full max-w-xs">
+          <label htmlFor="classroom-code" className="text-sm font-semibold text-[#241C18]">Class join code</label>
+          <div className="mt-2 flex gap-2">
+            <input id="classroom-code" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={8} autoComplete="off" spellCheck={false} className="min-w-0 flex-1 rounded-xl border border-[#DDE5DF] bg-white px-3 py-2.5 text-sm font-semibold tracking-widest text-[#241C18]" />
+            <button type="submit" disabled={joining || !code.trim()} className="keep-white rounded-xl bg-[#241814] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] disabled:opacity-40">{joining ? 'Joining…' : 'Join'}</button>
+          </div>
+        </form>
       </div>
+      {joinMessage && <p role="status" className="mt-3 text-sm font-medium text-[#136E37]">{joinMessage}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-[#A12721]">{error} {!data && <button type="button" onClick={() => { setError(''); setReload((n) => n + 1); }} className="font-semibold underline">Retry</button>}</p>}
 
-      {message && <p className={`mt-4 rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${state === 'error' ? (pro ? 'border-red-400/30 bg-red-400/10 text-red-200' : 'border-red-300 bg-red-50 text-red-700') : (pro ? 'border-sky-300/20 bg-sky-300/5 text-sky-100' : 'border-emerald-300/50 bg-emerald-50 text-emerald-800')}`}>{message}</p>}
-
-      <div className={`mt-6 flex gap-1 rounded-xl p-1 ${pro ? 'bg-white/[0.04]' : 'bg-black/[0.04]'}`}>
-        {([['work', 'Assigned work', ClipboardCheck], ['leaderboard', 'Class leaderboard', Users]] as const).map(([value, label, Icon]) => (
-          <button key={value} type="button" onClick={() => setTab(value)} className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition ${tab === value ? 'bg-white text-[#07140b] shadow-sm' : 'text-white/50 hover:text-white'}`}>
-            <Icon className="h-3.5 w-3.5" />{label}
-          </button>
-        ))}
-      </div>
-
-      {state === 'loading' && !usingDemo ? <div className="flex items-center gap-2 py-10 text-sm text-white/50"><Loader2 className="h-4 w-4 animate-spin" />Loading classrooms…</div> : (
-        <div className="mt-5">
-          {tab === 'work' && (
-            <div className="grid gap-3 lg:grid-cols-[0.72fr_1.28fr]">
-              <div className={`rounded-2xl border border-white/10 p-4 ${pro ? 'bg-[#06160d]/70' : 'bg-white'}`}>
-                <p className="text-xs uppercase tracking-widest text-white/35">Your classes</p>
-                {visibleClassrooms.length ? visibleClassrooms.map((classroom) => (
-                  <button key={classroom.id} type="button" onClick={() => void selectClassroom(classroom.id)} className={`mt-3 w-full rounded-xl p-3 text-left transition ${selectedClassroomId === classroom.id || (usingDemo && classroom.id === DEMO_CLASSROOM.id) ? (pro ? 'bg-sky-300/[0.11] ring-1 ring-sky-300/25' : 'bg-emerald-50 ring-1 ring-emerald-300/60') : (pro ? 'bg-white/[0.045] hover:bg-white/[0.08]' : 'bg-black/[0.03] hover:bg-black/[0.06]')}`}>
-                    <p className="text-sm font-medium text-white">{classroom.name}</p>
-                    <p className="mt-1 text-xs text-white/40">Joined classroom · {usingDemo ? 'presentation data' : 'syncing privately'}</p>
-                  </button>
-                )) : <p className="mt-3 text-sm text-white/45">No classes yet. Enter your teacher’s join code above.</p>}
-              </div>
-              <div className={`rounded-2xl border border-white/10 p-4 ${pro ? 'bg-[#06160d]/70' : 'bg-white'}`}>
-                <p className="text-xs uppercase tracking-widest text-white/35">Due next</p>
-                {visibleAssignments.length ? <div className={`mt-2 divide-y ${pro ? 'divide-white/10' : 'divide-black/10'}`}>{visibleAssignments.map((assignment) => (
-                  <Link key={assignment.id} to={assignmentHref(assignment)} className={`flex items-center gap-3 py-3 transition ${pro ? 'hover:bg-white/[0.035]' : 'hover:bg-black/[0.03]'}`}>
-                    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${pro ? 'bg-sky-300/10 text-sky-200' : 'bg-emerald-100 text-emerald-700'}`}><CalendarDays className="h-4 w-4" /></span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm text-white">{assignment.title}</span><span className="mt-0.5 block text-xs text-white/40">{assignment.module_id ? 'Module' : 'Professional lab'}</span></span>
-                    <span className={`text-xs font-medium ${pro ? 'text-sky-200' : 'text-emerald-700'}`}>Due {formatDue(assignment.due_date)}</span>
-                  </Link>
-                ))}</div> : <p className="mt-3 text-sm text-white/45">No assigned work yet.</p>}
-              </div>
-            </div>
-          )}
-          {tab === 'leaderboard' && (
-            <div className={`overflow-hidden rounded-2xl border border-white/10 ${pro ? 'bg-[#06160d]/70' : 'bg-white'}`}>
-              <div className="grid grid-cols-[2.1rem_1fr_auto_auto] gap-3 border-b border-white/10 px-4 py-3 text-[11px] uppercase tracking-widest text-white/35"><span>#</span><span>Learner</span><span>XP</span><span>Done</span></div>
-              {visibleLeaderboard.slice(0, 10).map((learner, index) => <div key={learner.id} className="grid grid-cols-[2.1rem_1fr_auto_auto] items-center gap-3 px-4 py-3 text-sm"><span className={index < 3 ? (pro ? 'text-amber-200' : 'text-amber-600') : 'text-white/40'}>{index + 1}</span><span className="truncate text-white/85">{learner.displayName}</span><span className={pro ? 'text-sky-200' : 'text-emerald-700'}>{learner.xp}</span><span className="flex items-center gap-1 text-white/50"><CheckCircle2 className="h-3.5 w-3.5" />{learner.completion}%</span></div>)}
-              {visibleLeaderboard.length === 0 && <p className="p-5 text-sm text-white/45">Your classmates will appear here after they join.</p>}
-            </div>
-          )}
+      {!data && !error && <p className="mt-5 text-sm text-[#5B4F45]" role="status">Loading classrooms…</p>}
+      {data && !active && <p className="mt-5 rounded-xl bg-white p-4 text-sm text-[#5B4F45]">Once you join a classroom, your assignments will appear here.</p>}
+      {data && active && (
+        <div className="mt-5 rounded-2xl border border-[#E3E8E4] bg-white p-4 sm:p-5">
+          <label className="block max-w-sm text-sm font-semibold text-[#241C18]">
+            Classroom
+            <select value={active.id} onChange={(event) => setActiveId(event.target.value)} className="mt-2 block w-full rounded-xl border border-[#DFE5DF] px-3 py-2 text-sm font-normal">
+              {data.classrooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
+            </select>
+          </label>
+          <div className="mt-5 flex flex-wrap gap-1 border-b border-[#E3E8E4] pb-2" role="group" aria-label="Classroom views">
+            {tabs.map(({ id, label, Icon }) => (
+              <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${tab === id ? 'bg-[#DDFBE8] text-[#136E37]' : 'text-[#5B4F45] hover:bg-[#F6F7F6]'}`}>
+                <Icon className="h-4 w-4" aria-hidden="true" />{label}
+              </button>
+            ))}
+          </div>
+          {tab === 'work' ? (
+            assignments.length ? <ul className="divide-y divide-[#E3E8E4]">
+              {assignments.map((assignment) => {
+                const module = MODULES.find((item) => item.id === assignment.module_id);
+                const lab = CLASSROOM_LABS.find((item) => item.id === assignment.lab_id);
+                const complete = module && STEP_ORDER.every((step) => completedSteps.has(stepId(module.id, step)));
+                const path = module ? `/modules/${module.id}` : lab?.path ?? '/pro/modules';
+                return (
+                  <li key={assignment.id}>
+                    <Link to={path} className="group flex items-center justify-between gap-3 py-3.5">
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-[#241C18] group-hover:text-[#136E37]">{assignment.title}</span>
+                        <span className="mt-1 block text-xs text-[#5B4F45]">{module?.title ?? lab?.label ?? 'Professional lab'} · {assignment.due_date ? `Due ${dateLabel.format(new Date(assignment.due_date))}` : 'No due date'}</span>
+                      </span>
+                      {complete ? <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#136E37]"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Done</span> : <ArrowRight className="h-4 w-4 shrink-0 text-[#136E37]" aria-hidden="true" />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul> : <p className="mt-4 text-sm text-[#5B4F45]">No assignments in this classroom yet.</p>
+          ) : shownRanking?.error ? (
+            <p className="mt-4 text-sm text-[#A12721]" role="alert">Couldn’t load the class leaderboard. <button type="button" onClick={() => { setRanking(null); setReload((n) => n + 1); }} className="font-semibold underline">Retry</button></p>
+          ) : !shownRanking?.students ? <p className="mt-4 text-sm text-[#5B4F45]" role="status">Loading leaderboard…</p> : shownRanking.students.length ? (
+            <ol className="divide-y divide-[#E3E8E4]">
+              {shownRanking.students.slice(0, 10).map((student, i) => (
+                <li key={student.id} className="flex items-center gap-3 py-3 text-sm">
+                  <span className="text-xs tabular-nums text-[#6F635B]">{i + 1}.</span>
+                  <span className="min-w-0 flex-1 font-medium text-[#241C18]">{student.displayName}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-[#136E37]">{student.xp} XP</span>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="mt-4 text-sm text-[#5B4F45]">Classmates will appear here after they join.</p>}
         </div>
       )}
     </section>

@@ -39,7 +39,7 @@ export const CHAPTERS: ChapterDef[] = [
     icon: Orbit,
     beats: () => [
       'We’ve flown into meaning space. Every token ID becomes a long list of numbers called an embedding: its coordinates in this giant map of meaning.',
-      'Words with similar meanings sit close together. The dotted lines show the nearest neighbour each of your tokens landed beside.',
+      'Words with similar meanings sit close together. The dotted lines show the nearest neighbor each of your tokens landed beside.',
       'Even directions carry meaning. Start at king, subtract man, add woman, and you land right beside queen.',
     ],
   },
@@ -83,8 +83,8 @@ export const CHAPTERS: ChapterDef[] = [
       d.replySource === 'curated'
         ? 'At the top of the stack, the AI gives every token in its vocabulary a score. Here are the top contenders for the first word of its reply.'
         : 'At the top of the stack, the AI gives every possible next word a score. Here are the top contenders to follow your prompt.',
-      'Temperature controls how adventurous it is. Drag the slider: low makes the favourite dominate, high spreads the chances out.',
-      'Then it rolls weighted dice. It usually picks a favourite, but not always, which is why the same prompt can give different answers.',
+      'Temperature controls how adventurous it is. Drag the slider: low makes the favorite dominate, high spreads the chances out.',
+      'Then it rolls weighted dice. It usually picks a favorite, but not always, which is why the same prompt can give different answers.',
     ],
   },
   {

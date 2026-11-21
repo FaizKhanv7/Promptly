@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { UI_FONT } from '../../../lib/typography';
 
 // Shared helpers for text and glow in the tour's 3D world.
 // Crisp text that lives in the 3D world: drawn once to a canvas (in the
-// site's fonts and colours) and shown on a plane. Used for every word,
+// site's fonts and colors) and shown on a plane. Used for every word,
 // token, number and caption inside the AI.
 
 export type LabelStyle = {
@@ -11,7 +12,6 @@ export type LabelStyle = {
   bg?: string;
   border?: string;
   weight?: number;
-  mono?: boolean;
   /** Corner radius as a fraction of height (0.5 = pill). */
   radius?: number;
   padX?: number;
@@ -47,9 +47,8 @@ export function labelTexture(text: string, style: LabelStyle = {}) {
   const key = `${fontEpoch}|${text}|${JSON.stringify(style)}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const { fg = '#241C18', bg, border, weight = 400, mono = false, radius = 0.5, padX = bg ? 0.55 : 0.08, padY = bg ? 0.28 : 0.08, shadow = false } = style;
-  const family = mono ? '"JetBrains Mono", ui-monospace, monospace' : 'Lexend, "Plus Jakarta Sans", system-ui, sans-serif';
-  const font = `${weight} ${PX}px ${family}`;
+  const { fg = '#241C18', bg, border, weight = 400, radius = 0.5, padX = bg ? 0.55 : 0.08, padY = bg ? 0.28 : 0.08, shadow = false } = style;
+  const font = `${weight} ${PX}px ${UI_FONT}`;
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
   g.font = font;

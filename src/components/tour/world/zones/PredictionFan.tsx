@@ -8,8 +8,8 @@ import { applyTemperature, sampleIndex, type TourData } from '../../tourModel';
 
 const BASE = -3.2;
 const MAXH = 5.6;
-const LOW = new THREE.Color('#CDEFD9');
-const HIGH = new THREE.Color('#1F8549');
+const LOW = new THREE.Color('#BBF7D2');
+const HIGH = new THREE.Color('#136E37');
 
 // Stop 5: prediction. Every candidate next word is a pillar whose height is
 // its chance. Temperature reshapes them live; then a sampling orb bounces
@@ -76,7 +76,7 @@ export default function PredictionFan({
         m.position.y = BASE + h / 2;
         const mat = m.material as THREE.MeshStandardMaterial;
         mat.color.copy(LOW).lerp(HIGH, c.probability / maxP);
-        if (picked === i) mat.color.set('#26A75C');
+        if (picked === i) mat.color.set('#188F46');
         mat.opacity = picked !== null && picked !== i ? 0.45 : 1;
       }
       const tp = tops.current[i];
@@ -121,7 +121,7 @@ export default function PredictionFan({
         text={`${data.tokens.length > 5 ? '…' : ''}${tail}${data.replySource === 'curated' ? '  →  AI:' : ''}  ${pickedWord}`}
         height={0.85}
         position={[0, 4.1, -1.5]}
-        style={{ fg: '#241C18', bg: '#FFFFFF', border: picked !== null ? '#8BE3AE' : '#E5E7EB', weight: 400, shadow: true }}
+        style={{ fg: '#241C18', bg: '#FFFFFF', border: picked !== null ? '#84F1AE' : '#E5E7EB', weight: 400, shadow: true }}
       />
       {dist.map((c, i) => (
         <group key={c.token} position={[xs[i], 0, -Math.abs(i - (n - 1) / 2) * 0.35]}>
@@ -142,7 +142,7 @@ export default function PredictionFan({
               tops.current[i] = el;
             }}
           >
-            <Label3D text={c.token.trim()} height={0.62} billboard style={{ fg: picked === i ? '#FFFFFF' : '#241C18', bg: picked === i ? '#26A75C' : undefined, weight: picked === i ? 500 : 400 }} />
+            <Label3D text={c.token.trim()} height={0.62} billboard style={{ fg: picked === i ? '#FFFFFF' : '#241C18', bg: picked === i ? '#188F46' : undefined, weight: picked === i ? 500 : 400 }} />
             <Label3D text={`${(c.probability * 100).toFixed(1)}%`} height={0.36} position={[0, -0.55, 0]} billboard style={{ fg: '#63564A', weight: 500 }} />
           </group>
         </group>
@@ -150,10 +150,10 @@ export default function PredictionFan({
       <group ref={orb} visible={false}>
         <mesh>
           <sphereGeometry args={[0.32, 24, 24]} />
-          <meshStandardMaterial color="#FFFFFF" emissive="#5ADC8C" emissiveIntensity={0.8} />
+          <meshStandardMaterial color="#FFFFFF" emissive="#3EEA80" emissiveIntensity={0.8} />
         </mesh>
         <sprite scale={[2.2, 2.2, 1]}>
-          <spriteMaterial map={glow} color="#5ADC8C" transparent opacity={0.7} depthWrite={false} />
+          <spriteMaterial map={glow} color="#3EEA80" transparent opacity={0.7} depthWrite={false} />
         </sprite>
       </group>
       {data.replySource === 'tiny-model' && active && (

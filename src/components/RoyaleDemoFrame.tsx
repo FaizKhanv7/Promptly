@@ -4,10 +4,10 @@ import { Castle, CheckCircle2, MessageCircle, Network, Cpu, Bot } from 'lucide-r
 import { MODULES } from '../data/modules';
 
 const HAND = [
-  { name: 'Chatbot', cost: 1, Icon: MessageCircle, color: '#87F2B0' },
-  { name: 'Neural Net', cost: 2, Icon: Network, color: '#a78bfa' },
-  { name: 'GPT', cost: 3, Icon: Cpu, color: '#21E66C' },
-  { name: 'Claude', cost: 4, Icon: Bot, color: '#46EA85' },
+  { name: 'Chatbot', cost: 1, Icon: MessageCircle, color: '#84F1AE' },
+  { name: 'Neural Net', cost: 2, Icon: Network, color: '#188f46' },
+  { name: 'GPT', cost: 3, Icon: Cpu, color: '#3EEA80' },
+  { name: 'Claude', cost: 4, Icon: Bot, color: '#3EEA80' },
 ];
 
 const DEMO_QUESTIONS = MODULES[0].steps.quiz.questions.slice(0, 3);
@@ -49,7 +49,7 @@ export default function RoyaleDemoFrame() {
 
         <motion.div
           className="absolute w-4 h-4 rounded-full border flex items-center justify-center"
-          style={{ left: '32%', top: '58%', backgroundColor: '#38bdf822', borderColor: '#38bdf866' }}
+          style={{ left: '32%', top: '58%', backgroundColor: '#1fb85a22', borderColor: '#1fb85a66' }}
           animate={{ y: [0, -5, 0] }}
           transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
         >
@@ -57,7 +57,7 @@ export default function RoyaleDemoFrame() {
         </motion.div>
         <motion.div
           className="absolute w-4 h-4 rounded-full border flex items-center justify-center"
-          style={{ left: '64%', top: '38%', backgroundColor: '#f8717122', borderColor: '#f8717166' }}
+          style={{ left: '64%', top: '38%', backgroundColor: '#968a8122', borderColor: '#968a8166' }}
           animate={{ y: [0, -5, 0] }}
           transition={{ repeat: Infinity, duration: 1.8, ease: 'easeInOut', delay: 0.4 }}
         >

@@ -89,7 +89,7 @@ export default function Dialogue({ node, instant, onNext, onChoose, onClose }: P
           <PortraitArt node={node} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#1F8549]">{node.speaker}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#136E37]">{node.speaker}</p>
           <p className="sr-only" role="status" aria-live="polite">
             {node.speaker} says: {node.text}
           </p>

@@ -82,7 +82,7 @@ function Billboard({ T, text = '' }: { T: number; text?: string }) {
       <rect x="4" y="3" width="72" height="40" rx="5" fill="#0F1F18" stroke={OUT} strokeWidth="3" />
       <rect x="7" y="6" width="66" height="34" rx="3" fill="none" stroke={LED} strokeWidth="1.4" opacity="0.9" />
       {lines.map((l, i) => (
-        <text key={i} x="40" y={lines.length > 3 ? 14 + i * 8 : lines.length === 3 ? 16 + i * 9 : 20 + i * 11} textAnchor="middle" fontSize="7.4" fontWeight="800" fill="#8CF5B4" fontFamily="monospace">
+        <text key={i} x="40" y={lines.length > 3 ? 14 + i * 8 : lines.length === 3 ? 16 + i * 9 : 20 + i * 11} textAnchor="middle" fontSize="7.4" fontWeight="800" fill="#8CF5B4">
           {l}
         </text>
       ))}
@@ -127,7 +127,7 @@ function DataCenter({ T }: { T: number }) {
       <rect x="62" y="112" width="36" height="30" rx="3" fill="#2F3B36" stroke={OUT} strokeWidth="2.6" />
       <line x1="80" y1="112" x2="80" y2="142" stroke={LED} strokeWidth="1.6" />
       <rect x="54" y="20" width="52" height="24" rx="4" fill="#26322C" stroke={OUT} strokeWidth="3" />
-      <text x="80" y="37" textAnchor="middle" fontSize="13" fontWeight="800" fill="#5BE08A" fontFamily="monospace">DATA</text>
+      <text x="80" y="37" textAnchor="middle" fontSize="13" fontWeight="800" fill="#5BE08A">DATA</text>
       {[30, 130].map((cx) => (
         <g key={cx}>
           <circle cx={cx} cy="30" r="13" fill="#DDE8E2" stroke={OUT} strokeWidth="2.6" />

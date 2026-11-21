@@ -39,7 +39,7 @@ export default function ChapterPath({ chapters, current, progress, onSelect }: C
                   className="relative flex h-7 w-7 items-center justify-center rounded-full sm:h-11 sm:w-11 lg:h-14 lg:w-14"
                   style={{
                     backgroundColor: done || active ? '#E3F8EB' : '#F6FBF8',
-                    boxShadow: active ? '0 8px 22px -10px rgba(38,167,92,0.55), inset 0 0 0 1px #CDEFD9' : 'inset 0 0 0 1px #E1F3E7',
+                    boxShadow: active ? '0 8px 22px -10px rgba(24, 143, 70,0.55), inset 0 0 0 1px #BBF7D2' : 'inset 0 0 0 1px #E1F3E7',
                   }}
                 >
                   <svg viewBox="0 0 56 56" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
@@ -49,7 +49,7 @@ export default function ChapterPath({ chapters, current, progress, onSelect }: C
                       cy="28"
                       r={R}
                       fill="none"
-                      stroke="#22C55E"
+                      stroke="#1FB85A"
                       strokeWidth="3.5"
                       strokeLinecap="round"
                       strokeDasharray={C}
@@ -58,11 +58,11 @@ export default function ChapterPath({ chapters, current, progress, onSelect }: C
                       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                     />
                   </svg>
-                  <Icon className={`relative h-3 w-3 sm:h-4 sm:w-4 lg:h-5 lg:w-5 ${done || active ? 'text-[#1F8549]' : 'text-[#9FCDB0]'}`} strokeWidth={2} />
+                  <Icon className={`relative h-3 w-3 sm:h-4 sm:w-4 lg:h-5 lg:w-5 ${done || active ? 'text-[#136E37]' : 'text-[#3EEA80]'}`} strokeWidth={2} />
                 </motion.span>
                 <span
                   className={`absolute top-full mt-2 hidden whitespace-nowrap text-[11px] font-medium transition-opacity md:block ${
-                    active ? 'text-[#1F8549] opacity-100' : 'text-[#75685B] opacity-0 group-hover:opacity-100'
+                    active ? 'text-[#136E37] opacity-100' : 'text-[#75685B] opacity-0 group-hover:opacity-100'
                   }`}
                 >
                   {chapter.short}
@@ -70,9 +70,9 @@ export default function ChapterPath({ chapters, current, progress, onSelect }: C
               </button>
               {i < chapters.length - 1 && (
                 <span className="relative mx-0.5 h-2 min-w-0 flex-1 sm:mx-2" aria-hidden="true">
-                  <span className="absolute inset-0 bg-[radial-gradient(circle,#D3EEDD_2px,transparent_2.6px)] bg-[length:12px_8px] bg-center bg-repeat-x" />
+                  <span className="absolute inset-0 bg-[radial-gradient(circle,#BBF7D2_2px,transparent_2.6px)] bg-[length:12px_8px] bg-center bg-repeat-x" />
                   <motion.span
-                    className="absolute inset-y-0 left-0 bg-[radial-gradient(circle,#6FD69A_2.2px,transparent_2.8px)] bg-[length:12px_8px] bg-left bg-repeat-x"
+                    className="absolute inset-y-0 left-0 bg-[radial-gradient(circle,#3EEA80_2.2px,transparent_2.8px)] bg-[length:12px_8px] bg-left bg-repeat-x"
                     initial={false}
                     animate={{ width: done ? '100%' : '0%' }}
                     transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}

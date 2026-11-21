@@ -78,19 +78,19 @@ export default function GenerationStream({ data, beat, active, reduced, replayKe
         <group ref={core}>
           <mesh>
             <sphereGeometry args={[0.95, 32, 32]} />
-            <meshStandardMaterial color="#5ADC8C" emissive="#26A75C" emissiveIntensity={0.35} roughness={0.4} />
+            <meshStandardMaterial color="#3EEA80" emissive="#188F46" emissiveIntensity={0.35} roughness={0.4} />
           </mesh>
           <sprite scale={[5, 5, 1]}>
-            <spriteMaterial map={glow} color="#5ADC8C" transparent opacity={0.5} depthWrite={false} />
+            <spriteMaterial map={glow} color="#3EEA80" transparent opacity={0.5} depthWrite={false} />
           </sprite>
         </group>
         <mesh rotation={[0, 0, 0]}>
           <torusGeometry args={[1.9, 0.05, 12, 120]} />
-          <meshBasicMaterial color="#CDEFD9" />
+          <meshBasicMaterial color="#BBF7D2" />
         </mesh>
         <mesh ref={ring}>
           <torusGeometry args={[1.9, 0.11, 12, 120, Math.PI * 0.45]} />
-          <meshBasicMaterial color="#22C55E" />
+          <meshBasicMaterial color="#1FB85A" />
         </mesh>
         <Label3D text="MODEL" height={0.34} position={[0, -2.5, 0]} style={{ fg: '#75685B', weight: 600 }} />
       </group>

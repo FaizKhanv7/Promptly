@@ -1,5 +1,5 @@
 // Where everything is at each moment of the film: particle shapes, token and
-// word positions, and the guiding light. Pure maths, no three.js, so the same
+// word positions, and the guiding light. Pure math, no three.js, so the same
 // code drives the picture and is checked by the tests.
 
 import {

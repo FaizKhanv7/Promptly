@@ -4,7 +4,7 @@
 //
 //   Waystation Deck (south-west)  spawn, station, trader, puzzle rooms, the first drifters
 //   Shardwood       (north-west)  crystal groves, chests and a quiet terminal
-//   Lumen Flats     (centre-east) open fields, a pool, tougher drifters
+//   Lumen Flats     (center-east) open fields, a pool, tougher drifters
 //   Ember Reach     (north-east) the Charge Thief's den, behind a barrier
 //   The Breach      (far east)    the Breach Warden's dome, behind a second barrier
 //

@@ -161,7 +161,7 @@ export default function Brain() {
           of being a hollow wire cage, and lets everything inside show through */}
       <mesh geometry={brainGeometry}>
         <meshStandardMaterial
-          color="#0C6F32"
+          color="#136E37"
           transparent
           opacity={SHELL_OPACITY}
           roughness={1}
@@ -220,7 +220,7 @@ export default function Brain() {
 
       <lineSegments geometry={interiorLinkGeometry}>
         <lineBasicMaterial
-          color="#67EE9B"
+          color="#84F1AE"
           transparent
           opacity={INTERIOR_LINK_OPACITY}
           blending={THREE.AdditiveBlending}

@@ -5,7 +5,10 @@ export type LearningTask =
   | "example"
   | "deeper"
   | "feedback"
-  | "prompt-review";
+  | "prompt-review"
+  | "tutor"
+  | "help";
+export type HelpTurn = { role: "user" | "pip"; text: string };
 export type LearningRequest = {
   task: LearningTask;
   prompt?: string;
@@ -14,6 +17,10 @@ export type LearningRequest = {
   questionId?: string;
   choiceIndex?: number;
   temperature?: number;
+  /** Tutor only: the question's text and choices (never its answer), for
+   *  quiz banks the server cannot load itself. Untrusted, length-limited. */
+  question?: { prompt: string; choices: string[] };
+  history?: HelpTurn[];
 };
 export type LearningResult = {
   text: string;
@@ -33,6 +40,8 @@ const TASKS: LearningTask[] = [
   "deeper",
   "feedback",
   "prompt-review",
+  "tutor",
+  "help",
 ];
 export function validLearningRequest(value: unknown): value is LearningRequest {
   if (!value || typeof value !== "object") return false;
@@ -44,7 +53,7 @@ export function validLearningRequest(value: unknown): value is LearningRequest {
   )
     return false;
   if (
-    ["tour", "compare", "prompt-review"].includes(v.task) &&
+    ["tour", "compare", "prompt-review", "tutor", "help"].includes(v.task) &&
     !v.prompt?.trim()
   )
     return false;
@@ -59,7 +68,7 @@ export function validLearningRequest(value: unknown): value is LearningRequest {
   )
     return false;
   if (
-    ["simplify", "example", "deeper", "feedback"].includes(v.task) &&
+    ["simplify", "example", "deeper", "feedback", "tutor"].includes(v.task) &&
     !v.moduleId
   )
     return false;
@@ -71,6 +80,27 @@ export function validLearningRequest(value: unknown): value is LearningRequest {
   if (
     v.choiceIndex !== undefined &&
     (!Number.isInteger(v.choiceIndex) || v.choiceIndex < 0 || v.choiceIndex > 8)
+  )
+    return false;
+  if (
+    v.question !== undefined &&
+    (v.task !== "tutor" ||
+      v.question === null ||
+      typeof v.question !== "object" ||
+      typeof v.question.prompt !== "string" ||
+      v.question.prompt.length > 400 ||
+      !Array.isArray(v.question.choices) ||
+      v.question.choices.length < 2 ||
+      v.question.choices.length > 6 ||
+      !v.question.choices.every((c) => typeof c === "string" && c.length <= 200))
+  )
+    return false;
+  if (
+    v.history !== undefined &&
+    (v.task !== "help" ||
+      !Array.isArray(v.history) ||
+      v.history.length > 4 ||
+      !v.history.every((turn) => turn && ["user", "pip"].includes(turn.role) && typeof turn.text === "string" && turn.text.trim() && turn.text.length <= 350))
   )
     return false;
   if (

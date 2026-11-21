@@ -17,137 +17,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { useProgress } from '../context/ProgressContext';
 
-type QuickQuizQuestion = {
-  prompt: string;
-  choices: string[];
-  correctIndex: number;
-  explanation: string;
-};
-
-/* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Data ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ */
-
-interface BlastVideo {
-  id: number;
-  src: string;
-  creator: string;
-  handle: string;
-  title: string;
-  avatarColor: string;
-  quiz: QuickQuizQuestion[];
-}
-
-const BLASTS: BlastVideo[] = [
-  {
-    id: 1,
-    src: '/videos/short1.mp4',
-    creator: 'Promptly course',
-    handle: '@promptly',
-    title: 'What is a neural network?',
-    avatarColor: '#317F4F',
-    quiz: [
-      {
-        prompt: 'What is a neural network designed to do?',
-        choices: ['Follow one fixed rule forever', 'Learn patterns from examples', 'Store every website on the internet'],
-        correctIndex: 1,
-        explanation: 'Neural networks learn patterns from training examples, then use those patterns to make predictions.',
-      },
-      {
-        prompt: 'What usually improves a neural network during training?',
-        choices: ['Feedback on how close its predictions were', 'Changing the screen brightness', 'Adding more app icons'],
-        correctIndex: 0,
-        explanation: 'Training repeatedly compares predictions with known answers and adjusts the model based on the error.',
-      },
-    ],
-  },
-  {
-    id: 2,
-    src: '/videos/short2.mp4',
-    creator: 'Promptly course',
-    handle: '@promptly',
-    title: 'How AI learns from data',
-    avatarColor: '#6B5B8A',
-    quiz: [
-      {
-        prompt: 'Training data is best described as…',
-        choices: ['Examples used to help a model learn patterns', 'A list of model passwords', 'Only the final answer a model gives'],
-        correctIndex: 0,
-        explanation: 'Training data contains examples from which a model can learn useful statistical patterns.',
-      },
-      {
-        prompt: 'Why does data quality matter?',
-        choices: ['Poor data can lead to poor or biased outputs', 'It only changes the color of the app', 'It removes the need to test a model'],
-        correctIndex: 0,
-        explanation: 'A model reflects patterns in its data, including gaps, mistakes, and bias.',
-      },
-    ],
-  },
-  {
-    id: 3,
-    src: '/videos/short3.mp4',
-    creator: 'Promptly course',
-    handle: '@promptly',
-    title: 'Bias in AI — a real problem',
-    avatarColor: '#A0522D',
-    quiz: [
-      {
-        prompt: 'AI bias can happen when…',
-        choices: ['Training data has uneven or unfair patterns', 'A user opens a new browser tab', 'The model uses electricity'],
-        correctIndex: 0,
-        explanation: 'Uneven representation or historical bias in training data can produce unfair model behavior.',
-      },
-      {
-        prompt: 'A useful way to check for AI bias is to…',
-        choices: ['Test results across different groups and contexts', 'Assume every output is neutral', 'Only test the easiest cases'],
-        correctIndex: 0,
-        explanation: 'Testing across relevant groups helps uncover performance differences that one average score can hide.',
-      },
-    ],
-  },
-  {
-    id: 4,
-    src: '/videos/short5.mp4',
-    creator: 'Promptly course',
-    handle: '@promptly',
-    title: 'Prompt engineering 101',
-    avatarColor: '#278F4F',
-    quiz: [
-      {
-        prompt: 'A strong AI prompt usually includes…',
-        choices: ['A clear goal and useful context', 'Only one vague word', 'A random collection of emojis'],
-        correctIndex: 0,
-        explanation: 'Clear goals, context, and constraints give an AI system a better chance to provide a useful response.',
-      },
-      {
-        prompt: 'If an AI response misses the mark, a good next step is to…',
-        choices: ['Refine the prompt with clearer details', 'Treat the first answer as permanently final', 'Delete all your source material'],
-        correctIndex: 0,
-        explanation: 'Iterating with clearer constraints or examples is often the most effective way to improve a response.',
-      },
-    ],
-  },
-  {
-    id: 5,
-    src: '/videos/short4.mp4',
-    creator: 'Promptly course',
-    handle: '@promptly',
-    title: 'AI fundamentals every student needs',
-    avatarColor: '#B85C38',
-    quiz: [
-      {
-        prompt: 'Generative AI is mainly used to…',
-        choices: ['Create new content such as text or images', 'Guarantee that every claim is true', 'Replace the need for human judgment'],
-        correctIndex: 0,
-        explanation: 'Generative AI creates outputs based on patterns it learned, but its work still needs human review.',
-      },
-      {
-        prompt: 'What is a responsible habit when using AI?',
-        choices: ['Verify important information with reliable sources', 'Copy every answer without reading it', 'Share private information in every prompt'],
-        correctIndex: 0,
-        explanation: 'AI can make mistakes, so important facts and decisions should always be checked against reliable sources.',
-      },
-    ],
-  },
-];
+import { BLASTS, type BlastVideo } from '../data/blasts';
 
 /* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Quiz Drawer ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ */
 
@@ -237,13 +107,13 @@ function QuizDrawer({
                   Close
                 </button>
               </div>
-              <p className="text-[#8C7A64] text-sm mb-6">
-                Based on: <span className="font-medium text-[#317F4F]">{blast.title}</span>
+              <p className="text-[#6F635B] text-sm mb-6">
+                Based on: <span className="font-medium text-[#136E37]">{blast.title}</span>
               </p>
 
               {result ? (
-                <div className="rounded-2xl border border-[#B7E8CA] bg-[#E9FDF1] p-6 text-center">
-                  <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${result.passed ? 'bg-[#C4F8D8] text-[#317F4F]' : 'bg-[#F7E5DF] text-[#B4563D]'}`}>
+                <div className="rounded-2xl border border-[#84F1AE] bg-[#E9FDF1] p-6 text-center">
+                  <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${result.passed ? 'bg-[#DDFBE8] text-[#136E37]' : 'bg-[#F7E5DF] text-[#6F635B]'}`}>
                     {result.passed ? <Check className="h-7 w-7" strokeWidth={3} /> : <MessageCircle className="h-7 w-7" />}
                   </div>
                   <p className="mt-4 text-xl font-bold text-[#241C18]">{result.score}/{blast.quiz.length} correct</p>
@@ -262,7 +132,7 @@ function QuizDrawer({
                       setScore(0);
                       setResult(null);
                     }}
-                    className="mt-5 rounded-full bg-[#0D6E32] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#0A5727]"
+                    className="mt-5 rounded-full bg-[#136E37] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#0F5230]"
                   >
                     {result.passed ? 'Back to Blasts' : 'Try again'}
                   </button>
@@ -273,7 +143,7 @@ function QuizDrawer({
                     {blast.quiz.map((_, questionIndex) => (
                       <span
                         key={questionIndex}
-                        className={`h-1.5 flex-1 rounded-full ${questionIndex <= index ? 'bg-[#25D468]' : 'bg-[#E5E7EB]'}`}
+                        className={`h-1.5 flex-1 rounded-full ${questionIndex <= index ? 'bg-[#26D46B]' : 'bg-[#E5E7EB]'}`}
                       />
                     ))}
                   </div>
@@ -291,10 +161,10 @@ function QuizDrawer({
                           onClick={() => chooseAnswer(choiceIndex)}
                           className={`rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
                             hasAnswered && isCorrect
-                              ? 'border-[#2ED36D] bg-[#D8FBE5] text-[#0D6E32]'
+                              ? 'border-[#26D46B] bg-[#DDFBE8] text-[#136E37]'
                               : hasAnswered && isSelected
-                                ? 'border-[#D98972] bg-[#FBEAE5] text-[#8A3B2D]'
-                                : 'border-[#E5E7EB] bg-white text-[#4C4035] hover:border-[#6DBF8C] hover:bg-[#EFFDF4]'
+                                ? 'border-[#968A81] bg-[#FBEAE5] text-[#4F443D]'
+                                : 'border-[#E5E7EB] bg-white text-[#4C4035] hover:border-[#1FB85A] hover:bg-[#EFFDF4]'
                           }`}
                         >
                           {choice}
@@ -308,7 +178,7 @@ function QuizDrawer({
                       <button
                         type="button"
                         onClick={nextQuestion}
-                        className="mt-4 rounded-full bg-[#0D6E32] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#0A5727]"
+                        className="mt-4 rounded-full bg-[#136E37] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#0F5230]"
                       >
                         {isLast ? 'Finish quiz' : 'Next question'}
                       </button>
@@ -348,13 +218,13 @@ function ActionButton({
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.88 }}
         transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-        className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F3F4F6]/90 hover:bg-[#DEFBE9] text-[#241C18] border border-[#E5E7EB] shadow-md transition-colors"
+        className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F3F4F6]/90 hover:bg-[#DDFBE8] text-[#241C18] border border-[#E5E7EB] shadow-md transition-colors"
         style={
           active
             ? {
-                backgroundColor: activeColor ? `${activeColor}22` : '#4E704022',
-                borderColor: activeColor || '#317F4F',
-                color: activeColor || '#317F4F',
+                backgroundColor: activeColor ? `${activeColor}22` : '#136E3722',
+                borderColor: activeColor || '#136E37',
+                color: activeColor || '#136E37',
               }
             : undefined
         }
@@ -553,7 +423,7 @@ function BlastPlayerCard({
             }
             label={liked ? 'Liked' : 'Like'}
             active={liked}
-            activeColor="#EF4444"
+            activeColor="#6F635B"
             onClick={toggleLike}
           />
 
@@ -575,13 +445,13 @@ function BlastPlayerCard({
             }
             label={saved ? 'Saved' : 'Save'}
             active={saved}
-            activeColor="#317F4F"
+            activeColor="#136E37"
             onClick={toggleSave}
           />
 
           {/* Share */}
           <ActionButton
-            icon={copied ? <Check className="w-5 h-5 text-[#317F4F]" /> : <Share2 className="w-5 h-5" strokeWidth={2} />}
+            icon={copied ? <Check className="w-5 h-5 text-[#136E37]" /> : <Share2 className="w-5 h-5" strokeWidth={2} />}
             label={copied ? 'Copied!' : 'Share'}
             onClick={handleShare}
           />

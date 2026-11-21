@@ -17,7 +17,7 @@ export type CoreMood = {
 };
 
 const BRAIN_GREEN = '#3EEA80';
-const POINT_COLORS = [BRAIN_GREEN, '#67EE9B', '#84F1AE', '#BBF7D2'];
+const POINT_COLORS = [BRAIN_GREEN, '#84F1AE', '#84F1AE', '#BBF7D2'];
 
 const pointVertex = /* glsl */ `
   attribute float aSize;
@@ -119,8 +119,8 @@ function softDisc(size = 128) {
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   grad.addColorStop(0, 'rgba(187,247,210,0.95)');
-  grad.addColorStop(0.35, 'rgba(139,227,174,0.45)');
-  grad.addColorStop(1, 'rgba(222,251,233,0)');
+  grad.addColorStop(0.35, 'rgba(132, 241, 174,0.45)');
+  grad.addColorStop(1, 'rgba(221, 251, 232,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, size, size);
   const t = new THREE.CanvasTexture(c);
@@ -143,7 +143,7 @@ export default function AiCore({ mood, stationRef, reduced }: { mood: CoreMood; 
     const seed = new Float32Array(N);
     const tmp = new THREE.Color();
     for (let i = 0; i < N; i += 1) {
-      // Denser at the centre, with a few long "dendrite" spikes like the lab orb.
+      // Denser at the center, with a few long "dendrite" spikes like the lab orb.
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       const spike = Math.random() < 0.12;
@@ -187,7 +187,7 @@ export default function AiCore({ mood, stationRef, reduced }: { mood: CoreMood; 
     lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lp), 3));
     lg.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(ls), 1));
     lg.setAttribute('aEnd', new THREE.BufferAttribute(new Float32Array(le), 1));
-    // Rays: long thin spokes from the centre with a fading tail.
+    // Rays: long thin spokes from the center with a fading tail.
     const rp: number[] = [];
     const rt: number[] = [];
     const rs: number[] = [];

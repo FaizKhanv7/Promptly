@@ -29,7 +29,7 @@ const MISSION_ENEMY: Enemy = {
   xp: 0,
 };
 const TIERS: Difficulty[] = ['easy', 'medium', 'hard'];
-const COLORS = ['#D1693B', '#4E9A6A', '#6E9A57', '#8A5BB8'];
+const COLORS = ['#6F635B', '#188F46', '#188F46', '#136E37'];
 
 export default function MissionOverlay({ terminalId, onClose }: { terminalId: string; onClose: () => void }) {
   const { save, finishMission } = useArena();
@@ -103,7 +103,7 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
         className="max-h-[92%] w-full max-w-2xl overflow-y-auto rounded-2xl border border-black/10 bg-[#FFFFFF] p-5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-6"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1F8549]">Signal Mission</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#136E37]">Signal Mission</p>
           <button type="button" onClick={onClose} aria-label="Close mission" className="flex h-8 w-8 items-center justify-center rounded-full border border-black/10 hover:bg-[#F3F4F6]">
             <X className="h-4 w-4" />
           </button>
@@ -113,11 +113,11 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
           <>
             <div className="mt-2 flex items-center gap-2" role="img" aria-label={`Question ${step + 1} of 3`}>
               {[0, 1, 2].map((i) => (
-                <span key={i} className="h-3 flex-1 rounded-full border border-black/10" style={{ background: i < history.length ? (history[i].correct ? '#36C672' : '#E0554B') : i === step ? '#F2C94C' : '#F3F4F6' }} />
+                <span key={i} className="h-3 flex-1 rounded-full border border-black/10" style={{ background: i < history.length ? (history[i].correct ? '#1FB85A' : '#6F635B') : i === step ? '#3EEA80' : '#F3F4F6' }} />
               ))}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Chip color="#1F8549" bg="#DEFBE9">{TOPICS[q.topic].label}</Chip>
+              <Chip color="#136E37" bg="#DDFBE8">{TOPICS[q.topic].label}</Chip>
               <Chip>{['Warm-up', 'Core question', 'Challenge'][step]}</Chip>
             </div>
             <h2 className="mt-2 text-xl font-semibold leading-snug text-[#241C18]">{q.prompt}</h2>
@@ -126,7 +126,7 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
                 const isCorrect = i === served.correctDisplay;
                 const chosen = selected === i;
                 const reveal = selected !== null;
-                const tone = reveal ? (isCorrect ? 'border-[#1F8549] bg-[#DDF6E7]' : chosen ? 'border-[#8C2F2C] bg-[#F8D9D6]' : 'border-[#241C18]/25 opacity-60') : 'border-[#241C18] hover:-translate-y-0.5 hover:bg-[#F6FCF8]';
+                const tone = reveal ? (isCorrect ? 'border-[#136E37] bg-[#DDF6E7]' : chosen ? 'border-[#4F443D] bg-[#EDE8E4]' : 'border-[#241C18]/25 opacity-60') : 'border-[#241C18] hover:-translate-y-0.5 hover:bg-[#F6FCF8]';
                 return (
                   <li key={i}>
                     <button
@@ -134,9 +134,9 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
                       disabled={reveal}
                       data-autofocus={!reveal && i === 0 ? '' : undefined}
                       onClick={() => answer(i)}
-                      className={`flex w-full items-center gap-3 rounded-2xl border-[3px] bg-[#FFFFFF] px-3 py-2.5 text-left text-[15px] font-bold text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-all focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] ${tone}`}
+                      className={`flex w-full items-center gap-3 rounded-2xl border-[3px] bg-[#FFFFFF] px-3 py-2.5 text-left text-[15px] font-bold text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-all focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#136E37] ${tone}`}
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-black/10 text-sm font-semibold text-[#FFFFFF]" style={{ background: reveal && isCorrect ? '#1F8549' : reveal && chosen ? '#8C2F2C' : COLORS[i] }}>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-black/10 text-sm font-semibold text-[#FFFFFF]" style={{ background: reveal && isCorrect ? '#136E37' : reveal && chosen ? '#4F443D' : COLORS[i] }}>
                         {reveal && isCorrect ? <Check className="h-4 w-4" aria-hidden="true" /> : reveal && chosen ? <X className="h-4 w-4" aria-hidden="true" /> : i + 1}
                       </span>
                       <span>
@@ -155,7 +155,7 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
                 {src && (
                   <p className="mt-1.5 text-xs text-[#615448]">
                     Source:{' '}
-                    <a href={src.url} target="_blank" rel="noreferrer" className="font-semibold text-[#1F8549] underline underline-offset-2">{src.title}</a>
+                    <a href={src.url} target="_blank" rel="noreferrer" className="font-semibold text-[#136E37] underline underline-offset-2">{src.title}</a>
                   </p>
                 )}
                 <button type="button" data-autofocus="" className={`${btnPrimary} mt-3`} onClick={next}>
@@ -166,15 +166,15 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
           </>
         ) : (
           <div role="status" className="text-center">
-            <h2 className="mt-3 text-4xl font-semibold text-[#1F8549]" style={{ textShadow: '0 3px 0 #241C18' }}>
+            <h2 className="mt-3 text-4xl font-semibold text-[#136E37]" style={{ textShadow: '0 3px 0 #241C18' }}>
               {right === 3 ? 'PERFECT!' : 'MISSION DONE'}
             </h2>
             <p className="mt-1 text-lg font-bold text-[#241C18]">{right} / 3 correct</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {result.paid ? (
                 <>
-                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#FBEBC0] px-3 py-2 text-sm font-semibold text-[#6B4B00]"><Coins className="h-4 w-4" aria-hidden="true" /> +{result.credits} credits</span>
-                  {result.xp > 0 && <span className="rounded-xl bg-[#DEFBE9] px-3 py-2 text-sm font-semibold text-[#1F8549]">+{result.xp} Arena XP</span>}
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-[#0F5230]"><Coins className="h-4 w-4" aria-hidden="true" /> +{result.credits} credits</span>
+                  {result.xp > 0 && <span className="rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-[#136E37]">+{result.xp} Arena XP</span>}
                 </>
               ) : (
                 <span className="rounded-xl bg-[#F3F4F6] px-3 py-2 text-sm font-bold text-[#615448]">Reward already claimed today. Nice practice!</span>
@@ -185,7 +185,7 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
                 {history.filter((h) => !h.correct).map((h) => (
                   <li key={h.qid} className="rounded-2xl border border-black/10 bg-[#F9FAFB] p-3 text-sm">
                     <p className="font-bold text-[#241C18]">{h.prompt}</p>
-                    <p className="text-[#1F8549]">Correct: {h.correctText}</p>
+                    <p className="text-[#136E37]">Correct: {h.correctText}</p>
                     <p className="mt-1 text-[#615448]">{h.explanation}</p>
                   </li>
                 ))}

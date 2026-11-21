@@ -346,7 +346,7 @@ export const MODULES: Module[] = [
             id: 'prompt-engineering',
             heading: 'Prompt Engineering Basics',
             paragraphs: [
-              'A "prompt" is just the instruction you give an AI tool, and the quality of your prompt has a huge effect on the quality of the response. A 2024 survey of prompting techniques catalogued 58 distinct methods researchers and practitioners use: but the basics cover most everyday cases. Compare "write about photosynthesis" to "explain photosynthesis to a 9th grader in three short paragraphs, focusing on the role of sunlight and chlorophyll, and include one everyday analogy." The second version gives the model a clear audience, length, focus, and format.',
+              'A "prompt" is just the instruction you give an AI tool, and the quality of your prompt has a huge effect on the quality of the response. A 2024 survey of prompting techniques cataloged 58 distinct methods researchers and practitioners use: but the basics cover most everyday cases. Compare "write about photosynthesis" to "explain photosynthesis to a 9th grader in three short paragraphs, focusing on the role of sunlight and chlorophyll, and include one everyday analogy." The second version gives the model a clear audience, length, focus, and format.',
               'Good prompts usually include: the task, the audience or purpose, any constraints (length, tone, format), and relevant context the model wouldn’t otherwise know. If the first answer isn’t quite right, don’t start over. Reply and ask it to revise, shorten, simplify, or focus on a specific part. Iterating is normal and expected.',
             ],
             sourceIds: ['prompt-report-2024'],

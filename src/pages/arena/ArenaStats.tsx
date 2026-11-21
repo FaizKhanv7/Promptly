@@ -24,7 +24,7 @@ export default function ArenaStats() {
   const weakest = ranked[0];
   const strongest = ranked.length > 1 ? ranked[ranked.length - 1] : undefined;
 
-  const tone = (pct: number) => (pct >= 80 ? '#26A75C' : pct >= 60 ? '#E0A93B' : '#D1693B');
+  const tone = (pct: number) => (pct >= 80 ? '#188F46' : pct >= 60 ? '#1FB85A' : '#6F635B');
 
   return (
     <div className="space-y-6">
@@ -75,13 +75,13 @@ export default function ArenaStats() {
             <p className="mt-1 text-sm text-[#615448]">
               You’re at {weakest.pct}% there. Review the lesson, then come back and beat it.
             </p>
-            <Link to={`/modules/${TOPICS[weakest.id].moduleId}`} className="mt-2 inline-block text-sm font-semibold text-[#1F8549] underline underline-offset-2">
+            <Link to={`/modules/${TOPICS[weakest.id].moduleId}`} className="mt-2 inline-block text-sm font-semibold text-[#136E37] underline underline-offset-2">
               Open the module
             </Link>
           </div>
         )}
         {strongest && weakest && strongest.id !== weakest.id && (
-          <p className="mt-3 text-sm text-[#1F8549]">
+          <p className="mt-3 text-sm text-[#136E37]">
             <span className="font-bold">Strongest:</span> {TOPICS[strongest.id].label} ({strongest.pct}%)
           </p>
         )}
@@ -90,7 +90,7 @@ export default function ArenaStats() {
       <div className="flex flex-wrap items-center gap-3">
         {confirming ? (
           <>
-            <span className="text-sm font-semibold text-[#8C2F2C]">Erase all Arena progress (pets, credits, stats)?</span>
+            <span className="text-sm font-semibold text-[#4F443D]">Erase all Arena progress (pets, credits, stats)?</span>
             <button
               type="button"
               className={btnSecondary}

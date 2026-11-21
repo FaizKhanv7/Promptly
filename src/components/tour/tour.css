@@ -10,7 +10,7 @@
 }
 @keyframes tour-plate-flare {
   0%, 100% { box-shadow: 0 14px 22px -16px rgba(36, 28, 24, 0.35); border-color: #D9EEE1; background-color: #FFFFFF; }
-  6% { box-shadow: 0 0 0 4px rgba(139, 227, 174, 0.45), 0 18px 30px -14px rgba(38, 167, 92, 0.55); border-color: #6FD69A; background-color: #DEFBE9; }
+  6% { box-shadow: 0 0 0 4px rgba(132, 241, 174, 0.45), 0 18px 30px -14px rgba(24, 143, 70, 0.55); border-color: #3EEA80; background-color: #DDFBE8; }
   24% { box-shadow: 0 14px 22px -16px rgba(36, 28, 24, 0.35); border-color: #D9EEE1; background-color: #FFFFFF; }
 }
 

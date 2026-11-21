@@ -26,15 +26,15 @@ export default function MatchRaceGame({ module: mod, complete, onComplete }: { m
   const room = useGameRoom(`match-${mod.id}`);
   const [mode, setMode] = useState<'choose' | 'solo' | 'multiplayer'>('choose');
   useEffect(() => { if (room.phase !== 'setup') setMode('multiplayer'); }, [room.phase]);
-  if (mode === 'choose') return <div className="max-w-3xl rounded-3xl bg-[#0c0b2e] p-6 text-white shadow-2xl sm:p-9">
+  if (mode === 'choose') return <div className="max-w-3xl rounded-3xl keep-white bg-[#0b2a1a] p-6 text-white shadow-2xl sm:p-9">
     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">Match</p>
     <h2 className="mt-2 text-2xl font-semibold">Find every matching pair</h2>
     <p className="mt-2 text-sm text-slate-300">All cards are visible. Pick a term and its definition as fast as you can.</p>
     <div className="mt-7 grid gap-3 sm:grid-cols-2">
-      <button type="button" onClick={() => setMode('solo')} className="rounded-2xl border border-indigo-300/25 bg-[#303b5b] p-6 text-left hover:bg-[#455475] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
+      <button type="button" onClick={() => setMode('solo')} className="rounded-2xl border border-emerald-300/25 bg-[#1d4a33] p-6 text-left hover:bg-[#2a5e43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
         <UserRound className="mb-4 h-6 w-6 text-cyan-300" /><span className="block text-lg font-medium">Play solo</span><span className="mt-1 block text-sm text-slate-300">Beat your best time.</span>
       </button>
-      <button type="button" onClick={() => setMode('multiplayer')} className="rounded-2xl border border-indigo-300/25 bg-[#303b5b] p-6 text-left hover:bg-[#455475] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
+      <button type="button" onClick={() => setMode('multiplayer')} className="rounded-2xl border border-emerald-300/25 bg-[#1d4a33] p-6 text-left hover:bg-[#2a5e43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
         <Users className="mb-4 h-6 w-6 text-cyan-300" /><span className="block text-lg font-medium">Play with friends</span><span className="mt-1 block text-sm text-slate-300">Share a room code and race to finish.</span>
       </button>
     </div>
@@ -125,10 +125,10 @@ function Board<T extends Progress>({ mod, bank, seed, progress, setProgress, sta
     setProgress((p) => ({ ...p, startedAt: p.startedAt ?? start, matched, selected: null, finishedMs: finishMs }));
     if (finishMs !== null) onFinish(finishMs);
   };
-  return <div className="max-w-5xl rounded-3xl bg-[#0c0b2e] px-4 py-6 text-white shadow-2xl sm:px-8 sm:py-8">
+  return <div className="max-w-5xl rounded-3xl keep-white bg-[#0b2a1a] px-4 py-6 text-white shadow-2xl sm:px-8 sm:py-8">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
       <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">Match</p><p className="mt-1 text-sm text-slate-300">Choose a term, then its matching definition.</p></div>
-      <div className="flex items-center gap-2 rounded-full bg-[#303b5b] px-4 py-2 font-mono text-xl font-semibold tabular-nums" aria-label={`Time ${seconds(elapsed)} seconds`}><Clock3 className="h-4 w-4 text-cyan-300" /> {seconds(elapsed)}s</div>
+      <div className="flex items-center gap-2 rounded-full bg-[#1d4a33] px-4 py-2 font-mono text-xl font-semibold tabular-nums" aria-label={`Time ${seconds(elapsed)} seconds`}><Clock3 className="h-4 w-4 text-cyan-300" /> {seconds(elapsed)}s</div>
     </div>
     {results && <div className="mt-5 flex flex-wrap gap-2" aria-label="Live standings">{results.map((player, index) =>
       <span key={player.id} className={`rounded-full border px-3 py-1.5 text-xs ${player.id === selfId ? 'border-cyan-300/60 bg-cyan-300/10 text-cyan-100' : 'border-white/15 bg-white/5 text-slate-300'}`}>
@@ -140,13 +140,13 @@ function Board<T extends Progress>({ mod, bank, seed, progress, setProgress, sta
       const selected = progress.selected === tile.key;
       const wrong = progress.wrong.includes(tile.key);
       return <button key={tile.key} type="button" onClick={() => select(tile)} disabled={matched || finished || progress.wrong.length > 0} aria-pressed={selected}
-        className={`min-h-32 rounded-2xl border p-3 text-center text-sm leading-snug transition sm:min-h-40 sm:p-4 sm:text-base lg:min-h-44 lg:text-lg ${matched ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100 opacity-60' : wrong ? 'border-rose-300 bg-rose-300/20 text-white' : selected ? 'border-cyan-200 bg-[#8795b6] text-white' : 'border-[#687695] bg-[#303b5b] text-white hover:bg-[#455475]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300`}>{tile.label}</button>;
+        className={`min-h-32 rounded-2xl border p-3 text-center text-sm leading-snug transition sm:min-h-40 sm:p-4 sm:text-base lg:min-h-44 lg:text-lg ${matched ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100 opacity-60' : wrong ? 'border-rose-300 bg-rose-300/20 text-white' : selected ? 'border-cyan-200 bg-[#8795b6] text-white' : 'border-[#687695] bg-[#1d4a33] text-white hover:bg-[#2a5e43]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300`}>{tile.label}</button>;
     })}</div>
     {finished && <div className="mt-7 rounded-2xl border border-cyan-300/25 bg-cyan-300/10 p-5 text-center">
       <Trophy className="mx-auto mb-2 h-7 w-7 text-amber-300" /><h3 className="text-xl font-semibold">All pairs matched!</h3><p className="mt-1 text-sm text-slate-200">Your time: {seconds(elapsed)} seconds</p>
       {results && <p className="mt-2 text-sm text-cyan-100">{results[0]?.finished ? `${results[0].id === selfId ? 'You are' : `${results[0].name} is`} the fastest finisher` : 'Waiting for the other players to finish…'}</p>}
     </div>}
-    <div className="mt-6 flex flex-wrap gap-3">{onReplay && <button type="button" onClick={onReplay} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-[#0c0b2e] hover:bg-slate-200"><RotateCcw className="h-4 w-4" /> Play again</button>}
+    <div className="mt-6 flex flex-wrap gap-3">{onReplay && <button type="button" onClick={onReplay} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-[#0b2a1a] hover:bg-slate-200"><RotateCcw className="h-4 w-4" /> Play again</button>}
       <button type="button" onClick={onExit} className="rounded-full border border-white/25 px-5 py-2.5 text-sm text-slate-200 hover:border-white/60 hover:text-white">{results ? 'Leave room' : 'Change mode'}</button></div>
   </div>;
 }

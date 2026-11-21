@@ -37,28 +37,28 @@ export default function ArenaLogin() {
   };
 
   return (
-    <section className="min-h-screen bg-[#FAF8F5] pt-24 sm:pt-28 pb-16 px-4 sm:px-6 md:px-8 flex items-center justify-center">
+    <section className="min-h-screen bg-[#FFFFFF] pt-24 sm:pt-28 pb-16 px-4 sm:px-6 md:px-8 flex items-center justify-center">
       <div className="mx-auto grid max-w-4xl w-full overflow-hidden rounded-[2rem] border border-[#E5E7EB] bg-white shadow-xl md:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col justify-between bg-[#F4FAF6] border-b md:border-b-0 md:border-r border-[#E5E7EB] p-8 sm:p-10">
           <div>
             <button
               type="button"
               onClick={() => navigate(destination)}
-              className="inline-flex items-center gap-2 text-sm font-medium text-[#317F4F] hover:text-[#1E5633] transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#136E37] hover:text-[#0F5230] transition-colors"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
             </button>
             <div className="mt-10 sm:mt-12">
-              <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#DEFBE9] text-[#235C38] shadow-xs">
+              <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#DDFBE8] text-[#0F5230] shadow-xs">
                 <ShieldCheck className="h-6 w-6" />
               </div>
-              <p className="mt-6 text-xs font-semibold uppercase tracking-[.2em] text-[#317F4F]">
+              <p className="mt-6 text-xs font-semibold uppercase tracking-[.2em] text-[#136E37]">
                 Red Team Arena
               </p>
               <h1 className="mt-2 text-3xl sm:text-4xl font-light text-[#241C18] leading-tight">
                 Practice safely.<br />
-                <span className="font-semibold text-[#2C6D45]">Think critically.</span>
+                <span className="font-semibold text-[#136E37]">Think critically.</span>
               </h1>
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#615448]">
                 Your classroom access pass unlocks live Groq rounds. Sign in to your Promptly account for lessons and tutorials.
@@ -72,7 +72,7 @@ export default function ArenaLogin() {
 
         <div className="flex items-center p-8 sm:p-12">
           <form onSubmit={submit} className="w-full max-w-sm mx-auto">
-            <p className="text-xs font-semibold uppercase tracking-[.18em] text-[#317F4F]">
+            <p className="text-xs font-semibold uppercase tracking-[.18em] text-[#136E37]">
               Arena access
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-light text-[#241C18]">
@@ -84,8 +84,8 @@ export default function ArenaLogin() {
 
             <label className="mt-6 block text-xs font-medium text-[#615448]">
               Username
-              <div className="mt-2 flex items-center gap-2.5 rounded-2xl border border-[#D1D5DB] bg-[#F9F9F8] px-3.5 py-3 transition-all duration-200 focus-within:border-[#317F4F] focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(49,127,79,0.15)]">
-                <UserRound className="h-4 w-4 text-[#317F4F] shrink-0" />
+              <div className="mt-2 flex items-center gap-2.5 rounded-2xl border border-[#D1D5DB] bg-[#F9F9F8] px-3.5 py-3 transition-all duration-200 focus-within:border-[#136E37] focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(19,110,55,0.15)]">
+                <UserRound className="h-4 w-4 text-[#136E37] shrink-0" />
                 <input
                   required
                   autoComplete="username"
@@ -99,8 +99,8 @@ export default function ArenaLogin() {
 
             <label className="mt-4 block text-xs font-medium text-[#615448]">
               Password
-              <div className="mt-2 flex items-center gap-2.5 rounded-2xl border border-[#D1D5DB] bg-[#F9F9F8] px-3.5 py-3 transition-all duration-200 focus-within:border-[#317F4F] focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(49,127,79,0.15)]">
-                <LockKeyhole className="h-4 w-4 text-[#317F4F] shrink-0" />
+              <div className="mt-2 flex items-center gap-2.5 rounded-2xl border border-[#D1D5DB] bg-[#F9F9F8] px-3.5 py-3 transition-all duration-200 focus-within:border-[#136E37] focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(19,110,55,0.15)]">
+                <LockKeyhole className="h-4 w-4 text-[#136E37] shrink-0" />
                 <input
                   required
                   autoComplete="current-password"

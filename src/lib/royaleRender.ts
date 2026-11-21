@@ -5,6 +5,7 @@
 import { BRIDGE_HALF, BRIDGE_X, FIELD_H, FIELD_W, RIVER_HALF, RIVER_Y } from '../data/royaleCards';
 import type { RoyaleCard } from '../data/royaleCards';
 import { mulberry32 } from './gameLogic';
+import { UI_FONT } from './typography';
 import { PLAYER_MIN_Y, type Effect, type Engine, type Tower, type Unit } from './royaleEngine';
 
 export type View = {
@@ -13,8 +14,8 @@ export type View = {
 };
 
 const TEAM = {
-  player: { main: '#3b82f6', dark: '#1d4ed8', light: '#93c5fd' },
-  bot: { main: '#ef4444', dark: '#b91c1c', light: '#fca5a5' },
+  player: { main: '#188f46', dark: '#0f5230', light: '#3eea80' },
+  bot: { main: '#6f635b', dark: '#4f443d', light: '#dcd4ce' },
 } as const;
 
 /** Arena units per canvas pixel width. */
@@ -43,13 +44,13 @@ export function buildBackground(pixelWidth: number): HTMLCanvasElement {
 
   // Mowed-lawn stripes.
   for (let y = 0; y < FIELD_H; y += 10) {
-    ctx.fillStyle = (y / 10) % 2 === 0 ? '#8fdf7e' : '#82d672';
+    ctx.fillStyle = (y / 10) % 2 === 0 ? '#3eea80' : '#3eea80';
     ctx.fillRect(0, y, FIELD_W, 10);
   }
 
   // Tan paths along each lane and a plaza under each tower.
-  const path = '#ecdca6';
-  const edge = '#d8c487';
+  const path = '#84f1ae';
+  const edge = '#3eea80';
   const lane = (x: number, y0: number, y1: number) => {
     ctx.fillStyle = edge;
     roundRect(ctx, x - 8, y0, 16, y1 - y0, 3);
@@ -80,7 +81,7 @@ export function buildBackground(pixelWidth: number): HTMLCanvasElement {
   ctx.fillRect(26, 127, 48, 5);
 
   // Little flowers.
-  const flowerColors = ['#ffffff', '#ffd166', '#ff8fb1', '#b8a4ff'];
+  const flowerColors = ['#ffffff', '#84f1ae', '#968a81', '#1fb85a'];
   for (let i = 0; i < 70; i++) {
     const x = 4 + rand() * (FIELD_W - 8);
     const y = 4 + rand() * (FIELD_H - 8);
@@ -92,17 +93,17 @@ export function buildBackground(pixelWidth: number): HTMLCanvasElement {
   // Hedge + trees along both sides.
   for (const side of [0, 1]) {
     const edgeX = side === 0 ? 0 : FIELD_W;
-    ctx.fillStyle = '#4fb356';
+    ctx.fillStyle = '#188f46';
     ctx.fillRect(side === 0 ? 0 : FIELD_W - 4, 0, 4, FIELD_H);
     for (let y = 4; y < FIELD_H; y += 9 + rand() * 4) {
       if (Math.abs(y - RIVER_Y) < RIVER_HALF + 3) continue;
       const r = 3.6 + rand() * 1.6;
       const x = edgeX + (side === 0 ? 1.6 : -1.6) + (rand() - 0.5) * 1.5;
-      ctx.fillStyle = 'rgba(30, 90, 40, .25)';
+      ctx.fillStyle = 'rgba(15, 82, 48, .25)';
       ctx.beginPath(); ctx.ellipse(x + 0.6, y + r * 0.8, r, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#2f9c4a';
+      ctx.fillStyle = '#188f46';
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#46b85e';
+      ctx.fillStyle = '#1fb85a';
       ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.6, 0, Math.PI * 2); ctx.fill();
     }
   }
@@ -118,12 +119,12 @@ function drawTower(ctx: CanvasRenderingContext2D, t: Tower) {
   const y = t.y;
 
   // shadow
-  ctx.fillStyle = 'rgba(40, 70, 40, .28)';
+  ctx.fillStyle = 'rgba(6, 44, 24, .28)';
   ctx.beginPath(); ctx.ellipse(x + 1, y + h / 2 + 0.5, w * 0.62, 3, 0, 0, Math.PI * 2); ctx.fill();
 
   if (!t.alive) {
     // rubble + smoke
-    ctx.fillStyle = '#9aa3b5';
+    ctx.fillStyle = '#1fb85a';
     for (const [dx, dy, r] of [[-5, 1, 2.6], [0, 2.5, 3.2], [5, 0.5, 2.4], [-2, -1.5, 2], [3, -2, 1.8]] as const) {
       ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill();
     }
@@ -135,12 +136,12 @@ function drawTower(ctx: CanvasRenderingContext2D, t: Tower) {
   // stone body
   const bx = x - w / 2;
   const by = y - h / 2 + 2;
-  ctx.fillStyle = '#9aa5bd';
+  ctx.fillStyle = '#1fb85a';
   roundRect(ctx, bx - 0.6, by - 0.6, w + 1.2, h + 1.2, 1.6); ctx.fill();
   ctx.fillStyle = '#d4dbea';
   roundRect(ctx, bx, by, w, h, 1.4); ctx.fill();
   // bricks
-  ctx.strokeStyle = 'rgba(120, 132, 160, .5)';
+  ctx.strokeStyle = 'rgba(24, 143, 70, .5)';
   ctx.lineWidth = 0.35;
   for (let row = 1; row < 4; row++) {
     const ry = by + (h / 4) * row;
@@ -151,9 +152,9 @@ function drawTower(ctx: CanvasRenderingContext2D, t: Tower) {
     }
   }
   // door + arrow slit
-  ctx.fillStyle = '#5b6685';
+  ctx.fillStyle = '#136e37';
   roundRect(ctx, x - 1.8, by + h - 5.4, 3.6, 5.4, 1.6); ctx.fill();
-  ctx.fillStyle = '#3d4663';
+  ctx.fillStyle = '#0f5230';
   roundRect(ctx, x - 0.5, by + 2.4, 1, 3.2, 0.5); ctx.fill();
 
   // team-colored battlements
@@ -174,20 +175,20 @@ function drawTower(ctx: CanvasRenderingContext2D, t: Tower) {
     ctx.fillStyle = team.light;
     ctx.beginPath(); ctx.moveTo(x - 2.5, by - 6); ctx.lineTo(x, by - 12.5); ctx.lineTo(x + 1.5, by - 6); ctx.closePath(); ctx.fill();
     // gold crown
-    ctx.fillStyle = '#ffc93c';
+    ctx.fillStyle = '#84f1ae';
     ctx.beginPath();
     ctx.moveTo(x - 3.4, by - 9.6); ctx.lineTo(x - 3.4, by - 14); ctx.lineTo(x - 1.6, by - 12.2); ctx.lineTo(x, by - 15.2);
     ctx.lineTo(x + 1.6, by - 12.2); ctx.lineTo(x + 3.4, by - 14); ctx.lineTo(x + 3.4, by - 9.6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#e8a600';
+    ctx.fillStyle = '#1fb85a';
     ctx.fillRect(x - 3.4, by - 10.6, 6.8, 1);
   } else {
     ctx.fillStyle = team.main;
     ctx.beginPath(); ctx.moveTo(x - 4.6, by - 3); ctx.lineTo(x, by - 9.5); ctx.lineTo(x + 4.6, by - 3); ctx.closePath(); ctx.fill();
     ctx.fillStyle = team.light;
     ctx.beginPath(); ctx.moveTo(x - 1.6, by - 5.2); ctx.lineTo(x, by - 9.5); ctx.lineTo(x + 1, by - 5.2); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 0.5;
+    ctx.strokeStyle = '#4f443d'; ctx.lineWidth = 0.5;
     ctx.beginPath(); ctx.moveTo(x, by - 9.5); ctx.lineTo(x, by - 12.5); ctx.stroke();
-    ctx.fillStyle = '#ffd166';
+    ctx.fillStyle = '#84f1ae';
     ctx.beginPath(); ctx.moveTo(x, by - 12.5); ctx.lineTo(x + 3, by - 11.5); ctx.lineTo(x, by - 10.5); ctx.closePath(); ctx.fill();
   }
 
@@ -199,12 +200,12 @@ function drawTower(ctx: CanvasRenderingContext2D, t: Tower) {
   // health bar
   const barW = t.king ? 17 : 13;
   const barY = by + h + 2.4;
-  ctx.fillStyle = 'rgba(20, 28, 60, .75)';
+  ctx.fillStyle = 'rgba(6, 44, 24, .75)';
   roundRect(ctx, x - barW / 2 - 0.5, barY - 0.5, barW + 1, 3.6, 1.8); ctx.fill();
   ctx.fillStyle = team.main;
   roundRect(ctx, x - barW / 2, barY, Math.max(1.2, (barW * t.hp) / t.maxHp), 2.6, 1.3); ctx.fill();
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 2.4px system-ui, sans-serif';
+  ctx.font = `bold 2.4px ${UI_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${Math.ceil(t.hp)}`, x, barY + 1.4);
@@ -212,11 +213,11 @@ function drawTower(ctx: CanvasRenderingContext2D, t: Tower) {
 
 // ── Troops: cute round robots ─────────────────────────────────────────────
 const BODY: Record<string, { color: string; r: number }> = {
-  chatbot: { color: '#4dd6a0', r: 3 },
-  'neural-net': { color: '#a78bfa', r: 2.5 },
-  gpt: { color: '#38bdf8', r: 3.3 },
-  claude: { color: '#ff8f5a', r: 4.4 },
-  transformer: { color: '#fbbf24', r: 5.4 },
+  chatbot: { color: '#3eea80', r: 3 },
+  'neural-net': { color: '#188f46', r: 2.5 },
+  gpt: { color: '#1fb85a', r: 3.3 },
+  claude: { color: '#968a81', r: 4.4 },
+  transformer: { color: '#3eea80', r: 5.4 },
 };
 
 function drawFace(ctx: CanvasRenderingContext2D, r: number, look: number, happy: boolean) {
@@ -225,10 +226,10 @@ function drawFace(ctx: CanvasRenderingContext2D, r: number, look: number, happy:
   for (const sx of [-1, 1]) {
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.ellipse(sx * ex, ey, r * 0.3, r * 0.36, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1f2547';
+    ctx.fillStyle = '#062c18';
     ctx.beginPath(); ctx.arc(sx * ex, ey + look * r * 0.1, r * 0.16, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.strokeStyle = '#1f2547';
+  ctx.strokeStyle = '#062c18';
   ctx.lineWidth = r * 0.12;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -239,7 +240,7 @@ function drawFace(ctx: CanvasRenderingContext2D, r: number, look: number, happy:
 
 function drawUnit(ctx: CanvasRenderingContext2D, e: Engine, u: Unit, now: number) {
   const team = TEAM[u.side];
-  const body = BODY[u.cardId] ?? { color: '#a3e635', r: 3 };
+  const body = BODY[u.cardId] ?? { color: '#84f1ae', r: 3 };
   const r = body.r;
   const age = Math.max(0, e.time - u.born);
   const pop = age < 0.3 ? 0.4 + 0.6 * Math.min(1, age / 0.3) + Math.sin(Math.min(1, age / 0.3) * Math.PI) * 0.22 : 1;
@@ -266,9 +267,9 @@ function drawUnit(ctx: CanvasRenderingContext2D, e: Engine, u: Unit, now: number
     roundRect(ctx, -r * 0.95, -r * 0.1, r * 0.55, r * 1.5, r * 0.25); ctx.fill();
   }
   if (u.cardId === 'transformer') {
-    ctx.fillStyle = '#d98a00';
+    ctx.fillStyle = '#188f46';
     ctx.beginPath(); ctx.ellipse(0, r * 0.55, r * 1.05, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f2a900';
+    ctx.fillStyle = '#26d46b';
     ctx.beginPath(); ctx.ellipse(0, r * 0.25, r * 1.0, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
   }
 
@@ -278,7 +279,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, e: Engine, u: Unit, now: number
   grad.addColorStop(0.25, body.color);
   grad.addColorStop(1, body.color);
   ctx.fillStyle = grad;
-  ctx.strokeStyle = 'rgba(31, 37, 71, .55)';
+  ctx.strokeStyle = 'rgba(6, 44, 24, .55)';
   ctx.lineWidth = 0.55;
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
@@ -289,20 +290,20 @@ function drawUnit(ctx: CanvasRenderingContext2D, e: Engine, u: Unit, now: number
   drawFace(ctx, r, look, !stunned);
 
   // antennas / extras
-  ctx.strokeStyle = '#1f2547'; ctx.lineWidth = 0.45; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#062c18'; ctx.lineWidth = 0.45; ctx.lineCap = 'round';
   if (u.cardId === 'chatbot') {
     ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r - 1.6); ctx.stroke();
     ctx.fillStyle = '#ffffff';
     roundRect(ctx, -1.6, -r - 4.8, 4.2, 3, 1.2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#4dd6a0';
+    ctx.fillStyle = '#3eea80';
     for (const dx of [-0.7, 0.3, 1.3]) { ctx.beginPath(); ctx.arc(dx, -r - 3.3, 0.4, 0, Math.PI * 2); ctx.fill(); }
   } else if (u.cardId === 'gpt') {
     ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.92); ctx.lineTo(-r * 0.8, -r - 1.6); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(r * 0.5, -r * 0.92); ctx.lineTo(r * 0.8, -r - 1.6); ctx.stroke();
-    ctx.fillStyle = '#ffe066';
+    ctx.fillStyle = '#bbf7d2';
     ctx.beginPath(); ctx.arc(-r * 0.8, -r - 1.8, 0.7, 0, Math.PI * 2); ctx.arc(r * 0.8, -r - 1.8, 0.7, 0, Math.PI * 2); ctx.fill();
     // little blaster arm
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = '#062C18';
     roundRect(ctx, r * 0.7, r * 0.1, 3, 1.5, 0.7); ctx.fill();
   } else if (u.cardId === 'claude') {
     ctx.fillStyle = team.light;
@@ -311,7 +312,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, e: Engine, u: Unit, now: number
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(r * 0.8, r * 0.5, r * 0.14, 0, Math.PI * 2); ctx.fill();
   } else if (u.cardId === 'transformer') {
-    ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = 0.6;
+    ctx.strokeStyle = '#136e37'; ctx.lineWidth = 0.6;
     for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(-r * 0.5, -r - 0.3 + k * 1.1); ctx.lineTo(r * 0.5, -r - 0.3 + k * 1.1); ctx.stroke(); }
   } else if (u.cardId === 'neural-net') {
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.4;
@@ -328,7 +329,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, e: Engine, u: Unit, now: number
   if (stunned) {
     for (let i = 0; i < 3; i++) {
       const a = now * 5 + (i * Math.PI * 2) / 3;
-      ctx.fillStyle = '#ffe066';
+      ctx.fillStyle = '#bbf7d2';
       ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.9, -r - 1.6 + Math.sin(a) * 0.7, 0.8, 0, Math.PI * 2); ctx.fill();
     }
   }
@@ -338,7 +339,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, e: Engine, u: Unit, now: number
   if (u.hp < u.maxHp) {
     const barW = Math.max(6, r * 2);
     const y = u.y - r - (u.cardId === 'chatbot' || u.cardId === 'gpt' ? 6 : 3);
-    ctx.fillStyle = 'rgba(20, 28, 60, .75)';
+    ctx.fillStyle = 'rgba(6, 44, 24, .75)';
     roundRect(ctx, u.x - barW / 2 - 0.4, y - 0.4, barW + 0.8, 2.2, 1.1); ctx.fill();
     ctx.fillStyle = team.main;
     roundRect(ctx, u.x - barW / 2, y, Math.max(0.8, (barW * u.hp) / u.maxHp), 1.4, 0.7); ctx.fill();
@@ -373,11 +374,11 @@ function drawEffect(ctx: CanvasRenderingContext2D, fx: Effect) {
     ctx.globalAlpha = 1;
   } else {
     ctx.globalAlpha = Math.max(0, 1 - p * p);
-    ctx.font = 'bold 3.4px system-ui, sans-serif';
+    ctx.font = `bold 3.4px ${UI_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 0.9;
-    ctx.strokeStyle = 'rgba(20, 28, 60, .9)';
+    ctx.strokeStyle = 'rgba(6, 44, 24, .9)';
     const y = fx.y - p * 6;
     ctx.strokeText(fx.text, fx.x, y);
     ctx.fillStyle = fx.color;
@@ -392,11 +393,11 @@ function drawRiver(ctx: CanvasRenderingContext2D, now: number) {
   const top = RIVER_Y - RIVER_HALF;
   const h = RIVER_HALF * 2;
   const grad = ctx.createLinearGradient(0, top, 0, top + h);
-  grad.addColorStop(0, '#6cc8ff');
-  grad.addColorStop(1, '#3ba4f0');
+  grad.addColorStop(0, '#3eea80');
+  grad.addColorStop(1, '#188f46');
   ctx.fillStyle = grad;
   ctx.fillRect(0, top, FIELD_W, h);
-  ctx.fillStyle = '#b8e6ff';
+  ctx.fillStyle = '#bbf7d2';
   ctx.fillRect(0, top, FIELD_W, 0.8);
   ctx.fillRect(0, top + h - 0.8, FIELD_W, 0.8);
   ctx.strokeStyle = 'rgba(255, 255, 255, .55)';
@@ -416,17 +417,17 @@ function drawBridge(ctx: CanvasRenderingContext2D, cx: number) {
   const y = RIVER_Y - RIVER_HALF - 2;
   const w = BRIDGE_HALF * 2;
   const h = RIVER_HALF * 2 + 4;
-  ctx.fillStyle = 'rgba(30, 60, 100, .25)';
+  ctx.fillStyle = 'rgba(6, 44, 24, .25)';
   ctx.fillRect(x + 0.8, y + 1.2, w, h);
-  ctx.fillStyle = '#b9824a';
+  ctx.fillStyle = '#188f46';
   roundRect(ctx, x, y, w, h, 1.2); ctx.fill();
-  ctx.strokeStyle = '#8a5a2b';
+  ctx.strokeStyle = '#136e37';
   ctx.lineWidth = 0.4;
   for (let py = y + 2; py < y + h; py += 2) { ctx.beginPath(); ctx.moveTo(x, py); ctx.lineTo(x + w, py); ctx.stroke(); }
-  ctx.fillStyle = '#7a4d22';
+  ctx.fillStyle = '#0f5230';
   ctx.fillRect(x - 0.4, y - 0.4, 1.6, h + 0.8);
   ctx.fillRect(x + w - 1.2, y - 0.4, 1.6, h + 0.8);
-  ctx.fillStyle = '#d9a36a';
+  ctx.fillStyle = '#1fb85a';
   for (const py of [y + 0.4, y + h / 2, y + h - 1.2]) {
     ctx.fillRect(x - 0.8, py, 2.4, 1.6);
     ctx.fillRect(x + w - 1.6, py, 2.4, 1.6);
@@ -448,7 +449,7 @@ export function renderArena(ctx: CanvasRenderingContext2D, pixelWidth: number, e
   // Where the player may drop a troop.
   const sel = view.selected;
   if (sel && sel.kind === 'troop') {
-    ctx.fillStyle = 'rgba(80, 160, 255, .2)';
+    ctx.fillStyle = 'rgba(24, 143, 70, .2)';
     ctx.fillRect(0, PLAYER_MIN_Y, FIELD_W, FIELD_H - PLAYER_MIN_Y);
     ctx.strokeStyle = 'rgba(255, 255, 255, .85)';
     ctx.setLineDash([2.5, 2.5]);
@@ -480,7 +481,7 @@ export function renderArena(ctx: CanvasRenderingContext2D, pixelWidth: number, e
     } else if (y >= PLAYER_MIN_Y) {
       ctx.globalAlpha = 0.6;
       const r = BODY[sel.id]?.r ?? 3;
-      ctx.fillStyle = BODY[sel.id]?.color ?? '#a3e635';
+      ctx.fillStyle = BODY[sel.id]?.color ?? '#84f1ae';
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = TEAM.player.main; ctx.lineWidth = 0.8;
       ctx.beginPath(); ctx.arc(x, y, r + 0.6, 0, Math.PI * 2); ctx.stroke();

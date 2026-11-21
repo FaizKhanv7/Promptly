@@ -42,8 +42,8 @@ function Bitbug({ color, accent, stage }: { color: string; accent: string; stage
       ))}
       <ellipse cx="60" cy="74" rx="26" ry="28" fill={color} stroke="#3B2F27" strokeWidth="3" />
       <line x1="60" y1="47" x2="60" y2="101" stroke="#3B2F27" strokeWidth="2.5" />
-      <text x="48" y="74" fontSize="13" fontWeight="700" fill="#FFFFFF" fontFamily="monospace">0</text>
-      <text x="64" y="90" fontSize="13" fontWeight="700" fill="#FFFFFF" fontFamily="monospace">1</text>
+      <text x="48" y="74" fontSize="13" fontWeight="700" fill="#FFFFFF">0</text>
+      <text x="64" y="90" fontSize="13" fontWeight="700" fill="#FFFFFF">1</text>
       <circle cx="60" cy="42" r="15" fill={color} stroke="#3B2F27" strokeWidth="3" />
       <Eyes x1={54} x2={66} y={41} />
       <path d="M53 49 Q60 54 67 49" stroke="#3B2F27" strokeWidth="2" fill="none" strokeLinecap="round" />
@@ -71,7 +71,7 @@ function Datapup({ color, accent, stage }: { color: string; accent: string; stag
       <ellipse cx="60" cy="63" rx="5" ry="3.6" fill="#241C18" />
       <path d="M54 69 Q60 74 66 69" stroke="#3B2F27" strokeWidth="2" fill="none" strokeLinecap="round" />
       <rect x="66" y="78" width="22" height="15" rx="2.5" fill={accent} stroke="#3B2F27" strokeWidth="2" transform="rotate(8 77 85)" />
-      <text x="70" y="90" fontSize="8" fontWeight="700" fill="#FFFFFF" fontFamily="monospace" transform="rotate(8 77 85)">DATA</text>
+      <text x="70" y="90" fontSize="8" fontWeight="700" fill="#FFFFFF" transform="rotate(8 77 85)">DATA</text>
       {stage >= 1 && <path d="M40 74 Q60 84 80 74" stroke={accent} strokeWidth="6" fill="none" strokeLinecap="round" />}
       {stage >= 2 && (
         <g>

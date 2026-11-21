@@ -41,10 +41,13 @@ function orbPalette() {
 export function createOrb(canvas: HTMLCanvasElement): Orb {
   const palette = orbPalette();
   let destroyed = false;
-  const N = 7000;
+  // Performance: every point moves on the CPU each frame, so the cloud is
+  // kept to 4,000 points, the pixel ratio is capped, and the loop stops
+  // while the canvas is off screen.
+  const N = 4000;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(window.devicePixelRatio);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(canvas.clientWidth, canvas.clientHeight);
   renderer.setClearColor(0x000000, 0);
 
@@ -172,10 +175,15 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   let currentQuality = 1;
 
   const clock = new THREE.Clock();
+  const grayTarget = new THREE.Color(0x555555);
+  const tint = new THREE.Color();
+  let frame = 0;
+  let visible = true;
 
   function animate() {
-    if (destroyed) return;
-    requestAnimationFrame(animate);
+    frame = 0;
+    if (destroyed || !visible) return;
+    frame = requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
 
     switch (state) {
@@ -316,7 +324,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
       let lineCount = 0;
       const maxDist = lineDistance * (1 + bass * 0.5);
       const maxDistSq = maxDist * maxDist;
-      const step = Math.max(1, Math.floor(N / 600));
+      const step = Math.max(1, Math.floor(N / 420));
 
       for (let i = 0; i < N && lineCount < MAX_LINES; i += step) {
         const i3 = i * 3;
@@ -411,15 +419,15 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
       currentQuality < 0.999 && Math.random() < (1 - currentQuality) * 0.05 ? 0.25 + Math.random() * 0.35 : 1;
 
     mat.opacity = (currentBright + bass * 0.08) * qualityBrightness * flicker;
-    mat.size = currentSize + bass * 0.05;
+    // slightly larger points make up for the smaller cloud
+    mat.size = (currentSize + bass * 0.05) * 1.25;
 
     // Every tier stays inside the blue family so the orb never stops
     // reading as "the site's blue AI". Tiers shift value/saturation
     // (deep navy line-web vs. bright sky-blue points), not hue. Low
     // quality further desaturates toward gray on top of that, on both
     // materials, so a poorly-trained companion visibly looks washed out.
-    const grayTarget = new THREE.Color(0x555555);
-    const desaturate = (hex: number) => new THREE.Color(hex).lerp(grayTarget, (1 - currentQuality) * 0.55);
+    const desaturate = (hex: number) => tint.set(hex).lerp(grayTarget, (1 - currentQuality) * 0.55);
 
     if (state === "thinking") {
       mat.color.lerp(desaturate(palette.alertNode), 0.015);
@@ -449,6 +457,11 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
 
   const resizeObserver = new ResizeObserver(onResize);
   resizeObserver.observe(canvas);
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible && !frame && !destroyed) frame = requestAnimationFrame(animate);
+  });
+  visibility.observe(canvas);
   onResize();
   animate();
 
@@ -465,7 +478,9 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     },
     destroy() {
       destroyed = true;
+      if (frame) cancelAnimationFrame(frame);
       resizeObserver.disconnect();
+      visibility.disconnect();
       renderer.dispose();
     },
   };

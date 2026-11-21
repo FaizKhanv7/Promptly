@@ -8,16 +8,16 @@ spoken captions, gentler motion, and an optional custom prompt. It contains no
 questions or assessment gates. The tour illustrates a language model's process;
 it does not expose the hosted model's measured attention or private reasoning.
 
-The same bounded AI task service powers inline lesson explanations, quiz
-feedback, prompt revision, and actual temperature comparisons. There is no
-floating chatbot. The dashboard recommends a next lesson from recorded practice
+The same bounded AI task service powers Pip's corner chat, quiz hints, inline
+lesson explanations, prompt revision, and temperature comparisons. The
+dashboard recommends a next lesson from recorded practice
 and exact resume position. Guest history stays on the current device; signed-in
 history is account scoped. Raw prompts are not saved as learning events.
 
 ### Local development
 
 Copy `.env.example` to the ignored `.env.local`, fill the browser-safe Supabase
-values if needed, and set `GROQ_API_KEY` there without a `VITE_` prefix. Run
+values if needed, and set `GROQ_API_KEY` or `GEMINI_API_KEY` there without a `VITE_` prefix. Run
 `npm install` and `npm run dev`. Vite's server handles `/api/learning`; its key is
 never returned to the browser. `GROQ_LEARNING_MODEL` defaults to
 `openai/gpt-oss-120b`; choose a Groq model supporting strict JSON-schema output

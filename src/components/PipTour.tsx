@@ -1,372 +1,103 @@
-'use client';
-
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowRight, ArrowLeft } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { prefersReducedMotion } from '../lib/motion';
 import PipChat from './PipChat';
 
-/* ── Tour steps ─────────────────────────────────────────────────────────── */
-
-interface TourStep {
-  id: string;           // matches data-tour-id on the section (for scrolling)
-  target: string;       // matches data-tour-target (for spotlight)
-  pip: string;          // which pip image to show
-  title: string;
-  body: string;
-}
-
-const STEPS: TourStep[] = [
-  {
-    id: 'hero',
-    target: 'hero-cta',
-    pip: '/jollypip.png',
-    title: 'Welcome to Promptly!',
-    body: 'Start learning here, or take the 3D tour. No account needed to begin.',
-  },
-  {
-    id: 'how-it-works',
-    target: 'how-it-works-orbit',
-    pip: '/readingpip.png',
-    title: 'How it works',
-    body: 'Every module has five steps: article, flashcards, video, mini-game, then quiz.',
-  },
-  {
-    id: 'curriculum',
-    target: 'curriculum-accordion',
-    pip: '/computerpip.png',
-    title: 'The curriculum',
-    body: 'Browse every module here. Each covers a key AI concept, start in any order.',
-  },
-  {
-    id: 'why-matters',
-    target: 'why-matters-scroll',
-    pip: '/cheerpip.png',
-    title: 'Why it matters',
-    body: 'Real, sourced evidence for why understanding AI matters right now.',
-  },
-  {
-    id: 'faq',
-    target: 'faq-list',
-    pip: '/musicpip.png',
-    title: 'Got questions?',
-    body: 'From how XP works to where facts come from. All answered here, no sign-up needed.',
-  },
+const STEPS = [
+  { target: 'hero', title: 'Welcome to Promptly', text: 'This is your starting point for learning how AI works and how to use it well.' },
+  { target: 'modules', title: 'Learn and practice', text: 'Work through seven modules, each with a reading, flashcards, a video, a mini-game and a quiz. Pip gives hints when you’re stuck.' },
+  { target: 'calendar', title: 'Plan your study time', text: 'Pick your study days and times in the Study planner. Your daily streak appears next to your planned sessions.' },
+  { target: 'teachers', title: 'Work with a class', text: 'Open Teachers to join with a classroom code or preview the teacher workspace.' },
 ];
 
-/* ── Spotlight overlay ──────────────────────────────────────────────────── */
-
-function Spotlight({ targetSelector }: { targetSelector: string }) {
-  const [rect, setRect] = useState<DOMRect | null>(null);
-
+function Spotlight({ target }: { target: string }) {
+  const [bounds, setBounds] = useState<CSSProperties>();
   useEffect(() => {
+    const element = document.querySelector(`[data-tour-target="${target}"]`);
+    if (!element) return;
     const update = () => {
-      const el = document.querySelector(`[data-tour-target="${targetSelector}"]`);
-      if (el) setRect(el.getBoundingClientRect());
+      const rect = element.getBoundingClientRect();
+      setBounds({
+        left: Math.max(4, rect.left - 9),
+        top: rect.top - 9,
+        width: Math.min(rect.width + 18, window.innerWidth - 8),
+        height: rect.height + 18,
+      });
     };
-    // Delay first measurement so smooth-scroll has time to settle
-    const t = setTimeout(update, 400);
-    window.addEventListener('resize', update);
-    window.addEventListener('scroll', update, true);
+    element.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
     return () => {
-      clearTimeout(t);
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update, true);
     };
-  }, [targetSelector]);
-
-  if (!rect) return null;
-
-  const pad = 16;
-  const x = rect.left - pad;
-  const y = rect.top - pad;
-  const w = rect.width + pad * 2;
-  const h = rect.height + pad * 2;
-
-  return (
-    <svg
-      className="fixed inset-0 w-full h-full pointer-events-none"
-      style={{ zIndex: 48 }}
-    >
-      <defs>
-        <mask id="pip-spotlight-mask">
-          <rect width="100%" height="100%" fill="white" />
-          <rect x={x} y={y} width={w} height={h} rx={16} fill="black" />
-        </mask>
-      </defs>
-      <rect
-        width="100%"
-        height="100%"
-        fill="rgba(0,0,0,0.55)"
-        mask="url(#pip-spotlight-mask)"
-      />
-      {/* glowing border around spotlight */}
-      <rect
-        x={x} y={y} width={w} height={h} rx={16}
-        fill="none"
-        stroke="rgba(78,112,64,0.7)"
-        strokeWidth={2}
-      />
-    </svg>
-  );
+  }, [target]);
+  return bounds ? <div aria-hidden="true" className="pointer-events-none fixed z-[48] rounded-2xl ring-2 ring-[#1FB85A] shadow-[0_0_0_200vmax_rgba(25,20,15,0.42)]" style={bounds} /> : null;
 }
 
-/* ── Pip mascot (tilting animation) ────────────────────────────────────── */
-
-function PipMascot({ src }: { src: string }) {
-  return (
-    <motion.img
-      src={src}
-      alt="Pip"
-      className="w-20 h-20 object-contain drop-shadow-md select-none"
-      animate={{ rotate: [-4, 4, -4] }}
-      transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-      key={src}
-    />
-  );
-}
-
-/* ── Main component ─────────────────────────────────────────────────────── */
-
-export type PipTourPhase = 'intro' | 'tour' | 'chat';
-
-interface PipTourProps {
-  onPhaseChange?: (phase: PipTourPhase) => void;
-}
-
-export default function PipTour({ onPhaseChange }: PipTourProps) {
-  const [phase, setPhase] = useState<PipTourPhase>('intro');
+export default function PipTour({ canTour }: { canTour: boolean }) {
+  const [panel, setPanel] = useState<'closed' | 'chat' | 'tour'>('closed');
   const [step, setStep] = useState(0);
-  const [chatOpen, setChatOpen] = useState(false);
-  const scrollTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const goPhase = useCallback((p: PipTourPhase) => {
-    setPhase(p);
-    onPhaseChange?.(p);
-  }, [onPhaseChange]);
-
-  const dismiss = useCallback(() => {
-    goPhase('chat');
-  }, [goPhase]);
-
-  const startTour = useCallback(() => {
-    setStep(0);
-    goPhase('tour');
-  }, [goPhase]);
-
-  /* Scroll the target section into view each time the step changes */
-  useEffect(() => {
-    if (phase !== 'tour') return;
-    const el = document.querySelector(`[data-tour-id="${STEPS[step].id}"]`);
-    if (!el) return;
-    if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
-    scrollTimeout.current = setTimeout(() => {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 120);
-    return () => {
-      if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
-    };
-  }, [step, phase]);
-
-  const next = () => {
-    if (step < STEPS.length - 1) {
-      setStep((s) => s + 1);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      goPhase('chat');
-    }
-  };
-
-  const prev = () => setStep((s) => Math.max(0, s - 1));
-
+  const { pathname } = useLocation();
+  const launcher = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const touring = canTour && panel === 'tour';
   const current = STEPS[step];
+
+  useEffect(() => { setPanel('closed'); }, [pathname]);
+  useEffect(() => { if (touring) heading.current?.focus({ preventScroll: true }); }, [touring, step]);
+
+  const close = () => {
+    setPanel('closed');
+    launcher.current?.focus({ preventScroll: true });
+  };
 
   return (
     <>
-      {/* ── Spotlight (tour phase only) ────────────────────────────────── */}
-      <AnimatePresence>
-        {phase === 'tour' && (
-          <motion.div
-            key="spotlight"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            style={{ zIndex: 48 }}
-            className="fixed inset-0 pointer-events-none"
-          >
-            <Spotlight targetSelector={current.target} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Intro card ────────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {phase === 'intro' && (
-          <motion.div
-            key="intro"
-            initial={{ opacity: 0, y: 32, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="fixed bottom-6 right-6 z-[49] w-72 rounded-3xl bg-white shadow-[0_8px_40px_rgba(36,24,20,0.18)] border border-[#E5E7EB] overflow-hidden"
-          >
-            <div className="p-5">
-              <div className="flex items-start justify-between mb-3">
-                <PipMascot src="/jollypip.png" />
-                <button
-                  onClick={dismiss}
-                  className="w-7 h-7 flex items-center justify-center rounded-full text-[#A39384] hover:text-[#241C18] hover:bg-[#F5EFE6] transition-colors"
-                  aria-label="Dismiss"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <h3 className="text-[#241C18] font-semibold text-base leading-snug">
-                Hey! I'm Pip 👋
-              </h3>
-              <p className="text-[#63564A] text-sm mt-1.5 leading-relaxed">
-                Want a quick tour of everything Promptly has to offer?
-              </p>
-
-              <div className="flex gap-2 mt-4">
-                <button
-                  onClick={dismiss}
-                  className="flex-1 text-sm py-2 rounded-full border border-[#DFD4C5] text-[#8C7A64] hover:bg-[#F5EFE6] transition-colors"
-                >
-                  Maybe later
-                </button>
-                <button
-                  onClick={startTour}
-                  className="flex-1 flex items-center justify-center gap-1.5 text-sm py-2 rounded-full bg-[#241814] text-white hover:bg-[#3D2C24] transition-colors font-medium"
-                >
-                  Show me around
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+      {touring && <Spotlight key={current.target} target={current.target} />}
+      <div
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && panel !== 'closed') {
+            event.stopPropagation();
+            close();
+          }
+        }}
+        className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[49] flex w-[min(22rem,calc(100vw-2rem))] flex-col items-end [&>*]:pointer-events-auto"
+      >
+        <PipChat open={panel === 'chat'} onClose={close} onTour={canTour ? () => { setStep(0); setPanel('tour'); } : undefined} />
+        {touring && (
+          <section id="pip-tour" role="region" aria-labelledby="pip-tour-heading" className="mb-3 max-h-[min(24rem,calc(100dvh-6rem))] w-full overflow-y-auto rounded-3xl border border-[#E3E8E4] bg-white p-4 shadow-[0_14px_45px_-16px_rgba(36,28,24,0.35)] sm:p-5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#136E37]"><img src="/jollypip.png" alt="" className="h-8 w-8 object-contain" /> Step {step + 1} of {STEPS.length}</span>
+              <button type="button" onClick={close} aria-label="End site tour" className="rounded-full p-2 text-[#4A4038] hover:bg-[#F6F7F6]"><X className="h-4 w-4" aria-hidden="true" /></button>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Tour step card ────────────────────────────────────────────── */}
-      <AnimatePresence mode="wait">
-        {phase === 'tour' && (
-          <motion.div
-            key={`tour-${step}`}
-            initial={{ opacity: 0, y: 20, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -16, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 340, damping: 28 }}
-            className="fixed bottom-6 right-6 z-[49] w-72 rounded-3xl bg-white shadow-[0_8px_40px_rgba(36,24,20,0.18)] border border-[#E5E7EB] overflow-hidden"
-          >
-            <div className="p-5">
-              <div className="flex items-start justify-between mb-3">
-                <PipMascot src={current.pip} />
-                <div className="flex flex-col items-end gap-1">
-                  <button
-                    onClick={dismiss}
-                    className="w-7 h-7 flex items-center justify-center rounded-full text-[#A39384] hover:text-[#241C18] hover:bg-[#F5EFE6] transition-colors"
-                    aria-label="End tour"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                  <span className="text-[10px] text-[#A39384]">
-                    {step + 1} / {STEPS.length}
-                  </span>
-                </div>
-              </div>
-
-              <h3 className="text-[#241C18] font-semibold text-base leading-snug">
-                {current.title}
-              </h3>
-              <p className="text-[#63564A] text-sm mt-1.5 leading-relaxed">
-                {current.body}
-              </p>
-
-              <div className="flex gap-2 mt-4">
-                {step > 0 && (
-                  <button
-                    onClick={prev}
-                    className="flex items-center justify-center gap-1 text-sm px-3 py-2 rounded-full border border-[#DFD4C5] text-[#8C7A64] hover:bg-[#F5EFE6] transition-colors"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    Back
-                  </button>
-                )}
-                <button
-                  onClick={next}
-                  className="flex-1 flex items-center justify-center gap-1.5 text-sm py-2 rounded-full bg-[#241814] text-white hover:bg-[#3D2C24] transition-colors font-medium"
-                >
-                  {step < STEPS.length - 1 ? (
-                    <>Next <ArrowRight className="w-3.5 h-3.5" /></>
-                  ) : (
-                    <>Done! 🎉</>
-                  )}
-                </button>
-              </div>
+            <h2 ref={heading} tabIndex={-1} id="pip-tour-heading" className="mt-3 text-lg font-semibold text-[#241C18] outline-none">{current.title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#5B4F45]">{current.text}</p>
+            <div className="mt-4 flex justify-end gap-2">
+              {step > 0 && <button type="button" onClick={() => setStep((n) => n - 1)} className="inline-flex items-center gap-1.5 rounded-full border border-[#E3E8E4] px-3 py-2 text-sm font-medium text-[#4A4038]"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back</button>}
+              <button type="button" onClick={step === STEPS.length - 1 ? close : () => setStep((n) => n + 1)} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3D2C24]">
+                {step === STEPS.length - 1 ? 'Done' : <>Next <ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
+              </button>
             </div>
-          </motion.div>
+          </section>
         )}
-      </AnimatePresence>
-
-      {/* ── Chat bubble (collapsed state) ────────────────────────────── */}
-      <AnimatePresence>
-        {phase === 'chat' && (
-          <motion.div
-            key="chat-bubble"
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.5 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-            className="fixed bottom-6 right-6 z-[49]"
-          >
-            <button
-              onClick={() => setChatOpen((o) => !o)}
-              className="relative w-14 h-14 rounded-full bg-[#241814] shadow-[0_4px_24px_rgba(36,24,20,0.35)] flex items-center justify-center hover:bg-[#3D2C24] transition-colors"
-              aria-label="Open Pip assistant"
-            >
-              <AnimatePresence mode="wait">
-                {chatOpen ? (
-                  <motion.span
-                    key="x"
-                    initial={{ rotate: -90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: 90, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                    className="absolute"
-                  >
-                    <X className="w-5 h-5 text-white" />
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="pip"
-                    initial={{ rotate: 90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: -90, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                    className="absolute"
-                  >
-                    <img
-                      src="/edupip.png"
-                      alt="Pip"
-                      className="w-9 h-9 object-contain"
-                    />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </button>
-
-            {/* Pulsing ring when closed */}
-            {!chatOpen && (
-              <span className="absolute inset-0 rounded-full border-2 border-[#4E7040] animate-ping opacity-30 pointer-events-none" />
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Chat popup ────────────────────────────────────────────────── */}
-      <PipChat open={phase === 'chat' && chatOpen} onClose={() => setChatOpen(false)} />
+        <button
+          ref={launcher}
+          type="button"
+          onClick={panel === 'closed' ? () => setPanel('chat') : close}
+          aria-label={panel === 'closed' ? 'Open Pip assistant' : 'Close Pip panel'}
+          aria-expanded={panel !== 'closed'}
+          aria-controls={touring ? 'pip-tour' : 'pip-chat'}
+          className="keep-white grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#241814] text-white shadow-[0_4px_20px_rgba(36,28,24,0.28)] transition-colors hover:bg-[#3D2C24]"
+        >
+          {panel === 'closed' ? <img src="/edupip.png" alt="" className="h-9 w-9 object-contain" /> : <X className="h-5 w-5" aria-hidden="true" />}
+        </button>
+      </div>
     </>
   );
 }

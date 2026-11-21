@@ -92,7 +92,7 @@ export default function NeuronBackdrop() {
 
     const drawFrame = (now: number) => {
       const bg = ctx.createRadialGradient(width * 0.5, height * 0.4, 0, width * 0.5, height * 0.4, Math.max(width, height) * 0.8);
-      bg.addColorStop(0, '#0A411F');
+      bg.addColorStop(0, '#062C18');
       bg.addColorStop(0.6, '#02160A');
       bg.addColorStop(1, '#000000');
       ctx.clearRect(0, 0, width, height);
@@ -147,7 +147,7 @@ export default function NeuronBackdrop() {
         if (!a || !b) continue;
         const x = a.x + (b.x - a.x) * p.t;
         const y = a.y + (b.y - a.y) * p.t;
-        glowCtx.fillStyle = 'rgba(226, 252, 236, 0.55)';
+        glowCtx.fillStyle = 'rgba(221, 251, 232, 0.55)';
         glowCtx.beginPath();
         glowCtx.arc(x, y, 4, 0, Math.PI * 2);
         glowCtx.fill();

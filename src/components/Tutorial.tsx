@@ -133,7 +133,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                   per slide that pops in and keeps bobbing, instead of the
                   video's frozen last frame. */}
               {showStepContent && (
-                <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(circle_at_50%_45%,#F2FCF6_0%,#D7F0E1_55%,#B9E3C9_100%)]">
+                <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(circle_at_50%_45%,#F2FCF6_0%,#D7F0E1_55%,#84F1AE_100%)]">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={index}
@@ -147,14 +147,14 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                         src={step.pip}
                         alt=""
                         draggable={false}
-                        className="h-[62%] w-auto select-none drop-shadow-[0_10px_14px_rgba(35,105,62,0.22)]"
+                        className="h-[62%] w-auto select-none drop-shadow-[0_10px_14px_rgba(15,82,48,0.22)]"
                         animate={reduceMotion ? undefined : { y: [0, -10, 0], rotate: [-3, 3, -3] }}
                         transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
                       />
                     </motion.div>
                   </AnimatePresence>
                   <motion.div
-                    className="absolute inset-x-0 bottom-[12%] mx-auto h-2.5 w-24 rounded-full bg-[#23693E]/15 blur-[2px]"
+                    className="absolute inset-x-0 bottom-[12%] mx-auto h-2.5 w-24 rounded-full bg-[#0F5230]/15 blur-[2px]"
                     animate={reduceMotion ? undefined : { scaleX: [1, 0.8, 1], opacity: [0.9, 0.6, 0.9] }}
                     transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
                   />
@@ -172,7 +172,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                 >
                   {/* Step Icon badge & Title */}
                   <div className="text-center">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D7F0E1] border border-[#B9E3C9] text-[#23693E] text-xs font-medium mb-3">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D7F0E1] border border-[#84F1AE] text-[#0F5230] text-xs font-medium mb-3">
                       <step.Icon className="w-3.5 h-3.5" />
                       <span>Step {index + 1} of {STEPS.length}</span>
                     </div>
@@ -191,7 +191,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                         <span
                           key={i}
                           className={`h-1.5 rounded-full transition-all duration-300 ${
-                            i === index ? 'w-6 bg-[#317F4F]' : 'w-1.5 bg-[#E5E7EB]'
+                            i === index ? 'w-6 bg-[#136E37]' : 'w-1.5 bg-[#E5E7EB]'
                           }`}
                         />
                       ))}

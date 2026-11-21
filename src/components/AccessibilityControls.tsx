@@ -1,0 +1,186 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { isProPath } from '../lib/modeRoutes';
+import { Accessibility, Contrast, Ear, Languages, Moon, Move, Type, X } from 'lucide-react';
+import { FONT_SCALES, useAccessibility } from '../context/AccessibilityContext';
+import { LANGUAGES } from '../lib/i18n';
+
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`theme-switch relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-sky-400' : ''}`}
+    >
+      <span aria-hidden="true" className={`theme-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
+    </button>
+  );
+}
+
+function Row({ icon: Icon, title, hint, children }: { icon: typeof Type; title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3.5">
+      <div className="flex min-w-0 items-start gap-3">
+        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-[#241C18]">{title}</p>
+          <p className="mt-0.5 text-xs text-[#6F635B]">{hint}</p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Every accessibility setting, shared by the nav panel and the Settings page. */
+export function AccessibilityControls() {
+  const a = useAccessibility();
+  // Standard and Pro keep separate light/dark choices; this row changes the one you're in.
+  const { pathname } = useLocation();
+  const pro = isProPath(pathname) || pathname.startsWith('/teacher');
+  const dark = pro ? !a.proLightMode : !a.lightMode;
+  const setDark = (d: boolean) => (pro ? a.setProLightMode(!d) : a.setLightMode(!d));
+  const sliderId = useId();
+  const scaleIndex = Math.max(0, FONT_SCALES.indexOf(a.fontScale as (typeof FONT_SCALES)[number]));
+
+  return (
+    <div>
+      <div className="py-3.5">
+        <div className="flex items-start gap-3">
+          <Type className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <label htmlFor={sliderId} className="flex items-center justify-between text-sm font-medium text-[#241C18]">
+              Text size <span className="text-xs font-semibold text-[#136E37]">{a.fontScale}%</span>
+            </label>
+            <p className="mt-0.5 text-xs text-[#6F635B]">Changes the size of text across the whole site.</p>
+            <input
+              id={sliderId}
+              type="range"
+              min={0}
+              max={FONT_SCALES.length - 1}
+              step={1}
+              value={scaleIndex}
+              aria-valuetext={`${a.fontScale} percent`}
+              onChange={(e) => a.setFontScale(FONT_SCALES[Number(e.target.value)])}
+              className="mt-3 w-full accent-[#1FB85A]"
+            />
+            <div className="mt-1 flex justify-between text-[11px] text-[#6F635B]" aria-hidden="true">
+              <span>A</span>
+              <span className="text-base">A</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="divide-y divide-[#EEF1EF] border-t border-[#EEF1EF]">
+        <Row icon={Type} title="Dyslexia-friendly font" hint="Switches to Lexend, a font made for easier reading, with a little more spacing.">
+          <Switch checked={a.dyslexiaFont} onChange={a.setDyslexiaFont} label="Dyslexia-friendly font" />
+        </Row>
+        <Row icon={Contrast} title="High contrast" hint="Stronger contrast between text and background.">
+          <Switch checked={a.highContrast} onChange={a.setHighContrast} label="High contrast" />
+        </Row>
+        <Row icon={Move} title="Reduce motion" hint="Stops animations and moving effects.">
+          <Switch checked={a.reduceMotion} onChange={a.setReduceMotion} label="Reduce motion" />
+        </Row>
+        <Row icon={Moon} title="Dark mode" hint="A dark version of the site.">
+          <Switch checked={dark} onChange={setDark} label="Dark mode" />
+        </Row>
+      </div>
+      <div className="border-t border-[#EEF1EF] py-3.5">
+        <div className="flex items-start gap-3">
+          <Languages className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-[#241C18]">{a.t('settings.language')}</p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {LANGUAGES.map((lang) => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  lang={lang.code}
+                  onClick={() => a.setLanguage(lang.code)}
+                  aria-pressed={a.language === lang.code}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
+                    a.language === lang.code ? 'border-[#1FB85A] bg-[#F0FDF5] text-[#136E37]' : 'border-[#E3E8E4] text-[#4A4038] hover:border-[#BBF7D2]'
+                  }`}
+                >
+                  {lang.nativeLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+      <Link to="/accessibility-guide" className="flex items-center gap-3 border-t border-[#EEF1EF] py-3.5 text-sm font-medium text-[#136E37] hover:underline">
+        <Ear className="h-4 w-4 shrink-0" aria-hidden="true" />
+        Screen reader & keyboard guide
+      </Link>
+    </div>
+  );
+}
+
+/** The nav's accessibility button: opens a settings panel in place, like a menu. */
+export function AccessibilityPanel({ tone = 'light' }: { tone?: 'light' | 'pro' }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    wrap.current?.querySelector<HTMLElement>('[role="dialog"] input, [role="dialog"] button')?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrap} className="relative ml-1">
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label="Accessibility settings"
+        title="Accessibility settings"
+        onClick={() => setOpen((v) => !v)}
+        className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+          tone === 'pro'
+            ? open ? 'bg-[var(--pro-accent-bg)] text-[var(--pro-accent)]' : 'text-[var(--pro-text-muted)] hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]'
+            : open ? 'bg-[#E5E7EB] text-[#136E37]' : 'text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18]'
+        }`}
+      >
+        <Accessibility className="h-4 w-4" aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          id={panelId}
+          role="dialog"
+          aria-label="Accessibility settings"
+          className="absolute right-0 top-11 z-[60] w-[min(360px,calc(100vw-32px))] rounded-2xl border border-[#E7EBE8] bg-white px-5 pb-2 pt-4 text-left shadow-[0_24px_60px_-24px_rgba(36,28,24,0.4)]"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-[#241C18]">Accessibility</p>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close accessibility settings" className="rounded-full p-1 text-[#6F635B] hover:bg-[#F3F4F6]">
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <AccessibilityControls />
+        </div>
+      )}
+    </div>
+  );
+}

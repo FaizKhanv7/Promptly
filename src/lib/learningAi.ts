@@ -11,7 +11,8 @@ export async function learningTask(
   signal?: AbortSignal,
 ): Promise<LearningResult> {
   const key = JSON.stringify(request);
-  const saved = cache.get(key);
+  const isPip = request.task === 'help' || request.task === 'tutor';
+  const saved = isPip ? undefined : cache.get(key);
   if (saved) return saved;
   const base = import.meta.env.VITE_SUPABASE_URL;
   const url = import.meta.env.DEV
@@ -31,17 +32,18 @@ export async function learningTask(
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error(
-      "The live experiment could not connect. You can continue with the reviewed example.",
-    );
+    throw new Error(isPip ? "Pip couldn’t connect. Try sending your question again." : "The live experiment could not connect. You can continue with the reviewed example.");
   }
   let value;
   try {
     value = await response.json();
   } catch {
-    throw new Error(
-      "Live experiments are not connected on this deployment yet.",
-    );
+    throw new Error(isPip ? "Pip’s live service is unavailable right now." : "Live experiments are not connected on this deployment yet.");
+  }
+  if (!response.ok && isPip) {
+    if (response.status === 429) throw new Error("Pip is busy. Try again in a moment.");
+    if (response.status === 400 && request.task === 'tutor') throw new Error("Pip couldn’t read this question. Try another question.");
+    throw new Error("Pip’s live service is unavailable right now. Try again shortly.");
   }
   if (!response.ok)
     throw new Error(
@@ -49,7 +51,9 @@ export async function learningTask(
     );
   if (!validLearningResult(value))
     throw new Error("This result could not be checked. Please try again.");
-  if (cache.size > 40) cache.delete(cache.keys().next().value!);
-  cache.set(key, value);
+  if (!isPip) {
+    if (cache.size >= 40) cache.delete(cache.keys().next().value!);
+    cache.set(key, value);
+  }
   return value;
 }

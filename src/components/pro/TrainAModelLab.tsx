@@ -75,10 +75,10 @@ function LineChart({ history }: { history: TrainingPoint[] }) {
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-label="Training loss and accuracy chart">
         <line x1="0" y1="94" x2="100" y2="94" stroke="var(--pro-border)" strokeWidth="0.8" />
         <line x1="0" y1="50" x2="100" y2="50" stroke="var(--pro-border-subtle)" strokeWidth="0.5" strokeDasharray="2 2" />
-        <polyline points={points('loss', maxLoss)} fill="none" stroke="#f778ba" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-        <polyline points={points('accuracy', 1)} fill="none" stroke="#3fb950" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        <polyline points={points('loss', maxLoss)} fill="none" stroke="#1fb85a" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        <polyline points={points('accuracy', 1)} fill="none" stroke="#1fb85a" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="absolute left-4 top-3 flex gap-3 text-[10px] font-mono text-[var(--pro-text-muted)]"><span className="text-[#f778ba]">● loss</span><span className="text-[#3fb950]">● accuracy</span></div>
+      <div className="absolute left-4 top-3 flex gap-3 text-[10px] font-mono text-[var(--pro-text-muted)]"><span className="text-[#1fb85a]">● loss</span><span className="text-[#1fb85a]">● accuracy</span></div>
       <div className="absolute bottom-2 right-3 text-[10px] font-mono text-[var(--pro-text-subtle)]">epoch {history.at(-1)?.epoch}</div>
     </div>
   );

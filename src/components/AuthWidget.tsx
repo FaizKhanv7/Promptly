@@ -106,7 +106,7 @@ export default function AuthWidget({ variant = 'desktop', onNavigate }: AuthWidg
     <Link
       to="/login"
       onClick={onNavigate}
-      className="text-2xl font-light hover:text-[#317F4F] transition-colors inline-flex items-center gap-2 text-[#241C18]"
+      className="text-2xl font-light hover:text-[#136E37] transition-colors inline-flex items-center gap-2 text-[#241C18]"
     >
       <LogIn className="w-5 h-5" />
       <span>Sign in</span>

@@ -76,7 +76,7 @@ function SvgBackdrop({ mood }: { mood: Mood }) {
         <circle cx="1230" cy="190" r="40" fill={c.glow} opacity="0.9" />
         {dark &&
           Array.from({ length: 36 }, (_, i) => (
-            <text key={i} x={(i * 211) % 1560} y={30 + ((i * 97) % 360)} fontSize="14" fill="#50EC8B" opacity={0.18 + (i % 4) * 0.08} fontFamily="monospace">
+            <text key={i} x={(i * 211) % 1560} y={30 + ((i * 97) % 360)} fontSize="14" fill="#50EC8B" opacity={0.18 + (i % 4) * 0.08}>
               {i % 2 ? '1' : '0'}
             </text>
           ))}

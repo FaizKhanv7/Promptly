@@ -110,13 +110,13 @@ export default function TokenGate({ data, beat, active, reduced }: { data: TourD
       {/* The tokenizer gate */}
       <mesh ref={ring} position={[0, 0, -1.5]}>
         <torusGeometry args={[7.4, 0.07, 12, 160]} />
-        <meshBasicMaterial color="#5ADC8C" transparent opacity={0.55} />
+        <meshBasicMaterial color="#3EEA80" transparent opacity={0.55} />
       </mesh>
       <mesh position={[0, 0, -1.6]}>
         <torusGeometry args={[7.9, 0.02, 8, 160]} />
-        <meshBasicMaterial color="#B9E3C9" transparent opacity={0.8} />
+        <meshBasicMaterial color="#84F1AE" transparent opacity={0.8} />
       </mesh>
-      <Label3D text="TOKENIZER" height={0.55} position={[0, 6.2, -1.4]} style={{ fg: '#317F4F', weight: 500 }} />
+      <Label3D text="TOKENIZER" height={0.55} position={[0, 6.2, -1.4]} style={{ fg: '#136E37', weight: 500 }} />
 
       <Label3D ref={sentence} text={data.prompt} height={H} position={[0, 0, 0.02]} style={{ fg: '#241C18', weight: 300 }} />
 
@@ -144,7 +144,7 @@ export default function TokenGate({ data, beat, active, reduced }: { data: TourD
               <meshStandardMaterial color={theme.bg} transparent opacity={0} roughness={0.6} />
             </RoundedBox>
             <Label3D text={body.trim() || '·'} height={H} position={[0, 0, 0.17]} style={{ fg: theme.fg, weight: 400 }} />
-            <Label3D text={String(tok.id)} height={0.56} position={[0, 0, -0.17]} rotation={[0, Math.PI, 0]} style={{ fg: theme.fg, weight: 500, mono: true }} />
+            <Label3D text={String(tok.id)} height={0.56} position={[0, 0, -0.17]} rotation={[0, Math.PI, 0]} style={{ fg: theme.fg, weight: 500 }} />
           </group>
         );
       })}
@@ -155,7 +155,7 @@ export default function TokenGate({ data, beat, active, reduced }: { data: TourD
         height={0.5}
         position={[0, -2.6, 0]}
         opacity={0}
-        style={{ fg: '#1B673B', bg: '#DEFBE9', border: '#8BE3AE', weight: 500 }}
+        style={{ fg: '#0F5230', bg: '#DDFBE8', border: '#84F1AE', weight: 500 }}
       />
     </group>
   );

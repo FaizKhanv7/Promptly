@@ -8,7 +8,7 @@ const MAX_BODY_BYTES = 4 * 1024;
 // Client IP for the per-IP throttle. `cf-connecting-ip` is set by Cloudflare in front of
 // Supabase Edge Functions and overwrites any client-sent value, so it cannot be spoofed
 // there. x-forwarded-for is client-appendable: only its LAST entry (added by the nearest
-// proxy) is used, never the first. The per-username lock below is the real defence when
+// proxy) is used, never the first. The per-username lock below is the real defense when
 // the IP is shared or unknown.
 function requestKey(req: Request) {
   const cf = req.headers.get('cf-connecting-ip')?.trim();

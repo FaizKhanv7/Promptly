@@ -58,7 +58,7 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const lo = new THREE.Color('#26A75C');
+    const lo = new THREE.Color('#188F46');
     const hi = new THREE.Color('#E3F8EB');
     let min = Infinity;
     let max = -Infinity;
@@ -79,7 +79,7 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
   }, []);
 
   const trailGeo = useMemo(() => new THREE.BufferGeometry().setFromPoints(DESCENT), []);
-  const trailLine = useMemo(() => new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: '#1F8549' })), [trailGeo]);
+  const trailLine = useMemo(() => new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: '#136E37' })), [trailGeo]);
 
   const fakePath = useMemo(
     () => FAKE.map((_, i) => new THREE.Vector3(4 + i * 1.6, 5 + Math.sin(i * 0.6) * 0.35, -9 - i * 2.2)),
@@ -110,29 +110,29 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
         <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={terrain}>
-        <meshBasicMaterial color="#8BE3AE" wireframe transparent opacity={0.25} />
+        <meshBasicMaterial color="#84F1AE" wireframe transparent opacity={0.25} />
       </mesh>
       <primitive object={trailLine} />
       <group ref={ball}>
         <mesh>
           <sphereGeometry args={[0.45, 32, 32]} />
-          <meshStandardMaterial color="#FFFFFF" emissive="#26A75C" emissiveIntensity={0.25} />
+          <meshStandardMaterial color="#FFFFFF" emissive="#188F46" emissiveIntensity={0.25} />
         </mesh>
         <sprite scale={[2.2, 2.2, 1]}>
-          <spriteMaterial map={glow} color="#5ADC8C" transparent opacity={0.6} depthWrite={false} />
+          <spriteMaterial map={glow} color="#3EEA80" transparent opacity={0.6} depthWrite={false} />
         </sprite>
       </group>
-      <Label3D text="High error" height={0.42} position={[-7.2, height(-7.2, 6.6) + 1.6, 6.6]} billboard style={{ fg: '#B42318', bg: '#FDECEC', weight: 500 }} />
-      <Label3D text="Low error" height={0.42} position={[1.5, height(1.5, -1.2) + 1.4, -1.2]} billboard style={{ fg: '#1B673B', bg: '#DEFBE9', weight: 500 }} />
+      <Label3D text="High error" height={0.42} position={[-7.2, height(-7.2, 6.6) + 1.6, 6.6]} billboard style={{ fg: '#4F443D', bg: '#FDECEC', weight: 500 }} />
+      <Label3D text="Low error" height={0.42} position={[1.5, height(1.5, -1.2) + 1.4, -1.2]} billboard style={{ fg: '#0F5230', bg: '#DDFBE8', weight: 500 }} />
 
       {!halluc && (
         <group position={[0, 4.4, -3]}>
-          <Label3D text="Training: guess the next word, get nudged when wrong" height={0.42} position={[0, 1, 0]} style={{ fg: '#317F4F', weight: 500 }} />
+          <Label3D text="Training: guess the next word, get nudged when wrong" height={0.42} position={[0, 1, 0]} style={{ fg: '#136E37', weight: 500 }} />
           <Label3D
             key={`${drill.d}-${drill.g}`}
             text={`${d.text}  ${d.guesses[drill.g]} ${correct ? '✓' : '✗'}`}
             height={0.75}
-            style={{ fg: correct ? '#1B673B' : '#B42318', bg: '#FFFFFF', border: correct ? '#8BE3AE' : '#F5C2C0', weight: 400, shadow: true }}
+            style={{ fg: correct ? '#0F5230' : '#4F443D', bg: '#FFFFFF', border: correct ? '#84F1AE' : '#DCD4CE', weight: 400, shadow: true }}
           />
         </group>
       )}
@@ -149,11 +149,11 @@ export default function LimitsZone({ beat, active, reduced }: { beat: number; ac
           position={fakePath[i]}
           visible={false}
         >
-          <Label3D text={w} height={0.62} billboard style={{ fg: '#1B673B', bg: '#FFFFFF', border: '#CDEFD9', weight: 400 }} />
+          <Label3D text={w} height={0.62} billboard style={{ fg: '#0F5230', bg: '#FFFFFF', border: '#BBF7D2', weight: 400 }} />
         </group>
       ))}
       <group ref={warning} position={[9.5, 6.6, -16]} visible={false}>
-        <Label3D text="⚠ Hallucination: it sounds sure, but this never happened" height={0.6} billboard style={{ fg: '#B42318', bg: '#FDECEC', border: '#F5C2C0', weight: 500, shadow: true }} />
+        <Label3D text="⚠ Hallucination: it sounds sure, but this never happened" height={0.6} billboard style={{ fg: '#4F443D', bg: '#FDECEC', border: '#DCD4CE', weight: 500, shadow: true }} />
       </group>
     </group>
   );

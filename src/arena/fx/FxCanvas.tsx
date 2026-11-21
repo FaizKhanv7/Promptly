@@ -7,6 +7,7 @@
 // waits on a hit still runs).
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { UI_FONT } from '../../lib/typography';
 
 export type Pt = { x: number; y: number };
 
@@ -30,7 +31,7 @@ export type BurstOpts = {
   shape?: Shape;
   /** Draw code symbols ("0", "{}", "</>") instead of dots. */
   glyphs?: string[];
-  spread?: number; // radians, centred on `angle`
+  spread?: number; // radians, centered on `angle`
   angle?: number;
   drag?: number;
 };
@@ -243,7 +244,7 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
         ctx.closePath();
         ctx.fill();
       } else if (p.shape === 'glyph') {
-        ctx.font = `800 ${Math.max(9, p.size * 3.2)}px ui-monospace, Menlo, monospace`;
+        ctx.font = `800 ${Math.max(9, p.size * 3.2)}px ${UI_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(p.text ?? '0', 0, 0);

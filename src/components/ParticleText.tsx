@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
 import './ParticleText.css';
+import { glowSprite, spriteSize } from '../lib/glowSprite';
 
 // Adapted from React Bits' ParticleText (JS + CSS variant), typed for this
 // project. Renders `text` as a field of canvas particles that scatter and
 // gather back into the glyphs on `trigger`.
+//
+// Performance: each particle is a cached glow sprite (no per-dot
+// shadowBlur), colors are grouped into a few shades, the particle count is
+// capped, and the frame loop sleeps once the text has formed and the pointer
+// has left, so a settled heading costs nothing.
 
 type Particle = {
   x: number;
@@ -13,7 +19,8 @@ type Particle = {
   targetX: number;
   targetY: number;
   size: number;
-  color: string;
+  /** Which color shade (sprite) this particle uses. */
+  shade: number;
   seed: number;
   depth: number;
   delay: number;
@@ -38,6 +45,9 @@ const mixRgb = (from: RGB, to: RGB, amount: number): RGB => ({
 });
 
 const rgbToCss = (rgb: RGB) => `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+const SHADES = 6;
+// Idle frames (gentle drift only) are drawn at about 30fps.
+const IDLE_FRAME_MS = 33;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -95,7 +105,7 @@ export default function ParticleText({
   particleSize = 2,
   density = 4,
   color = '#ffffff',
-  highlightColor = '#8b5cf6',
+  highlightColor = '#136e37',
   scatter = 180,
   gatherDuration = 1600,
   stagger = 420,
@@ -133,6 +143,11 @@ export default function ParticleText({
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let sprites: HTMLCanvasElement[] = [];
+    let spriteCss = 0;
+    let lastFrame = 0;
+    // Frames left before a settled, untouched field goes to sleep.
+    let restFrames = 0;
 
     const pointer = { active: false, x: 0, y: 0, smoothX: 0, smoothY: 0 };
 
@@ -157,78 +172,83 @@ export default function ParticleText({
 
       gatherStart = now;
       gathering = true;
-    };
-
-    const drawParticle = (particle: Particle) => {
-      const size = particle.size;
-      ctx.fillStyle = particle.color;
-
-      if (size <= 2.1) {
-        ctx.fillRect(particle.x - size / 2, particle.y - size / 2, size, size);
-        return;
-      }
-
-      ctx.beginPath();
-      ctx.arc(particle.x, particle.y, size / 2, 0, Math.PI * 2);
-      ctx.fill();
+      ensureRenderLoop();
     };
 
     const render = (now: number) => {
-      ctx.clearRect(0, 0, width, height);
-
-      if (glow && !reducedMotion) {
-        ctx.shadowBlur = particleSize * 3;
-        ctx.shadowColor = highlightColor;
-      } else {
-        ctx.shadowBlur = 0;
+      animationFrame = null;
+      const idle = !gathering && !pointer.active && restFrames <= 0;
+      // Nothing is moving and nothing will: stop until the pointer comes back.
+      if (idle && (reducedMotion || idleDrift <= 0)) return;
+      if (!gathering && !pointer.active && now - lastFrame < IDLE_FRAME_MS) {
+        animationFrame = window.requestAnimationFrame(render);
+        return;
       }
+      lastFrame = now;
+
+      ctx.clearRect(0, 0, width, height);
 
       pointer.smoothX += (pointer.x - pointer.smoothX) * 0.18;
       pointer.smoothY += (pointer.y - pointer.smoothY) * 0.18;
 
       let complete = true;
+      let moving = false;
+      const repel = pointer.active && !reducedMotion && pointerRepel > 0 && repelRadius > 0;
+      const drift = !reducedMotion && idleDrift > 0;
+      const driftTime = now * 0.001;
+      const follow = reducedMotion ? 1 : 0.22;
+      const span = Math.max(1, reducedMotion ? 1 : gatherDuration);
+      let alpha = -1;
 
-      particles.forEach((particle) => {
+      for (let i = 0; i < particles.length; i++) {
+        const particle = particles[i];
         let baseX = particle.targetX;
         let baseY = particle.targetY;
         let progress = 1;
 
         if (gathering) {
-          const local = (now - gatherStart - particle.delay) / Math.max(1, reducedMotion ? 1 : gatherDuration);
-          progress = clamp(local, 0, 1);
+          progress = clamp((now - gatherStart - particle.delay) / span, 0, 1);
           const eased = easeOutCubic(progress);
           baseX = particle.startX + (particle.targetX - particle.startX) * eased;
           baseY = particle.startY + (particle.targetY - particle.startY) * eased;
           if (progress < 1) complete = false;
-        } else if (!reducedMotion && idleDrift > 0) {
-          const driftTime = now * 0.001;
+        } else if (drift) {
           baseX += Math.sin(driftTime * 0.9 + particle.seed * 10) * idleDrift * particle.depth;
           baseY += Math.cos(driftTime * 0.75 + particle.depth * 10) * idleDrift * particle.depth;
         }
 
-        if (pointer.active && !reducedMotion && pointerRepel > 0 && repelRadius > 0) {
+        if (repel) {
           const dx = baseX - pointer.smoothX;
           const dy = baseY - pointer.smoothY;
-          const distance = Math.hypot(dx, dy);
-          if (distance > 0 && distance < repelRadius) {
-            const force = Math.pow(1 - distance / repelRadius, 2) * pointerRepel;
+          const distSq = dx * dx + dy * dy;
+          if (distSq > 0 && distSq < repelRadius * repelRadius) {
+            const distance = Math.sqrt(distSq);
+            const force = (1 - distance / repelRadius) ** 2 * pointerRepel;
             baseX += (dx / distance) * force;
             baseY += (dy / distance) * force;
           }
         }
 
-        const follow = reducedMotion ? 1 : 0.22;
-        particle.x += (baseX - particle.x) * follow;
-        particle.y += (baseY - particle.y) * follow;
+        const stepX = (baseX - particle.x) * follow;
+        const stepY = (baseY - particle.y) * follow;
+        particle.x += stepX;
+        particle.y += stepY;
+        if (stepX * stepX + stepY * stepY > 0.0025) moving = true;
 
-        ctx.globalAlpha = clamp(0.35 + progress * 0.65, 0, 1);
-        drawParticle(particle);
-      });
+        const a = progress >= 1 ? 1 : 0.35 + progress * 0.65;
+        if (a !== alpha) {
+          ctx.globalAlpha = a;
+          alpha = a;
+        }
+        const size = spriteCss * (particle.size / particleSize);
+        ctx.drawImage(sprites[particle.shade], particle.x - size / 2, particle.y - size / 2, size, size);
+      }
 
       ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
 
       if (gathering && complete) gathering = false;
+      // Keep drawing a few frames after the last movement so particles ease home.
+      restFrames = moving || gathering ? 20 : restFrames - 1;
 
       animationFrame = window.requestAnimationFrame(render);
     };
@@ -245,7 +265,7 @@ export default function ParticleText({
 
       if (width <= 0 || height <= 0) return;
 
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       canvas.style.width = '100%';
@@ -312,17 +332,22 @@ export default function ParticleText({
         }
       }
 
-      const maxParticles = Math.max(900, Math.min(5200, Math.floor((width * height) / 90)));
+      const maxParticles = Math.max(600, Math.min(2800, Math.floor((width * height) / 150)));
       const stride = Math.max(1, Math.ceil(targets.length / maxParticles));
       const baseRgb = hexToRgb(color);
       const highlightRgb = hexToRgb(highlightColor);
       const selected = targets.filter((_, index) => index % stride === 0);
+      const halo = glow && !reducedMotion ? highlightColor : null;
+      const shadeColors = Array.from({ length: SHADES }, (_, i) =>
+        baseRgb && highlightRgb ? rgbToCss(mixRgb(baseRgb, highlightRgb, i / (SHADES - 1))) : color,
+      );
+      sprites = shadeColors.map((c) => glowSprite(c, particleSize, halo, dpr));
+      spriteCss = spriteSize(particleSize, halo);
 
       particles = selected.map((target, index) => {
         const seed = ((index * 9301 + 49297) % 233280) / 233280;
         const depth = 0.45 + ((index * 233 + 97) % 1000) / 1000 * 0.9;
         const blend = baseRgb && highlightRgb ? clamp(target.x / Math.max(1, width) + (seed - 0.5) * 0.35, 0, 1) : 0;
-        const particleColor = baseRgb && highlightRgb ? rgbToCss(mixRgb(baseRgb, highlightRgb, blend)) : color;
         const angle = seed * Math.PI * 2;
         const distance = (reducedMotion ? 0 : scatter) * (0.35 + depth * 0.75);
         const startX = target.x + Math.cos(angle) * distance + (seed - 0.5) * scatter * 0.45;
@@ -336,7 +361,7 @@ export default function ParticleText({
           targetX: target.x,
           targetY: target.y,
           size: Math.max(0.6, particleSize * (0.75 + target.alpha * 0.45)),
-          color: particleColor,
+          shade: Math.round(blend * (SHADES - 1)),
           seed,
           depth,
           delay: seed * stagger,
@@ -361,6 +386,7 @@ export default function ParticleText({
         startGather(false);
       }
 
+      restFrames = 20;
       ensureRenderLoop();
     };
 
@@ -374,10 +400,13 @@ export default function ParticleText({
       pointer.x = event.clientX - rect.left;
       pointer.y = event.clientY - rect.top;
       pointer.active = true;
+      ensureRenderLoop();
     };
 
     const handlePointerLeave = () => {
       pointer.active = false;
+      restFrames = 20;
+      ensureRenderLoop();
     };
 
     const handlePointerEnter = (event: PointerEvent) => {
@@ -405,8 +434,19 @@ export default function ParticleText({
     resizeObserver.observe(container);
     sampleText();
 
+    // Pause the particle loop while scrolled out of view, resume on return.
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) ensureRenderLoop();
+      else if (animationFrame !== null) {
+        window.cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+      }
+    });
+    visibility.observe(container);
+
     return () => {
       buildId += 1;
+      visibility.disconnect();
       resizeObserver.disconnect();
       reduceMotionQuery?.removeEventListener('change', handleReduceMotionChange);
       canvas.removeEventListener('pointerenter', handlePointerEnter);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cloud, CloudOff, Flame, Loader2, RotateCcw, Trophy, UserCircle, ArrowRight } from 'lucide-react';
+import { Cloud, CloudOff, Loader2, RotateCcw, Trophy, UserCircle } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { evaluateProBadges, type ProBadge } from '../../data/proBadges';
 import {
@@ -15,11 +15,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
 import { useProgress } from '../../context/ProgressContext';
 import ProgressBar from '../../components/ProgressBar';
-import ClassroomPanel from '../../components/ClassroomPanel';
 import { useProOutlet } from './ProLayout';
 
 // The Standard dashboard, in the Professional look: level and XP, mastery per
-// track instead of per module, badges, and the classroom panel. Square
+// track instead of per module, and badges. Square
 // pixels throughout, to match the hero.
 
 const MASTERY_STYLE: Record<MasteryLevel | 'none', { label: string; pill: string; pixel: string }> = {
@@ -174,18 +173,6 @@ export default function ProDashboard() {
               {xp} / {totalXpPossible} total XP earned
             </p>
 
-            {profile && (
-              <div className="flex items-center gap-1.5 mt-3 text-sm">
-                <Flame className={`w-4 h-4 ${profile.current_streak > 0 ? 'text-orange-400' : 'text-white/20'}`} />
-                <span className={profile.current_streak > 0 ? 'text-white/80' : 'text-white/30'}>
-                  {profile.current_streak > 0 ? `${profile.current_streak}-day streak` : 'No active streak'}
-                </span>
-                {profile.longest_streak > profile.current_streak && (
-                  <span className="text-white/30 text-xs">· best {profile.longest_streak}</span>
-                )}
-              </div>
-            )}
-
             <div className="flex flex-col gap-2 mt-5 pt-5 border-t border-white/10">
               <Link to="/leaderboard" className="inline-flex items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors">
                 <Trophy className="w-4 h-4" />
@@ -223,7 +210,7 @@ export default function ProDashboard() {
                       </span>
                     </Link>
                     <ProgressBar percent={percent} />
-                    {/* one square per lesson, coloured by its own mastery tier */}
+                    {/* one square per lesson, colored by its own mastery tier */}
                     <div className="flex flex-wrap gap-1 mt-3">
                       {track.lessons.map((lesson) => {
                         const lessonTier = getMastery(lesson.id, proProgress) ?? 'none';
@@ -273,23 +260,6 @@ export default function ProDashboard() {
             ))}
           </div>
         </div>
-
-        <ClassroomPanel variant="pro" />
-
-        {profile?.role === 'teacher' && profile.teacher_verified && <section className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-sky-300/20 bg-sky-300/[0.05] p-5 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm font-medium text-white">Teacher workspace</p>
-            <p className="mt-1 text-xs leading-relaxed text-white/50">
-              Preview the matching teacher dashboard for the sample classroom.
-            </p>
-          </div>
-          <Link
-            to="/teacher?demo=1"
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-sky-300 px-3 py-2 text-xs font-semibold text-[#04140a]"
-          >
-            Teacher view <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </section>}
 
         <button onClick={handleReset} className="inline-flex items-center gap-2 mt-8 text-white/30 hover:text-white/60 text-xs transition-colors">
           <RotateCcw className="w-3.5 h-3.5" />

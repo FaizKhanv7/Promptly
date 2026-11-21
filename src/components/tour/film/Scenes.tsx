@@ -33,8 +33,11 @@ import type { FilmToken, Frame } from "./FilmWorld";
 
 type SceneProps = { frame: RefObject<Frame>; compact: boolean };
 
-const MINT = new THREE.Color("#9FD6B6");
-const WARM = new THREE.Color("#FFD9A0");
+// Ink colors for a light film: deep green, warm amber, and a pale green for quiet parts.
+const MINT = new THREE.Color("#136E37");
+const WARM = new THREE.Color("#188F46");
+const PALE = new THREE.Color("#C5DACB");
+const PAPER = new THREE.Color("#F7F5EF");
 const setOpacity = (mesh: THREE.Mesh | null, value: number) => {
   if (!mesh) return;
   (mesh.material as THREE.MeshBasicMaterial).opacity = value;
@@ -82,7 +85,7 @@ function Tokens({ frame, compact, tokens, prompt }: SceneProps & { tokens: FilmT
       group.position.set(...pose.pos);
       group.scale.setScalar(pose.scale * (compact ? 0.86 : 1));
       group.quaternion.copy(camera.quaternion);
-      edges.current[i]?.color.copy(focus === i ? WARM : MINT).multiplyScalar(focus === i ? 2.4 : 1.25);
+      edges.current[i]?.color.copy(focus === i ? WARM : MINT);
     });
     if (line.current) {
       const shown = smooth(t, CHAPTERS[2].at + 1.8, CHAPTERS[2].at + 2.9) * (1 - smooth(t, SHATTER_AT - 0.1, SHATTER_AT + 0.5));
@@ -94,7 +97,7 @@ function Tokens({ frame, compact, tokens, prompt }: SceneProps & { tokens: FilmT
 
   return (
     <>
-      <Label3D ref={line} text={quote} height={compact ? 0.3 : 0.52} position={PLACE.tokens} style={{ fg: "#EEF5E2", weight: 300 }} />
+      <Label3D ref={line} text={quote} height={compact ? 0.3 : 0.52} position={PLACE.tokens} style={{ fg: "#241C18", weight: 300 }} />
       {tokens.map((token, i) => (
         <group
           key={`${i}-${token.id}`}
@@ -104,20 +107,20 @@ function Tokens({ frame, compact, tokens, prompt }: SceneProps & { tokens: FilmT
           }}
         >
           <mesh geometry={plate} scale={[widths[i], 1.02, 1]} position={[0, -0.07, -0.04]}>
-            <meshBasicMaterial color="#061810" transparent opacity={0.92} depthWrite={false} />
+            <meshBasicMaterial color="#FFFFFF" transparent opacity={0.96} depthWrite={false} />
           </mesh>
           <lineSegments geometry={outline} scale={[widths[i], 1.02, 1]} position={[0, -0.07, -0.04]}>
             <lineBasicMaterial
               ref={(material) => {
                 edges.current[i] = material;
               }}
-              color="#9FD6B6"
+              color="#136E37"
               transparent
               opacity={0.9}
             />
           </lineSegments>
-          <Label3D text={cleanToken(token.text)} height={0.36} position={[0, 0.1, 0]} style={{ fg: "#EEF5E2", weight: 500 }} />
-          <Label3D text={`#${token.id}`} height={0.17} position={[0, -0.36, 0]} style={{ fg: "#8FB79C", mono: true }} />
+          <Label3D text={cleanToken(token.text)} height={0.36} position={[0, 0.1, 0]} style={{ fg: "#241C18", weight: 500 }} />
+          <Label3D text={`#${token.id}`} height={0.17} position={[0, -0.36, 0]} style={{ fg: "#136E37" }} />
         </group>
       ))}
     </>
@@ -132,7 +135,7 @@ const CLUSTERS: { at: Vec3; words: string[] }[] = [
   { at: [2.4, 3.6, -5], words: ["planet", "orbit", "moon"] },
 ];
 
-function Neighbours({ frame }: SceneProps) {
+function Neighbors({ frame }: SceneProps) {
   const labels = useRef<(THREE.Mesh | null)[]>([]);
   useFrame(() => {
     const { t } = frame.current;
@@ -153,7 +156,7 @@ function Neighbours({ frame }: SceneProps) {
             billboard
             opacity={0}
             position={[cluster.at[0] + (w - 1) * 1.5, cluster.at[1] + (w % 2 ? 0.5 : -0.2), cluster.at[2] + (w - 1) * 0.5]}
-            style={{ fg: "#86AF97", weight: 300 }}
+            style={{ fg: "#136E37", weight: 400 }}
           />
         )),
       )}
@@ -179,6 +182,7 @@ function Beams({ frame, compact, count }: SceneProps & { count: number }) {
   }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const tint = useMemo(() => new THREE.Color(), []);
   const cols = tokenColumns(compact);
 
   useFrame(() => {
@@ -203,6 +207,7 @@ function Beams({ frame, compact, count }: SceneProps & { count: number }) {
     };
     const a = [0, 0, 0];
     const b = [0, 0, 0];
+    const ink = tint;
     let vertex = 0;
     let beam = 0;
     for (let other = 0; other < count; other++) {
@@ -210,14 +215,16 @@ function Beams({ frame, compact, count }: SceneProps & { count: number }) {
       const from = tokenPose(other, count, cols, t).pos;
       const weight = attentionWeight(focus, other);
       const lift = 1 + weight * 1.6;
-      const level = (0.12 + weight * 1.9) * fade;
+      const level = Math.min(1, (0.12 + weight * 1.9) * fade);
+      ink.copy(MINT).lerp(WARM, Math.min(1, weight * 1.4));
+      ink.lerpColors(PAPER, ink, level);
       for (let s = 0; s < ARC_STEPS; s++) {
         point(from, lift, s / ARC_STEPS, a);
         point(from, lift, (s + 1) / ARC_STEPS, b);
         position.set(a, vertex * 3);
         position.set(b, vertex * 3 + 3);
         for (let end = 0; end < 2; end++)
-          color.set([0.5 * level + weight * 0.5 * level, 0.84 * level, 0.6 * level], (vertex + end) * 3);
+          color.set([ink.r, ink.g, ink.b], (vertex + end) * 3);
         vertex += 2;
       }
       for (let k = 0; k < PULSES; k++) {
@@ -240,11 +247,11 @@ function Beams({ frame, compact, count }: SceneProps & { count: number }) {
   return (
     <>
       <lineSegments ref={lines} geometry={geometry} frustumCulled={false} visible={false}>
-        <lineBasicMaterial vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+        <lineBasicMaterial vertexColors depthWrite={false} />
       </lineSegments>
       <instancedMesh ref={pulses} args={[undefined, undefined, (TOKEN_LIMIT - 1) * PULSES]} frustumCulled={false} visible={false}>
         <sphereGeometry args={[1, 10, 8]} />
-        <meshBasicMaterial color={[3.4, 2.9, 2]} />
+        <meshBasicMaterial color="#188F46" />
       </instancedMesh>
     </>
   );
@@ -273,7 +280,7 @@ function Tunnel({ frame, compact, count }: SceneProps & { count: number }) {
     const orbZ = orbPose(t, count, tokenColumns(compact)).pos[2];
     for (let i = 0; i < TUNNEL.rings; i++) {
       const near = Math.exp(-Math.abs(orbZ - ringZ(i)) * 0.42);
-      rings.current[i]?.color.copy(i % 2 ? WARM : MINT).multiplyScalar(0.3 + near * 3.2);
+      rings.current[i]?.color.copy(PALE).lerp(i % 2 ? WARM : MINT, Math.min(1, 0.15 + near * 1.1));
       const mesh = frames.current[i];
       if (mesh) mesh.rotation.z = i * 0.26 + t * 0.06 * (i % 2 ? 1 : -1);
     }
@@ -287,7 +294,7 @@ function Tunnel({ frame, compact, count }: SceneProps & { count: number }) {
               ref={(material) => {
                 rings.current[i] = material;
               }}
-              color="#9FD6B6"
+              color="#C5DACB"
             />
           </mesh>
           <mesh
@@ -296,13 +303,13 @@ function Tunnel({ frame, compact, count }: SceneProps & { count: number }) {
               frames.current[i] = mesh;
             }}
           >
-            <meshBasicMaterial color="#3E6B55" />
+            <meshBasicMaterial color="#C9D6CD" />
           </mesh>
           <Label3D
             text={`LAYER ${String(Math.floor(i / 2) + 1).padStart(2, "0")} · ${i % 2 ? "FEED-FORWARD" : "ATTENTION"}`}
             height={0.17}
             position={[0, -TUNNEL.radius + 0.5, 0]}
-            style={{ fg: i % 2 ? "#D9C59C" : "#A9D2B8", mono: true }}
+            style={{ fg: i % 2 ? "#136E37" : "#136E37" }}
           />
         </group>
       ))}
@@ -314,7 +321,7 @@ function Tunnel({ frame, compact, count }: SceneProps & { count: number }) {
 
 const BARS = 5;
 
-/** A soft-edged dark panel, so text in front of it reads cleanly against the particles. */
+/** A soft-edged paper panel, so text in front of it reads cleanly against the particles. */
 let panelTexture: THREE.CanvasTexture | null = null;
 function softPanel() {
   if (panelTexture) return panelTexture;
@@ -381,7 +388,7 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
       if (!bar) continue;
       bar.scale.y = heights.current[k];
       bar.position.y = heights.current[k] / 2;
-      (bar.material as THREE.MeshBasicMaterial).color.copy(k === chosen ? WARM : MINT).multiplyScalar(k === chosen ? 2.6 : 0.5);
+      (bar.material as THREE.MeshBasicMaterial).color.copy(k === chosen ? WARM : PALE);
     }
   });
 
@@ -395,7 +402,7 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
         scale={[(cols * WORD_GAP + 2.2) * size * 1.25, (rows * WORD_ROW + 2.6) * 1.5, 1]}
       >
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial color="#020805" map={softPanel()} transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial color="#FFFFFF" map={softPanel()} transparent opacity={0} depthWrite={false} />
       </mesh>
       {words.map((word, i) => (
         <group
@@ -411,7 +418,7 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
             }}
             text={word.slice(0, 13)}
             height={0.32}
-            style={{ fg: i % 5 === 0 ? "#EEF5E2" : "#B9D6C2", weight: 400 }}
+            style={{ fg: i % 5 === 0 ? "#241C18" : "#3E4A43", weight: 400 }}
           />
           {wordFlagged(i) && (
             <Label3D
@@ -422,7 +429,7 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
               height={0.32}
               opacity={0}
               position={[0, 0, 0.01]}
-              style={{ fg: "#F4B86A", weight: 400 }}
+              style={{ fg: "#136E37", weight: 500 }}
             />
           )}
         </group>
@@ -437,14 +444,14 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
             }}
           >
             <boxGeometry args={[0.16, 1, 0.04]} />
-            <meshBasicMaterial color="#9FD6B6" />
+            <meshBasicMaterial color="#C5DACB" />
           </mesh>
         ))}
         <Label3D
           text="NEXT-TOKEN PROBABILITIES · ILLUSTRATIVE"
           height={0.12}
           position={[0, -0.22, 0]}
-          style={{ fg: "#7FA890", mono: true }}
+          style={{ fg: "#136E37" }}
         />
       </group>
     </>
@@ -470,9 +477,9 @@ function Statements({ frame, compact }: SceneProps) {
   const scale = compact ? 0.42 : 1;
   return (
     <group position={PLACE.core}>
-      <Label3D ref={proof} text="FLUENCY ≠ PROOF" height={0.86 * scale} opacity={0} position={[0, 0.25, 2.8]} style={{ fg: "#F2F6E6", mono: true, weight: 500 }} />
-      <Label3D ref={check} text="CHECK WHAT MATTERS" height={0.2 * scale + 0.06} opacity={0} position={[0, -0.6 * scale - 0.25, 2.8]} style={{ fg: "#F4B86A", mono: true }} />
-      <Label3D ref={curiosity} text="KEEP YOUR CURIOSITY" height={compact ? 0.3 : 0.4} opacity={0} position={[0, 5.9, 0]} style={{ fg: "#CFE3D0", mono: true }} />
+      <Label3D ref={proof} text="FLUENCY ≠ PROOF" height={0.86 * scale} opacity={0} position={[0, 0.25, 2.8]} style={{ fg: "#241C18", weight: 500 }} />
+      <Label3D ref={check} text="CHECK WHAT MATTERS" height={0.2 * scale + 0.06} opacity={0} position={[0, -0.6 * scale - 0.25, 2.8]} style={{ fg: "#136E37" }} />
+      <Label3D ref={curiosity} text="KEEP YOUR CURIOSITY" height={compact ? 0.3 : 0.4} opacity={0} position={[0, 5.9, 0]} style={{ fg: "#136E37" }} />
     </group>
   );
 }
@@ -493,7 +500,7 @@ function Shockwave({ frame, at, hit }: { frame: RefObject<Frame>; at: Vec3; hit:
   return (
     <mesh ref={mesh} position={at} visible={false}>
       <torusGeometry args={[1, 0.006, 6, 120]} />
-      <meshBasicMaterial color={[3, 3.4, 2.8]} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+      <meshBasicMaterial color="#136E37" transparent depthWrite={false} />
     </mesh>
   );
 }
@@ -513,7 +520,7 @@ function Halo({ frame }: { frame: RefObject<Frame> }) {
       {[0, 1, 2].map((i) => (
         <mesh key={i} rotation={[0.55 + i * 0.42, i * 0.7, 0.2]}>
           <torusGeometry args={[6.6 + i * 0.35, 0.012, 6, 180]} />
-          <meshBasicMaterial color={i === 1 ? "#F1D8A6" : "#7FB79A"} transparent opacity={0.55} />
+          <meshBasicMaterial color={i === 1 ? "#1FB85A" : "#188F46"} transparent opacity={0.6} />
         </mesh>
       ))}
     </group>
@@ -530,7 +537,7 @@ export function Scenes({
   return (
     <>
       <Tokens frame={frame} compact={compact} tokens={tokens} prompt={prompt} />
-      <Neighbours frame={frame} compact={compact} />
+      <Neighbors frame={frame} compact={compact} />
       <Beams frame={frame} compact={compact} count={tokens.length} />
       <Tunnel frame={frame} compact={compact} count={tokens.length} />
       <Answer frame={frame} compact={compact} words={words} />

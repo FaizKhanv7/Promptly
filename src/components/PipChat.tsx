@@ -1,170 +1,107 @@
-'use client';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowUp, Compass, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { learningTask } from '../lib/learningAi';
+import type { HelpTurn } from '../lib/learningContract';
 
-import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Sparkles } from 'lucide-react';
+const SUGGESTIONS = ['Where should I start?', 'Why can AI make things up?'];
 
-interface Message {
-  id: number;
-  role: 'pip' | 'user';
-  text: string;
-}
-
-const INITIAL_MESSAGES: Message[] = [
-  {
-    id: 0,
-    role: 'pip',
-    text: "Hi! I'm Pip, your learning assistant 🤖 I'm still being set up, but I'll soon be able to answer questions about AI, help you pick a module, or explain anything from the course. Check back soon!",
-  },
-];
-
-interface PipChatProps {
+export default function PipChat({ open, onClose, onTour }: {
   open: boolean;
   onClose: () => void;
-}
+  onTour?: () => void;
+}) {
+  const { pathname } = useLocation();
+  const moduleId = pathname.match(/^\/modules\/([^/]+)$/)?.[1];
+  const [messages, setMessages] = useState<HelpTurn[]>([]);
+  const [draft, setDraft] = useState('');
+  const [pending, setPending] = useState('');
+  const [error, setError] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const activeRequest = useRef<AbortController | null>(null);
 
-export default function PipChat({ open, onClose }: PipChatProps) {
-  const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
-  const [input, setInput] = useState('');
-  const [typing, setTyping] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
+  useEffect(() => () => activeRequest.current?.abort(), []);
   useEffect(() => {
-    if (open) {
-      setTimeout(() => inputRef.current?.focus(), 300);
-    }
+    if (open) input.current?.focus({ preventScroll: true });
   }, [open]);
-
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, typing]);
+    if (open && list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [open, messages, pending, error]);
 
-  const send = () => {
-    const text = input.trim();
-    if (!text) return;
-    const userMsg: Message = { id: Date.now(), role: 'user', text };
-    setMessages((m) => [...m, userMsg]);
-    setInput('');
-    setTyping(true);
-    // Simulated "coming soon" reply
-    setTimeout(() => {
-      setTyping(false);
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now() + 1,
-          role: 'pip',
-          text: "I'm not fully connected yet, but I'll be able to help soon! In the meantime, feel free to explore the modules or check the FAQ. 😊",
-        },
-      ]);
-    }, 1400);
+  const ask = async (value: string) => {
+    const prompt = value.trim();
+    if (!prompt || activeRequest.current) return;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    setDraft('');
+    setPending(prompt);
+    setError('');
+    try {
+      const result = await learningTask({
+        task: 'help',
+        prompt,
+        moduleId,
+        history: messages.slice(-4).map((turn) => ({ ...turn, text: turn.text.slice(0, 350) })),
+      }, controller.signal);
+      setMessages((previous) => [...previous, { role: 'user', text: prompt }, { role: 'pip', text: result.text }]);
+    } catch (reason) {
+      if (controller.signal.aborted) return;
+      setDraft((previous) => previous || prompt);
+      setError(reason instanceof Error ? reason.message : 'Pip couldn’t reply. Try again.');
+    } finally {
+      if (activeRequest.current === controller) activeRequest.current = null;
+      if (!controller.signal.aborted) setPending('');
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void ask(draft);
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          key="pip-chat"
-          initial={{ opacity: 0, y: 24, scale: 0.94 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 20, scale: 0.94 }}
-          transition={{ type: 'spring', stiffness: 340, damping: 28 }}
-          className="fixed bottom-24 right-6 z-[49] w-80 rounded-3xl bg-white shadow-[0_8px_48px_rgba(36,24,20,0.2)] border border-[#E5E7EB] flex flex-col overflow-hidden"
-          style={{ maxHeight: 'min(520px, calc(100vh - 140px))' }}
-        >
-          {/* Header */}
-          <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#F0EBE4] bg-[#FAFAF9]">
-            <div className="relative">
-              <img src="/edupip.png" alt="Pip" className="w-9 h-9 object-contain" />
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#4ade80] border-2 border-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-[#241C18]">Pip</p>
-              <p className="text-[11px] text-[#8C7A64]">AI learning assistant</p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#EEF5E9] text-[#4E7040]">
-                <Sparkles className="w-2.5 h-2.5" />
-                Coming soon
-              </span>
-              <button
-                onClick={onClose}
-                className="w-7 h-7 flex items-center justify-center rounded-full text-[#A39384] hover:text-[#241C18] hover:bg-[#F5EFE6] transition-colors"
-                aria-label="Close chat"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+    <section id="pip-chat" role="region" aria-labelledby="pip-chat-heading" hidden={!open} className={`${open ? 'flex' : 'hidden'} mb-3 w-full max-h-[min(31rem,calc(100dvh-6rem))] flex-col overflow-hidden rounded-3xl border border-[#E3E8E4] bg-white shadow-[0_14px_45px_-16px_rgba(36,28,24,0.35)]`}>
+      <header className="flex shrink-0 items-center gap-2.5 border-b border-[#EEF1EF] bg-[#F6F7F6] px-4 py-3">
+        <img src="/edupip.png" alt="" className="h-8 w-8 object-contain" />
+        <h2 id="pip-chat-heading" className="min-w-0 flex-1 text-sm font-semibold text-[#241C18]">Ask Pip</h2>
+        {onTour && (
+          <button type="button" onClick={onTour} className="inline-flex items-center gap-1.5 rounded-full border border-[#DDE5DF] px-2.5 py-1.5 text-xs font-semibold text-[#136E37] hover:bg-white">
+            <Compass className="h-3.5 w-3.5" aria-hidden="true" /> Site tour
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label="Close Pip" className="rounded-full p-2 text-[#4A4038] hover:bg-white"><X className="h-4 w-4" aria-hidden="true" /></button>
+      </header>
 
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 min-h-0">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex gap-2.5 items-end ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
-              >
-                {msg.role === 'pip' && (
-                  <img src="/edupip.png" alt="Pip" className="w-7 h-7 object-contain shrink-0 mb-0.5" />
-                )}
-                <div
-                  className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                    msg.role === 'pip'
-                      ? 'bg-[#F5EFE6] text-[#241C18] rounded-bl-sm'
-                      : 'bg-[#241814] text-white rounded-br-sm'
-                  }`}
-                >
-                  {msg.text}
-                </div>
-              </div>
-            ))}
-
-            {/* Typing indicator */}
-            {typing && (
-              <div className="flex gap-2.5 items-end">
-                <img src="/edupip.png" alt="Pip" className="w-7 h-7 object-contain shrink-0" />
-                <div className="bg-[#F5EFE6] rounded-2xl rounded-bl-sm px-4 py-3 flex gap-1 items-center">
-                  {[0, 1, 2].map((i) => (
-                    <motion.span
-                      key={i}
-                      className="w-1.5 h-1.5 rounded-full bg-[#8C7A64]"
-                      animate={{ y: [0, -4, 0] }}
-                      transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-            <div ref={bottomRef} />
+      <div ref={list} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4" role="log" aria-live="polite" aria-label="Chat with Pip">
+        <p className="rounded-2xl bg-[#F0FDF5] p-3 text-sm leading-relaxed text-[#0F5230]">I can explain an AI concept, help you choose a module, or point you to a Promptly feature.</p>
+        {messages.map(({ role, text }, index) => (
+          <p key={index} className={`max-w-[92%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${role === 'user' ? 'keep-white ml-auto bg-[#241814] text-white' : 'bg-[#F4F5F4] text-[#241C18]'}`}>
+            <span className="sr-only">{role === 'user' ? 'You: ' : 'Pip: '}</span>{text}
+          </p>
+        ))}
+        {pending && (
+          <>
+            <p className="keep-white ml-auto max-w-[92%] break-words rounded-2xl bg-[#241814] px-3.5 py-2.5 text-sm text-white">{pending}</p>
+            <p role="status" className="text-sm text-[#5B4F45]">Pip is thinking…</p>
+          </>
+        )}
+        {error && <p role="alert" className="rounded-xl bg-[#FFF3F2] p-3 text-sm text-[#A12721]">{error}</p>}
+        {!messages.length && !pending && !error && (
+          <div className="flex flex-wrap gap-1.5">
+            {SUGGESTIONS.map((suggestion) => <button type="button" key={suggestion} onClick={() => void ask(suggestion)} className="rounded-full border border-[#E3E8E4] px-3 py-1.5 text-xs font-medium text-[#136E37] hover:border-[#136E37]">{suggestion}</button>)}
           </div>
+        )}
+      </div>
 
-          {/* Input */}
-          <div className="px-3 py-3 border-t border-[#F0EBE4] bg-[#FAFAF9]">
-            <div className="flex items-center gap-2 rounded-2xl border border-[#DFD4C5] bg-white px-3.5 py-2 focus-within:border-[#4E7040] focus-within:ring-2 focus-within:ring-[#4E7040]/10 transition-all">
-              <input
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && send()}
-                placeholder="Ask Pip anything…"
-                className="flex-1 bg-transparent text-sm text-[#241C18] placeholder:text-[#A39384] outline-none"
-              />
-              <button
-                onClick={send}
-                disabled={!input.trim()}
-                className="w-7 h-7 flex items-center justify-center rounded-full bg-[#241814] text-white disabled:opacity-30 hover:bg-[#3D2C24] transition-colors"
-                aria-label="Send"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            <p className="text-center text-[10px] text-[#B5A596] mt-2">
-              Pip is a UI preview — responses are placeholders for now.
-            </p>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      <form onSubmit={submit} className="shrink-0 border-t border-[#EEF1EF] p-3">
+        <div className="flex items-center gap-2 rounded-2xl border border-[#DFE5DF] bg-white py-1.5 pl-3 pr-1.5 focus-within:border-[#136E37]">
+          <label className="sr-only" htmlFor="pip-message">Message to Pip</label>
+          <input id="pip-message" ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={600} autoComplete="off" placeholder="Ask a question…" className="min-w-0 flex-1 bg-transparent text-sm text-[#241C18] outline-none" />
+          <button type="submit" disabled={!draft.trim() || Boolean(pending)} aria-label="Send to Pip" className="keep-white grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#241814] text-white disabled:opacity-40"><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
+        </div>
+        <p className="mt-2 text-xs text-[#6F635B]">Pip can make mistakes. Keep personal details out of the chat.</p>
+      </form>
+    </section>
   );
 }

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
+import { Canvas } from '../lib/Canvas3D';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { Award, Lock } from 'lucide-react';
 import { buildBrainGeometry } from './Brain';
 import type { BadgeShape } from '../data/badges';
+import { CanvasSizeGuard } from '../lib/useWebglRecovery';
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -48,7 +50,7 @@ function buildNodeCluster(count: number, radius: number) {
   return { pointGeometry, lineGeometry };
 }
 
-function BadgeGeometry({ shape, color, earned }: { shape: BadgeShape; color: string; earned: boolean }) {
+export function BadgeGeometry({ shape, color, earned }: { shape: BadgeShape; color: string; earned: boolean }) {
   const groupRef = useRef<THREE.Group>(null);
   const clock = useRef(0);
   const opacity = earned ? 1 : 0.35;
@@ -221,6 +223,21 @@ export type Badge3DProps = {
 
 export default function Badge3D({ shape, color, earned, size = 64 }: Badge3DProps) {
   const reducedMotion = useReducedMotion();
+  // Each badge is its own WebGL canvas, and browsers only allow about 16 at
+  // once (going over silently kills the oldest, like the home page brain).
+  // So a badge only keeps a canvas while it is on or near the screen.
+  const box = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: '120px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   if (reducedMotion) {
     return (
@@ -236,7 +253,8 @@ export default function Badge3D({ shape, color, earned, size = 64 }: Badge3DProp
   }
 
   return (
-    <div style={{ width: size, height: size }}>
+    <div ref={box} style={{ width: size, height: size }}>
+      {visible && (
       <Canvas
         camera={{ position: [0, 0, 2.6], fov: 40 }}
         dpr={[1, 1.5]}
@@ -251,7 +269,9 @@ export default function Badge3D({ shape, color, earned, size = 64 }: Badge3DProp
             <Bloom intensity={0.7} luminanceThreshold={0.2} luminanceSmoothing={0.9} mipmapBlur />
           </EffectComposer>
         )}
+        <CanvasSizeGuard />
       </Canvas>
+      )}
     </div>
   );
 }

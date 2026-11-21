@@ -38,7 +38,7 @@ export default function ProModules() {
       <div className="max-w-5xl mx-auto">
         <p className="text-sky-400 text-xs tracking-widest uppercase mb-4">Modules</p>
         <h1 className="text-white text-4xl sm:text-5xl font-light leading-[1.1] tracking-tight max-w-2xl">
-          Three tracks, from tokens to governance.
+          Four tracks, from tokens to shipping real AI features.
         </h1>
         <p className="text-white/50 text-sm font-light mt-5 max-w-lg leading-relaxed">
           {totalCompleted} of {totalLessons} lessons complete. Work through a track in order, or jump to any lesson.

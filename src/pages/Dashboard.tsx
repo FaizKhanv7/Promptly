@@ -1,7 +1,7 @@
 import LearningPlan from '../components/LearningPlan';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RotateCcw, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Cloud, CloudOff, Loader2, Trophy, UserCircle, Flame } from 'lucide-react';
+import { RotateCcw, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Cloud, CloudOff, Loader2, Trophy, UserCircle } from 'lucide-react';
 import { MODULES } from '../data/modules';
 import { BADGES, type Badge } from '../data/badges';
 import { useAuth } from '../context/AuthContext';
@@ -12,7 +12,8 @@ import ProgressBar from '../components/ProgressBar';
 import Badge3D from '../components/Badge3D';
 import MasteryPill from '../components/MasteryPill';
 import BadgeModal from '../components/BadgeModal';
-import ClassroomPanel from '../components/ClassroomPanel';
+import LearningAnalytics from '../components/LearningAnalytics';
+import { useLearningEvents } from '../lib/useLearningEvents';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
 
@@ -27,7 +28,7 @@ function SyncStatus() {
       <span className="inline-flex items-center gap-1.5 text-xs text-[#75675A]">
         <CloudOff className="w-3.5 h-3.5" />
         Saved on this device only.{' '}
-        <Link to="/login" className="font-medium text-[#317F4F] underline hover:text-[#1E5633]">
+        <Link to="/login" className="font-medium text-[#136E37] underline hover:text-[#0F5230]">
           Sign in
         </Link>{' '}
         to sync.
@@ -55,6 +56,9 @@ function SyncStatus() {
 }
 
 export default function Dashboard() {
+  // Analytics come from the learning events this account has recorded.
+  const events = useLearningEvents();
+
   const { user, isConfigured } = useAuth();
   const { profile } = useProfile();
   const { xp, totalXpPossible, level, moduleProgress, earnedBadgeIds, badgeEarnedAt, completedSteps, resetProgress } =
@@ -88,7 +92,12 @@ export default function Dashboard() {
           </div>
         )}
 
-        <LearningPlan />
+        <LearningPlan events={events} />
+
+        <div className="mt-10">
+          <p className="text-white/40 text-xs uppercase tracking-widest mb-4">Your analytics</p>
+          <LearningAnalytics events={events} />
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 mt-10 md:divide-x md:divide-white/10">
           <div className="md:col-span-1 md:pr-8">
@@ -99,24 +108,6 @@ export default function Dashboard() {
               trailing={level.xpForNext ? `${level.xpIntoLevel}/${level.xpForNext} XP` : 'Max level'}
             />
             <p className="text-white/40 text-xs mt-4">{xp} / {totalXpPossible} total XP earned</p>
-
-            {/* Only meaningful for signed-in users with a profile row: it's
-                maintained server-side by a trigger on real activity, not
-                computed from local state, so a guest with no profile has
-                no streak to show. */}
-            {profile && (
-              <div className="flex items-center gap-1.5 mt-3 text-sm">
-                <Flame className={`w-4 h-4 ${profile.current_streak > 0 ? 'text-orange-400' : 'text-white/20'}`} />
-                <span className={profile.current_streak > 0 ? 'text-white/80' : 'text-white/30'}>
-                  {profile.current_streak > 0
-                    ? `${profile.current_streak}-day streak`
-                    : 'No active streak'}
-                </span>
-                {profile.longest_streak > profile.current_streak && (
-                  <span className="text-white/30 text-xs">· best {profile.longest_streak}</span>
-                )}
-              </div>
-            )}
 
             <div className="flex flex-col gap-2 mt-5 pt-5 border-t border-white/10">
               <Link
@@ -192,19 +183,6 @@ export default function Dashboard() {
             })}
           </div>
         </div>
-
-        {user ? <ClassroomPanel /> : <p className="mt-8 text-sm text-[#64705b]">Learning without an account? Your progress stays on this device. <Link to="/login" className="underline">Sign in</Link> for private classroom assignments and account sync.</p>}
-
-        {profile?.role === 'teacher' && profile.teacher_verified && <section className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-sky-300/20 bg-sky-300/[0.05] p-5 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm font-medium text-white">Presentation dashboard switch</p>
-            <p className="mt-1 text-xs leading-relaxed text-white/50">Switch between your learning dashboard and a sample teacher workspace.</p>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <Link to="/dashboard" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white/70 hover:text-white">Student view</Link>
-            <Link to="/teacher?demo=1" className="rounded-lg bg-sky-300 px-3 py-2 text-xs font-semibold text-[#07111f]">Teacher view</Link>
-          </div>
-        </section>}
 
         <button
           onClick={handleReset}

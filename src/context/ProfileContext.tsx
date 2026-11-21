@@ -22,7 +22,7 @@ export type Profile = {
   teacher_requested?: boolean;
 };
 
-export const AVATAR_COLORS = ['#46EA85', '#87F2B0', '#87F2B0', '#a78bfa', '#f472b6', '#fb923c', '#21E66C', '#facc15'];
+export const AVATAR_COLORS = ['#46EA85', '#87F2B0', '#188F46', '#a78bfa', '#f472b6', '#fb923c', '#21E66C', '#facc15'];
 
 type ProfileContextValue = {
   profile: Profile | null;
@@ -61,7 +61,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    let cancelled = false;
+    let canceled = false;
     if (loadedForRef.current !== userId) {
       setProfile(null);
       setLoading(true);
@@ -74,7 +74,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       .eq('id', userId)
       .maybeSingle()
       .then(({ data, error }) => {
-        if (cancelled) return;
+        if (canceled) return;
         if (error) {
           // A failed background refresh keeps the profile we already have.
           if (loadedForRef.current !== userId) setError(error.message);
@@ -87,7 +87,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       });
 
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [userId, revision]);
 

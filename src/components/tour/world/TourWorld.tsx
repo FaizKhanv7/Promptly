@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from '../../../lib/Canvas3D';
 import * as THREE from 'three';
 import AiCore from '../scene/AiCore';
 import type { CoreMood } from '../scene/AiCore';
@@ -14,6 +15,7 @@ import PredictionFan from './zones/PredictionFan';
 import GenerationStream from './zones/GenerationStream';
 import LimitsZone from './zones/LimitsZone';
 import RecapTrail from './zones/RecapTrail';
+import { CanvasSizeGuard } from '../../../lib/useWebglRecovery';
 
 export type WorldControls = {
   headIndex: number;
@@ -77,7 +79,7 @@ export default function TourWorld({
   return (
     <Canvas flat className="h-full w-full" dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }} camera={{ fov: 50, near: 0.1, far: 600, position: [-4.2, 0.6, 15.5] }}>
       <Atmosphere wide={chapter === 8} />
-      <hemisphereLight args={['#FFFFFF', '#CDEFD9', 1.6]} />
+      <hemisphereLight args={['#FFFFFF', '#BBF7D2', 1.6]} />
       <directionalLight position={[6, 10, 8]} intensity={1.1} />
       <CameraRide t={t} frame={frame} reduced={reduced} onFlying={onFlying} />
       <group visible={showCore}>
@@ -106,6 +108,7 @@ export default function TourWorld({
         <LimitsZone {...zone(7)} />
       </group>
       <RecapTrail active={chapter === 8} reduced={reduced} />
+      <CanvasSizeGuard />
     </Canvas>
   );
 }

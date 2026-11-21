@@ -42,8 +42,8 @@ function Gremlin() {
         <rect x="14" y="88" width="20" height="14" rx="3" />
         <rect x="86" y="88" width="20" height="14" rx="3" />
       </g>
-      <text x="24" y="99" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff" fontFamily="monospace">101</text>
-      <text x="96" y="99" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff" fontFamily="monospace">???</text>
+      <text x="24" y="99" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff">101</text>
+      <text x="96" y="99" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff">???</text>
     </g>
   );
 }

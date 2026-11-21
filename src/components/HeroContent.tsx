@@ -1,21 +1,37 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, CheckCircle2, Rocket } from 'lucide-react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  ArrowDown,
+  ArrowRight,
+  GraduationCap,
+  Brain,
+  CalendarDays,
+  CalendarPlus,
+  CheckCircle2,
+  Flame,
+  Globe,
+  Leaf,
+  Palette,
+  Rocket,
+  Scale,
+  Wrench,
+} from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { MODULES, STEP_ORDER, XP } from '../data/modules';
 import FAQ, { type FAQItem } from './FAQ';
-import HowItWorksShowcase from './HowItWorksShowcase';
-import CurriculumAccordion from './CurriculumAccordion';
 import WhyItMattersScroll from './WhyItMattersScroll';
 import NewsFeedStrip from './NewsFeedStrip';
-import TechText from './TechText';
-import FolderFloat from './FolderFloat';
-import Button3D from './Button3D';
+import QuestionDemo, { type DemoQuestion } from './QuestionDemo';
+import CalendarDemo from './CalendarDemo';
+import LearningAnalytics, { exampleEvents } from './LearningAnalytics';
+import BadgeShowcase from './BadgeShowcase';
+import TeacherPreview from './TeacherPreview';
 
 const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'Is this course actually free?',
     answer:
-      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free to use. Explore lessons without an account. Sign in to sync your progress across devices.',
+      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free to use. Create a free account to start, and your progress syncs across devices.',
   },
   {
     question: 'Do I need any coding or AI experience?',
@@ -45,7 +61,7 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'How is my progress saved?',
     answer:
-      'Guest progress stays on this device. Sign in with your email and password to keep account progress across devices.',
+      'Your progress is saved to your account, so it follows you across devices. Sign in with your email and password to pick up where you left off.',
   },
   {
     question: 'Is the leaderboard public? Does it show my real name or email?',
@@ -54,87 +70,183 @@ const FAQ_ITEMS: FAQItem[] = [
   },
 ];
 
+// Each module's tab, in course order.
+const MODULE_TABS: Record<string, { tab: string; icon: typeof Brain }> = {
+  fundamentals: { tab: 'Fundamentals', icon: Brain },
+  tools: { tab: 'AI Tools', icon: Wrench },
+  ethics: { tab: 'Ethics', icon: Scale },
+  'real-world': { tab: 'Real World', icon: Globe },
+  creativity: { tab: 'Creativity', icon: Palette },
+  future: { tab: 'Future of AI', icon: Rocket },
+  sustainability: { tab: 'Sustainability', icon: Leaf },
+};
+
+const MODULE_XP = STEP_ORDER.reduce((sum, step) => sum + XP[step], 0) + XP.moduleBonus;
+
+/** Stored quick checks keep the right answer in a fixed slot (the lessons
+ *  shuffle them), so the demo gives each question its own stable order. */
+function shuffled(q: DemoQuestion): DemoQuestion {
+  let seed = [...q.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const order = q.choices.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    seed = (seed * 1103515245 + 12345) >>> 0;
+    const j = seed % (i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { ...q, choices: order.map((i) => q.choices[i]), correctIndex: order.indexOf(q.correctIndex) };
+}
+
+function SectionHead({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
+  return (
+    <div className="mx-auto max-w-2xl text-center">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#136E37]">{eyebrow}</p>
+      <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#241C18] sm:text-4xl">{title}</h2>
+      {text && <p className="mt-4 text-base leading-relaxed text-[#5B4F45] sm:text-lg">{text}</p>}
+    </div>
+  );
+}
+
+/** One tab per module; each shows what it covers next to a watch-only practice question from it. */
+function ModuleTabs() {
+  const [active, setActive] = useState(0);
+  const tabs = useMemo(
+    () =>
+      MODULES.map((mod) => {
+        const sections = mod.steps.article.sections;
+        const questions: DemoQuestion[] = sections.flatMap((s) => (s.checkpoint ? [shuffled({ ...s.checkpoint, topic: s.heading })] : []));
+        return { mod, ...MODULE_TABS[mod.id], questions, topics: sections.slice(0, 4).map((s) => s.heading) };
+      }),
+    [],
+  );
+  const current = tabs[active];
+
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next = (active + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+    setActive(next);
+    document.getElementById(`module-tab-${next}`)?.focus();
+  };
+
+  return (
+    <div className="mt-10">
+      <div role="tablist" aria-label="Modules" className="mx-auto flex max-w-full flex-wrap justify-center gap-2">
+        {tabs.map((tab, i) => {
+          const TabIcon = tab.icon ?? Brain;
+          const selected = i === active;
+          return (
+            <button
+              key={tab.mod.id}
+              id={`module-tab-${i}`}
+              role="tab"
+              type="button"
+              aria-selected={selected}
+              aria-controls="module-panel"
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActive(i)}
+              onKeyDown={onKey}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                selected ? 'bg-[#F4F5F4] text-[#241C18]' : 'text-[#6F635B] hover:text-[#241C18]'
+              }`}
+            >
+              <TabIcon className={`h-4 w-4 ${selected ? 'text-[#136E37]' : ''}`} aria-hidden="true" />
+              {tab.tab}
+            </button>
+          );
+        })}
+      </div>
+
+      <div id="module-panel" role="tabpanel" aria-labelledby={`module-tab-${active}`} className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-10">
+        <div className="lg:pt-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6F635B]">Module {active + 1} of {tabs.length}</p>
+          <h3 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#241C18]">{current.mod.title}</h3>
+          <p className="mt-3 text-[15px] leading-relaxed text-[#5B4F45]">{current.mod.description}</p>
+          <ul className="mt-5 space-y-2.5">
+            {current.topics.map((topic) => (
+              <li key={topic} className="flex items-start gap-2.5 text-[15px] text-[#241C18]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-[#1FB85A]" aria-hidden="true" />
+                {topic}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-sm text-[#6F635B]">5 steps · +{MODULE_XP} XP · 1 badge</p>
+        </div>
+        <div>
+          <p className="sr-only">
+            An animated example of a {current.mod.title} practice question: a student picks a wrong answer, asks Pip for a hint, then chooses the right answer and reads the explanation.
+          </p>
+          <QuestionDemo questions={current.questions} label={current.tab} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
 export default function HeroContent() {
   const { t } = useAccessibility();
-  const [isHeadHovered, setIsHeadHovered] = useState(false);
+  const example = useMemo(() => exampleEvents(), []);
+
+  // The nav's Modules link for signed-out visitors is /#modules: jump to the
+  // module tabs, including when the home page is already open.
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const id = hash.slice(1);
+    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    return () => window.clearTimeout(timer);
+  }, [hash, key]);
 
   return (
     <div>
-      {/* ── Top: headline + simplified overview ─────────────────────────────── */}
-      <section data-tour-id="hero" className="relative min-h-screen flex flex-col justify-center px-6 sm:px-8 md:px-12 pt-28 pb-20 overflow-hidden">
+      {/* ── Hero ─────────────────────────────────────────────────────────── */}
+      <section className="relative min-h-screen flex flex-col justify-center px-6 sm:px-8 md:px-12 pt-28 pb-20 overflow-hidden">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full">
-          <div className="relative lg:col-span-7">
-            {/* Colour anchors: a saturated emerald and a warm ember glow keep
-                the headline column from reading as flat off-white. */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -left-20 -top-24 h-80 w-80 -z-10 rounded-full bg-[radial-gradient(circle,rgba(34,160,100,0.22),transparent_65%)] blur-2xl"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-36 top-6 h-72 w-72 -z-10 rounded-full bg-[radial-gradient(circle,rgba(226,132,48,0.18),transparent_65%)] blur-2xl"
-            />
+          <div data-tour-target="hero" className="relative scroll-mt-24 lg:col-span-7">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#E7EBE8] bg-white py-1 pl-1 pr-3 text-xs font-medium text-[#241C18] shadow-sm">
+              <span className="rounded-full bg-[#DDFBE8] px-2 py-0.5 font-semibold text-[#136E37]">New</span>
+              3D AI Tour, study planner and analytics
+            </span>
 
-            <h1 className="text-[#191410] text-4xl sm:text-5xl md:text-6xl font-light leading-[1.12] tracking-tight">
-              {t('hero.line1')}
-              <br />
-              {t('hero.line2')}
-              <br />
-              <span className="font-semibold bg-[linear-gradient(100deg,#0B6B43_0%,#2E9463_45%,#C2552C_100%)] bg-clip-text text-transparent">
-                {t('hero.line3')}
-              </span>
+            <h1 className="mt-6 text-[#191410] text-4xl sm:text-5xl md:text-6xl font-light leading-[1.12] tracking-tight">
+              <span className="block">{t('hero.line1')}</span>
+              <span className="block">{t('hero.line2')}</span>
+              <span className="block font-semibold text-[#188F46]">{t('hero.line3')}</span>
             </h1>
 
-            <p className="text-[#4E4338] text-base sm:text-lg mt-6 font-light max-w-lg leading-relaxed">
-              {t('hero.subtitle')}
-            </p>
+            <p className="text-[#4E4338] text-base sm:text-lg mt-6 font-light max-w-lg leading-relaxed">{t('hero.subtitle')}</p>
 
-            <div data-tour-target="hero-cta" className="flex flex-wrap items-center gap-3 mt-8">
-              <Link
-                to="/modules"
-                className="group inline-flex items-center gap-2 bg-[#241814] text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-sm hover:shadow-md"
+            <div className="flex flex-wrap items-center gap-3 mt-8">
+              <button
+                type="button"
+                onClick={() => scrollTo('modules')}
+                className="keep-white group inline-flex items-center gap-2 bg-[#241814] text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-[#3D2C24] transition-colors shadow-sm"
               >
-                {t('hero.startLearning')}
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                to="/tour"
-                className="inline-flex items-center gap-2 bg-white/70 text-[#241C18] text-sm font-medium px-5 py-2.5 rounded-full border border-[#241814]/15 hover:bg-white hover:border-[#241814]/30 backdrop-blur-sm transition-all"
+                See how it works
+                <ArrowDown className="w-4 h-4 transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTo('planner')}
+                className="inline-flex items-center gap-2 bg-white text-[#241C18] text-sm font-medium px-5 py-2.5 rounded-full border border-[#241814]/15 hover:border-[#241814]/30 transition-colors"
               >
-                <Rocket className="w-4 h-4 text-[#C2552C]" />
-                {t('hero.takeTour')}
-              </Link>
+                <CalendarDays className="w-4 h-4 text-[#6F635B]" aria-hidden="true" />
+                Plan with Google Calendar
+              </button>
             </div>
 
-            <div className="mt-10 pt-6">
-              <div
-                aria-hidden="true"
-                className="h-px w-full bg-[linear-gradient(to_right,rgba(11,107,67,0.4),rgba(194,85,44,0.35),rgba(229,231,235,0))]"
-              />
-              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-[#4E4338]">
-                <span className="inline-flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DCF3E4] text-[#0B6B43]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+            <div className="mt-10 pt-6 border-t border-[#E7EBE8]">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-[#4E4338]">
+                {[t('hero.free'), t('hero.noAccount'), t('hero.sourced')].map((label) => (
+                  <span key={label} className="inline-flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-[#1FB85A]" aria-hidden="true" />
+                    {label}
                   </span>
-                  <span className="font-medium text-[#0B6B43]">{t('hero.free')}</span>
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FBEEDA] text-[#B4731B]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  </span>
-                  {t('hero.noAccount')}
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FBE4DA] text-[#C2552C]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  </span>
-                  {t('hero.sourced')}
-                </span>
+                ))}
               </div>
             </div>
           </div>
-
-
         </div>
 
         <div className="max-w-7xl mx-auto w-full mt-14">
@@ -142,134 +254,115 @@ export default function HeroContent() {
         </div>
       </section>
 
-      {/* ── The Future is Here Section ────────────────────────────────────── */}
-      <section className="relative px-6 sm:px-8 md:px-12 py-24 overflow-visible">
-        <div className="max-w-4xl mx-auto flex flex-col items-center text-center">
-          {/* Centered Animated Text */}
-          <div className="w-full h-28 sm:h-36 md:h-44 relative flex items-center justify-center">
-            <TechText
-              text="The future is here"
-              fontWeight={600}
-              fontSize={86}
-              reveal="letter"
-              dashLength={4}
-              dashGap={2}
-              specks={15}
-              fontFamily=""
-              color="#241C18"
-              accentColor="#317F4F"
-              letterSpacing={-0.02}
-              reach={200}
-              softness={0.7}
-              strokeWidth={1.5}
-              speed={1}
-              lineStyle="dashed"
-              selection
-              labels
-              draggable
-              sweep
+      {/* ── Practice, module by module ───────────────────────────────────── */}
+      <section id="modules" className="scroll-mt-20 px-6 sm:px-8 md:px-12 py-24">
+        <div className="max-w-6xl mx-auto">
+          <div data-tour-target="modules" className="scroll-mt-24">
+          <SectionHead
+            eyebrow="Seven modules"
+            title="Learn, practice and get unstuck"
+            text="From how AI works to its future and footprint. Every lesson checks your understanding, and Pip is there with a hint when you’re stuck."
+          />
+          </div>
+          <ModuleTabs />
+          <div className="mt-10 text-center">
+            <Link to="/explore/modules" className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241C18] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3A302A]">
+              Learn more about the modules <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Study planner ─────────────────────────────────────────────────── */}
+      <section id="planner" className="scroll-mt-20 px-6 sm:px-8 md:px-12 py-24 border-t border-[#EEF1EF]">
+        <div className="max-w-6xl mx-auto">
+          <div data-tour-target="calendar" className="scroll-mt-24">
+            <SectionHead
+              eyebrow="Study planner"
+              title="Stop wondering what to study next"
+              text="Pick the days and times that work for you. Promptly schedules your next steps and tracks your daily streak. Add sessions to Google Calendar whenever you like."
             />
-          </div>
-
-          {/* Interactive Head Image with hover pills */}
-          <div className="mt-8 sm:mt-12 relative flex flex-col items-center">
-            <div
-              className="relative cursor-pointer group"
-              onMouseEnter={() => setIsHeadHovered(true)}
-              onMouseLeave={() => setIsHeadHovered(false)}
-            >
-              {/* Image with slight tilt and rounded corners */}
-              <div className="relative transform rotate-[-2.5deg] hover:rotate-0 hover:scale-[1.02] transition-all duration-500 ease-out">
-                <img
-                  src="/head.png"
-                  alt="AI Learning"
-                  className="w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96 object-cover rounded-3xl shadow-xl border border-[#E5E7EB]/60"
-                />
-              </div>
-
-              {/* Floating Pills that scatter around the image on hover (above, sides, below) */}
-              <FolderFloat
-                isHovered={isHeadHovered}
-                items={[
-                  'AI is transforming every industry',
-                  'Critical thinking in the digital age',
-                  'Ethical AI use matters',
-                  'Future career opportunities',
-                  'Understanding how AI works',
-                ]}
-              />
+            <div className="mt-6 text-center">
+              <Link to="/explore/calendar" className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241C18] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3A302A]">Learn more <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
-
-            {/* Subtle text below image */}
-            <p className="mt-6 text-xs sm:text-sm font-medium tracking-widest uppercase text-[#8C7A64]">
-              Why Learn AI?
-            </p>
+          </div>
+          <div className="mt-12">
+            <CalendarDemo />
+          </div>
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {[
+              { icon: CalendarDays, title: 'Your week at a glance', text: 'Sessions follow the five steps in order, so each one picks up where you left off.' },
+              { icon: Flame, title: 'See your daily streak', text: 'See which days you studied alongside what you’ve scheduled next.' },
+              { icon: CalendarPlus, title: 'Add sessions to Google Calendar', text: 'Save individual sessions or download the entire plan to import into your calendar.' },
+            ].map(({ title, text }) => (
+              <div key={title} className="border-t border-[#E3E8E4] pt-5">
+                <h3 className="text-lg font-semibold text-[#241C18]">{title}</h3>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[#5B4F45]">{text}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── How a unit works ──────────────────────────────────────────── */}
-      <section data-tour-id="how-it-works" className="px-4 sm:px-6 md:px-8 py-16 bg-[#FFFFFF]">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-[#317F4F] text-xs tracking-widest uppercase mb-3 font-semibold">How it works</p>
-          <h2 className="text-[#241C18] text-2xl sm:text-3xl font-light tracking-tight max-w-lg mb-6">
-            Every module is one unit: five steps, in order.
-          </h2>
+      {/* ── Analytics and badges ──────────────────────────────────────────── */}
+      <section className="px-6 sm:px-8 md:px-12 py-24 border-t border-[#EEF1EF]">
+        <div className="max-w-6xl mx-auto">
+          <SectionHead
+            eyebrow="Analytics"
+            title="See your progress, not just your score"
+            text="Every lesson, quiz and game feeds your analytics, so you can see what’s working and what to practice next."
+          />
+          <div className="mt-12">
+            <LearningAnalytics events={example} example />
+          </div>
 
-          <div data-tour-target="how-it-works-orbit">
-            <HowItWorksShowcase />
+          <div className="mt-16 rounded-[28px] bg-[#F6F7F6] p-3 sm:p-4">
+            <div className="rounded-3xl bg-white px-4 py-6 sm:px-6">
+              <BadgeShowcase />
+            </div>
+            <div className="px-3 pb-2 pt-5 sm:px-4">
+              <h3 className="text-xl font-semibold text-[#241C18]">Earn real 3D badges</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#5B4F45]">Master a module or hit a milestone to unlock its badge. Each one is its own 3D model, shown on your dashboard.</p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── Module preview ────────────────────────────────────────────── */}
-      <div data-tour-id="curriculum" data-tour-target="curriculum-accordion">
-        <CurriculumAccordion />
-      </div>
+      {/* ── For teachers ──────────────────────────────────────────────────── */}
+      <section className="px-6 sm:px-8 md:px-12 py-24 border-t border-[#EEF1EF]">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
+          <div data-tour-target="teachers" className="scroll-mt-24">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#136E37]">For teachers</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#241C18] sm:text-4xl">Run the course with your class</h2>
+            <p className="mt-4 text-base leading-relaxed text-[#5B4F45] sm:text-lg">Create a class, share a join code, assign modules, and see exactly where students need help.</p>
+            <ul className="mt-6 space-y-3">
+              {[
+                'Classes with join codes, rosters and assignments with due dates',
+                'Insights on common misconceptions, hard questions and where students stall',
+                'Hands-on teaching labs: tokenizer, next-word predictor, and bias from data',
+              ].map((point) => (
+                <li key={point} className="flex items-start gap-3 text-[15px] text-[#241C18]">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 flex-none text-[#1FB85A]" aria-hidden="true" /> {point}
+                </li>
+              ))}
+            </ul>
+            <Link to="/explore/teachers" className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#241814]/15 bg-white px-5 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#241814]/30">
+              <GraduationCap className="h-4 w-4 text-[#136E37]" aria-hidden="true" /> Learn more for teachers
+            </Link>
+          </div>
+          <TeacherPreview />
+        </div>
+      </section>
 
-      {/* ── Why it matters (sourced) ──────────────────────────────────── */}
-      <div data-tour-id="why-matters" data-tour-target="why-matters-scroll">
-        <WhyItMattersScroll />
-      </div>
+      {/* ── Why it matters (sourced) ──────────────────────────────────────── */}
+      <WhyItMattersScroll />
 
-      {/* ── FAQ ────────────────────────────────────────────────────────── */}
-      <section data-tour-id="faq" className="px-6 sm:px-8 md:px-12 py-20 border-t border-[#E5E7EB]">
+      {/* ── FAQ ───────────────────────────────────────────────────────────── */}
+      <section className="px-6 sm:px-8 md:px-12 py-20 border-t border-[#EEF1EF]">
         <div className="max-w-3xl mx-auto">
-          <p className="text-[#317F4F] text-xs tracking-widest uppercase mb-3 font-semibold">FAQ</p>
-          <h2 className="text-[#241C18] text-2xl sm:text-3xl font-light tracking-tight mb-10">Common questions</h2>
-          <div data-tour-target="faq-list">
+          <SectionHead eyebrow="FAQ" title="Common questions" />
+          <div className="mt-10">
             <FAQ items={FAQ_ITEMS} />
-          </div>
-        </div>
-      </section>
-
-      {/* ── Final CTA transitioning into footer ───────────────────────── */}
-      <section className="relative px-6 sm:px-8 md:px-12 py-28 md:py-36 overflow-hidden">
-        <div
-          className="absolute inset-0"
-          style={{
-            background: `
-              radial-gradient(60% 90% at 100% 15%, rgba(103, 185, 134, 0.2), transparent 60%),
-              radial-gradient(45% 65% at 10% 60%, rgba(206, 187, 166, 0.3), transparent 65%),
-              linear-gradient(to bottom, #FFFFFF 0%, #E5E7EB 40%, #38231C 85%, #261611 100%)
-            `,
-          }}
-        />
-
-        <div className="relative max-w-3xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-[#E5E7EB] text-[#23693E] text-xs font-medium mb-6">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Explore AI with curiosity and evidence</span>
-          </div>
-          <h2 className="text-[#241C18] text-3xl sm:text-4xl font-light tracking-tight">Start learning the skills shaping tomorrow</h2>
-          <p className="text-[#63564A] text-base mt-4 max-w-lg mx-auto font-light">
-            Interactive, sourced, and free to use. Create an account to begin.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-4 mt-8">
-            <Button3D to="/modules" variant="dark">
-              {t('hero.startLearning')}
-              <ArrowRight className="w-4 h-4" />
-            </Button3D>
           </div>
         </div>
       </section>

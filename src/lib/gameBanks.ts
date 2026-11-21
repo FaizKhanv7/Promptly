@@ -6,7 +6,7 @@
 // bank is picked up without touching any game). A module with only some banks
 // simply offers fewer; the games work with 1, 2 or 3.
 import { MODULES, type Module, type GameCard, type QuizQuestion, type Flashcard } from '../data/modules';
-import type { ModuleBankData } from '../data/gameBanks/types';
+import type { BankQuestion, ModuleBankData } from '../data/gameBanks/types';
 import { accountStorageKey } from './accountStorage';
 import { EMPTY_ROTATION, nextBank, newSeed, mulberry32, type BankId, type BankRotation } from './gameLogic';
 
@@ -41,6 +41,13 @@ export function getQuestions(mod: Module, bank: BankId): QuizQuestion[] {
   return (BANK_DATA[mod.id]?.mc[bank] ?? []).map((q) => ({ id: `${bank}:${q.id}`, prompt: q.prompt, choices: q.choices, correctIndex: q.correctIndex, explanation: q.explanation, sourceId: q.sourceId }));
 }
 
+/** Additional reviewed questions suitable for ungraded practice. */
+export function getPracticeQuestions(moduleId: string): BankQuestion[] {
+  return (['B', 'C'] as const).flatMap((bank) =>
+    (BANK_DATA[moduleId]?.mc[bank] ?? []).map((question) => ({ ...question, id: `${bank}:${question.id}` })),
+  );
+}
+
 export function getPairs(mod: Module, bank: BankId): Pair[] {
   if (bank === 'A') return mod.steps.flashcards.cards.map((c: Flashcard, i: number) => ({ id: `A:${i}`, term: c.term, definition: c.definition }));
   return (BANK_DATA[mod.id]?.pairs[bank] ?? []).map((p) => ({ id: `${bank}:${p.id}`, term: p.term, definition: p.definition }));
@@ -66,7 +73,7 @@ function readRotation(moduleId: string, family: Family): BankRotation {
 
 /**
  * Chooses the bank for a brand-new attempt. Pure with respect to storage (safe
- * under React StrictMode's double-invoked initialisers); the caller stores the
+ * under React StrictMode's double-invoked initializers); the caller stores the
  * returned rotation inside its attempt and calls commitRotation() from an effect.
  */
 export function pickBankForNewAttempt(moduleId: string, family: Family): { bank: BankId; seed: number; rotation: BankRotation } {
@@ -79,6 +86,6 @@ export function commitRotation(moduleId: string, family: Family, rotation: BankR
   try {
     window.localStorage.setItem(rotationKey(moduleId, family), JSON.stringify(rotation));
   } catch {
-    // Storage unavailable: still randomises, just without the no-repeat memory.
+    // Storage unavailable: still randomizes, just without the no-repeat memory.
   }
 }

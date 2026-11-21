@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react';
+import { UI_FONT } from '../lib/typography';
 
 // Adapted from React Bits' LetterGlitch (JS + CSS variant), typed for this
 // project. A faint, blue, glitching letter-grid backdrop.
@@ -16,7 +17,7 @@ export type LetterGlitchProps = {
 };
 
 export default function LetterGlitch({
-  glitchColors = ['#224E33', '#51EC8C', '#5CE18F'],
+  glitchColors = ['#062C18', '#84F1AE', '#3EEA80'],
   className = '',
   glitchSpeed = 50,
   centerVignette = false,
@@ -83,7 +84,7 @@ export default function LetterGlitch({
     const ctx = context.current;
     const { width, height } = canvasRef.current.getBoundingClientRect();
     ctx.clearRect(0, 0, width, height);
-    ctx.font = `${fontSize}px monospace`;
+    ctx.font = `${fontSize}px ${UI_FONT}`;
     ctx.textBaseline = 'top';
 
     letters.current.forEach((letter, index) => {
@@ -185,8 +186,20 @@ export default function LetterGlitch({
 
     window.addEventListener('resize', handleResize);
 
+    // Stop the loop while the effect is scrolled out of view; it costs
+    // nothing off screen and picks up where it left off on return.
+    let onScreen = true;
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting === onScreen) return;
+      onScreen = entry.isIntersecting;
+      cancelAnimationFrame(animationRef.current);
+      if (onScreen) animate();
+    });
+    visibility.observe(canvas);
+
     return () => {
       cancelAnimationFrame(animationRef.current);
+      visibility.disconnect();
       window.removeEventListener('resize', handleResize);
       window.clearTimeout(resizeTimeout);
     };

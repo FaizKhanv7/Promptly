@@ -21,9 +21,14 @@ const LIBRARIES = [
   },
   { label: 'Supabase', detail: 'Backend used for authentication, progress sync, profiles, and the leaderboard.', url: 'https://supabase.com' },
   {
-    label: 'Plus Jakarta Sans, Lexend & JetBrains Mono',
-    detail: 'Web fonts provided through Google Fonts.',
-    url: 'https://fonts.google.com',
+    label: 'Plus Jakarta Sans',
+    detail: 'Promptly’s typeface, provided through Google Fonts.',
+    url: 'https://fonts.google.com/specimen/Plus+Jakarta+Sans',
+  },
+  {
+    label: 'Lexend',
+    detail: 'The optional dyslexia-friendly typeface, provided through Google Fonts.',
+    url: 'https://fonts.google.com/specimen/Lexend',
   },
 ];
 
@@ -48,7 +53,7 @@ export default function Reference() {
             Grouped by module. Each entry links to the primary source: a government agency, standards body,
             peer-reviewed paper, or established educational nonprofit.
           </p>
-          <div className="resource-search"><label htmlFor="source-search">Find a source by topic, title, or publisher</label><input id="source-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try attention, copyright, or data centres" /></div>
+          <div className="resource-search"><label htmlFor="source-search">Find a source by topic, title, or publisher</label><input id="source-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try attention, copyright, or data centers" /></div>
           {!matchingGroups.length && <p className="text-sm text-[#64705b]">No sources match that search. Try a topic or publisher.</p>}
           <div className="flex flex-col gap-8">
             {matchingGroups.map((group) => (

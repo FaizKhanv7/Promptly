@@ -49,7 +49,7 @@ const SPECS: ChapterSpec[] = [
   {
     label: "Meaning",
     duration: 16,
-    title: ["Pieces find", "their neighbours."],
+    title: ["Pieces find", "their neighbors."],
     card: [0.4, 4.6],
     captions: [
       { at: 1, text: "Each token is placed in a vast space of learned meaning." },
@@ -306,7 +306,7 @@ export function attentionFocus(time: number, count: number) {
   return count % 5 === 0 ? k % count : (k * 5 + 1) % count;
 }
 
-/** The guiding light flies this far ahead of the camera while travelling. */
+/** The guiding light flies this far ahead of the camera while traveling. */
 export const ORB_LEAD = 1.1;
 /** Stretches of the film where the light leads the camera between places. */
 export const TRANSITS: [number, number][] = [

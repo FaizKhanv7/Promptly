@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Canvas } from "../../../lib/Canvas3D";
 import { PerformanceMonitor } from "@react-three/drei";
 import {
-  Bloom,
   ChromaticAberration,
   EffectComposer,
   Glitch,
   Noise,
   SMAA,
-  ToneMapping,
   Vignette,
 } from "@react-three/postprocessing";
-import { GlitchMode, ToneMappingMode, type ChromaticAberrationEffect } from "postprocessing";
+import { GlitchMode, type ChromaticAberrationEffect } from "postprocessing";
 import * as THREE from "three";
 import {
   CHAPTERS,
@@ -27,6 +26,7 @@ import {
 import { MORPH, SHAPE_COUNT, SHAPE_OF, TUNNEL_LENGTH, orbPose, seed, shapePoint, tokenColumns } from "./layout";
 import { glowTexture } from "./labelKit";
 import { Scenes } from "./Scenes";
+import { CanvasSizeGuard } from '../../../lib/useWebglRecovery';
 
 export type FilmToken = { id: number; text: string };
 
@@ -51,7 +51,10 @@ export type WorldProps = {
 export type Frame = { t: number; snap: boolean };
 
 const POSTER_TIME = CHAPTERS[3].at + 11;
-const PALETTE = ["#83BCA1", "#BCD5BB", "#4A7D63", "#D7E5CA", "#F1D8A6"];
+// The film is light: a warm paper background with ink-colored particles.
+export const FILM_BG = "#FFFFFF";
+// The brain's greens, so the swarm reads as the same light as the landing-page brain.
+const PALETTE = ["#3EEA80", "#26D46B", "#1FB85A", "#84F1AE", "#3EEA80"];
 // Lower wherever text sits in front of the swarm, so the words stay readable.
 const PARTICLE_OPACITY = [0.3, 1, 0.36, 0.9, 0.7, 1, 0.32, 0.45, 1];
 
@@ -112,7 +115,7 @@ function ParticleField({ frame, reduced, count }: { frame: RefObject<Frame>; red
     for (let k = 0; k < count; k++) {
       shapes.forEach((array, shape) => array.set(shapePoint(shape, k, count), k * 3));
       const tint = palette[Math.floor(seed(k, 8) * palette.length)];
-      const level = 0.5 + seed(k, 9) * 0.9;
+      const level = 0.75 + seed(k, 9) * 0.45;
       colors.set([tint.r * level, tint.g * level, tint.b * level], k * 3);
       rand[k] = seed(k, 11);
     }
@@ -128,7 +131,7 @@ function ParticleField({ frame, reduced, count }: { frame: RefObject<Frame>; red
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
         uniforms: {
           uFrom: { value: [1, 0, 0, 0, 0, 0] },
           uTo: { value: [1, 0, 0, 0, 0, 0] },
@@ -173,7 +176,7 @@ function ParticleField({ frame, reduced, count }: { frame: RefObject<Frame>; red
           void main() {
             float d = length(gl_PointCoord - 0.5);
             float a = smoothstep(0.5, 0.05, d);
-            gl_FragColor = vec4(vColor * 1.25, a * vAlpha);
+            gl_FragColor = vec4(vColor, min(1.0, a * vAlpha * 1.15));
           }
         `,
       }),
@@ -224,7 +227,7 @@ function Stars() {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <points geometry={geometry}>
-      <pointsMaterial size={0.11} color="#7FA890" transparent opacity={0.75} depthWrite={false} sizeAttenuation />
+      <pointsMaterial size={0.11} color="#9DB3A4" transparent opacity={0.6} depthWrite={false} sizeAttenuation />
     </points>
   );
 }
@@ -234,7 +237,7 @@ function Orb({ frame, count, compact }: { frame: RefObject<Frame>; count: number
   const group = useRef<THREE.Group>(null);
   const halo = useRef<THREE.Sprite>(null);
   const goal = useMemo(() => new THREE.Vector3(), []);
-  const core = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 3.5, 2.3) }), []);
+  const core = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color("#188F46") }), []);
   useEffect(() => () => core.dispose(), [core]);
   useFrame((_, dt) => {
     if (!group.current || !halo.current) return;
@@ -245,13 +248,13 @@ function Orb({ frame, count, compact }: { frame: RefObject<Frame>; count: number
     else group.current.position.lerp(goal, 1 - Math.exp(-Math.min(dt, 0.1) * 10));
     const pulse = 1 + Math.sin(t * 3.1) * 0.08 + impactAt(t) * 2.5;
     halo.current.scale.setScalar(0.95 * orb.glow * pulse + 0.001);
-    halo.current.material.opacity = Math.min(1, orb.glow) * 0.8;
+    halo.current.material.opacity = Math.min(1, orb.glow) * 0.45;
     group.current.scale.setScalar(0.4 + orb.glow * 0.6);
   });
   return (
     <group ref={group}>
       <sprite ref={halo}>
-        <spriteMaterial map={glowTexture()} color="#FFE2A8" transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+        <spriteMaterial map={glowTexture()} color="#3EEA80" transparent depthWrite={false} />
       </sprite>
       <mesh material={core}>
         <sphereGeometry args={[0.06, 16, 12]} />
@@ -277,7 +280,7 @@ function PostFX({ frame, reduced, glitch }: { frame: RefObject<Frame>; reduced: 
   });
   return (
     <EffectComposer multisampling={0}>
-      <Bloom intensity={0.85} luminanceThreshold={0.32} luminanceSmoothing={0.5} mipmapBlur radius={0.72} />
+      {/* No bloom or tone mapping: both are built for glow on black and wash out a light scene. */}
       {/* The library's prop types drop these two options, so they are passed untyped. */}
       <ChromaticAberration ref={aberration} offset={zero} {...({ radialModulation: true, modulationOffset: 0.25 } as object)} />
       <Glitch
@@ -288,9 +291,8 @@ function PostFX({ frame, reduced, glitch }: { frame: RefObject<Frame>; reduced: 
         strength={strength}
         ratio={0.3}
       />
-      <Noise premultiply opacity={reduced ? 0 : 0.22} />
-      <Vignette offset={0.22} darkness={0.82} />
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      <Noise premultiply opacity={reduced ? 0 : 0.05} />
+      <Vignette offset={0.3} darkness={0.22} />
       <SMAA />
     </EffectComposer>
   );
@@ -318,8 +320,8 @@ export default function FilmWorld(props: WorldProps) {
       camera={{ position: [0, 0.1, 9.2], fov: 36, near: 0.1, far: 420 }}
       gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
     >
-      <color attach="background" args={["#040C08"]} />
-      <fog attach="fog" args={["#040C08", 20, 86]} />
+      <color attach="background" args={[FILM_BG]} />
+      <fog attach="fog" args={[FILM_BG, 20, 86]} />
       <PerformanceMonitor onDecline={() => setDpr(1)} />
       <Redraw signal={[chapter, seekTick, tokens, words, prompt, compact, reduced, poster, dpr]} />
       <Clockwork frame={frame} clock={clock} reduced={reduced} poster={poster} />
@@ -329,6 +331,7 @@ export default function FilmWorld(props: WorldProps) {
       <Orb frame={frame} count={tokens.length} compact={compact} />
       <Scenes frame={frame} tokens={tokens} words={words} prompt={prompt} compact={compact} />
       <PostFX frame={frame} reduced={reduced} glitch={chapter === 7 && !poster} />
+      <CanvasSizeGuard />
     </Canvas>
   );
 }

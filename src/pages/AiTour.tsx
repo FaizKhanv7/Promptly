@@ -36,6 +36,7 @@ import { useProgress } from "../context/ProgressContext";
 import { learningTask, type LearningResult } from "../lib/learningAi";
 import { accountStorageKey } from "../lib/accountStorage";
 import { recordLearning } from "../lib/learningEvents";
+import { prefersReducedMotion } from "../lib/motion";
 import "../components/tour/cinema.css";
 
 const World = lazy(() => import("../components/tour/film/FilmWorld"));
@@ -171,7 +172,7 @@ export default function AiTour() {
   const [idle, setIdle] = useState(false);
   const [seekTick, setSeekTick] = useState(0);
   const [compact, setCompact] = useState(() => window.innerWidth < 768);
-  const reduced = Boolean(useReducedMotion()) || quietMotion;
+  const reduced = Boolean(useReducedMotion()) || quietMotion || prefersReducedMotion();
 
   const controller = useRef<AbortController | null>(null);
   const audio = useRef<FilmAudio | null>(null);
@@ -779,7 +780,7 @@ export default function AiTour() {
               <strong>An illustration of a language model.</strong>
               <p>
                 The scenes illustrate tokens, meaning, attention, layers and generation. The beams,
-                neighbouring words and probability bars are examples. They do not show a hosted
+                neighboring words and probability bars are examples. They do not show a hosted
                 model’s hidden activity or measured attention.
               </p>
               <p>

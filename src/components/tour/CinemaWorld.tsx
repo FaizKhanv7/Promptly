@@ -5,10 +5,12 @@ import {
   useRef,
   type RefObject,
 } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Canvas } from "../../lib/Canvas3D";
 import * as THREE from "three";
 import { Label3D } from "./world/Label3D";
 import { CINEMA_SCENES, cinemaChapter, type CinemaClock } from "./cinema";
+import { CanvasSizeGuard } from '../../lib/useWebglRecovery';
 
 const STATIONS: [number, number, number][] = [
   [0, 0, 0],
@@ -19,7 +21,7 @@ const STATIONS: [number, number, number][] = [
   [9, 1, -183],
   [0, 0, -223],
 ];
-const COLORS = ["#83BCA1", "#BCD5BB", "#4A7D63", "#D7E5CA"];
+const COLORS = ["#1FB85A", "#3EEA80", "#136E37", "#BBF7D2"];
 const dummy = new THREE.Object3D();
 function seed(i: number, salt = 1) {
   const value = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
@@ -263,7 +265,7 @@ function PixelBrain({
       {[0, 1, 2].map((i) => (
         <mesh key={i} rotation={[0.55 + i * 0.4, i * 0.65, 0.2]}>
           <torusGeometry args={[4.1 + i * 0.2, 0.008, 4, 160]} />
-          <meshBasicMaterial color="#69947B" transparent opacity={0.28} />
+          <meshBasicMaterial color="#188F46" transparent opacity={0.28} />
         </mesh>
       ))}
       {closing && (
@@ -271,7 +273,7 @@ function PixelBrain({
           text="KEEP YOUR CURIOSITY"
           height={0.27}
           position={[0, -3.8, 0]}
-          style={{ fg: "#A6C4AB", mono: true }}
+          style={{ fg: "#3EEA80" }}
         />
       )}
     </group>
@@ -298,7 +300,7 @@ function PixelField({ clock, reduced }: Pick<Props, "clock" | "reduced">) {
       dummy.scale.setScalar(0.02 + seed(i, 3) * 0.07);
       dummy.updateMatrix();
       mesh.current.setMatrixAt(i, dummy.matrix);
-      color.set(i % 8 ? "#3F6B56" : "#BCD6B7");
+      color.set(i % 8 ? "#136E37" : "#3EEA80");
       mesh.current.setColorAt(i, color);
     }
     mesh.current.instanceMatrix.needsUpdate = true;
@@ -341,7 +343,7 @@ function TokenConstellation({
             <mesh>
               <boxGeometry args={[1.9, 0.8, 0.18]} />
               <meshStandardMaterial
-                color={i % 3 === 0 ? "#B6CEB3" : "#416E55"}
+                color={i % 3 === 0 ? "#3EEA80" : "#136E37"}
                 roughness={0.6}
               />
             </mesh>
@@ -357,7 +359,7 @@ function TokenConstellation({
                 position={[(n - 2.5) * 0.17, -0.62 - seed(i + n) * 0.18, 0]}
               >
                 <boxGeometry args={[0.055, 0.055, 0.055]} />
-                <meshBasicMaterial color="#92BA9A" />
+                <meshBasicMaterial color="#1FB85A" />
               </mesh>
             ))}
           </group>
@@ -452,11 +454,11 @@ function ConnectionField({
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[points, 3]} />
         </bufferGeometry>
-        <lineBasicMaterial color="#699A7C" transparent opacity={0.45} />
+        <lineBasicMaterial color="#188F46" transparent opacity={0.45} />
       </lineSegments>
       <mesh rotation={[0.25, 0.4, 0]}>
         <boxGeometry args={[1.65, 1.65, 1.65]} />
-        <meshStandardMaterial color="#8FB79A" roughness={0.5} />
+        <meshStandardMaterial color="#1FB85A" roughness={0.5} />
       </mesh>
       <Label3D
         text={focus.slice(0, 12)}
@@ -468,13 +470,13 @@ function ConnectionField({
         <group key={word} position={position}>
           <mesh>
             <boxGeometry args={[0.15, 0.15, 0.15]} />
-            <meshBasicMaterial color={i % 2 ? "#AFC8A8" : "#749D7D"} />
+            <meshBasicMaterial color={i % 2 ? "#3EEA80" : "#188F46"} />
           </mesh>
           <Label3D
             text={word.slice(0, 12)}
             height={0.29}
             position={[0, 0.4, 0]}
-            style={{ fg: "#BED2B7" }}
+            style={{ fg: "#3EEA80" }}
           />
         </group>
       ))}
@@ -499,11 +501,11 @@ function LayerCorridor({ clock, reduced }: Pick<Props, "clock" | "reduced">) {
             <group key={side}>
               <mesh position={[side * 3.9, 0, 0]}>
                 <boxGeometry args={[0.06, 6.2, 0.06]} />
-                <meshBasicMaterial color="#6C9A7A" />
+                <meshBasicMaterial color="#188F46" />
               </mesh>
               <mesh position={[0, side * 3.1, 0]}>
                 <boxGeometry args={[7.8, 0.06, 0.06]} />
-                <meshBasicMaterial color="#6C9A7A" />
+                <meshBasicMaterial color="#188F46" />
               </mesh>
             </group>
           ))}
@@ -513,14 +515,14 @@ function LayerCorridor({ clock, reduced }: Pick<Props, "clock" | "reduced">) {
               position={[((j % 4) - 1.5) * 2, (Math.floor(j / 4) - 1) * 2, 0]}
             >
               <boxGeometry args={[0.12, 0.12, 0.12]} />
-              <meshBasicMaterial color={i % 2 ? "#8BB493" : "#467158"} />
+              <meshBasicMaterial color={i % 2 ? "#1FB85A" : "#136E37"} />
             </mesh>
           ))}
         </group>
       ))}
       <mesh ref={packet}>
         <boxGeometry args={[0.48, 0.48, 0.48]} />
-        <meshStandardMaterial color="#D4E4C5" roughness={0.4} />
+        <meshStandardMaterial color="#BBF7D2" roughness={0.4} />
       </mesh>
     </group>
   );
@@ -564,11 +566,11 @@ function ResponseStream({
           <Label3D
             text={word.slice(0, 13)}
             height={0.26}
-            style={{ fg: i % 4 === 0 ? "#DCE8CC" : "#8CB59A", weight: 400 }}
+            style={{ fg: i % 4 === 0 ? "#BBF7D2" : "#1FB85A", weight: 400 }}
           />
           <mesh position={[0, -0.3, -0.05]}>
             <boxGeometry args={[0.06, 0.06, 0.06]} />
-            <meshBasicMaterial color="#90B696" />
+            <meshBasicMaterial color="#1FB85A" />
           </mesh>
         </group>
       ))}
@@ -605,13 +607,13 @@ function Limits({ clock, reduced }: Pick<Props, "clock" | "reduced">) {
         frustumCulled={false}
       >
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#91B59B" roughness={0.55} />
+        <meshStandardMaterial color="#1FB85A" roughness={0.55} />
       </instancedMesh>
       <Label3D
         text="FLUENCY  ≠  PROOF"
         height={0.43}
         position={[0, 0, 1.8]}
-        style={{ fg: "#DFE6CD", mono: true, weight: 500 }}
+        style={{ fg: "#DFE6CD", weight: 500 }}
       />
     </group>
   );
@@ -643,11 +645,11 @@ export default function CinemaWorld(props: Props) {
       <directionalLight
         position={[12, 18, 25]}
         intensity={2.8}
-        color="#E0EACD"
+        color="#BBF7D2"
       />
       <pointLight
         position={[-10, 0, -80]}
-        color="#83AC90"
+        color="#1FB85A"
         intensity={30}
         distance={45}
       />
@@ -690,6 +692,7 @@ export default function CinemaWorld(props: Props) {
         reduced={props.reduced}
         closing
       />
+      <CanvasSizeGuard />
     </Canvas>
   );
 }

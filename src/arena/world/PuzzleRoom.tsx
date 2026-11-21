@@ -1,6 +1,6 @@
 // A puzzle room: a repair job on the map, played with course questions.
 // Rules live in ../lib/puzzles.ts. Answers feed the same per-topic stats as
-// battles, so the adaptive picker keeps favouring what the player finds hard.
+// battles, so the adaptive picker keeps favoring what the player finds hard.
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';

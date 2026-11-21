@@ -24,7 +24,7 @@ export default function ArenaShop() {
       <Card className="flex h-fit flex-col items-center p-5 lg:sticky lg:top-28">
         <TrainerArt equipped={shown} size={150} />
         <p className="mt-2 text-sm font-semibold text-[#241C18]">{Object.keys(preview).length > 0 ? 'Previewing' : 'Your look'}</p>
-        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#FBEBC0] px-3 py-1 text-sm font-bold text-[#6B4B00]">
+        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#DDFBE8] px-3 py-1 text-sm font-bold text-[#0F5230]">
           <Coins className="h-4 w-4" aria-hidden="true" /> {save.credits} credits
         </p>
         {Object.keys(preview).length > 0 && (
@@ -89,7 +89,7 @@ export default function ArenaShop() {
                             )}
                           </button>
                         ) : item.dropOnly ? (
-                          <span className="text-xs font-semibold text-[#9A6A00]">Defeat the Breach Warden to unlock.</span>
+                          <span className="text-xs font-semibold text-[#136E37]">Defeat the Breach Warden to unlock.</span>
                         ) : (
                           <>
                             <button
@@ -105,7 +105,7 @@ export default function ArenaShop() {
                             <button type="button" className={btnSecondary} onClick={() => setPreview((p) => ({ ...p, [slot]: item.id }))}>
                               Try on
                             </button>
-                            {!affordable && <span className="self-center text-xs font-semibold text-[#8C2F2C]">Need {item.price - save.credits} more</span>}
+                            {!affordable && <span className="self-center text-xs font-semibold text-[#4F443D]">Need {item.price - save.credits} more</span>}
                           </>
                         )}
                       </div>

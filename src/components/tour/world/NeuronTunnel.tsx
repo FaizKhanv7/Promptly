@@ -5,9 +5,9 @@ import { CURVE, INSIDE_RANGE, ZONES } from './path';
 
 // The inside of the AI: neurons line the whole route, wired together by
 // connections with pulses racing along them, so the ride always feels like
-// travelling through a living network.
+// traveling through a living network.
 
-const COLORS = ['#0F5230', '#1B673B', '#1F8549', '#26A75C', '#36C672', '#5ADC8C', '#8BE3AE', '#B9E3C9'];
+const COLORS = ['#0F5230', '#0F5230', '#136E37', '#188F46', '#1FB85A', '#3EEA80', '#84F1AE', '#84F1AE'];
 
 const pointVertex = /* glsl */ `
   attribute float aSize;
@@ -108,7 +108,7 @@ export default function NeuronTunnel({ reduced }: { reduced: boolean }) {
     pg.setAttribute('aSize', new THREE.BufferAttribute(size.slice(0, n), 1));
     pg.setAttribute('aSeed', new THREE.BufferAttribute(seed.slice(0, n), 1));
 
-    // Wire neighbours: sort by z so nearby indices are near in space.
+    // Wire neighbors: sort by z so nearby indices are near in space.
     const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => pos[a * 3 + 2] - pos[b * 3 + 2]);
     const lp: number[] = [];
     const ls: number[] = [];

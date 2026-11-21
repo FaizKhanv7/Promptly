@@ -35,7 +35,7 @@ const CENTER_Y = HEIGHT / 2;
 const CATEGORY_COLORS: Record<TrainingCategoryId, string> = {
   prompts: '#3EEA80',
   bias: '#84F1AE',
-  hallucination: '#67EE9B',
+  hallucination: '#84F1AE',
 };
 
 function promptKey(categoryId: string, text: string, label: 0 | 1) {
@@ -215,7 +215,7 @@ function AllTrainingNetwork({
             width={size}
             height={size}
             rx="1"
-            fill={isPositive ? '#34D399' : '#FBBF24'}
+            fill={isPositive ? '#3EEA80' : '#3EEA80'}
             stroke="#FFFFFF"
             strokeWidth="1.5"
             opacity={0.7 + ((outcome.depth + 1) / 2) * 0.3}
@@ -301,10 +301,10 @@ function CategoryNetwork({
       <circle cx="110" cy={centerY} r="25" fill="#0b2415" stroke="#26d46b" strokeWidth="2" />
       <text x="110" y={centerY + 5} textAnchor="middle" fill="#3EEA80" fontSize="12">training</text>
 
-      <circle cx="880" cy={positiveY} r="31" fill="#06281E" stroke="#34D399" strokeWidth="2" />
-      <circle cx="880" cy={negativeY} r="31" fill="#08180f" stroke="#FBBF24" strokeWidth="2" />
-      <text x="880" y={positiveY + 4} textAnchor="middle" fill="#34D399" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
-      <text x="880" y={negativeY + 4} textAnchor="middle" fill="#FBBF24" fontSize="10" fontWeight="500">{category.negativeLabel}</text>
+      <circle cx="880" cy={positiveY} r="31" fill="#062C18" stroke="#3EEA80" strokeWidth="2" />
+      <circle cx="880" cy={negativeY} r="31" fill="#08180f" stroke="#3EEA80" strokeWidth="2" />
+      <text x="880" y={positiveY + 4} textAnchor="middle" fill="#3EEA80" fontSize="10" fontWeight="500">{category.positiveLabel}</text>
+      <text x="880" y={negativeY + 4} textAnchor="middle" fill="#3EEA80" fontSize="10" fontWeight="500">{category.negativeLabel}</text>
 
       {prompts.map((prompt, index) => {
         const y = ((index + 1) / (prompts.length + 1)) * height;
@@ -314,7 +314,7 @@ function CategoryNetwork({
         return (
           <g key={prompt.key} onPointerEnter={() => onHover(prompt.key)} onPointerLeave={() => onHover(null)}>
             <line x1="135" y1={centerY} x2="440" y2={y} stroke="#14281d" strokeWidth="1.5" opacity="0.7" />
-            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#3EEA80' : '#FBBF24'} strokeWidth="2" opacity="0.72" />
+            <line x1="460" y1={y} x2="849" y2={outcomeY} stroke={positive ? '#3EEA80' : '#3EEA80'} strokeWidth="2" opacity="0.72" />
             <circle cx="450" cy={y} r={hovered ? 11 : 7} fill={hovered ? '#3EEA80' : CATEGORY_COLORS[category.id]} stroke="#FFFFFF" strokeWidth="2">
               <title>{`${shorten(prompt.text)} → ${positive ? category.positiveLabel : category.negativeLabel}`}</title>
             </circle>
@@ -344,7 +344,7 @@ export default function NeuralConnections() {
   useEffect(() => {
     setBreadcrumbs([
       { label: 'Promptly Pro', to: '/pro' },
-      { label: 'Experiment', to: '/pro/experiment' },
+      { label: 'Lab', to: '/pro/lab' },
       { label: 'Neural connections' },
     ]);
     setOutlineHeadings([]);
@@ -382,22 +382,22 @@ export default function NeuralConnections() {
   };
 
   return (
-    <section className="space-y-6 py-2 text-[var(--pro-text)]">
+    <section className="mx-auto max-w-7xl space-y-6 px-5 py-10 text-[var(--pro-text)] sm:px-8 sm:py-14">
       <div>
         <div className="flex flex-col gap-5 border-b border-[var(--pro-border)] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <button
               type="button"
-              onClick={() => navigate('/pro/experiment')}
+              onClick={() => navigate('/pro/lab')}
               className="inline-flex items-center gap-2 text-xs text-[var(--pro-text-muted)] transition-colors hover:text-[var(--pro-accent)]"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to Experiment
+              Back to Lab
             </button>
             <div className="flex items-center gap-3 mt-5">
               <Network className="h-7 w-7 text-[var(--pro-accent)]" />
               <div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Neural connections</h1>
+                <h1 className="text-2xl font-light tracking-tight sm:text-3xl">Neural connections</h1>
                 <p className="mt-1 text-sm text-[var(--pro-text-muted)]">
                   {categoryFilter === 'all'
                     ? 'Rotate your learned network and trace every saved prompt to its outcome.'

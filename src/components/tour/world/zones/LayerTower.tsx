@@ -22,13 +22,13 @@ function floorTexture() {
   g.fillStyle = 'rgba(255,255,255,0.88)';
   g.fill();
   g.lineWidth = 6;
-  g.strokeStyle = '#B9E3C9';
+  g.strokeStyle = '#84F1AE';
   g.stroke();
   for (let y = 40; y < s - 30; y += 28) {
     for (let x = 40; x < s - 30; x += 28) {
       g.beginPath();
       g.arc(x, y, 3.2, 0, Math.PI * 2);
-      g.fillStyle = '#9FD8B4';
+      g.fillStyle = '#3EEA80';
       g.fill();
     }
   }
@@ -72,7 +72,7 @@ export default function LayerTower({ data, beat, active, reduced }: { data: Tour
       const f = floors.current[i];
       if (f) {
         f.scale.setScalar(1 + near * 0.04);
-        (f.material as THREE.MeshBasicMaterial).color.set(near > 0.05 ? '#E3F8EB' : '#FFFFFF').lerp(new THREE.Color('#BDEFD0'), near);
+        (f.material as THREE.MeshBasicMaterial).color.set(near > 0.05 ? '#E3F8EB' : '#FFFFFF').lerp(new THREE.Color('#BBF7D2'), near);
       }
       const h = halos.current[i];
       if (h) (h.material as THREE.SpriteMaterial).opacity = 0.08 + near * 0.55;
@@ -86,7 +86,7 @@ export default function LayerTower({ data, beat, active, reduced }: { data: Tour
       {/* The light column the token climbs */}
       <mesh position={[PACKET_X, 9.5, 0.8]}>
         <cylinderGeometry args={[0.06, 0.06, 21, 12]} />
-        <meshBasicMaterial color="#8BE3AE" transparent opacity={0.55} />
+        <meshBasicMaterial color="#84F1AE" transparent opacity={0.55} />
       </mesh>
 
       {NAMES.map((name, i) => (
@@ -107,7 +107,7 @@ export default function LayerTower({ data, beat, active, reduced }: { data: Tour
             position={[PACKET_X, 0.1, 0.8]}
             scale={[5, 5, 1]}
           >
-            <spriteMaterial map={glow} color="#5ADC8C" transparent opacity={0.08} depthWrite={false} />
+            <spriteMaterial map={glow} color="#3EEA80" transparent opacity={0.08} depthWrite={false} />
           </sprite>
           <points
             ref={(el) => {
@@ -115,11 +115,11 @@ export default function LayerTower({ data, beat, active, reduced }: { data: Tour
             }}
             geometry={neuronGeo}
           >
-            <pointsMaterial color="#26A75C" size={0.13} sizeAttenuation transparent opacity={0.4} depthWrite={false} />
+            <pointsMaterial color="#188F46" size={0.13} sizeAttenuation transparent opacity={0.4} depthWrite={false} />
           </points>
           <Label3D text={`L${i + 1}`} height={0.45} position={[-6.2, 0.2, 4.6]} style={{ fg: '#9C8E80', weight: 500 }} />
           {active && beat >= 2 && (
-            <Label3D text={name} height={0.55} position={[5.4, 0.45, 3]} billboard style={{ fg: '#1B673B', bg: '#FFFFFF', border: '#CDEFD9', weight: 500, shadow: true }} />
+            <Label3D text={name} height={0.55} position={[5.4, 0.45, 3]} billboard style={{ fg: '#0F5230', bg: '#FFFFFF', border: '#BBF7D2', weight: 500, shadow: true }} />
           )}
         </group>
       ))}
@@ -127,17 +127,17 @@ export default function LayerTower({ data, beat, active, reduced }: { data: Tour
       {active && beat === 1 && (
         <group position={[-5.2, 11.6, 1]}>
           <Label3D text="Inside each floor: attention + a neuron network" height={0.55} billboard style={{ fg: '#241C18', bg: '#FFFFFF', border: '#E5E7EB', weight: 400, shadow: true }} />
-          <Label3D text="GPT-3 stacks 96 floors · 175 billion weights" height={0.5} position={[0, -0.95, 0]} billboard style={{ fg: '#1B673B', bg: '#DEFBE9', border: '#8BE3AE', weight: 500 }} />
+          <Label3D text="GPT-3 stacks 96 floors · 175 billion weights" height={0.5} position={[0, -0.95, 0]} billboard style={{ fg: '#0F5230', bg: '#DDFBE8', border: '#84F1AE', weight: 500 }} />
         </group>
       )}
 
       <group ref={packet} position={[PACKET_X, 0, 0.8]}>
         <mesh>
           <sphereGeometry args={[0.42, 32, 32]} />
-          <meshStandardMaterial color="#5ADC8C" emissive="#26A75C" emissiveIntensity={0.4} roughness={0.3} />
+          <meshStandardMaterial color="#3EEA80" emissive="#188F46" emissiveIntensity={0.4} roughness={0.3} />
         </mesh>
         <sprite scale={[2.6, 2.6, 1]}>
-          <spriteMaterial map={glow} color="#5ADC8C" transparent opacity={0.6} depthWrite={false} />
+          <spriteMaterial map={glow} color="#3EEA80" transparent opacity={0.6} depthWrite={false} />
         </sprite>
         <Label3D text={last} height={0.42} position={[0, 0.85, 0]} billboard style={{ fg: '#FFFFFF', bg: '#241814', weight: 500 }} />
       </group>

@@ -5,7 +5,7 @@ const SECTIONS = [
   {
     title: '1. Getting around the site',
     body: [
-      'The navigation bar at the top of every page links to Home, Modules, Companion, Leaderboard, Dashboard, and Reference.',
+      'The Standard navigation links to Modules, Practice, Blasts, Arena, AI Tour, Calendar, and Teachers. In Professional mode, use Modules and Lab.',
       'Press Tab to move forward through links and controls, and Shift + Tab to move backward. Press Enter or Space to activate whatever is focused.',
       'Most screen readers have a headings shortcut (for example, "H" in NVDA and JAWS, or the rotor in VoiceOver) to jump between the major sections of a page instead of reading everything in order.',
     ],
@@ -13,9 +13,8 @@ const SECTIONS = [
   {
     title: '2. Using the accessibility settings',
     body: [
-      'The accessibility icon (a wheelchair symbol) in the top navigation bar opens the Settings page.',
-      'Light Mode switches to a light background instead of the default dark theme, using the same trick as your browser or system’s built-in invert-colors feature. It’s a toggle: turn it on or off, and the choice is remembered the next time you visit.',
-      'High Contrast Mode brightens dim text and faint borders across the site, and Dyslexia-Friendly Font switches body text to Lexend, a typeface studied for reading proficiency. Both are on for everyone by default now, site-wide, with no off switch — not preferences to opt into.',
+      'Open accessibility controls from the accessibility button in the navigation, in Standard or Pro. Use Text size, Dyslexia-friendly font, High contrast, Reduce motion, and Dark mode to adjust how the site looks.',
+      'Promptly uses Plus Jakarta Sans. Turn on Dyslexia-friendly font to switch to Lexend, a typeface designed to make reading easier.',
       'Every setting applies immediately, with no page reload.',
     ],
   },

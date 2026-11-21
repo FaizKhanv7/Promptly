@@ -1,5 +1,7 @@
 import { Suspense, useMemo, useRef, type MutableRefObject } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from '../../lib/Canvas3D';
+import { useWebglRecovery, CanvasSizeGuard } from '../../lib/useWebglRecovery';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { buildBrainCloud, buildDustCloud, buildNeuronCloud, mulberry32, type Cloud } from './pixelClouds';
@@ -228,7 +230,7 @@ function Scene({ progress }: { progress: MutableRefObject<number> }) {
   // Wide screens park the brain at 70% of the width so the headline owns the
   // left (and the particle "AI" overlay, which sits at the same spot); the
   // camera slides onto that axis as it dives, ending on a cell just right of
-  // centre for the headline.
+  // center for the headline.
   const axisX = wide ? 1.28 * aspect : 0;
   const heroX = axisX + (wide ? 1.1 : 0.4);
 
@@ -301,21 +303,22 @@ export default function HeroDiveScene({
   // stop rendering entirely (hero scrolled out of view)
   paused?: boolean;
 }) {
+  // rebuilds the canvas if the browser drops its WebGL context
+  const recovery = useWebglRecovery();
   return (
     <Canvas
+      key={recovery.key}
+      onCreated={recovery.onCreated}
       className="w-full h-full"
       camera={{ position: [0, 0, 7.2], fov: 48, near: 0.1, far: 120 }}
       dpr={1}
       frameloop={paused ? 'never' : still ? 'demand' : 'always'}
       gl={{ antialias: false, alpha: true }}
-      onCreated={({ gl }) => {
-        // let the browser restore the context instead of leaving a dead canvas
-        gl.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault());
-      }}
     >
       {/* transparent canvas: the page's own backdrop shows through behind the
           pixels, and the hero fades a dark wash in as the dive begins */}
       <Scene progress={progress} />
+      <CanvasSizeGuard />
     </Canvas>
   );
 }

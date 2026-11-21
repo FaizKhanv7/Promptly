@@ -35,6 +35,7 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const SESSION_RESTORE_TIMEOUT_MS = 3500;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -46,13 +47,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    // Restoring a stored session refreshes its token over the network. When
+    // the auth server is slow or unreachable that retries for ~25 s, and the
+    // whole site stayed blank meanwhile. After a short wait, render as a guest;
+    // a session that arrives later still signs the visitor in.
+    const giveUp = window.setTimeout(() => setLoading(false), SESSION_RESTORE_TIMEOUT_MS);
+
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) console.error('Failed to restore session', error);
       setActiveStorageUser(data.session?.user.id ?? null);
       setSession(data.session ?? null);
-      setLoading(false);
     }).catch(() => {
       setActiveStorageUser(null);
+    }).finally(() => {
+      window.clearTimeout(giveUp);
       setLoading(false);
     });
 
@@ -69,7 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession((prev) => keepIfSameUser(prev, newSession));
     });
 
-    return () => listener.subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(giveUp);
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   const unavailable = 'Sign-in is not configured for this deployment.';

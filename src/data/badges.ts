@@ -44,7 +44,7 @@ export const BADGES: Badge[] = [
     title: 'First Spark',
     description: 'Complete your first step in any module.',
     shape: 'spiked-core',
-    color: '#87F2B0',
+    color: '#FF9F1C',
     check: ({ completedSteps }) => completedSteps.size >= 1,
   },
   {
@@ -52,7 +52,7 @@ export const BADGES: Badge[] = [
     title: 'Fundamentals Master',
     description: 'Master every step in AI Fundamentals.',
     shape: 'brain-mini',
-    color: '#46EA85',
+    color: '#7C5CFC',
     check: ({ moduleProgress }) => moduleProgress.fundamentals?.isComplete ?? false,
   },
   {
@@ -60,7 +60,7 @@ export const BADGES: Badge[] = [
     title: 'Toolsmith',
     description: 'Master every step in Practical AI Tools & Techniques.',
     shape: 'torus-knot',
-    color: '#6BEF9E',
+    color: '#2F7BEA',
     check: ({ moduleProgress }) => moduleProgress.tools?.isComplete ?? false,
   },
   {
@@ -68,7 +68,7 @@ export const BADGES: Badge[] = [
     title: 'Ethics Advocate',
     description: 'Master every step in Ethical AI Usage.',
     shape: 'gyroscope',
-    color: '#9CF4BE',
+    color: '#E5487A',
     check: ({ moduleProgress }) => moduleProgress.ethics?.isComplete ?? false,
   },
   {
@@ -76,7 +76,7 @@ export const BADGES: Badge[] = [
     title: 'World Explorer',
     description: 'Master every step in AI in the Real World.',
     shape: 'wire-globe',
-    color: '#46EA85',
+    color: '#0E9F9A',
     check: ({ moduleProgress }) => moduleProgress['real-world']?.isComplete ?? false,
   },
   {
@@ -84,7 +84,7 @@ export const BADGES: Badge[] = [
     title: 'Creative Collaborator',
     description: 'Master every step in AI & Creativity.',
     shape: 'crystal',
-    color: '#ABF6C8',
+    color: '#F2762E',
     check: ({ moduleProgress }) => moduleProgress.creativity?.isComplete ?? false,
   },
   {
@@ -92,7 +92,7 @@ export const BADGES: Badge[] = [
     title: 'Future Ready',
     description: 'Master every step in The Future of AI.',
     shape: 'tetra-lattice',
-    color: '#87F2B0',
+    color: '#4F55E3',
     check: ({ moduleProgress }) => moduleProgress.future?.isComplete ?? false,
   },
   {
@@ -100,7 +100,7 @@ export const BADGES: Badge[] = [
     title: 'Full Circuit',
     description: 'Master every learning module.',
     shape: 'nested-rings',
-    color: '#facc15',
+    color: '#FACC15',
     check: ({ moduleProgress }) => MODULES.every((m) => moduleProgress[m.id]?.isComplete),
   },
   {
@@ -108,7 +108,7 @@ export const BADGES: Badge[] = [
     title: 'Promptly Activated',
     description: 'Earn 500 XP.',
     shape: 'node-cluster',
-    color: '#f472b6',
+    color: '#F472B6',
     check: ({ xp }) => xp >= 500,
   },
   {
@@ -116,7 +116,7 @@ export const BADGES: Badge[] = [
     title: 'Model Trainer',
     description: 'Train your companion to Mastered. Measured by its accuracy on unseen examples, not clicks.',
     shape: 'neural-web',
-    color: '#87F2B0',
+    color: '#06B6D4',
     check: ({ companionMasteredCount }) => companionMasteredCount >= 1,
   },
   {
@@ -124,7 +124,7 @@ export const BADGES: Badge[] = [
     title: 'Breach Breaker',
     description: 'Defeat the Breach Warden, the boss of the Shattered Reach, in Driftfall.',
     shape: 'spiked-core',
-    color: '#5ADC8C',
+    color: '#EF4444',
     check: ({ arenaCleared }) => arenaCleared.includes('jargon-jester'),
   },
   {
@@ -132,7 +132,7 @@ export const BADGES: Badge[] = [
     title: 'Green Computing',
     description: 'Master every step in Sustainable & Efficient AI.',
     shape: 'gyroscope',
-    color: '#46EA85',
+    color: '#22A35A',
     check: ({ moduleProgress }) => moduleProgress.sustainability?.isComplete ?? false,
   },
 ];

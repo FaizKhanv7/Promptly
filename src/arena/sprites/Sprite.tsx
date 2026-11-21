@@ -75,7 +75,7 @@ type FitProps = Omit<SpriteProps, 'scale'> & {
   label?: string;
 };
 
-/** A sprite centred on the floor of a fixed box, for callers that lay out by size. */
+/** A sprite centered on the floor of a fixed box, for callers that lay out by size. */
 export function SpriteFit({ id, width, height, pixelScale, fallback, label, ...rest }: FitProps) {
   const def = SPRITES[id];
   if (!def) return <>{fallback}</>;

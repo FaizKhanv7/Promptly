@@ -38,20 +38,20 @@ export default function RecapTrail({ active, reduced }: { active: boolean; reduc
   return (
     <group ref={group} visible={false}>
       <mesh ref={tube} geometry={geo}>
-        <meshBasicMaterial color="#26A75C" transparent opacity={0.85} />
+        <meshBasicMaterial color="#188F46" transparent opacity={0.85} />
       </mesh>
       {MARKERS.map((m) => {
         const p = ZONES[m.key];
         return (
           <group key={m.key} position={[p.x, p.y + 3, p.z]}>
             <sprite scale={[9, 9, 1]}>
-              <spriteMaterial map={glow} color="#5ADC8C" transparent opacity={0.55} depthWrite={false} />
+              <spriteMaterial map={glow} color="#3EEA80" transparent opacity={0.55} depthWrite={false} />
             </sprite>
             <mesh>
               <sphereGeometry args={[1.1, 24, 24]} />
-              <meshBasicMaterial color="#1F8549" />
+              <meshBasicMaterial color="#136E37" />
             </mesh>
-            <Label3D text={m.label} height={4} position={[0, 4.6, 0]} billboard style={{ fg: '#241C18', bg: '#FFFFFF', border: '#CDEFD9', weight: 500, shadow: true }} />
+            <Label3D text={m.label} height={4} position={[0, 4.6, 0]} billboard style={{ fg: '#241C18', bg: '#FFFFFF', border: '#BBF7D2', weight: 500, shadow: true }} />
           </group>
         );
       })}

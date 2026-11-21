@@ -14,7 +14,7 @@ const TABS = [
 ];
 
 const iconBtn =
-  'flex h-8 w-8 items-center justify-center rounded-full text-[#615448] transition-colors hover:bg-[#F3F4F6] hover:text-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F8549]';
+  'flex h-8 w-8 items-center justify-center rounded-full text-[#615448] transition-colors hover:bg-[#F3F4F6] hover:text-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#136E37]';
 
 function Frame() {
   const { save, trainer, toggleSound, toggleMusic } = useArena();
@@ -50,7 +50,7 @@ function Frame() {
         <header className="relative z-[70] flex shrink-0 items-center gap-3 border-b border-[#E5E7EB]/80 bg-[#FFFFFF]/95 px-3 py-2.5 backdrop-blur-md sm:px-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-[#615448] transition-colors hover:bg-[#F3F4F6] hover:text-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F8549]"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-[#615448] transition-colors hover:bg-[#F3F4F6] hover:text-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#136E37]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Exit</span>
@@ -72,8 +72,8 @@ function Frame() {
                 to={tab.to}
                 end={tab.end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F8549] ${
-                    isActive ? 'bg-[#DEFBE9] font-medium text-[#1F8549]' : 'text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18]'
+                  `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#136E37] ${
+                    isActive ? 'bg-[#DDFBE8] font-medium text-[#136E37]' : 'text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18]'
                   }`
                 }
               >
@@ -84,7 +84,7 @@ function Frame() {
           )}
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <span className="hidden rounded-full bg-[#DEFBE9] px-2.5 py-1 text-sm font-medium text-[#1F8549] sm:inline" aria-label={`Explorer level ${trainer.level}`}>
+            <span className="hidden rounded-full bg-[#DDFBE8] px-2.5 py-1 text-sm font-medium text-[#136E37] sm:inline" aria-label={`Explorer level ${trainer.level}`}>
               Lv {trainer.level}
             </span>
             <span className="hidden items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-sm font-medium text-[#241C18] md:inline-flex" aria-label={`${save.keys.length} alignment keys`}>
@@ -92,7 +92,7 @@ function Frame() {
               {save.keys.length}/4
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-sm font-medium text-[#241C18]" aria-label={`${save.credits} credits`}>
-              <Coins className="h-4 w-4 text-[#9A6A00]" aria-hidden="true" />
+              <Coins className="h-4 w-4 text-[#136E37]" aria-hidden="true" />
               {save.credits}
             </span>
             <button type="button" onClick={toggleSound} aria-pressed={save.sound} aria-label={save.sound ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on'} className={iconBtn}>

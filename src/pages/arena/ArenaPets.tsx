@@ -17,7 +17,7 @@ export default function ArenaPets() {
           Rescue drifters to collect pets. Your partner fights beside you, grows with every battle, and evolves at levels 3 and 6.
         </p>
         <div className="mt-3 max-w-sm">
-          <Bar value={discovered} max={SPECIES.length} color="#26A75C" label="Pets discovered" />
+          <Bar value={discovered} max={SPECIES.length} color="#188F46" label="Pets discovered" />
           <p className="mt-1 text-xs font-semibold text-[#615448]">
             {discovered} of {SPECIES.length} discovered
           </p>
@@ -53,7 +53,7 @@ export default function ArenaPets() {
           const stage = stageOf(pet.level);
           return (
             <li key={species.id}>
-              <Card className={`flex h-full flex-col items-center p-4 text-center ${isActive ? 'ring-4 ring-[#26A75C]/50' : ''}`}>
+              <Card className={`flex h-full flex-col items-center p-4 text-center ${isActive ? 'ring-4 ring-[#188F46]/50' : ''}`}>
                 <PetArt speciesId={species.id} stage={stage} shiny={pet.shiny} size={116} />
                 <h3 className="mt-2 text-lg font-bold text-[#241C18]">{petDisplayName(pet)}</h3>
                 <div className="mt-1 flex flex-wrap justify-center gap-1.5">
@@ -61,11 +61,11 @@ export default function ArenaPets() {
                     {rarity.label}
                   </Chip>
                   <Chip>{ROLE_INFO[species.role].label}</Chip>
-                  <Chip color="#1F8549" bg="#DEFBE9">
+                  <Chip color="#136E37" bg="#DDFBE8">
                     Lv {pet.level}
                   </Chip>
                   {pet.shiny && (
-                    <Chip color="#9A6A00" bg="#FBEBC0">
+                    <Chip color="#136E37" bg="#DDFBE8">
                       Shiny
                     </Chip>
                   )}
@@ -75,7 +75,7 @@ export default function ArenaPets() {
                   <Bar
                     value={pet.level >= MAX_PET_LEVEL ? 1 : pet.xp}
                     max={pet.level >= MAX_PET_LEVEL ? 1 : xpForLevel(pet.level)}
-                    color="#E0A93B"
+                    color="#1FB85A"
                     label={`${species.name} experience`}
                   />
                   <p className="mt-1 text-xs text-[#615448]">{pet.level >= MAX_PET_LEVEL ? 'Max level' : `${pet.xp} / ${xpForLevel(pet.level)} XP`}</p>
@@ -83,7 +83,7 @@ export default function ArenaPets() {
 
                 <ol className="mt-3 flex flex-wrap justify-center gap-1 text-[11px] font-semibold" aria-label="Evolution stages">
                   {species.stages.map((name, i) => (
-                    <li key={name} className={`rounded-full px-2 py-0.5 ${i === stage ? 'bg-[#241814] text-[#FFFFFF]' : i < stage ? 'bg-[#DEFBE9] text-[#1F8549]' : 'bg-[#F3F4F6] text-[#8C7C6D]'}`}>
+                    <li key={name} className={`rounded-full px-2 py-0.5 ${i === stage ? 'bg-[#241814] text-[#FFFFFF]' : i < stage ? 'bg-[#DDFBE8] text-[#136E37]' : 'bg-[#F3F4F6] text-[#8C7C6D]'}`}>
                       {name}
                     </li>
                   ))}

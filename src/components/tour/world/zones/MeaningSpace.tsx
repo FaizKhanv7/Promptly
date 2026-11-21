@@ -27,7 +27,7 @@ function Arrow({ from, to, color, show }: { from: THREE.Vector3; to: THREE.Vecto
 }
 
 // Stop 2: meaning space. A constellation of words grouped by meaning; your
-// tokens fly in and settle beside their neighbours. Then the classic
+// tokens fly in and settle beside their neighbors. Then the classic
 // king − man + woman ≈ queen analogy lights up as real directions in space.
 export default function MeaningSpace({ data, beat, active, reduced }: { data: TourData; beat: number; active: boolean; reduced: boolean }) {
   const refs = useMemo(() => referencePoints(), []);
@@ -87,7 +87,7 @@ export default function MeaningSpace({ data, beat, active, reduced }: { data: To
   return (
     <group position={ZONES.meaning}>
       <group ref={group}>
-        <gridHelper args={[26, 26, '#CDEFD9', '#E3F3E9']} position={[0, -8, 0]} />
+        <gridHelper args={[26, 26, '#BBF7D2', '#E3F3E9']} position={[0, -8, 0]} />
 
         {clusters.map((c) => {
           const info = CATEGORY_LABELS[c];
@@ -123,9 +123,9 @@ export default function MeaningSpace({ data, beat, active, reduced }: { data: To
             <Line key={`l-${i}`} points={[u.pos, u.near]} color={u.theme.fg} lineWidth={2} dashed dashSize={0.25} gapSize={0.18} transparent opacity={0.8} />
           ))}
 
-        <Arrow from={man} to={woman} color="#7C5CE0" show={analogy} />
-        <Arrow from={man} to={king} color="#7C5CE0" show={analogy} />
-        <Arrow from={king} to={queen} color="#26A75C" show={analogy} />
+        <Arrow from={man} to={woman} color="#136E37" show={analogy} />
+        <Arrow from={man} to={king} color="#136E37" show={analogy} />
+        <Arrow from={king} to={queen} color="#188F46" show={analogy} />
         {analogy && (
           <Label3D
             text="king − man + woman ≈ queen"

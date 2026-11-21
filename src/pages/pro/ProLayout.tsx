@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   Menu,
   X,
@@ -7,15 +7,17 @@ import {
   ChevronRight,
   CheckCircle2,
   BookOpen,
-  FlaskConical,
-  Sparkles,
+  LogIn,
+  LogOut,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
+import { useAuth } from '../../context/AuthContext';
 import ProBackdrop from '../../components/pro/ProBackdrop';
 import ModeSwitch from '../../components/ModeSwitch';
 import ThemeToggle from '../../components/ThemeToggle';
-import { useProgress } from '../../context/ProgressContext';
+import { AccessibilityPanel } from '../../components/AccessibilityControls';
+import { useProfile } from '../../context/ProfileContext';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, getMastery, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
 
@@ -40,13 +42,38 @@ export function useProOutlet() {
 
 export default function ProLayout() {
   const { setMode } = useTheme();
-  const { xp } = useProgress();
+  const { user, signOut } = useAuth();
+  const { profile } = useProfile();
   const { t } = useAccessibility();
   const location = useLocation();
-  // The hub and the modules page are full-bleed landings; every other pro page is the 3-column docs layout.
-  const isHub = ['/pro', '/pro/modules', '/pro/dashboard'].includes(location.pathname);
+  const navigate = useNavigate();
+  const isDocs = location.pathname.startsWith('/pro/track/');
+  const showBackdrop = isDocs || ['/pro', '/pro/modules', '/pro/dashboard'].includes(location.pathname);
+  const loginDestination = location.pathname === '/pro/explore/lab' ? '/pro/lab' : '/pro/modules';
+  const sectionLinks = user
+    ? [
+        { to: '/pro/modules', label: t('nav.modules'), end: true },
+        { to: '/pro/lab', label: t('nav.lab'), end: false },
+        { to: '/classroom', label: t('nav.teachers'), end: true },
+      ]
+    : [
+        { to: '/pro', label: t('nav.home'), end: true },
+        { to: '/pro/explore/modules', label: t('nav.modules'), end: true },
+        { to: '/pro/explore/lab', label: t('nav.lab'), end: true },
+      ];
+  const [sessionError, setSessionError] = useState(false);
+
+  async function leavePro() {
+    try {
+      await signOut();
+      navigate('/pro', { replace: true });
+    } catch {
+      setSessionError(true);
+    }
+  }
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [outlineHeadings, setOutlineHeadings] = useState<OutlineHeading[]>([]);
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([
     { label: 'Promptly Pro', to: '/pro' },
@@ -90,6 +117,7 @@ export default function ProLayout() {
   // Close mobile drawer on route change
   useEffect(() => {
     setMobileMenuOpen(false);
+    setNavOpen(false);
   }, [location.pathname]);
 
   const outletContext: ProOutletContextType = {
@@ -98,116 +126,102 @@ export default function ProLayout() {
   };
 
   return (
-    // `isolate` gives this root its own stacking context so the backdrop's
-    // -z-10 sits behind the content but in front of this background.
-    <div className="keep-white relative isolate min-h-screen bg-[var(--pro-bg)] text-[var(--pro-text)] flex flex-col antialiased">
-      <ProBackdrop dim={!isHub} />
-
-      {/* Top Header: neuron's nav treatment (transparent glass bar, wide-tracked wordmark, pill controls) */}
-      <header className="sticky top-0 z-40 h-[69px] border-b border-white/10 bg-black/55 backdrop-blur-md px-6 sm:px-8 md:px-12 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className={`lg:hidden p-1.5 rounded-md text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] hover:bg-white/5 ${isHub ? 'hidden' : ''}`}
-            aria-label="Open sidebar"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-
-          <Link to="/pro" className="flex items-center gap-2 text-white font-light text-lg tracking-wide mr-2 sm:mr-4">
-            <img src="/edupip.png" alt="Promptly Logo" className="w-8 h-8 rounded-lg object-contain" />
-            <span className="font-normal tracking-widest">PROMPTLY</span>
-            <span className="inline-flex items-center leading-none text-[10px] px-2 py-1 rounded-full tracking-widest font-medium bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
-              PRO
-            </span>
-          </Link>
-
-          {/* Breadcrumbs */}
-          <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--pro-text-muted)]">
-            <span className="text-[var(--pro-text-subtle)]">/</span>
-            {breadcrumbs.map((crumb, idx) => {
-              const isLast = idx === breadcrumbs.length - 1;
-              return (
-                <div key={idx} className="flex items-center gap-1.5">
-                  {crumb.to && !isLast ? (
-                    <Link
-                      to={crumb.to}
-                      className="hover:text-[var(--pro-text)] hover:underline truncate max-w-[140px]"
-                    >
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span className={`truncate max-w-[180px] ${isLast ? 'text-[var(--pro-text)] font-medium' : ''}`}>
-                      {crumb.label}
-                    </span>
-                  )}
-                  {!isLast && <span className="text-[var(--pro-text-subtle)]">/</span>}
-                </div>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <nav aria-label="Professional sections" className="hidden xl:flex items-center gap-1 mr-2">
-          {[
-            { to: '/pro', label: t('nav.home'), end: true },
-            { to: '/pro/modules', label: t('nav.modules'), end: false },
-            { to: '/pro/experiment', label: t('nav.lab'), end: false },
-          ].map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `text-sm px-4 py-1.5 rounded-full transition-all duration-300 ${
-                  isActive || (item.to === '/pro/modules' && location.pathname.startsWith('/pro/track'))
-                    ? 'border border-white/60 text-white'
-                    : 'text-white/70 hover:text-white'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-
-          {/* XP Progress Badge */}
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-white/15 text-[var(--pro-accent)]">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--pro-accent)]" />
-            <span>XP: {xp.toLocaleString()}</span>
+    <div className="keep-white relative isolate flex min-h-screen flex-col bg-[var(--pro-bg)] text-[var(--pro-text)] [--pro-nav-height:4.5rem]">
+      {showBackdrop && <ProBackdrop dim={location.pathname !== '/pro'} />}
+      {/* Laid out like the Standard nav (components/Nav.tsx): logo on the left,
+          links and controls together on the right, a menu button below xl. */}
+      <header className="sticky top-0 z-40 border-b border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] backdrop-blur-md">
+        <div className="flex min-h-[var(--pro-nav-height)] items-center justify-between gap-3 px-6 py-4 sm:px-8 md:px-12">
+          <div className="flex min-w-0 items-center gap-2">
+            {isDocs && <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open course outline" className="rounded-lg p-1 text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] lg:hidden"><BookOpen className="h-5 w-5" aria-hidden="true" /></button>}
+            <Link to={user ? '/pro/modules' : '/pro'} aria-label="Promptly Professional" className="group flex shrink-0 items-center gap-2.5 text-lg">
+              <img src="/edupip.png" alt="" className="h-8 w-8 rounded-lg object-contain" />
+              <span className="font-semibold tracking-wider">PROMPTLY</span>
+              <span className="rounded-full border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--pro-accent)]">Pro</span>
+            </Link>
           </div>
 
-          {/* same spot as Standard's "My Dashboard" pill: just left of the mode switch */}
-          <NavLink
-            to="/pro/dashboard"
-            className={({ isActive }) =>
-              `bg-white text-black text-sm font-medium px-5 py-2 rounded-full hover:bg-white/90 transition-all shadow-sm ${
-                isActive ? 'ring-2 ring-sky-400/70' : ''
-              }`
-            }
-          >
-            {t('nav.dashboard')}
-          </NavLink>
+          <div className="hidden items-center gap-1 xl:flex">
+            <nav aria-label="Professional sections" className="flex items-center gap-1">
+              {sectionLinks.map(({ to, label, end }) => (
+                <NavLink key={to} to={to} end={end} className={({ isActive }) => {
+                  const active = isActive || (isDocs && to === '/pro/modules');
+                  return `whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm transition-colors duration-200 2xl:px-3.5 ${active ? 'bg-[var(--pro-accent-bg)] font-medium text-[var(--pro-accent)]' : 'text-[var(--pro-text-muted)] hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]'}`;
+                }}>{label}</NavLink>
+              ))}
+            </nav>
+            {/* Same order as Standard: accessibility, the second icon slot
+                (help there, light/dark here), account, Dashboard, mode switch */}
+            <AccessibilityPanel tone="pro" />
+            <ThemeToggle className="shrink-0 text-[var(--pro-text-muted)] hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]" />
+            <div className="ml-1">
+              {user ? (
+                <div className="flex items-center gap-2 pl-1">
+                  <span className="max-w-[130px] truncate text-xs font-medium text-[var(--pro-text-muted)]" title={profile?.username ?? 'Account'}>{profile?.username ?? 'Account'}</span>
+                  <button type="button" onClick={() => void leavePro()} title="Sign out" className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-[var(--pro-text-muted)] transition-colors hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]"><LogOut className="h-3.5 w-3.5" aria-hidden="true" /> Sign out</button>
+                </div>
+              ) : (
+                <Link to="/login" state={{ from: loginDestination }} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#3EEA80] px-4 py-2 text-sm font-medium text-[#04140A] shadow-sm hover:bg-[#84F1AE]"><LogIn className="h-3.5 w-3.5" aria-hidden="true" /> Sign in</Link>
+              )}
+            </div>
+            {user && (
+              <NavLink to="/pro/dashboard" className="ml-2 rounded-full bg-[#3EEA80] px-5 py-2 text-sm font-medium text-[#04140A] shadow-sm transition-all hover:bg-[#84F1AE]">
+                {t('nav.dashboard')}
+              </NavLink>
+            )}
+            <ModeSwitch className="ml-2" />
+          </div>
 
-          <ThemeToggle className="border border-white/15 text-white/70 hover:text-white hover:border-white/30" />
-          <ModeSwitch />
+          <button
+            type="button"
+            className="relative flex h-10 w-10 items-center justify-center text-[var(--pro-text)] xl:hidden"
+            onClick={() => setNavOpen((open) => !open)}
+            aria-label="Toggle menu"
+            aria-expanded={navOpen}
+          >
+            {navOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
         </div>
+        {sessionError && <p role="alert" className="px-6 pb-2 text-xs text-red-300 sm:px-8 md:px-12">Couldn’t sign out. Try again.</p>}
       </header>
 
-      {/* The hub is neuron's landing: full-bleed, no docs sidebars. Every other pro page is the 3-column docs layout. */}
-      {isHub ? (
-        <div className="flex-1 w-full">
+      {/* Full-screen menu below xl, as in Standard */}
+      {navOpen && (
+        <div className="fixed inset-0 z-[55] overflow-y-auto bg-[var(--pro-bg)] xl:hidden">
+          <button type="button" className="absolute right-6 top-5 flex h-10 w-10 items-center justify-center text-[var(--pro-text)]" onClick={() => setNavOpen(false)} aria-label="Close menu"><X size={24} /></button>
+          <nav aria-label="Professional sections" className="flex min-h-full flex-col items-center justify-center gap-4 px-6 pb-8 pt-20">
+            {sectionLinks.map(({ to, label, end }) => (
+              <NavLink key={to} to={to} end={end} onClick={() => setNavOpen(false)} className={({ isActive }) => `text-2xl font-light transition-colors ${isActive ? 'text-[var(--pro-accent)]' : 'text-[var(--pro-text)] hover:text-[var(--pro-accent)]'}`}>{label}</NavLink>
+            ))}
+            {user && (
+              <NavLink to="/pro/dashboard" onClick={() => setNavOpen(false)} className="mt-4 inline-block rounded-full bg-[#3EEA80] px-8 py-3 text-lg font-medium text-[#04140A] shadow-md">
+                {t('nav.dashboard')}
+              </NavLink>
+            )}
+            <div className="mt-4 flex items-center gap-3">
+              <ModeSwitch size="lg" onSwitch={() => setNavOpen(false)} />
+              <ThemeToggle className="shrink-0 border border-[var(--pro-border)] text-[var(--pro-text)]" />
+            </div>
+            {user ? (
+              <button type="button" onClick={() => { setNavOpen(false); void leavePro(); }} className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--pro-border)] px-6 py-3 text-base font-medium"><LogOut className="h-4 w-4" aria-hidden="true" /> Sign out</button>
+            ) : (
+              <Link to="/login" state={{ from: loginDestination }} onClick={() => setNavOpen(false)} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#3EEA80] px-6 py-3 text-base font-semibold text-[#04140A]"><LogIn className="h-4 w-4" aria-hidden="true" /> Sign in</Link>
+            )}
+          </nav>
+        </div>
+      )}
+
+      {!isDocs ? (
+        <div className="min-w-0 flex-1">
           <Outlet context={outletContext} />
         </div>
       ) : (
       <div className="flex-1 flex w-full max-w-[1440px] mx-auto">
         {/* Left Sidebar (Desktop) */}
-        <aside className="hidden lg:flex h-[calc(100vh-69px)] w-[240px] shrink-0 flex-col border-r border-white/10 bg-black/30 backdrop-blur-sm p-4 sticky top-[69px] text-sm">
+        <aside className="sticky top-[var(--pro-nav-height)] hidden h-[calc(100dvh-var(--pro-nav-height))] w-[240px] shrink-0 flex-col border-r border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-4 text-sm lg:flex">
           <div className="pb-3 mb-3 border-b border-[var(--pro-border)]">
             <NavLink
-              to="/pro"
+              to="/pro/modules"
               end
               className={({ isActive }) =>
                 `flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
@@ -290,24 +304,6 @@ export default function ProLayout() {
             })}
           </div>
 
-          <div className="mt-4 border-t border-[var(--pro-border)] pt-4">
-            <NavLink
-              to="/pro/experiment"
-              className={({ isActive }) =>
-                `group flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-xs font-semibold transition-all ${
-                  isActive
-                    ? 'border-[var(--pro-accent)] bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] shadow-[0_0_18px_rgba(62, 234, 128,0.12)]'
-                    : 'border-[var(--pro-accent-muted)]/50 bg-[var(--pro-bg-secondary)] text-[var(--pro-text)] hover:border-[var(--pro-accent)] hover:bg-[var(--pro-accent-bg)]'
-                }`
-              }
-            >
-              <FlaskConical className="h-4 w-4 shrink-0 text-[var(--pro-accent)]" />
-              <span className="min-w-0">
-                <span className="block">Experiment</span>
-                <span className="mt-0.5 block text-[9px] font-normal tracking-wider text-[var(--pro-text-subtle)] group-hover:text-[var(--pro-text-muted)]">COMPANION LAB</span>
-              </span>
-            </NavLink>
-          </div>
         </aside>
 
         {/* Mobile Slide-in Drawer */}
@@ -332,7 +328,7 @@ export default function ProLayout() {
               </div>
 
               <NavLink
-                to="/pro"
+                to="/pro/modules"
                 end
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center gap-2 px-2.5 py-2 mb-3 rounded-md text-xs font-medium text-[var(--pro-text)] bg-[var(--pro-bg-tertiary)]"
@@ -384,36 +380,32 @@ export default function ProLayout() {
                 ))}
               </div>
 
-              <div className="mt-auto border-t border-[var(--pro-border)] pt-4">
-                <NavLink
-                  to="/pro/experiment"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-xs font-semibold ${
-                      isActive
-                        ? 'border-[var(--pro-accent)] bg-[var(--pro-accent-bg)] text-[var(--pro-accent)]'
-                        : 'border-[var(--pro-accent-muted)]/50 bg-[var(--pro-bg)] text-[var(--pro-text)]'
-                    }`
-                  }
-                >
-                  <FlaskConical className="h-4 w-4 text-[var(--pro-accent)]" />
-                  <span>Experiment</span>
-                </NavLink>
-              </div>
             </div>
           </div>
         )}
 
         {/* Center Content Column */}
-        <main className="flex-1 min-w-0 px-4 sm:px-8 py-8 flex justify-center">
-          <div className={`w-full ${location.pathname.startsWith('/pro/experiment') ? 'max-w-7xl' : 'max-w-3xl'}`}>
+        <div className="flex flex-1 justify-center px-4 py-8 sm:px-8 min-w-0">
+          <div className="w-full max-w-3xl min-w-0">
+            {breadcrumbs.length > 1 && (
+              <nav aria-label="Breadcrumb" className="mb-4">
+                <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pro-text-muted)]">
+                  {breadcrumbs.map((crumb, index) => (
+                    <li key={crumb.label} className="inline-flex items-center gap-2">
+                      {index > 0 && <ChevronRight className="h-3 w-3" aria-hidden="true" />}
+                      {crumb.to && index < breadcrumbs.length - 1 ? <Link className="hover:underline" to={crumb.to === '/pro' ? '/pro/modules' : crumb.to}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
             <Outlet context={outletContext} />
           </div>
-        </main>
+        </div>
 
         {/* Right "On This Page" Outline (Desktop only, hidden on smaller screens) */}
-        <aside className="hidden xl:block w-[200px] shrink-0 p-4 sticky top-[69px] max-h-[calc(100vh-69px)] overflow-y-auto text-xs">
-          {!location.pathname.startsWith('/pro/experiment') && outlineHeadings.length > 0 && (
+        <aside className="sticky top-[var(--pro-nav-height)] hidden max-h-[calc(100dvh-var(--pro-nav-height))] w-[200px] shrink-0 overflow-y-auto p-4 text-xs xl:block">
+          {outlineHeadings.length > 0 && (
             <div className="space-y-2">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">
                 On this page

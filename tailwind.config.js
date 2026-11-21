@@ -2,27 +2,29 @@ import plugin from 'tailwindcss/plugin';
 
 /** @type {import('tailwindcss').Config} */
 
-// Both modes remap every blue-ish Tailwind family to a green ramp (Standard's
-// sage ramp, Professional's brain-mint ramp; see html.pro-mode in ThemeContext).
-// The remapped families read CSS variables so one class like `text-sky-400`
-// resolves per mode; the plugin below emits both sets.
+// The site uses three colours: ink (#241C18), white, and the brain's green
+// (#3EEA80). Every chromatic Tailwind family resolves to shades of that green,
+// except the red family, which resolves to ink shades so "wrong" still reads
+// differently from "right". The remapped families read CSS variables so one
+// class like `text-sky-400` resolves per mode; the plugin below emits both sets.
 
+// Standard (light) mode: the brain-green ramp, with each shade matched by
+// luminance to the old ramp so text keeps at least the same contrast on white.
 const GREEN = {
-  50: '#F0FBF4',
-  100: '#DCF6E6',
-  200: '#B8EDCD',
-  300: '#8BE3AE',
-  400: '#5ADC8C',
-  500: '#36C672',
-  600: '#26A75C',
-  700: '#1F8549',
-  800: '#1B673B',
-  900: '#174F31',
-  950: '#0B2A1A',
+  50: '#F0FDF5',
+  100: '#DDFBE8',
+  200: '#BBF7D2',
+  300: '#84F1AE',
+  400: '#3EEA80',
+  500: '#1FB85A',
+  600: '#188F46',
+  700: '#136E37',
+  800: '#0F5230',
+  900: '#062C18',
+  950: '#062C18',
 };
 
-// Professional mode is green too: every blue-ish family resolves to this ramp,
-// centred on the brain's mint (#3EEA80, the 400 shade).
+// Professional (dark) mode: the brain-green ramp itself, centred on #3EEA80.
 const PRO_GREEN = {
   50: '#F0FDF5',
   100: '#DDFBE8',
@@ -37,7 +39,25 @@ const PRO_GREEN = {
   950: '#062C18',
 };
 
+// Errors and warnings in reds become warm ink shades, matched by luminance.
+const INK = {
+  50: '#F7F4F2',
+  100: '#EDE8E4',
+  200: '#DCD4CE',
+  300: '#DCD4CE',
+  400: '#968A81',
+  500: '#6F635B',
+  600: '#6F635B',
+  700: '#4F443D',
+  800: '#4F443D',
+  900: '#3A302A',
+  950: '#241C18',
+};
+
+// Warm families (red, amber, orange, yellow, purple, pink...) keep Tailwind's
+// natural colours: games, right/wrong feedback and errors read as they should.
 const REMAPPED_FAMILIES = ['green', 'emerald', 'lime', 'teal', 'sky', 'blue', 'cyan', 'indigo'];
+const INK_FAMILIES = [];
 
 const hexToRgb = (hex) => {
   const n = parseInt(hex.slice(1), 16);
@@ -50,14 +70,18 @@ const rampVars = (family, ramp) =>
 const familyColors = (family) =>
   Object.fromEntries(Object.keys(GREEN).map((shade) => [shade, `rgb(var(--c-${family}-${shade}) / <alpha-value>)`]));
 
+const inkVars = Object.assign({}, ...INK_FAMILIES.map((family) => rampVars(family, INK)));
+
 const standardVars = {
   ...Object.assign({}, ...REMAPPED_FAMILIES.map((family) => rampVars(family, GREEN))),
+  ...inkVars,
   '--c-neuron': hexToRgb('#FFFFFF'),
   '--c-neuron-black': hexToRgb('#FFFFFF'),
 };
 
 const professionalVars = {
   ...Object.assign({}, ...REMAPPED_FAMILIES.map((family) => rampVars(family, PRO_GREEN))),
+  ...inkVars,
   // "neuron" theme: deep green fading to black
   '--c-neuron': hexToRgb('#0A3D1F'),
   '--c-neuron-black': hexToRgb('#000000'),
@@ -66,9 +90,14 @@ const professionalVars = {
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
+    fontFamily: {
+      sans: 'var(--font-ui)',
+      serif: 'var(--font-ui)',
+      mono: 'var(--font-code)',
+    },
     extend: {
       colors: {
-        ...Object.fromEntries(REMAPPED_FAMILIES.map((family) => [family, familyColors(family)])),
+        ...Object.fromEntries([...REMAPPED_FAMILIES, ...INK_FAMILIES].map((family) => [family, familyColors(family)])),
         tan: {
           50: '#FFFFFF',
           100: '#FFFFFF',
@@ -88,9 +117,9 @@ export default {
           hover: '#3D2A23',
         },
         sage: {
-          DEFAULT: '#6DC18D',
-          dark: '#317F4F',
-          light: '#D7F0E1',
+          DEFAULT: '#1FB85A',
+          dark: '#136E37',
+          light: '#DDFBE8',
         },
         neuron: {
           DEFAULT: 'rgb(var(--c-neuron) / <alpha-value>)',

@@ -9,6 +9,7 @@ import { buildQuestionAttempt, type BankId, type BankRotation } from '../../lib/
 import { commitRotation, getQuestions, pickBankForNewAttempt } from '../../lib/gameBanks';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { recordLearning } from '../../lib/learningEvents';
+import PipTutor from './PipTutor';
 import LessonAssist from './LessonAssist';
 
 export type QuizResponse = { questionId: string; selectedIndex: number; isCorrect: boolean };
@@ -65,7 +66,10 @@ export default function QuizStep({ module: mod, passingScore, unlocked, bestAtte
     </div></div>;
   }
 
-  return <div className="max-w-xl">
+  // Pip gets the question as this learner sees it, and their pick (if any) in that same order.
+  const pickedOriginal = state.selected === null ? undefined : state.selected;
+  return <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,22rem)] lg:items-start">
+    <div className="max-w-xl">
     <p className="mb-3 text-sm text-sky-200">Pass this quiz with at least {Math.ceil(passingScore * order.length)} of {order.length} correct.</p>
     <div className="flex items-center gap-1.5 mb-6">{order.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < index ? 'bg-sky-400' : i === index ? 'bg-sky-300/60' : 'bg-white/10'}`} />)}</div>
     <AnimatePresence mode="wait"><motion.div key={question.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
@@ -86,5 +90,9 @@ export default function QuizStep({ module: mod, passingScore, unlocked, bestAtte
         <div className="flex justify-end mt-6"><button type="button" onClick={handleNext} className="inline-flex items-center gap-2 bg-white text-black text-sm px-5 py-2 rounded-full hover:bg-white/90">{isLast ? 'Finish quiz' : 'Next question'}</button></div>
       </div>}
     </motion.div></AnimatePresence>
+    </div>
+    <div className="lg:sticky lg:top-24 lg:h-[560px]">
+      <PipTutor key={question.id} moduleId={mod.id} questionId={question.id} question={{ prompt: question.prompt, choices: question.choices }} choiceIndex={pickedOriginal} />
+    </div>
   </div>;
 }

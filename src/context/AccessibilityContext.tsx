@@ -6,23 +6,30 @@ import { accountStorageKey } from '../lib/accountStorage';
 
 const STORAGE_KEY = 'neuron-accessibility-v2';
 
-// High Contrast and the dyslexia-friendly font used to be opt-in toggles
-// here. They're now permanent site defaults instead — forced on for every
-// visitor with no setting to turn them back off — because dim low-opacity
-// text and a harder-to-read body font are legibility problems for everyone,
-// not preferences some visitors should have to know to enable. Only
-// Light Mode and Language stay as real per-account preferences. Standard and
-// Pro each remember their own: Standard is designed light, Pro dark.
+// Per-account display preferences. Standard and Pro each remember their own
+// light/dark choice (Standard is designed light, Pro dark).
+export const FONT_SCALES = [90, 100, 112, 125, 140] as const;
+
 type Prefs = {
   lightMode: boolean;
   proLightMode: boolean;
   language: Language;
+  /** Root font size as a percentage; every rem-based size follows it. */
+  fontScale: number;
+  highContrast: boolean;
+  reduceMotion: boolean;
+  /** Lexend instead of Plus Jakarta Sans, for easier reading. */
+  dyslexiaFont: boolean;
 };
 
 const DEFAULT_PREFS: Prefs = {
   lightMode: true,
   proLightMode: false,
   language: 'en',
+  fontScale: 100,
+  highContrast: false,
+  reduceMotion: false,
+  dyslexiaFont: false,
 };
 
 function loadPrefs(): Prefs {
@@ -31,10 +38,15 @@ function loadPrefs(): Prefs {
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw);
     const language: Language = ['en', 'es', 'zh', 'hi'].includes(parsed.language) ? parsed.language : 'en';
+    const scale = Number(parsed.fontScale);
     return {
       lightMode: parsed.lightMode !== undefined ? Boolean(parsed.lightMode) : true,
       proLightMode: Boolean(parsed.proLightMode),
       language,
+      fontScale: (FONT_SCALES as readonly number[]).includes(scale) ? scale : 100,
+      highContrast: Boolean(parsed.highContrast),
+      reduceMotion: Boolean(parsed.reduceMotion),
+      dyslexiaFont: Boolean(parsed.dyslexiaFont),
     };
   } catch {
     return DEFAULT_PREFS;
@@ -42,9 +54,11 @@ function loadPrefs(): Prefs {
 }
 
 type AccessibilityContextValue = Prefs & {
-  readonly highContrast: true;
-  readonly dyslexiaFont: true;
   setLightMode: (value: boolean) => void;
+  setFontScale: (value: number) => void;
+  setHighContrast: (value: boolean) => void;
+  setReduceMotion: (value: boolean) => void;
+  setDyslexiaFont: (value: boolean) => void;
   setProLightMode: (value: boolean) => void;
   setLanguage: (value: Language) => void;
   t: (key: TranslationKey) => string;
@@ -62,11 +76,18 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       window.localStorage.setItem(accountStorageKey(STORAGE_KEY), JSON.stringify(prefs));
+      // public/theme-init.js applies the theme before React loads, when the
+      // account is not known yet, so it reads this browser-wide copy of the
+      // last-used choice. Without it, dark mode flashed light on every load.
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     } catch {
       // Private browsing / storage disabled: preference just won't persist.
     }
     const root = document.documentElement;
-    root.classList.add('dyslexia-font');
+    root.classList.toggle('high-contrast', prefs.highContrast);
+    root.classList.toggle('reduce-motion', prefs.reduceMotion);
+    root.classList.toggle('dyslexia-font', prefs.dyslexiaFont);
+    root.style.fontSize = prefs.fontScale === 100 ? '' : `${prefs.fontScale}%`;
     root.lang = prefs.language;
   }, [prefs]);
 
@@ -78,9 +99,11 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
 
   const value: AccessibilityContextValue = {
     ...prefs,
-    highContrast: true,
-    dyslexiaFont: true,
     setLightMode: (lightMode) => setPrefs((p) => ({ ...p, lightMode })),
+    setFontScale: (fontScale) => setPrefs((p) => ({ ...p, fontScale })),
+    setHighContrast: (highContrast) => setPrefs((p) => ({ ...p, highContrast })),
+    setReduceMotion: (reduceMotion) => setPrefs((p) => ({ ...p, reduceMotion })),
+    setDyslexiaFont: (dyslexiaFont) => setPrefs((p) => ({ ...p, dyslexiaFont })),
     setProLightMode: (proLightMode) => setPrefs((p) => ({ ...p, proLightMode })),
     setLanguage: (language) => setPrefs((p) => ({ ...p, language })),
     t: (key) => translate(key, prefs.language),

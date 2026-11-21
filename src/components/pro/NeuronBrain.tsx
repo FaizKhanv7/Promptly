@@ -191,7 +191,7 @@ export default function NeuronBrain({ fade }: { fade?: BrainFade }) {
         <mesh geometry={brainGeometry}>
           <meshStandardMaterial
             ref={(m) => track(m, shellMats.current)}
-            color="#1F8549"
+            color="#136E37"
             transparent
             opacity={SHELL_OPACITY}
             roughness={1}
@@ -229,7 +229,7 @@ export default function NeuronBrain({ fade }: { fade?: BrainFade }) {
         <lineSegments geometry={linkGeometry}>
           <lineBasicMaterial
             ref={(m) => track(m, shellMats.current)}
-            color="#67EE9B"
+            color="#84F1AE"
             transparent
             opacity={LINK_OPACITY}
             blending={THREE.AdditiveBlending}

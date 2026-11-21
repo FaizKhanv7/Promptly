@@ -18,7 +18,7 @@ function shuffle<T>(items: T[]): T[] {
   return out;
 }
 
-/** Nearest difficulties first: the wanted tier, then neighbours. */
+/** Nearest difficulties first: the wanted tier, then neighbors. */
 function tierOrder(wanted: Difficulty): Difficulty[] {
   const i = DIFFICULTIES.indexOf(wanted);
   return [...DIFFICULTIES].sort((a, b) => Math.abs(DIFFICULTIES.indexOf(a) - i) - Math.abs(DIFFICULTIES.indexOf(b) - i));
@@ -49,7 +49,7 @@ function serve(q: ArenaQuestion): Served {
 }
 
 function definitionQuestion(term: Definition): ArenaQuestion {
-  // Wrong choices come from the same module first, so they're plausible neighbours rather than random terms.
+  // Wrong choices come from the same module first, so they're plausible neighbors rather than random terms.
   const sameModule = shuffle(DEFINITIONS.filter((d) => d.id !== term.id && d.topic === term.topic));
   const elsewhere = shuffle(DEFINITIONS.filter((d) => d.id !== term.id && d.topic !== term.topic));
   const others = [...sameModule, ...elsewhere].slice(0, 3);

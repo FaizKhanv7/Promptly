@@ -5,6 +5,7 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { MapPin, Navigation2, X } from 'lucide-react';
+import { UI_FONT } from '../../lib/typography';
 import { DISTRICTS, ENTITIES, GRID, MAP_H, MAP_W, PADS, districtAt, type Gates } from './map';
 import { MAP_COLORS } from './palette';
 import { btnPrimary } from '../ui';
@@ -41,7 +42,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
     c.setLineDash([8, 6]);
     for (const d of DISTRICTS) c.strokeRect(d.x1 * PX, d.y1 * PX, (d.x2 - d.x1 + 1) * PX, (d.y2 - d.y1 + 1) * PX);
     c.setLineDash([]);
-    c.font = '800 17px Lexend, system-ui, sans-serif';
+    c.font = `800 17px ${UI_FONT}`;
     c.textAlign = 'center';
     for (const d of DISTRICTS) {
       const cx = ((d.x1 + d.x2 + 1) / 2) * PX;

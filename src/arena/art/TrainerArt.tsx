@@ -21,7 +21,7 @@ const OUT = '#203829';
 const HAIR = '#4A3626';
 
 // The player is a young AI engineer: headgear sits on top of short hair, the
-// "robe" slot is a hoodie or jacket, and the "wand" slot is the glow colour
+// "robe" slot is a hoodie or jacket, and the "wand" slot is the glow color
 // of the handheld tablet used to run programs.
 
 function Hair() {
@@ -111,7 +111,7 @@ function TrainerSvg({ equipped = DEFAULT_EQUIPPED, size = 120, className, castin
       <circle cx="40" cy="58" r="3" fill="#F0A8A0" opacity="0.7" />
       <circle cx="64" cy="58" r="3" fill="#F0A8A0" opacity="0.7" />
       <Headgear id={hat.id} color={hat.color} />
-      {/* arm and handheld tablet; its screen glows in the chosen cursor colour */}
+      {/* arm and handheld tablet; its screen glows in the chosen cursor color */}
       <path d="M76 86 Q86 80 88 68" fill="none" stroke={robe.color} strokeWidth="9" strokeLinecap="round" />
       <path d="M76 86 Q86 80 88 68" fill="none" stroke={OUT} strokeWidth="1.6" strokeLinecap="round" opacity="0.4" />
       {casting && <circle cx="95" cy="58" r="17" fill={wand.color} opacity="0.32" />}

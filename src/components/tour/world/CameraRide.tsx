@@ -65,7 +65,7 @@ export default function CameraRide({ t, frame, reduced, onFlying }: Props) {
     const { pos, look, ahead } = tmp.current;
     CURVE.getPoint(Math.min(1, Math.max(0, cur.current)), pos);
     look.copy(lookAt(cur.current));
-    // While travelling, look down the road ahead.
+    // While traveling, look down the road ahead.
     if (speed > 0.001 && f) {
       const dir = Math.sign(f.to - f.from);
       CURVE.getPoint(Math.min(1, Math.max(0, cur.current + dir * 0.018)), ahead);

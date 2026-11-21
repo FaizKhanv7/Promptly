@@ -13,7 +13,7 @@ import { ThemeProvider } from './context/ThemeContext';
 function AccountProviders() {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
-  if (loading) return <div className={`min-h-screen ${pathname === '/tour' ? 'bg-[#091A12]' : 'bg-[#FAF8F5]'}`} />;
+  if (loading) return <div className={`min-h-screen ${pathname === '/tour' ? 'bg-[#091A12]' : 'bg-[#FFFFFF]'}`} />;
   const accountKey = user?.id ?? 'guest';
   return <ThemeProvider key={accountKey}>
     <AccessibilityProvider key={accountKey}>

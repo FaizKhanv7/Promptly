@@ -13,15 +13,15 @@ export default function NewsFeedStrip() {
   const isHovered = useRef(false);
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     getHeadlines().then((result) => {
-      if (cancelled) return;
+      if (canceled) return;
       setHeadlines(result.headlines);
       setFetchedAt(result.fetchedAt);
       setIsFallback(result.isFallback);
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, []);
 

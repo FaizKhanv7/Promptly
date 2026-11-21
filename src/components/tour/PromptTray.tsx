@@ -31,7 +31,7 @@ export default function PromptTray({ draft, setDraft, onLaunch, reduced }: Props
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className="rounded-3xl border border-[#E5E7EB] bg-[rgba(255,255,255,0.92)] p-4 shadow-[0_24px_60px_-34px_rgba(36,28,24,0.35)] backdrop-blur-sm"
     >
-      <div className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#317F4F]">
+      <div className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#136E37]">
         <Sparkles className="h-3.5 w-3.5" /> Your prompt
       </div>
       <form
@@ -41,7 +41,7 @@ export default function PromptTray({ draft, setDraft, onLaunch, reduced }: Props
         }}
         className="relative"
       >
-        <div className="flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] p-1.5 pl-4 transition-shadow focus-within:border-[#67B986] focus-within:shadow-[0_0_0_3px_rgba(103,185,134,0.25)]">
+        <div className="flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] p-1.5 pl-4 transition-shadow focus-within:border-[#1FB85A] focus-within:shadow-[0_0_0_3px_rgba(31,184,90,0.25)]">
           <input
             autoFocus
             value={draft}
@@ -67,7 +67,7 @@ export default function PromptTray({ draft, setDraft, onLaunch, reduced }: Props
                   key={i}
                   className="inline-block whitespace-pre"
                   initial={{ x: 0, y: 0, opacity: 1 }}
-                  animate={{ x: 560 + Math.sin(i) * 40, y: -160 + Math.cos(i * 1.7) * 60, opacity: 0, scale: 0.4, color: '#26A75C' }}
+                  animate={{ x: 560 + Math.sin(i) * 40, y: -160 + Math.cos(i * 1.7) * 60, opacity: 0, scale: 0.4, color: '#188F46' }}
                   transition={{ duration: 0.85, delay: i * 0.012, ease: [0.6, 0, 0.4, 1] }}
                 >
                   {ch}
@@ -85,8 +85,8 @@ export default function PromptTray({ draft, setDraft, onLaunch, reduced }: Props
             onClick={() => setDraft(preset.prompt)}
             className={`rounded-full border px-3 py-1 text-xs font-medium transition-all ${
               draft === preset.prompt
-                ? 'border-[#8BE3AE] bg-[#DEFBE9] text-[#1B673B]'
-                : 'border-[#E5E7EB] bg-[#FFFFFF] text-[#63564A] hover:border-[#B9E3C9] hover:text-[#241C18]'
+                ? 'border-[#84F1AE] bg-[#DDFBE8] text-[#0F5230]'
+                : 'border-[#E5E7EB] bg-[#FFFFFF] text-[#63564A] hover:border-[#84F1AE] hover:text-[#241C18]'
             }`}
           >
             {preset.label}

@@ -18,6 +18,9 @@ export type TranslationKey =
   | 'nav.home'
   | 'nav.modules'
   | 'nav.tour'
+  | 'nav.calendar'
+  | 'nav.practice'
+  | 'nav.teachers'
   | 'nav.blasts'
   | 'nav.companion'
   | 'nav.challenges'
@@ -53,8 +56,6 @@ export type TranslationKey =
   | 'settings.lightModeHint'
   | 'settings.highContrast'
   | 'settings.highContrastHint'
-  | 'settings.dyslexiaFont'
-  | 'settings.dyslexiaFontHint'
   | 'settings.alwaysOn'
   | 'settings.language'
   | 'settings.languageHint'
@@ -65,6 +66,9 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
   'nav.home': { en: 'Home', es: 'Inicio', zh: '首页', hi: 'होम' },
   'nav.modules': { en: 'Modules', es: 'Módulos', zh: '模块', hi: 'मॉड्यूल' },
   'nav.tour': { en: 'AI Tour', es: 'Tour de IA', zh: 'AI 之旅', hi: 'एआई टूर' },
+  'nav.calendar': { en: 'Study planner', es: 'Planificador', zh: '学习计划', hi: 'अध्ययन योजना' },
+  'nav.practice': { en: 'Practice', es: 'Práctica', zh: '练习', hi: 'अभ्यास' },
+  'nav.teachers': { en: 'Teachers', es: 'Docentes', zh: '教师', hi: 'शिक्षक' },
   'nav.blasts': { en: 'Blasts', es: 'Blasts', zh: '快讯', hi: 'ब्लास्ट्स' },
   'nav.companion': { en: 'Companion', es: 'Compañero', zh: 'AI 伙伴', hi: 'साथी' },
   'nav.challenges': { en: 'Challenges', es: 'Desafíos', zh: '挑战', hi: 'चुनौतियाँ' },
@@ -87,7 +91,7 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
   'hero.startLearning': { en: 'Start Learning', es: 'Empezar a aprender', zh: '开始学习', hi: 'सीखना शुरू करें' },
   'hero.goToDashboard': { en: 'Go to Dashboard', es: 'Ir al panel', zh: '前往仪表板', hi: 'डैशबोर्ड पर जाएँ' },
   'hero.free': { en: '100% Free & Open', es: '100% gratis y abierto', zh: '100% 免费开放', hi: '100% मुफ़्त और खुला' },
-  'hero.noAccount': { en: 'Explore without an account', es: 'Explora sin cuenta', zh: '无需账号即可探索', hi: 'बिना खाते के सीखें' },
+  'hero.noAccount': { en: 'Free account, progress synced', es: 'Cuenta gratis, progreso sincronizado', zh: '免费账号，进度同步', hi: 'मुफ़्त खाता, प्रगति सिंक' },
   'hero.sourced': { en: 'Sourced & Non-profit', es: 'Con fuentes y sin fines de lucro', zh: '有据可查 · 非营利', hi: 'स्रोत-आधारित और गैर-लाभकारी' },
   'news.heading': { en: 'AI in the news', es: 'La IA en las noticias', zh: '人工智能新闻', hi: 'ख़बरों में एआई' },
 
@@ -133,13 +137,6 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
     es: 'Aclara el texto tenue y los bordes débiles en todo el sitio. Siempre activo para todos: no tiene interruptor para desactivarlo.',
     zh: '让全站的暗淡文字和边框更清晰。对所有人始终开启,没有关闭开关。',
     hi: 'साइट भर में हल्के टेक्स्ट और बॉर्डर को उज्जवल करता है। यह सभी के लिए हमेशा चालू रहता है — इसे बंद करने का कोई विकल्प नहीं है।',
-  },
-  'settings.dyslexiaFont': { en: 'Dyslexia-Friendly Font', es: 'Fuente apta para dislexia', zh: '阅读障碍友好字体', hi: 'डिस्लेक्सिया-अनुकूल फ़ॉन्ट' },
-  'settings.dyslexiaFontHint': {
-    en: 'Switches body text to Lexend, a typeface studied for reading proficiency. Always on for everyone — there is no off switch.',
-    es: 'Cambia el texto a Lexend, una tipografía estudiada por mejorar la lectura. Siempre activo para todos: no tiene interruptor para desactivarlo.',
-    zh: '将正文字体切换为 Lexend,一种经过阅读能力研究的字体。对所有人始终开启,没有关闭开关。',
-    hi: 'मुख्य टेक्स्ट को Lexend में बदलता है, जो पठन दक्षता के लिए अध्ययन किया गया फ़ॉन्ट है। यह सभी के लिए हमेशा चालू रहता है — इसे बंद करने का कोई विकल्प नहीं है।',
   },
   'settings.alwaysOn': { en: 'Always on', es: 'Siempre activo', zh: '始终开启', hi: 'हमेशा चालू' },
   'settings.language': { en: 'Language', es: 'Idioma', zh: '语言', hi: 'भाषा' },

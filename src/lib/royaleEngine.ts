@@ -217,7 +217,7 @@ export function playCard(e: Engine, side: Side, handIndex: number, x: number, y:
         born: e.time,
       });
     }
-    addEffect(e, { kind: 'ring', x: cx, y: cy, color: side === 'player' ? '#5aa9ff' : '#ff7b7b', ttl: 0.45, radius: 9 });
+    addEffect(e, { kind: 'ring', x: cx, y: cy, color: side === 'player' ? '#1fb85a' : '#968a81', ttl: 0.45, radius: 9 });
   } else {
     castSpell(e, card, side, cx, cy);
   }
@@ -262,7 +262,7 @@ function hitTower(e: Engine, tower: Tower, amount: number) {
   if (tower.hp <= 0) {
     tower.hp = 0;
     tower.alive = false;
-    addEffect(e, { kind: 'ring', x: tower.x, y: tower.y, color: '#ffd166', ttl: 0.8, radius: tower.king ? 18 : 13 });
+    addEffect(e, { kind: 'ring', x: tower.x, y: tower.y, color: '#84f1ae', ttl: 0.8, radius: tower.king ? 18 : 13 });
   }
 }
 
@@ -289,7 +289,7 @@ export function stepEngine(e: Engine, dt: number, rand: Rand = Math.random) {
     if (best) {
       hit(e, best, tower.damage);
       tower.cooldown = tower.attackMs;
-      addEffect(e, { kind: 'shot', x: tower.x, y: tower.y - 6, x2: best.x, y2: best.y, color: tower.side === 'player' ? '#8fc4ff' : '#ff9a9a', ttl: 0.14 });
+      addEffect(e, { kind: 'shot', x: tower.x, y: tower.y - 6, x2: best.x, y2: best.y, color: tower.side === 'player' ? '#3eea80' : '#dcd4ce', ttl: 0.14 });
     }
   }
 
@@ -350,7 +350,7 @@ function stepUnit(e: Engine, u: Unit, dt: number) {
   if (distance <= reach) {
     if (u.cooldown > 0) return;
     u.cooldown = ATTACK_MS;
-    if (ranged) addEffect(e, { kind: 'shot', x: u.x, y: u.y, x2: tx, y2: ty, color: u.side === 'player' ? '#8fc4ff' : '#ff9a9a', ttl: 0.12 });
+    if (ranged) addEffect(e, { kind: 'shot', x: u.x, y: u.y, x2: tx, y2: ty, color: u.side === 'player' ? '#3eea80' : '#dcd4ce', ttl: 0.12 });
     if (targetUnit) {
       hit(e, targetUnit, u.damage);
       if (u.splashRadius) {

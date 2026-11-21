@@ -131,7 +131,7 @@ export default function AttentionRing({
               <Label3D text={`${Math.round(w * 100)}%`} height={0.38} position={[0, -1.6, 0]} billboard style={{ fg: '#75685B', weight: 500 }} />
             )}
             {isFocus && (
-              <Label3D text="THINKING" height={0.36} position={[0, 1.05, 0]} billboard style={{ fg: '#FFFFFF', bg: '#1F8549', weight: 600 }} />
+              <Label3D text="THINKING" height={0.36} position={[0, 1.05, 0]} billboard style={{ fg: '#FFFFFF', bg: '#136E37', weight: 600 }} />
             )}
           </group>
         );

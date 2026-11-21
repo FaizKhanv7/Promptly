@@ -1,4 +1,5 @@
 import { MODULES, STEP_ORDER, XP } from '../data/modules';
+import { PRO_LAB_TOOLS, proLabToolPath } from '../data/proLabTools';
 import { supabase } from './supabase';
 
 export type Classroom = {
@@ -6,6 +7,7 @@ export type Classroom = {
   teacher_id: string;
   name: string;
   join_code: string;
+  join_code_expires_at?: string;
   created_at: string;
 };
 
@@ -34,6 +36,12 @@ export type ClassroomSnapshot = {
   questionAttempts: { user_id: string; module_id: string; question_id: string; is_correct: boolean }[];
   arenaAttempts: { user_id: string; level_id: string; found: boolean }[];
 };
+
+export const CLASSROOM_LABS = PRO_LAB_TOOLS.map((tool) => ({ ...tool, path: proLabToolPath(tool.id) }));
+
+export function classroomJoinPath(code: string) {
+  return `/explore/teachers?${new URLSearchParams({ join: code })}#classroom`;
+}
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured for this deployment.');
@@ -94,7 +102,7 @@ export async function getStudentClassrooms(userId: string) {
 export async function joinClassroom(joinCode: string) {
   const client = requireClient();
   const { data, error } = await client.rpc('join_classroom', { p_join_code: joinCode.trim().toUpperCase() });
-  if (error) throw error;
+  if (error) throw new Error(error.message);
   // The database returns null for any unknown or expired code (deliberately uniform).
   if (!data) throw new Error('That join code did not work. Check it, or ask your teacher for a new one.');
   return data as string;
@@ -149,7 +157,7 @@ export async function createAssignment(input: Omit<ClassroomAssignment, 'id' | '
 export async function getTeacherClassroomSnapshot(classroomId: string): Promise<ClassroomSnapshot> {
   const client = requireClient();
   const [{ data: memberships, error: membershipError }, { data: assignments, error: assignmentError }] = await Promise.all([
-    client.from('classroom_members').select('student_id, profiles ( display_name, last_active_at )').eq('classroom_id', classroomId),
+    client.from('classroom_members').select('student_id').eq('classroom_id', classroomId),
     client.from('assignments').select('*').eq('classroom_id', classroomId).order('due_date', { ascending: true, nullsFirst: false }),
   ]);
   if (membershipError) throw membershipError;
@@ -159,21 +167,24 @@ export async function getTeacherClassroomSnapshot(classroomId: string): Promise<
     return { students: [], assignments: (assignments ?? []) as ClassroomAssignment[], questionAttempts: [], arenaAttempts: [] };
   }
 
-  const [{ data: progressRows, error: progressError }, { data: questions, error: questionError }, { data: arena, error: arenaError }] = await Promise.all([
+  const [{ data: profiles, error: profileError }, { data: progressRows, error: progressError }, { data: questions, error: questionError }, { data: arena, error: arenaError }] = await Promise.all([
+    client.from('profiles').select('id, display_name, last_active_at').in('id', studentIds),
     client.from('step_completions').select('user_id, module_id, step_id, completed_at').in('user_id', studentIds),
     client.from('quiz_question_attempts').select('user_id, module_id, question_id, is_correct').in('user_id', studentIds),
     client.from('arena_attempts').select('user_id, level_id, found').in('user_id', studentIds),
   ]);
+  if (profileError) throw profileError;
   if (progressError) throw progressError;
   if (questionError) throw questionError;
   if (arenaError) throw arenaError;
 
-  const students = (memberships ?? []).map((member) => {
-    const profile = member.profiles as unknown as { display_name: string; last_active_at: string | null } | null;
-    const rows = (progressRows ?? []).filter((row) => row.user_id === member.student_id);
+  const profilesById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+  const students = studentIds.map((studentId) => {
+    const profile = profilesById.get(studentId);
+    const rows = (progressRows ?? []).filter((row) => row.user_id === studentId);
     const progress = calculateProgress(rows);
     return {
-      id: member.student_id as string,
+      id: studentId,
       displayName: profile?.display_name ?? 'Unnamed student',
       xp: progress.xp,
       completion: progress.completion,

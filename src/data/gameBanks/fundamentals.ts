@@ -499,7 +499,7 @@ export const banks: ModuleBankData = {
         correctIndex: 0,
         explanation:
           'Generative AI produces new content such as text, images, audio or code. Sorting, ranking and predicting routes are classifying or optimizing tasks rather than creating something new.',
-        origin: { kind: 'article', ref: 'article:generative-ai-llms', excerpt: 'Generative AI produces new content (text, images, audio, code) rather than just classifying or sorting things.' },
+        origin: { kind: 'article', ref: 'article:generative-ai-llms', excerpt: 'Generative AI produces content such as text, images, audio, or code.' },
         objective: 'Explain how LLMs generate text by predicting what comes next.',
         difficulty: 'medium',
       },

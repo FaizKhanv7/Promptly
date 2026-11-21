@@ -1,6 +1,6 @@
 import { recordLearning } from '../../lib/learningEvents';
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { Suspense, useEffect, useState } from 'react';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import {
   Clock,
   CheckCircle2,
@@ -11,9 +11,18 @@ import {
   Award,
   Check,
   Copy,
+  FlaskConical,
   RotateCcw,
+  Lightbulb,
+  ListChecks,
 } from 'lucide-react';
+import { LESSON_FIGURES } from '../../components/pro/figures';
+import { PRO_LESSON_EXTRAS } from '../../data/proLessonExtras';
+import { PRO_TRY_IT } from '../../data/proTryIt';
+import TryIt from '../../components/pro/TryIt';
+import PipTutor from '../../components/lesson/PipTutor';
 import { PRO_TRACKS } from '../../data/proTracks';
+import { PRO_LAB_TOOLS, proLabToolPath } from '../../data/proLabTools';
 import {
   loadProProgress,
   markProLessonVisited,
@@ -26,20 +35,9 @@ import {
 import { useProgress } from '../../context/ProgressContext';
 import { useProOutlet } from './ProLayout';
 
-const TokenizerVisualizer = lazy(() => import('../../components/pro/TokenizerVisualizer'));
-const NextWordPredictor = lazy(() => import('../../components/pro/NextWordPredictor'));
-const TrainAModelLab = lazy(() => import('../../components/pro/TrainAModelLab'));
-
-function LabLoading() {
-  return (
-    <div className="rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-5 text-xs text-[var(--pro-text-muted)]">
-      Loading interactive lab…
-    </div>
-  );
-}
-
 export default function ProLessonPage() {
   const { trackId, lessonId } = useParams<{ trackId: string; lessonId: string }>();
+  const { hash } = useLocation();
   const { setOutlineHeadings, setBreadcrumbs } = useProOutlet();
   const { awardXp } = useProgress();
 
@@ -47,9 +45,16 @@ export default function ProLessonPage() {
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [submittedCheckpoint, setSubmittedCheckpoint] = useState(false);
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  // which checkpoint question Pip is helping with, if any
+  const [pipQuestion, setPipQuestion] = useState<string | null>(null);
 
   const track = PRO_TRACKS.find((t) => t.id === trackId);
   const lesson = track?.lessons.find((l) => l.id === lessonId);
+  const relatedTool = PRO_LAB_TOOLS.find((tool) => tool.lessonId === lessonId);
+
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [lessonId, hash]);
 
   // Lesson index in track
   const currentIdx = track?.lessons.findIndex((l) => l.id === lessonId) ?? -1;
@@ -67,6 +72,7 @@ export default function ProLessonPage() {
     // Reset local quiz state on lesson navigation
     setSelectedAnswers({});
     setSubmittedCheckpoint(false);
+    setPipQuestion(null);
   }, [lessonId]);
 
   // Sync breadcrumbs and outline headings
@@ -155,9 +161,9 @@ export default function ProLessonPage() {
     setProProgress(updated);
   };
 
-  const handleLabComplete = (labId: string, label: string) => {
-    awardXp(`pro-lab-${labId}`, 35, `${label} lab complete`);
-  };
+  const extras = PRO_LESSON_EXTRAS[lessonId];
+  const figure = LESSON_FIGURES[lessonId];
+  const pipQ = lesson.checkpoint.find((q) => q.id === pipQuestion);
 
   const checkpointScore = lesson.checkpoint.filter(
     (q) => selectedAnswers[q.id] === q.correctIndex
@@ -219,10 +225,30 @@ export default function ProLessonPage() {
         </div>
       </header>
 
+      {extras && (
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <aside className="rounded-xl border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] p-5">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]"><Lightbulb className="h-3.5 w-3.5" aria-hidden="true" /> Why it matters</p>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--pro-text)] sm:text-base">{extras.hook}</p>
+          </aside>
+          <aside className="rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--pro-text-subtle)]">Key terms</p>
+            <dl className="mt-2 space-y-2 text-sm">
+              {extras.terms.map((t) => (
+                <div key={t.term}>
+                  <dt className="font-semibold text-[var(--pro-text)]">{t.term}</dt>
+                  <dd className="text-[var(--pro-text-muted)] leading-relaxed">{t.definition}</dd>
+                </div>
+              ))}
+            </dl>
+          </aside>
+        </div>
+      )}
+
       {/* Prose Sections */}
       <article className="space-y-12">
         {lesson.sections.map((section, idx) => (
-          <section key={section.id} id={section.id} className="space-y-4 scroll-mt-20">
+          <section key={section.id} id={section.id} className="space-y-4 scroll-mt-[calc(var(--pro-nav-height)+1rem)]">
             <h2 className="text-xl sm:text-2xl font-normal text-[var(--pro-text)] tracking-tight flex items-baseline gap-2.5">
               <span className="text-sm text-[var(--pro-text-subtle)] font-normal">
                 {idx + 1}.0
@@ -267,31 +293,40 @@ export default function ProLessonPage() {
               </div>
             )}
 
-            {lesson.id === 'tokenization' && section.id === 'bpe-algorithm' && (
-              <Suspense fallback={<LabLoading />}>
-                <TokenizerVisualizer onComplete={() => handleLabComplete('tokenizer', 'Tokenizer')} />
+            {figure?.sectionId === section.id && (
+              <Suspense fallback={<div role="status" className="h-40 animate-pulse rounded-2xl border border-[var(--pro-border)] bg-[var(--pro-surface)]"><span className="sr-only">Loading interactive figure…</span></div>}>
+                <figure.Figure />
               </Suspense>
             )}
+            {figure?.sectionId === section.id && PRO_TRY_IT[lessonId] && <TryIt key={lessonId} data={PRO_TRY_IT[lessonId]} />}
 
-            {lesson.id === 'next-token-prediction' && section.id === 'teacher-forcing' && (
-              <Suspense fallback={<LabLoading />}>
-                <NextWordPredictor onComplete={() => handleLabComplete('next-word', 'Next-word predictor')} />
-              </Suspense>
-            )}
-
-            {lesson.id === 'bias-from-data' && section.id === 'mitigation-strategies' && (
-              <Suspense fallback={<LabLoading />}>
-                <TrainAModelLab onComplete={() => handleLabComplete('bias-training', 'Train-a-model')} />
-              </Suspense>
+            {relatedTool?.sectionId === section.id && (
+              <Link to={proLabToolPath(relatedTool.id)} className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] px-4 py-3 text-sm font-semibold text-[var(--pro-accent)] hover:border-[var(--pro-accent-muted)]">
+                <FlaskConical className="h-4 w-4" aria-hidden="true" /> Open {relatedTool.label} in the Lab <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             )}
           </section>
         ))}
       </article>
 
+      {extras && (
+        <section aria-labelledby="takeaways" className="rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-6">
+          <h2 id="takeaways" className="flex items-center gap-2 text-lg font-normal text-[var(--pro-text)]"><ListChecks className="h-4 w-4 text-[var(--pro-accent)]" aria-hidden="true" /> Key takeaways</h2>
+          <ol className="mt-4 space-y-3">
+            {extras.takeaways.map((t, i) => (
+              <li key={t} className="flex items-start gap-3 text-sm leading-relaxed text-[var(--pro-text)]">
+                <span className="w-5 shrink-0 text-sm font-semibold tabular-nums text-[var(--pro-accent)]">{i + 1}.</span>
+                {t}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {/* Checkpoint Section */}
       <section
         id="checkpoint"
-        className="scroll-mt-20 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-6 space-y-6"
+        className="scroll-mt-[calc(var(--pro-nav-height)+1rem)] rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-6 space-y-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--pro-border-subtle)] pb-4">
           <div>
@@ -325,9 +360,18 @@ export default function ProLessonPage() {
                   <span className="text-xs font-bold text-[var(--pro-accent)] mt-0.5">
                     Q{qIdx + 1}.
                   </span>
-                  <p className="text-sm font-medium text-[var(--pro-text)] leading-snug">
+                  <p className="flex-1 text-sm font-medium text-[var(--pro-text)] leading-snug">
                     {q.prompt}
                   </p>
+                  {!submittedCheckpoint && (
+                    <button
+                      type="button"
+                      onClick={() => setPipQuestion(q.id)}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--pro-border)] px-2.5 py-1 text-xs font-medium text-[var(--pro-text-muted)] hover:border-[var(--pro-accent)] hover:text-[var(--pro-text)]"
+                    >
+                      <img src="/jollypip.png" alt="" className="h-4 w-4 object-contain" /> Ask Pip
+                    </button>
+                  )}
                 </div>
 
                 <div className="space-y-2 pl-6">
@@ -502,6 +546,22 @@ export default function ProLessonPage() {
           )}
         </div>
       </div>
+
+      {/* Pip helps with one checkpoint question at a time, without giving the answer */}
+      {pipQ && !submittedCheckpoint && (
+        <div className="fixed inset-x-3 bottom-3 z-50 sm:inset-x-auto sm:right-5 sm:w-[360px]">
+          <div className="h-[480px] shadow-2xl">
+            <PipTutor
+              key={pipQ.id}
+              moduleId={lessonId}
+              questionId={pipQ.id}
+              question={{ prompt: pipQ.prompt, choices: pipQ.choices }}
+              choiceIndex={selectedAnswers[pipQ.id]}
+              onClose={() => setPipQuestion(null)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

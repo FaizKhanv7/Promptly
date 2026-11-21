@@ -1,12 +1,17 @@
 import { Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas } from '../../lib/Canvas3D';
 import { Sparkles } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import Brain from './NeuronBrain';
+import { useWebglRecovery, CanvasSizeGuard } from '../../lib/useWebglRecovery';
 
 export default function NeuronBrainScene() {
+  // rebuilds the canvas if the browser drops its WebGL context
+  const recovery = useWebglRecovery();
   return (
     <Canvas
+      key={recovery.key}
+      onCreated={recovery.onCreated}
       className="w-full h-full"
       camera={{ position: [0, 0, 7.2], fov: 48 }}
       // Capped at 1 (was up to 1.5): on a retina/high-DPI display this is
@@ -35,6 +40,7 @@ export default function NeuronBrainScene() {
             visible difference in a soft glow effect like this one. */}
         <Bloom intensity={0.9} luminanceThreshold={0.15} luminanceSmoothing={0.9} mipmapBlur height={240} />
       </EffectComposer>
+      <CanvasSizeGuard />
     </Canvas>
   );
 }

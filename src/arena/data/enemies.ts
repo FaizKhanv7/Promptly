@@ -152,7 +152,7 @@ export const ENEMIES: Enemy[] = [
     zone: 'basics',
     kind: 'boss',
     name: 'Breach Warden',
-    tagline: 'The machine that guards the Breach. Match each term to its real meaning to crack its armour.',
+    tagline: 'The machine that guards the Breach. Match each term to its real meaning to crack its armor.',
     hp: 170,
     attack: 12,
     topics: ['fundamentals', 'tools', 'ethics', 'real-world', 'creativity', 'future', 'sustainability'],

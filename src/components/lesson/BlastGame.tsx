@@ -47,7 +47,7 @@ export default function BlastGame({ module: mod, complete, onComplete, onExit }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Hiding the tab (or minimising) pauses; coming back shows "Paused" and waits for Resume.
+  // Hiding the tab (or minimizing) pauses; coming back shows "Paused" and waits for Resume.
   useEffect(() => {
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') dispatch({ type: 'pause', now: Date.now() });

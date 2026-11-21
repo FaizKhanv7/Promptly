@@ -1175,8 +1175,12 @@ export default function Overworld() {
           </div>
         )}
 
-        {/* The engineer */}
-        <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${pos.x * T}px, ${pos.y * T}px, 0)`, transition: slide, zIndex: 11 + pos.y }}>
+        {/* The engineer. Depth-sorted by row like every object (10 + row), so
+            anything whose base is lower on screen (a lamp, a tree, a rack)
+            draws in front when the player stands behind it. This was 11 +
+            row, which tied with the object one row down and won the tie,
+            making the player look like they were standing on top of it. */}
+        <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${pos.x * T}px, ${pos.y * T}px, 0)`, transition: slide, zIndex: 10 + pos.y }}>
           <GroundShadow T={T} scale={0.9} />
           {SPRITES_ON ? (
             <Anchored w={T} h={T * 1.5}>
