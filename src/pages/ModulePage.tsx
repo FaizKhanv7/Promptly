@@ -15,6 +15,7 @@ import MatchRaceGame from '../components/lesson/MatchRaceGame';
 import RoyaleGame from '../components/lesson/RoyaleGame';
 import GameModeSelect, { GAME_MODES, type GameMode } from '../components/lesson/GameModeSelect';
 import QuizStep from '../components/lesson/QuizStep';
+import GoDeeper from '../components/lesson/GoDeeper';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
 
@@ -212,6 +213,8 @@ export default function ModulePage() {
             )}
           </div>
         </div>
+
+        <GoDeeper moduleId={mod.id} />
 
         <div className="mt-10 flex justify-between items-center">
           <Link to="/dashboard" className="text-white/50 hover:text-white text-sm transition-colors">

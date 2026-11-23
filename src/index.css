@@ -209,13 +209,13 @@ html:not(.pro-mode) :is([class^='text-white/50'], [class*=' text-white/50']):not
   color: #75675A;
 }
 html:not(.pro-mode) :is([class^='text-white/40'], [class*=' text-white/40']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  color: #8C7C6D;
+  color: #7B6D60;
 }
 html:not(.pro-mode) :is([class^='text-white/30'], [class*=' text-white/30']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  color: #A39384;
+  color: #7D6F62;
 }
 html:not(.pro-mode) :is([class^='text-white/25'], [class*=' text-white/25']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  color: #968A81;
+  color: #7D6F62;
 }
 html:not(.pro-mode) :is([class^='text-white/20'], [class*=' text-white/20'], [class^='text-white/10'], [class*=' text-white/10']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
   color: #C9CCD1;

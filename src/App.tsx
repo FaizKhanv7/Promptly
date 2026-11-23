@@ -2,6 +2,7 @@ import { isProPath } from "./lib/modeRoutes";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, useLocation, Navigate, Outlet } from "react-router-dom";
 import { loadArenaSession } from "./lib/arenaSession";
+import { isJudgeMode } from "./lib/judgeMode";
 import Nav from "./components/Nav";
 import Tutorial from "./components/Tutorial";
 import LearningSync from "./components/LearningSync";
@@ -17,6 +18,7 @@ const Explore = lazy(() => import("./pages/Explore"));
 const Companion = lazy(() => import("./pages/Companion"));
 const RedTeamArena = lazy(() => import("./components/RedTeamArena"));
 const NeuralConnections = lazy(() => import("./pages/NeuralConnections"));
+const NeuralPlayground = lazy(() => import("./pages/NeuralPlayground"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Reference = lazy(() => import("./pages/Reference"));
 const Glossary = lazy(() => import("./pages/Glossary"));
@@ -83,7 +85,7 @@ function ProHome() {
 }
 
 function ArenaGate() {
-  return loadArenaSession() ? <Outlet /> : <RequireAccount />;
+  return loadArenaSession() || isJudgeMode() ? <Outlet /> : <RequireAccount />;
 }
 
 function App() {
@@ -221,13 +223,15 @@ function App() {
             {/* The landing page is the public overview; everything you learn,
                 play or track with needs a signed-in account. RequireAccount
                 sends visitors to /login and back to the page they wanted. */}
-            <Route element={<RequireAccount />}>
+            <Route element={<RequireAccount judges={false} />}>
               <Route path="/profile" element={<ProfileSettings />} />
+              <Route path="/classroom" element={<Classroom />} />
+            </Route>
+            <Route element={<RequireAccount />}>
               <Route path="/modules" element={<ModulesOverview />} />
               <Route path="/modules/:moduleId" element={<ModulePage />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/calendar" element={<StudyPlanner />} />
-              <Route path="/classroom" element={<Classroom />} />
               <Route path="/planner" element={<Navigate to="/calendar" replace />} />
               <Route path="/companion/sandbox" element={<RedTeamArena />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
@@ -243,6 +247,7 @@ function App() {
               <Route path="/challenges/ethics-story" element={<EthicsStory />} />
               <Route path="/challenges/adaptive" element={<AdaptiveQuiz />} />
               <Route path="/tools" element={<ToolCompare />} />
+              <Route path="/playground" element={<NeuralPlayground />} />
               <Route path="/blasts" element={<Blasts />} />
               <Route
                 path="/tour"

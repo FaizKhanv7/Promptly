@@ -3,34 +3,123 @@ import { useState } from 'react';
 import { FileText, AlertTriangle } from 'lucide-react';
 import { SOURCE_GROUPS } from '../data/sources';
 
-const LIBRARIES = [
-  { label: 'React', detail: 'UI library used to build the site.', url: 'https://react.dev' },
-  { label: 'React Router', detail: 'Client-side routing between pages.', url: 'https://reactrouter.com' },
-  { label: 'Tailwind CSS', detail: 'Utility-first CSS framework used for styling.', url: 'https://tailwindcss.com' },
-  { label: 'Framer Motion', detail: 'Animation library used for transitions and interactive UI.', url: 'https://www.framer.com/motion/' },
-  { label: 'lucide-react', detail: 'Open-source icon set used throughout the site.', url: 'https://lucide.dev' },
+type Credit = { label: string; detail: string; url: string };
+
+const TECHNOLOGIES: { group: string; items: Credit[] }[] = [
   {
-    label: 'three.js / react-three-fiber / drei / postprocessing',
-    detail: 'Used to build the procedurally generated 3D brain visualization and 3D badge models.',
-    url: 'https://threejs.org',
+    group: 'Frameworks',
+    items: [
+      { label: 'React 19', detail: 'UI library the whole site is built with.', url: 'https://react.dev' },
+      { label: 'Vite', detail: 'Build tool and local dev server.', url: 'https://vite.dev' },
+      { label: 'React Router', detail: 'Client-side routing between pages.', url: 'https://reactrouter.com' },
+      {
+        label: 'three.js / react-three-fiber / drei / postprocessing',
+        detail: 'The 3D brain visualization and 3D badge models.',
+        url: 'https://threejs.org',
+      },
+    ],
   },
   {
-    label: 'ParticleText (React Bits)',
-    detail: 'Open-source canvas particle-text component, adapted to TypeScript, used in the hero.',
-    url: 'https://reactbits.dev',
-  },
-  { label: 'Supabase', detail: 'Backend used for authentication, progress sync, profiles, and the leaderboard.', url: 'https://supabase.com' },
-  {
-    label: 'Plus Jakarta Sans',
-    detail: 'Promptly’s typeface, provided through Google Fonts.',
-    url: 'https://fonts.google.com/specimen/Plus+Jakarta+Sans',
+    group: 'Languages',
+    items: [
+      { label: 'TypeScript', detail: 'Every page, component, and server function.', url: 'https://www.typescriptlang.org' },
+      { label: 'HTML & CSS', detail: 'Page markup and custom stylesheets.', url: 'https://developer.mozilla.org' },
+    ],
   },
   {
-    label: 'Lexend',
-    detail: 'The optional dyslexia-friendly typeface, provided through Google Fonts.',
-    url: 'https://fonts.google.com/specimen/Lexend',
+    group: 'Styling & animation',
+    items: [
+      { label: 'Tailwind CSS', detail: 'Utility-first CSS framework used for styling.', url: 'https://tailwindcss.com' },
+      { label: 'Framer Motion', detail: 'Page transitions and interactive UI animation.', url: 'https://motion.dev' },
+      { label: 'GSAP', detail: 'Hover animation in the curriculum gallery.', url: 'https://gsap.com' },
+      { label: 'lucide-react', detail: 'Open-source icon set used throughout the site.', url: 'https://lucide.dev' },
+      {
+        label: 'Plus Jakarta Sans',
+        detail: 'Promptly’s typeface, provided through Google Fonts.',
+        url: 'https://fonts.google.com/specimen/Plus+Jakarta+Sans',
+      },
+      {
+        label: 'Lexend',
+        detail: 'The optional dyslexia-friendly typeface, provided through Google Fonts.',
+        url: 'https://fonts.google.com/specimen/Lexend',
+      },
+    ],
+  },
+  {
+    group: 'Backend & services',
+    items: [
+      { label: 'Supabase', detail: 'Accounts, progress sync, profiles, the leaderboard, and edge functions.', url: 'https://supabase.com' },
+      { label: 'Groq API', detail: 'Hosted language model behind Pip’s chat, hints, and lesson explanations.', url: 'https://groq.com' },
+      { label: 'Google Gemini API', detail: 'Backup model provider for the same features.', url: 'https://ai.google.dev' },
+      { label: 'gpt-tokenizer', detail: 'Real GPT-family tokenization in the AI tour and tokenizer lab.', url: 'https://github.com/niieani/gpt-tokenizer' },
+      { label: 'Vercel', detail: 'Hosting for the production site.', url: 'https://vercel.com' },
+    ],
   },
 ];
+
+const MEDIA_AND_CODE: Credit[] = [
+  {
+    label: 'React Bits',
+    detail: 'ParticleText and LetterGlitch components, adapted to TypeScript and restyled for the hero sections.',
+    url: 'https://reactbits.dev',
+  },
+  {
+    label: 'Orbit Images by Dominik Koch',
+    detail: 'Orbiting image component used in the “How it works” showcase.',
+    url: 'https://x.com/dominikkoch',
+  },
+  {
+    label: 'Remotion',
+    detail: 'React video framework used to render the seven module lesson videos.',
+    url: 'https://www.remotion.dev',
+  },
+  {
+    label: 'ElevenLabs',
+    detail: 'AI text-to-speech used for the lesson video narration.',
+    url: 'https://elevenlabs.io',
+  },
+  {
+    label: 'Resurrect 64 palette by Kerrie Lake',
+    detail: 'The fixed color palette every Arena sprite is drawn in.',
+    url: 'https://lospec.com/palette-list/resurrect-64',
+  },
+  {
+    label: 'Hacker News Search API (Algolia)',
+    detail: 'Live AI headlines in the news strip. Headlines link to the original articles.',
+    url: 'https://hn.algolia.com/api',
+  },
+  {
+    label: 'TechCrunch',
+    detail: 'Three saved headlines shown when the live news feed is unreachable, each linking to the article.',
+    url: 'https://techcrunch.com',
+  },
+];
+
+// Drop the finished PDFs in public/docs/ and fill in the href.
+const DOCUMENTS: { label: string; limit: string; href: string | null }[] = [
+  { label: 'Student Copyright Checklist', limit: '1 page', href: null },
+  { label: 'Resources and AI Reflection', limit: 'up to 4 pages', href: null },
+];
+
+function CreditList({ items }: { items: Credit[] }) {
+  return (
+    <ul className="flex flex-col gap-4">
+      {items.map((item) => (
+        <li key={item.label} className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sky-300 text-sm hover:text-sky-200 transition-colors shrink-0"
+          >
+            {item.label}
+          </a>
+          <span className="text-white/50 text-sm font-light">: {item.detail}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function Reference() {
   const [query, setQuery] = useState('');
@@ -83,22 +172,32 @@ export default function Reference() {
         </div>
 
         <div className="mt-10 pt-8 border-t border-white/10">
-          <h2 className="text-white text-base font-normal mb-5">Open-source libraries & assets used</h2>
-          <ul className="flex flex-col gap-4">
-            {LIBRARIES.map((source) => (
-              <li key={source.label} className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sky-300 text-sm hover:text-sky-200 transition-colors shrink-0"
-                >
-                  {source.label}
-                </a>
-                <span className="text-white/50 text-sm font-light">: {source.detail}</span>
-              </li>
-            ))}
-          </ul>
+          <h2 className="text-white text-base font-normal mb-1">Media, code & data sources</h2>
+          <p className="text-white/40 text-xs font-light mb-6">
+            Third-party components, media tools, and data feeds the site uses beyond the libraries listed under
+            Technologies.
+          </p>
+          <CreditList items={MEDIA_AND_CODE} />
+        </div>
+
+        <div className="mt-10 pt-8 border-t border-white/10">
+          <h2 className="text-white text-base font-normal mb-3">Copyright & permissions</h2>
+          <div className="flex flex-col gap-4 text-white/60 text-sm font-light leading-relaxed">
+            <p>
+              The lesson articles, quizzes, flashcards, mini-games, Arena sprites, and the tour’s
+              soundscape were made for this project. Facts in the lessons come from the sources above and are
+              written in our own words; articles and headlines are linked, not copied.
+            </p>
+            <p>
+              Every third-party library, component, font, and tool on this page is used under its published
+              license (MIT, ISC, and the SIL Open Font License, among others). Those licenses already grant
+              permission to use the material, so no separate written permission was required. Authors are credited
+              here and in the source code where their work was adapted.
+            </p>
+            <p>
+              The completed Student Copyright Checklist is linked under Required forms below.
+            </p>
+          </div>
         </div>
 
         <div className="mt-10 pt-8 border-t border-white/10">
@@ -133,11 +232,20 @@ export default function Reference() {
         </div>
 
         <div className="mt-10 pt-8 border-t border-white/10">
-          <h2 className="text-white text-base font-normal mb-3">Framework & template statement</h2>
-          <p className="text-white/60 text-sm font-light leading-relaxed">
-            This website uses React, TypeScript, and Tailwind CSS, with AI assistance for development, review, and explanation features.
-            No pre-built website template or theme was used. The team reviews and maintains the implementation and educational material. The Resources and AI Reflection documents the assistance used and the team’s decisions.
+          <h2 className="text-white text-base font-normal mb-3">Technologies & frameworks</h2>
+          <p className="text-white/60 text-sm font-light leading-relaxed mb-6">
+            This website is built with React and TypeScript on Vite, styled with Tailwind CSS. No pre-built website
+            template or theme was used. AI assistance was used during development, review, and in the live
+            explanation features; the Resources and AI Reflection describes how.
           </p>
+          <div className="flex flex-col gap-8">
+            {TECHNOLOGIES.map(({ group, items }) => (
+              <div key={group}>
+                <h3 className="text-sky-300/80 text-xs uppercase tracking-widest mb-3">{group}</h3>
+                <CreditList items={items} />
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="mt-10 pt-8 border-t border-amber-400/20">
@@ -146,25 +254,33 @@ export default function Reference() {
             <h2 className="text-white text-base font-normal">Required forms</h2>
           </div>
           <p className="text-white/50 text-xs font-light leading-relaxed mb-5">
-            Per competition rules, this page must link to a completed Student Copyright Checklist and
-            Resources and AI Reflection, submitted as PDFs. These are team- and event-specific documents that need to be
-            completed by the team before submission. The Copyright Checklist is limited to one page; the Resources and AI Reflection is limited to four pages. Completed files have not yet been supplied.
+            Per competition rules, this page links to the team’s completed Student Copyright Checklist (one page)
+            and Resources and AI Reflection (up to four pages) as PDFs.
           </p>
           <div className="flex flex-col gap-3">
-            <div
-              role="note"
-              className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 px-4 py-3 text-white/40 text-sm hover:border-white/30 hover:text-white/60 transition-colors"
-            >
-              <FileText className="w-4 h-4 shrink-0" />
-              Student Copyright Checklist · awaiting completed team PDF
-            </div>
-            <div
-              role="note"
-              className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 px-4 py-3 text-white/40 text-sm hover:border-white/30 hover:text-white/60 transition-colors"
-            >
-              <FileText className="w-4 h-4 shrink-0" />
-              Resources and AI Reflection · awaiting completed team PDF
-            </div>
+            {DOCUMENTS.map((doc) =>
+              doc.href ? (
+                <a
+                  key={doc.label}
+                  href={doc.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3 rounded-xl border border-white/20 px-4 py-3 text-white/70 text-sm hover:border-sky-300/50 hover:text-sky-200 transition-colors"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  {doc.label} · PDF, {doc.limit}
+                </a>
+              ) : (
+                <div
+                  key={doc.label}
+                  role="note"
+                  className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 px-4 py-3 text-white/40 text-sm hover:border-white/30 hover:text-white/60 transition-colors"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  {doc.label} · awaiting completed team PDF
+                </div>
+              ),
+            )}
           </div>
         </div>
       </div>

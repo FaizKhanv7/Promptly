@@ -270,7 +270,7 @@ export default function LearningAnalytics({ events, example = false }: { events:
         </div>
         {totalGraded === 0 && !example && <p className="mt-4 text-center text-sm text-[#5B4F45]">Answer a few questions and your analytics will fill in here.</p>}
       </div>
-      {example && <p className="mt-3 text-center text-xs text-[#8A8076]">Example data. Your own analytics appear on your dashboard as you learn.</p>}
+      {example && <p className="mt-3 text-center text-xs text-[#7D6F62]">Example data. Your own analytics appear on your dashboard as you learn.</p>}
     </div>
   );
 }

@@ -12,6 +12,9 @@ import {
   runLearningTaskWith,
 } from "../server/learning.ts";
 import { MODULES } from "../src/data/modules.ts";
+import { buildQuestionAttempt } from "../src/lib/gameLogic.ts";
+import { goDeeperFor } from "../src/data/goDeeper.ts";
+import { accuracy as nnAccuracy, createNet, loss as nnLoss, makeDataset, splitData, trainStep } from "../src/lib/tinyNet.ts";
 import {
   recommendConcept,
   type LearningEvent,
@@ -405,7 +408,9 @@ test("reviewed quiz choices do not leak the correct answer by length or position
     longest / questions.length < 0.5,
     `${longest} of ${questions.length} correct answers are longest`,
   );
-  assert.equal(new Set(questions.map((q) => q.correctIndex)).size, 4);
+  // Source data keeps the answer first; QuizStep shuffles every attempt.
+  const shown = buildQuestionAttempt(questions, 7);
+  assert.equal(new Set(shown.map((q) => q.correctIndex)).size, 4);
 });
 test("ordinary language search maps common misconceptions to the right concepts", () => {
   assert.equal(
@@ -431,4 +436,45 @@ test("profile paths never select the advanced curriculum layout", () => {
   assert.equal(isProPath("/profile"), false);
   assert.equal(isProPath("/pro"), true);
   assert.equal(isProPath("/pro/track/attention"), true);
+});
+
+test("every module links to Pro lessons that exist", () => {
+  for (const mod of MODULES) assert.ok(goDeeperFor(mod.id).length >= 2, mod.id);
+});
+
+test("the neural network lab's backprop matches a numerical gradient", () => {
+  const points = makeDataset("circle", 40);
+  const net = createNet([3], "tanh", 5);
+  const before = structuredClone(net);
+  trainStep(net, points, 1);
+  const analytic = before.weights[0][1][0] - net.weights[0][1][0];
+  const eps = 1e-5;
+  const plus = structuredClone(before);
+  const minus = structuredClone(before);
+  plus.weights[0][1][0] += eps;
+  minus.weights[0][1][0] -= eps;
+  const numeric = (nnLoss(plus, points) - nnLoss(minus, points)) / (2 * eps);
+  assert.ok(Math.abs(analytic - numeric) < 1e-6, `${analytic} vs ${numeric}`);
+});
+
+test("a hidden layer lets the lab solve XOR, and no hidden layer can't", () => {
+  const { train, test: held } = splitData(makeDataset("xor"));
+  const linear = createNet([], "tanh", 3);
+  const deep = createNet([4], "tanh", 3);
+  for (let i = 0; i < 1500; i++) {
+    trainStep(linear, train, 0.3);
+    trainStep(deep, train, 0.3);
+  }
+  assert.ok(nnAccuracy(linear, held) < 0.7);
+  assert.ok(nnAccuracy(deep, held) > 0.9);
+});
+
+test("Pip's under-the-hood panel matches the server's help settings", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const server = await readFile(new URL("../server/learning.ts", import.meta.url), "utf8");
+  const panel = await readFile(new URL("../src/components/PipUnderTheHood.tsx", import.meta.url), "utf8");
+  assert.match(server, /return call\(raw\.task === "tour" \? 0\.4 : 0\.3\);/);
+  assert.match(server, /max_completion_tokens: 1100,/);
+  assert.match(panel, /const TEMPERATURE = 0\.3;/);
+  assert.match(panel, /const MAX_REPLY_TOKENS = 1100;/);
 });

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { isJudgeMode } from '../lib/judgeMode';
+import JudgeAccess from './JudgeAccess';
 
 // `open` links work for everyone; the rest need an account, so they only
 // appear once signed in (a guest clicking one would just land on sign-in).
@@ -13,6 +15,7 @@ const COLUMNS: { title: string; links: { to: string; label: string; open?: boole
       { to: '/tour', label: 'AI Tour', guest: '/explore/tour' },
       { to: '/challenges', label: 'Challenges', guest: '/explore/challenges' },
       { to: '/blasts', label: 'Blasts', guest: '/explore/blasts' },
+      { to: '/playground', label: 'Neural network lab' },
       { to: '/arena', label: 'Arena', guest: '/explore/arena' },
     ],
   },
@@ -40,9 +43,10 @@ const COLUMNS: { title: string; links: { to: string; label: string; open?: boole
 
 export default function Footer() {
   const { user } = useAuth();
+  const judge = !user && isJudgeMode();
   const columns = COLUMNS.map((c) => ({
     ...c,
-    links: c.links.filter((l) => l.open || l.guest || user).map((l) => ({ ...l, to: user || l.open ? l.to : l.guest ?? l.to })),
+    links: c.links.filter((l) => l.open || l.guest || user || judge).map((l) => ({ ...l, to: user || l.open || (judge && l.to !== '/classroom') ? l.to : l.guest ?? l.to })),
   })).filter((c) => c.links.length > 0);
 
   return (
@@ -84,6 +88,11 @@ export default function Footer() {
         <p>© 2026 Promptly AI Learning. Free AI education for everyone.</p>
         <p>Every fact is sourced. See the Reference page.</p>
       </div>
+      {!user && (
+        <div className="mx-auto mt-6 max-w-7xl">
+          <JudgeAccess />
+        </div>
+      )}
     </footer>
   );
 }

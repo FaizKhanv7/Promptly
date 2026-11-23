@@ -3,6 +3,8 @@ import { ArrowUp, Compass, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { learningTask } from '../lib/learningAi';
 import type { HelpTurn } from '../lib/learningContract';
+import { getModule } from '../data/modules';
+import PipUnderTheHood, { type ReplyMeta } from './PipUnderTheHood';
 
 const SUGGESTIONS = ['Where should I start?', 'Why can AI make things up?'];
 
@@ -14,6 +16,8 @@ export default function PipChat({ open, onClose, onTour }: {
   const { pathname } = useLocation();
   const moduleId = pathname.match(/^\/modules\/([^/]+)$/)?.[1];
   const [messages, setMessages] = useState<HelpTurn[]>([]);
+  // Details for the "How Pip made this" panel, keyed by the reply's index.
+  const [meta, setMeta] = useState<Record<number, ReplyMeta>>({});
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
@@ -38,12 +42,22 @@ export default function PipChat({ open, onClose, onTour }: {
     setPending(prompt);
     setError('');
     try {
-      const result = await learningTask({
-        task: 'help',
-        prompt,
-        moduleId,
-        history: messages.slice(-4).map((turn) => ({ ...turn, text: turn.text.slice(0, 350) })),
-      }, controller.signal);
+      const history = messages.slice(-4).map((turn) => ({ ...turn, text: turn.text.slice(0, 350) }));
+      const started = performance.now();
+      const result = await learningTask({ task: 'help', prompt, moduleId, history }, controller.signal);
+      const ms = performance.now() - started;
+      setMeta((previous) => ({
+        ...previous,
+        [messages.length + 1]: {
+          prompt,
+          reply: result.text,
+          model: result.model,
+          mode: result.mode,
+          ms,
+          historyTurns: history.length,
+          moduleTitle: moduleId ? getModule(moduleId)?.title : undefined,
+        },
+      }));
       setMessages((previous) => [...previous, { role: 'user', text: prompt }, { role: 'pip', text: result.text }]);
     } catch (reason) {
       if (controller.signal.aborted) return;
@@ -76,9 +90,12 @@ export default function PipChat({ open, onClose, onTour }: {
       <div ref={list} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4" role="log" aria-live="polite" aria-label="Chat with Pip">
         <p className="rounded-2xl bg-[#F0FDF5] p-3 text-sm leading-relaxed text-[#0F5230]">I can explain an AI concept, help you choose a module, or point you to a Promptly feature.</p>
         {messages.map(({ role, text }, index) => (
-          <p key={index} className={`max-w-[92%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${role === 'user' ? 'keep-white ml-auto bg-[#241814] text-white' : 'bg-[#F4F5F4] text-[#241C18]'}`}>
-            <span className="sr-only">{role === 'user' ? 'You: ' : 'Pip: '}</span>{text}
-          </p>
+          <div key={index}>
+            <p className={`max-w-[92%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${role === 'user' ? 'keep-white ml-auto bg-[#241814] text-white' : 'bg-[#F4F5F4] text-[#241C18]'}`}>
+              <span className="sr-only">{role === 'user' ? 'You: ' : 'Pip: '}</span>{text}
+            </p>
+            {meta[index] && <PipUnderTheHood meta={meta[index]} />}
+          </div>
         ))}
         {pending && (
           <>

@@ -9,6 +9,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { saveAuthReturn } from '../lib/authReturn';
 import { oauthFailureMessage } from '../lib/oauthFailure';
+import JudgeAccess from '../components/JudgeAccess';
 
 type Mode = 'sign-in' | 'sign-up' | 'forgot';
 
@@ -352,7 +353,7 @@ export default function AccountLogin() {
             <>
               <div className="my-6 flex items-center gap-3">
                 <span className="h-px flex-1 bg-[#DCD4CE]" />
-                <span className="text-xs text-[#A39384]">or continue with</span>
+                <span className="text-xs text-[#7D6F62]">or continue with</span>
                 <span className="h-px flex-1 bg-[#DCD4CE]" />
               </div>
               <button
@@ -391,15 +392,18 @@ export default function AccountLogin() {
           </div>
 
           {mode === 'sign-in' && (
-            <p className="mt-4 text-center text-xs text-[#A39384]">
+            <p className="mt-4 text-center text-xs text-[#7D6F62]">
               Previously used an email sign-in link? Use "Forgot password?" to set a password.
             </p>
           )}
           {mode === 'sign-up' && (
-            <p className="mt-4 text-center text-xs text-[#A39384]">
+            <p className="mt-4 text-center text-xs text-[#7D6F62]">
               Teacher access requires administrator approval.
             </p>
           )}
+          <div className="mt-8 flex justify-center border-t border-[#EEF1EF] pt-6">
+            <JudgeAccess />
+          </div>
         </div>
       </section>
 

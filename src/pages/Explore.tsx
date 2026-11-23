@@ -34,6 +34,7 @@ import TeachersDemo from '../components/explore/TeachersDemo';
 import CalendarDemo from '../components/CalendarDemo';
 import ClassroomPanel from '../components/ClassroomPanel';
 import { useAuth } from '../context/AuthContext';
+import { isJudgeMode } from '../lib/judgeMode';
 import { useProfile } from '../context/ProfileContext';
 import { prefersReducedMotion } from '../lib/motion';
 import Footer from '../components/Footer';
@@ -373,7 +374,7 @@ export default function Explore() {
   const f = Object.hasOwn(FEATURES, feature) ? FEATURES[feature] : undefined;
   if (!f) return <Navigate to="/" replace />;
   // keeps ?join=CODE on classroom invitations
-  if (user && !authLoading && REAL_PAGE[feature]) return <Navigate to={`${REAL_PAGE[feature]}${feature === 'teachers' ? search : ''}`} replace />;
+  if (((isJudgeMode() && feature !== 'teachers') || (user && !authLoading)) && REAL_PAGE[feature]) return <Navigate to={`${REAL_PAGE[feature]}${feature === 'teachers' ? search : ''}`} replace />;
   const Icon = f.icon;
   const Preview = f.Preview;
   const Detail = f.Detail;

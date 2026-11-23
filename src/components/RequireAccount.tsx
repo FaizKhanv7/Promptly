@@ -2,12 +2,15 @@ import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router-do
 import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../context/ProfileContext';
 import { oauthFailureMessage } from '../lib/oauthFailure';
+import { isJudgeMode } from '../lib/judgeMode';
 
-export default function RequireAccount() {
+export default function RequireAccount({ judges = true }: { judges?: boolean }) {
   const { user, loading: authLoading, isConfigured } = useAuth();
   const { profile, loading: profileLoading, error: profileError, refreshProfile } = useProfile();
   const location = useLocation();
   const outletContext = useOutletContext();
+
+  if (judges && isJudgeMode()) return <Outlet context={outletContext} />;
 
   // Only block on the very first load. Once a profile is on screen, background
   // refreshes must never replace the page with a spinner (that unmounts it).

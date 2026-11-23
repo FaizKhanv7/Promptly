@@ -6,6 +6,7 @@ import AuthWidget from './AuthWidget';
 import { useAuth } from '../context/AuthContext';
 import { loadArenaSession, type ArenaSession } from '../lib/arenaSession';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { isJudgeMode } from '../lib/judgeMode';
 import { AccessibilityPanel } from './AccessibilityControls';
 import type { TranslationKey } from '../lib/i18n';
 import ModeSwitch from './ModeSwitch';
@@ -42,9 +43,13 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   // Signed-out visitors see the same links, pointed at public overviews of
   // each feature (Modules opens the module tabs on the home page), so no link
   // ever bounces them to the login page. Signing in is the Sign in button.
+  const judge = !user && isJudgeMode();
+  const fullAccess = Boolean(user) || judge;
+  // Judges get every real page except the classroom, which needs an account.
+  const opensForGuest = (to: string) => (judge && to !== '/classroom') || (arenaSession && to === '/arena');
   const links = user
     ? NAV_LINKS
-    : NAV_LINKS.map((l) => ({ ...l, to: arenaSession && l.to === '/arena' ? l.to : GUEST_LINK[l.to] ?? l.to }));
+    : NAV_LINKS.map((l) => ({ ...l, to: opensForGuest(l.to) ? l.to : GUEST_LINK[l.to] ?? l.to }));
 
   useEffect(() => {
     setArenaSession(loadArenaSession());
@@ -131,7 +136,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           <div className="ml-1">
             <AuthWidget variant="desktop" />
           </div>
-          {user && (
+          {fullAccess && (
             <Link
               to="/dashboard"
               className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
@@ -213,7 +218,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                   </Link>
                 </motion.div>
               ))}
-              {user && (
+              {fullAccess && (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
