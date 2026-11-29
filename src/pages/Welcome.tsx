@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowLeft, ArrowRight, Lock } from 'lucide-react';
+import { cleanLearner, emptyLearner, type Learner } from '../lib/learner';
+import { loadLearner, saveLearner } from '../lib/useLearner';
+import { ExperienceField, GoalField, GradeField, InterestsField, NameField, StyleField, WeeklyGoalField } from '../components/learner/LearnerFields';
+import PathCard from '../components/learner/PathCard';
+
+type Field = (props: { learner: Learner; onChange: (patch: Partial<Learner>) => void }) => React.ReactElement;
+
+const STEPS: { title: string; Field: Field }[] = [
+  { title: 'What should we call you?', Field: (props) => <NameField {...props} autoFocus /> },
+  { title: 'Which grade are you in?', Field: GradeField },
+  { title: 'Pick what you’re into', Field: InterestsField },
+  { title: 'What’s your goal?', Field: GoalField },
+  { title: 'How do you learn best?', Field: (props) => <div className="space-y-8"><ExperienceField {...props} /><StyleField {...props} /></div> },
+  { title: 'Last one: set a weekly goal', Field: WeeklyGoalField },
+];
+
+/** Six quick questions that personalize Promptly. No account involved. */
+export default function Welcome() {
+  const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
+  const [draft, setDraft] = useState<Learner>(() => loadLearner() ?? emptyLearner());
+  const [step, setStep] = useState(0);
+  const done = step === STEPS.length;
+  const change = (patch: Partial<Learner>) => setDraft((d) => ({ ...d, ...patch }));
+
+  const next = () => {
+    if (step === STEPS.length - 1) saveLearner(cleanLearner(draft));
+    setStep(step + 1);
+  };
+
+  const current = STEPS[step];
+  return (
+    <section className="min-h-screen bg-[#FFFFFF] px-6 pb-24 pt-28 sm:px-8 md:pt-36">
+      <div className="mx-auto max-w-2xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#136E37]">Make Promptly yours</p>
+        <div className="mt-3 flex gap-1.5" aria-hidden="true">
+          {STEPS.map((_, i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < step || done ? 'bg-[#1FB85A]' : i === step ? 'bg-[#1FB85A]/50' : 'bg-[#E5E7EB]'}`} />
+          ))}
+        </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={step}
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+            className="mt-8"
+          >
+            {done ? (
+              <>
+                <h1 className="text-3xl font-light tracking-tight text-[#241C18] sm:text-4xl">You’re all set, {draft.name.trim()}.</h1>
+                <p className="mt-3 text-[#5B4F45]">Your dashboard, your module order and Pip’s examples now fit you. Change any answer from your profile.</p>
+                <div className="mt-8"><PathCard /></div>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <button type="button" onClick={() => navigate('/modules')} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24]">
+                    See all modules <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-full border border-[#DFE5DF] px-5 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#136E37]">Open my dashboard</Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <h1 className="text-3xl font-light tracking-tight text-[#241C18] sm:text-4xl">{current.title}</h1>
+                <div className="mt-8">
+                  <current.Field learner={draft} onChange={change} />
+                </div>
+                <div className="mt-10 flex flex-wrap items-center gap-3">
+                  {step > 0 && (
+                    <button type="button" onClick={() => setStep(step - 1)} className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE5DF] px-4 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#136E37]">
+                      <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+                    </button>
+                  )}
+                  <button type="button" onClick={next} disabled={!draft.name.trim()} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] disabled:opacity-40">
+                    {step === STEPS.length - 1 ? 'Build my path' : 'Next'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  {step > 0 && step < STEPS.length - 1 && (
+                    <button type="button" onClick={next} className="text-sm font-medium text-[#5B4F45] underline underline-offset-2 hover:text-[#241C18]">Skip this one</button>
+                  )}
+                  <Link to="/modules" className="ml-auto text-sm text-[#6F635B] hover:text-[#241C18]">Skip for now</Link>
+                </div>
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        <p className="mt-16 flex items-center gap-2 text-xs text-[#6F635B]">
+          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+          No account and no password. Your answers are saved in this browser. When you ask Pip something or use a lesson’s “Explain simply”, “Show an example” or “Go deeper”, your nickname, grade, interests, goal and preferred style go with it so the answer fits you.
+        </p>
+      </div>
+    </section>
+  );
+}

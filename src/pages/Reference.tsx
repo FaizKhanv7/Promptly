@@ -210,7 +210,7 @@ export default function Reference() {
             </p>
             <p>
               <span className="text-white/80">Progress, XP, and levels</span> are computed live from which lesson
-              steps a student has completed, stored locally and synced to Supabase when signed in. Every number
+              steps a student has completed, stored in the browser with no account (a backup file moves it between devices). Every number
               shown (XP, module percent, quiz history) is derived from that one source of truth rather than tracked
               separately in multiple places.
             </p>

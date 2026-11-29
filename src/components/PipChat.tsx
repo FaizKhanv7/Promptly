@@ -5,6 +5,8 @@ import { learningTask } from '../lib/learningAi';
 import type { HelpTurn } from '../lib/learningContract';
 import { getModule } from '../data/modules';
 import PipUnderTheHood, { type ReplyMeta } from './PipUnderTheHood';
+import { learnerForPip } from '../lib/learner';
+import { loadLearner } from '../lib/useLearner';
 
 const SUGGESTIONS = ['Where should I start?', 'Why can AI make things up?'];
 
@@ -44,7 +46,8 @@ export default function PipChat({ open, onClose, onTour }: {
     try {
       const history = messages.slice(-4).map((turn) => ({ ...turn, text: turn.text.slice(0, 350) }));
       const started = performance.now();
-      const result = await learningTask({ task: 'help', prompt, moduleId, history }, controller.signal);
+      const learner = learnerForPip(loadLearner());
+      const result = await learningTask({ task: 'help', prompt, moduleId, history, ...(learner ? { learner } : {}) }, controller.signal);
       const ms = performance.now() - started;
       setMeta((previous) => ({
         ...previous,
@@ -56,6 +59,7 @@ export default function PipChat({ open, onClose, onTour }: {
           ms,
           historyTurns: history.length,
           moduleTitle: moduleId ? getModule(moduleId)?.title : undefined,
+          learner,
         },
       }));
       setMessages((previous) => [...previous, { role: 'user', text: prompt }, { role: 'pip', text: result.text }]);

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import {
   Menu,
   X,
@@ -7,17 +7,14 @@ import {
   ChevronRight,
   CheckCircle2,
   BookOpen,
-  LogIn,
-  LogOut,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
-import { useAuth } from '../../context/AuthContext';
 import ProBackdrop from '../../components/pro/ProBackdrop';
 import ModeSwitch from '../../components/ModeSwitch';
 import ThemeToggle from '../../components/ThemeToggle';
 import { AccessibilityPanel } from '../../components/AccessibilityControls';
-import { useProfile } from '../../context/ProfileContext';
+import LearnerChip from '../../components/learner/LearnerChip';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, getMastery, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
 
@@ -42,35 +39,16 @@ export function useProOutlet() {
 
 export default function ProLayout() {
   const { setMode } = useTheme();
-  const { user, signOut } = useAuth();
-  const { profile } = useProfile();
   const { t } = useAccessibility();
   const location = useLocation();
-  const navigate = useNavigate();
   const isDocs = location.pathname.startsWith('/pro/track/');
   const showBackdrop = isDocs || ['/pro', '/pro/modules', '/pro/dashboard'].includes(location.pathname);
-  const loginDestination = location.pathname === '/pro/explore/lab' ? '/pro/lab' : '/pro/modules';
-  const sectionLinks = user
-    ? [
-        { to: '/pro/modules', label: t('nav.modules'), end: true },
-        { to: '/pro/lab', label: t('nav.lab'), end: false },
-        { to: '/classroom', label: t('nav.teachers'), end: true },
-      ]
-    : [
-        { to: '/pro', label: t('nav.home'), end: true },
-        { to: '/pro/explore/modules', label: t('nav.modules'), end: true },
-        { to: '/pro/explore/lab', label: t('nav.lab'), end: true },
-      ];
-  const [sessionError, setSessionError] = useState(false);
-
-  async function leavePro() {
-    try {
-      await signOut();
-      navigate('/pro', { replace: true });
-    } catch {
-      setSessionError(true);
-    }
-  }
+  const sectionLinks = [
+    { to: '/pro', label: t('nav.home'), end: true },
+    { to: '/pro/modules', label: t('nav.modules'), end: true },
+    { to: '/pro/lab', label: t('nav.lab'), end: false },
+    { to: '/teacher/preview', label: t('nav.teachers'), end: true },
+  ];
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -134,7 +112,7 @@ export default function ProLayout() {
         <div className="flex min-h-[var(--pro-nav-height)] items-center justify-between gap-3 px-6 py-4 sm:px-8 md:px-12">
           <div className="flex min-w-0 items-center gap-2">
             {isDocs && <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open course outline" className="rounded-lg p-1 text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] lg:hidden"><BookOpen className="h-5 w-5" aria-hidden="true" /></button>}
-            <Link to={user ? '/pro/modules' : '/pro'} aria-label="Promptly Professional" className="group flex shrink-0 items-center gap-2.5 text-lg">
+            <Link to="/pro" aria-label="Promptly Professional" className="group flex shrink-0 items-center gap-2.5 text-lg">
               <img src="/edupip.png" alt="" className="h-8 w-8 rounded-lg object-contain" />
               <span className="font-semibold tracking-wider">PROMPTLY</span>
               <span className="rounded-full border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--pro-accent)]">Pro</span>
@@ -155,20 +133,11 @@ export default function ProLayout() {
             <AccessibilityPanel tone="pro" />
             <ThemeToggle className="shrink-0 text-[var(--pro-text-muted)] hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]" />
             <div className="ml-1">
-              {user ? (
-                <div className="flex items-center gap-2 pl-1">
-                  <span className="max-w-[130px] truncate text-xs font-medium text-[var(--pro-text-muted)]" title={profile?.username ?? 'Account'}>{profile?.username ?? 'Account'}</span>
-                  <button type="button" onClick={() => void leavePro()} title="Sign out" className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-[var(--pro-text-muted)] transition-colors hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]"><LogOut className="h-3.5 w-3.5" aria-hidden="true" /> Sign out</button>
-                </div>
-              ) : (
-                <Link to="/login" state={{ from: loginDestination }} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#3EEA80] px-4 py-2 text-sm font-medium text-[#04140A] shadow-sm hover:bg-[#84F1AE]"><LogIn className="h-3.5 w-3.5" aria-hidden="true" /> Sign in</Link>
-              )}
+              <LearnerChip tone="pro" />
             </div>
-            {user && (
-              <NavLink to="/pro/dashboard" className="ml-2 rounded-full bg-[#3EEA80] px-5 py-2 text-sm font-medium text-[#04140A] shadow-sm transition-all hover:bg-[#84F1AE]">
-                {t('nav.dashboard')}
-              </NavLink>
-            )}
+            <NavLink to="/pro/dashboard" className="ml-2 rounded-full bg-[#3EEA80] px-5 py-2 text-sm font-medium text-[#04140A] shadow-sm transition-all hover:bg-[#84F1AE]">
+              {t('nav.dashboard')}
+            </NavLink>
             <ModeSwitch className="ml-2" />
           </div>
 
@@ -182,7 +151,6 @@ export default function ProLayout() {
             {navOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
-        {sessionError && <p role="alert" className="px-6 pb-2 text-xs text-red-300 sm:px-8 md:px-12">Couldn’t sign out. Try again.</p>}
       </header>
 
       {/* Full-screen menu below xl, as in Standard */}
@@ -193,20 +161,14 @@ export default function ProLayout() {
             {sectionLinks.map(({ to, label, end }) => (
               <NavLink key={to} to={to} end={end} onClick={() => setNavOpen(false)} className={({ isActive }) => `text-2xl font-light transition-colors ${isActive ? 'text-[var(--pro-accent)]' : 'text-[var(--pro-text)] hover:text-[var(--pro-accent)]'}`}>{label}</NavLink>
             ))}
-            {user && (
-              <NavLink to="/pro/dashboard" onClick={() => setNavOpen(false)} className="mt-4 inline-block rounded-full bg-[#3EEA80] px-8 py-3 text-lg font-medium text-[#04140A] shadow-md">
-                {t('nav.dashboard')}
-              </NavLink>
-            )}
+            <NavLink to="/pro/dashboard" onClick={() => setNavOpen(false)} className="mt-4 inline-block rounded-full bg-[#3EEA80] px-8 py-3 text-lg font-medium text-[#04140A] shadow-md">
+              {t('nav.dashboard')}
+            </NavLink>
             <div className="mt-4 flex items-center gap-3">
               <ModeSwitch size="lg" onSwitch={() => setNavOpen(false)} />
               <ThemeToggle className="shrink-0 border border-[var(--pro-border)] text-[var(--pro-text)]" />
             </div>
-            {user ? (
-              <button type="button" onClick={() => { setNavOpen(false); void leavePro(); }} className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--pro-border)] px-6 py-3 text-base font-medium"><LogOut className="h-4 w-4" aria-hidden="true" /> Sign out</button>
-            ) : (
-              <Link to="/login" state={{ from: loginDestination }} onClick={() => setNavOpen(false)} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#3EEA80] px-6 py-3 text-base font-semibold text-[#04140A]"><LogIn className="h-4 w-4" aria-hidden="true" /> Sign in</Link>
-            )}
+            <div className="mt-2"><LearnerChip variant="mobile" tone="pro" onNavigate={() => setNavOpen(false)} /></div>
           </nav>
         </div>
       )}

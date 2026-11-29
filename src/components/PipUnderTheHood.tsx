@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Cpu } from 'lucide-react';
+import type { LearnerContext } from '../lib/learningContract';
 
 export type ReplyMeta = {
   prompt: string;
@@ -10,6 +11,7 @@ export type ReplyMeta = {
   ms: number;
   historyTurns: number;
   moduleTitle?: string;
+  learner?: LearnerContext;
 };
 
 // These mirror the help task in server/learning.ts; keep them in sync.
@@ -59,6 +61,7 @@ export default function PipUnderTheHood({ meta }: { meta: ReplyMeta }) {
               <li>Pip’s rules: stay on AI literacy, no quiz answers, cite only lesson sources</li>
               <li>An outline of Promptly’s seven modules and main features</li>
               {meta.moduleTitle && <li>The module you’re on: {meta.moduleTitle}</li>}
+              {meta.learner && <li>From your profile: {[meta.learner.name, meta.learner.grade, meta.learner.interests?.join(', '), meta.learner.goal && `goal: ${meta.learner.goal}`, meta.learner.style && `explain ${meta.learner.style}`].filter(Boolean).join(' · ')}</li>}
               {meta.historyTurns > 0 && <li>Your last {meta.historyTurns} chat {meta.historyTurns === 1 ? 'message' : 'messages'}, trimmed</li>}
               <li>Your question</li>
             </ol>

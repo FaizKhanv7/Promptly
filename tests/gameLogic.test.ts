@@ -27,7 +27,6 @@ import {
   type BlastState,
   type RoomPlayer,
 } from '../src/lib/gameLogic.ts';
-import { keepIfSameUser } from '../src/lib/sessionIdentity.ts';
 
 // ── randomness ────────────────────────────────────────────────────────────
 test('mulberry32 is deterministic per seed and differs across seeds', () => {
@@ -235,16 +234,6 @@ test('parseStored rejects garbage, wrong version, stale and future entries', () 
 });
 
 // ── auth identity guard (regression: tab refocus remounted the module page) ─
-test('keepIfSameUser keeps the same object across token refreshes and swaps on real changes', () => {
-  const a = { user: { id: 'u1', updated_at: 't1' }, access_token: 'one' };
-  const refreshed = { user: { id: 'u1', updated_at: 't1' }, access_token: 'two' };
-  assert.equal(keepIfSameUser(a, refreshed), a);
-  assert.equal(keepIfSameUser(a, { user: { id: 'u1', updated_at: 't2' }, access_token: 'x' })?.access_token, 'x');
-  assert.equal(keepIfSameUser(a, { user: { id: 'u2', updated_at: 't1' }, access_token: 'y' })?.user.id, 'u2');
-  assert.equal(keepIfSameUser(a, null), null);
-  assert.equal(keepIfSameUser(null, a), a);
-});
-
 // ── multiplayer helpers ───────────────────────────────────────────────────
 const P = (id: string, joinedAt: number, over: Partial<RoomPlayer> = {}): RoomPlayer => ({ id, name: id, color: '#fff', joinedAt, progress: 0, finished: false, elapsedMs: null, ...over });
 

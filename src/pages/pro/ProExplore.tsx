@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { ArrowRight, BookOpen, FlaskConical, Network, ScanLine } from 'lucide-react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { Link, useLocation } from 'react-router-dom';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { PRO_LAB_TOOLS } from '../../data/proLabTools';
 import ProLabDemo from '../../components/explore/ProLabDemo';
@@ -62,7 +61,6 @@ function LabInfo() {
 }
 
 export default function ProExplore({ feature }: { feature: 'modules' | 'lab' }) {
-  const { user, loading } = useAuth();
   const { hash } = useLocation();
   const isLab = feature === 'lab';
   const destination = isLab ? '/pro/lab' : '/pro/modules';
@@ -70,9 +68,6 @@ export default function ProExplore({ feature }: { feature: 'modules' | 'lab' }) 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [feature, hash]);
-
-  // The overview is for signed-out visitors; signed-in users get the real thing.
-  if (user && !loading) return <Navigate to={destination} replace />;
 
   return (
     <div className="mx-auto max-w-7xl px-5 pb-16 pt-10 sm:px-8 sm:pt-14">
@@ -84,11 +79,11 @@ export default function ProExplore({ feature }: { feature: 'modules' | 'lab' }) 
           </p>
           <h1 className="mt-3 text-4xl font-light tracking-tight sm:text-5xl">{isLab ? 'See how a model learns' : 'Go deeper into how AI works'}</h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--pro-text-muted)] sm:text-base">
-            {isLab ? 'Watch a training example become a prediction. Then sign in to build and test your own text classifier.' : 'Explore four technical tracks: how language models work, training and data, using AI responsibly, and building with AI. Every lesson has an interactive figure, a predict-then-check challenge, and a checkpoint with Pip.'}
+            {isLab ? 'Watch a training example become a prediction. Then build and test your own text classifier.' : 'Explore four technical tracks: how language models work, training and data, using AI responsibly, and building with AI. Every lesson has an interactive figure, a predict-then-check challenge, and a checkpoint with Pip.'}
           </p>
         </div>
-        <Link className={START} to={user ? destination : '/login'} state={user ? undefined : { from: destination }}>
-          {user ? (isLab ? 'Open Lab' : 'Open modules') : (isLab ? 'Sign in to use the Lab' : 'Sign in to learn')}
+        <Link className={START} to={destination}>
+          {isLab ? 'Open Lab' : 'Open modules'}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>

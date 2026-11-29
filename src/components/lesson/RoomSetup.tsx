@@ -2,17 +2,16 @@ import { useState } from 'react';
 import { Users, Copy, Check, Crown, Loader2 } from 'lucide-react';
 import type { useGameRoom } from '../../lib/multiplayer';
 import { generateRoomCode } from '../../lib/multiplayer';
-import { AVATAR_COLORS } from '../../context/ProfileContext';
-import { useProfile } from '../../context/ProfileContext';
+import { LEARNER_COLORS } from '../../lib/learner';
+import { loadLearner } from '../../lib/useLearner';
 
 // Shared "create or join a room, then wait in the lobby" screen for both
 // multiplayer race games. Renders itself for the 'setup' and 'lobby'
 // phases; the parent game renders the actual gameplay once phase becomes
 // 'racing', and this component gets unmounted (or just returns null).
 export default function RoomSetup({ room, title }: { room: ReturnType<typeof useGameRoom>; title: string }) {
-  const { profile } = useProfile();
-  const [name, setName] = useState(profile?.display_name ?? '');
-  const [color] = useState(() => profile?.avatar_color ?? AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
+  const [name, setName] = useState(() => loadLearner()?.name ?? '');
+  const [color] = useState(() => loadLearner()?.color ?? LEARNER_COLORS[Math.floor(Math.random() * LEARNER_COLORS.length)]);
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
 

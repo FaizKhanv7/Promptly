@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cloud, CloudOff, Loader2, RotateCcw, Trophy, UserCircle } from 'lucide-react';
+import { HardDrive, RotateCcw, Trophy, UserCircle } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { evaluateProBadges, type ProBadge } from '../../data/proBadges';
 import {
@@ -11,8 +11,7 @@ import {
   type MasteryLevel,
   type ProProgressMap,
 } from '../../lib/proProgress';
-import { useAuth } from '../../context/AuthContext';
-import { useProfile } from '../../context/ProfileContext';
+import { useLearner } from '../../lib/useLearner';
 import { useProgress } from '../../context/ProgressContext';
 import ProgressBar from '../../components/ProgressBar';
 import { useProOutlet } from './ProLayout';
@@ -57,43 +56,19 @@ function PixelIcon({ icon, color, earned }: { icon: ProBadge['icon']; color: str
   );
 }
 
-function SyncStatus() {
-  const { user, isConfigured } = useAuth();
-  const { syncState } = useProgress();
-  if (!isConfigured) return null;
-  if (!user) {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-white/50">
-        <CloudOff className="w-3.5 h-3.5" />
-        Saved on this device only.{' '}
-        <Link to="/login" className="text-sky-300 underline hover:text-sky-200">
-          Sign in
-        </Link>{' '}
-        to sync.
-      </span>
-    );
-  }
-  if (syncState === 'syncing') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-white/40 text-xs">
-        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        Syncing...
-      </span>
-    );
-  }
-  if (syncState === 'error') return <span className="inline-flex items-center gap-1.5 text-xs text-red-300"><CloudOff className="h-3.5 w-3.5" />Could not load progress. Refresh to retry.</span>;
+function SaveStatus() {
   return (
-    <span className="inline-flex items-center gap-1.5 text-sky-300/80 text-xs">
-      <Cloud className="w-3.5 h-3.5" />
-      Synced
+    <span className="inline-flex items-center gap-1.5 text-xs text-white/50">
+      <HardDrive className="w-3.5 h-3.5" aria-hidden="true" />
+      Saved on this device.{' '}
+      <Link to="/profile" className="text-sky-300 underline hover:text-sky-200">Back up or move it</Link>
     </span>
   );
 }
 
 export default function ProDashboard() {
   const { setOutlineHeadings, setBreadcrumbs } = useProOutlet();
-  const { user, isConfigured } = useAuth();
-  const { profile } = useProfile();
+  const learner = useLearner();
   const { xp, totalXpPossible, level, resetProgress } = useProgress();
   const [proProgress, setProProgress] = useState<ProProgressMap>(loadProProgress);
 
@@ -138,19 +113,10 @@ export default function ProDashboard() {
       <div className="max-w-6xl mx-auto">
         <p className="text-sky-400 text-xs tracking-widest uppercase mb-4">Dashboard</p>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-white text-4xl sm:text-5xl font-light leading-[1.1] tracking-tight">Your progress</h1>
-          <SyncStatus />
+          <h1 className="text-white text-4xl sm:text-5xl font-light leading-[1.1] tracking-tight">{learner ? `${learner.name}’s progress` : 'Your progress'}</h1>
+          <SaveStatus />
         </div>
 
-        {isConfigured && user && !profile && (
-          <div className="mt-6 border-l-2 border-sky-400/30 pl-4 py-1 text-sm text-white/60 max-w-xl">
-            You haven’t set up a public profile yet.{' '}
-            <Link to="/profile" className="text-sky-300 hover:text-sky-200 transition-colors">
-              Choose a display name
-            </Link>{' '}
-            to appear on the leaderboard.
-          </div>
-        )}
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-10">
           {stats.map((s) => (
@@ -180,7 +146,7 @@ export default function ProDashboard() {
               </Link>
               <Link to="/profile" className="inline-flex items-center gap-2 text-white/60 hover:text-white text-sm transition-colors">
                 <UserCircle className="w-4 h-4" />
-                {profile ? 'Edit my profile' : 'Set up my profile'}
+                {learner ? 'Edit my profile' : 'Set up my profile'}
               </Link>
             </div>
           </div>

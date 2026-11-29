@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
@@ -16,7 +16,6 @@ import {
   Gamepad2,
   GraduationCap,
   Layers,
-  LogIn,
   Play,
   Sparkles,
   Swords,
@@ -32,10 +31,6 @@ import TourDemo from '../components/explore/TourDemo';
 import ModulesDemo from '../components/explore/ModulesDemo';
 import TeachersDemo from '../components/explore/TeachersDemo';
 import CalendarDemo from '../components/CalendarDemo';
-import ClassroomPanel from '../components/ClassroomPanel';
-import { useAuth } from '../context/AuthContext';
-import { isJudgeMode } from '../lib/judgeMode';
-import { useProfile } from '../context/ProfileContext';
 import { prefersReducedMotion } from '../lib/motion';
 import Footer from '../components/Footer';
 
@@ -163,8 +158,8 @@ function ModulesDetail() {
 }
 
 const TEACHER_TOOLS = [
-  { icon: Users, title: 'Classes and join codes', text: 'Create a class, then share its join link or code. Joined students appear on your roster.' },
-  { icon: ClipboardCheck, title: 'Assignments with due dates', text: 'Assign modules and labs to a class. See how many students have finished each assigned module.' },
+  { icon: Users, title: 'Class roster', text: 'Every student’s progress, XP and last activity in one table.' },
+  { icon: ClipboardCheck, title: 'Assignments with due dates', text: 'Modules and labs assigned to a class, with how many students have finished each one.' },
   { icon: BarChart3, title: 'Class insights', text: 'Common misconceptions, the hardest questions, quiz performance, and where students stall.' },
   { icon: Sparkles, title: 'A suggested teaching focus', text: 'Promptly turns class evidence into what to teach next.' },
   { icon: FlaskConical, title: 'Teaching labs', text: 'Hands-on demos for class: a tokenizer visualizer, a next-word predictor, and a train-a-model lab on bias from data.' },
@@ -172,40 +167,14 @@ const TEACHER_TOOLS = [
 ];
 
 function TeachersDetail() {
-  const { user } = useAuth();
-  const { profile, loading, error, refreshProfile } = useProfile();
-  const { pathname, search, hash } = useLocation();
-  const [params] = useSearchParams();
-  const initialCode = (params.get('join') ?? '').toUpperCase();
-  const verified = profile?.role === 'teacher' && profile.teacher_verified;
-  const wantsTeacher = profile?.teacher_requested || profile?.role === 'teacher';
-  const from = pathname + search + (hash || '#classroom');
-
   return (
     <section id="classroom" className="scroll-mt-24 border-t border-[#EEF1EF] px-6 py-16 sm:px-8 md:px-12">
       <div className="mx-auto max-w-6xl">
-        <h2 className="text-3xl font-semibold tracking-tight text-[#241C18]">Classroom</h2>
-        {user && profile?.username && !verified ? (
-          <>
-            {wantsTeacher && <p className="mt-3 text-sm text-[#5B4F45]">Teacher workspace access is pending verification.</p>}
-            <ClassroomPanel key={initialCode} initialCode={initialCode} />
-          </>
-        ) : (
-          <div className="mt-5 rounded-3xl border border-[#E3E8E4] bg-[#F6F8F6] p-6">
-            {user && loading ? <p role="status">Loading your classroom access…</p> : user && error ? (
-              <><p role="alert">Your profile information couldn’t load.</p><button type="button" onClick={refreshProfile} className="mt-3 text-sm font-semibold text-[#136E37] underline">Try again</button></>
-            ) : verified ? (
-              <><p className="text-sm text-[#5B4F45]">Manage your classes, review the roster and assign work.</p><Link to="/teacher" className={`${PRIMARY_ACTION} mt-4`}>Open classroom workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></>
-            ) : (
-              <>
-                <p className="text-sm text-[#5B4F45]">{initialCode ? 'Sign in to join the classroom from your invitation.' : 'Students can join with a class code to see their assignments and class leaderboard.'}</p>
-                <Link to={user ? '/username' : '/login'} state={{ from }} className={`${PRIMARY_ACTION} mt-4`}>
-                  {user ? 'Finish profile setup' : 'Sign in to join a class'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </>
-            )}
-          </div>
-        )}
+        <h2 className="text-3xl font-semibold tracking-tight text-[#241C18]">Classroom preview</h2>
+        <div className="mt-5 rounded-3xl border border-[#E3E8E4] bg-[#F6F8F6] p-6">
+          <p className="text-sm text-[#5B4F45]">Promptly has no accounts, so the teacher workspace runs on a sample class of 25 learners. Explore its roster, assignments and insights.</p>
+          <Link to="/teacher/preview" className={`${PRIMARY_ACTION} mt-4`}>Open the sample class <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        </div>
 
         <h2 className="mt-16 text-2xl font-semibold tracking-tight text-[#241C18]">Teacher tools</h2>
         <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -247,18 +216,7 @@ function CalendarDetail() {
 }
 
 function TeacherActions() {
-  const { user } = useAuth();
-  const { profile } = useProfile();
-  if (profile?.role === 'teacher' && profile.teacher_verified) {
-    return <Link to="/teacher" className={PRIMARY_ACTION}>Open classroom workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>;
-  }
-  return (
-    <>
-      <Link to="/teacher/preview" className={PRIMARY_ACTION}>Preview teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-      <a href="#classroom" className={SECONDARY_ACTION}>{user ? 'Your classroom' : 'Join a classroom'}</a>
-      {!user && <Link to="/login?role=teacher" className={SECONDARY_ACTION}>Create a teacher account</Link>}
-    </>
-  );
+  return <Link to="/teacher/preview" className={PRIMARY_ACTION}>Preview teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>;
 }
 
 const PRIMARY_ACTION = 'keep-white inline-flex items-center justify-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] active:scale-[0.98]';
@@ -306,8 +264,8 @@ const FEATURES: Record<string, Feature> = {
   teachers: {
     eyebrow: 'Teachers',
     title: 'Bring AI literacy into your classroom',
-    text: 'Create a class, assign lessons, and use student progress to decide what to teach next.',
-    points: ['Classes with join codes, rosters and assignments', 'Insights on misconceptions, hard questions and where students stall', 'Hands-on teaching labs to use in class'],
+    text: 'Assign lessons, follow student progress, and see what to teach next, shown here with a sample class.',
+    points: ['Rosters, assignments and due dates', 'Insights on misconceptions, hard questions and where students stall', 'Hands-on teaching labs to use in class'],
     icon: GraduationCap,
     Preview: TeachersDemo,
     Detail: TeachersDetail,
@@ -349,32 +307,28 @@ const FEATURES: Record<string, Feature> = {
 };
 
 /**
- * Public overviews with animated previews and paths into the signed-in tools.
+ * Feature overviews with animated previews and links into the real tools.
  */
-// Where each overview's real feature lives. Signed-in visitors go straight
-// there; the overview pages are only for people who aren't signed in.
+// Where each overview's real feature lives.
 const REAL_PAGE: Record<string, string> = {
   modules: '/modules',
   blasts: '/blasts',
   arena: '/arena',
   tour: '/tour',
   calendar: '/calendar',
-  teachers: '/classroom',
+  teachers: '/teacher/preview',
   challenges: '/challenges',
 };
 
 export default function Explore() {
   const { feature = '' } = useParams();
-  const { hash, search } = useLocation();
-  const { user, loading: authLoading } = useAuth();
+  const { hash } = useLocation();
   useEffect(() => {
     if (!hash) return;
     document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [feature, hash]);
   const f = Object.hasOwn(FEATURES, feature) ? FEATURES[feature] : undefined;
   if (!f) return <Navigate to="/" replace />;
-  // keeps ?join=CODE on classroom invitations
-  if (((isJudgeMode() && feature !== 'teachers') || (user && !authLoading)) && REAL_PAGE[feature]) return <Navigate to={`${REAL_PAGE[feature]}${feature === 'teachers' ? search : ''}`} replace />;
   const Icon = f.icon;
   const Preview = f.Preview;
   const Detail = f.Detail;
@@ -399,10 +353,9 @@ export default function Explore() {
                 </li>
               ))}
             </ul>
-            {Actions ? <div className="mt-6 flex flex-wrap gap-2.5"><Actions /></div> : <p className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-[#F6F7F6] px-4 py-3 text-sm text-[#4A4038]">
-              <LogIn className="h-4 w-4 text-[#136E37]" aria-hidden="true" />
-              Sign in for free to get started.
-            </p>}
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              {Actions ? <Actions /> : <Link to={REAL_PAGE[feature]} className={PRIMARY_ACTION}>Open {f.eyebrow} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
+            </div>
             </div>
           </div>
           <div aria-hidden="true" inert className="min-w-0">

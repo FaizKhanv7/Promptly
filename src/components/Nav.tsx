@@ -2,11 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X, HelpCircle, Accessibility } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import AuthWidget from './AuthWidget';
-import { useAuth } from '../context/AuthContext';
-import { loadArenaSession, type ArenaSession } from '../lib/arenaSession';
+import LearnerChip from './learner/LearnerChip';
 import { useAccessibility } from '../context/AccessibilityContext';
-import { isJudgeMode } from '../lib/judgeMode';
 import { AccessibilityPanel } from './AccessibilityControls';
 import type { TranslationKey } from '../lib/i18n';
 import ModeSwitch from './ModeSwitch';
@@ -17,17 +14,8 @@ const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.arena', to: '/arena' },
   { key: 'nav.tour', to: '/tour' },
   { key: 'nav.calendar', to: '/calendar' },
-  { key: 'nav.teachers', to: '/classroom' },
+  { key: 'nav.teachers', to: '/teacher/preview' },
 ];
-
-const GUEST_LINK: Record<string, string> = {
-  '/modules': '/explore/modules',
-  '/blasts': '/explore/blasts',
-  '/arena': '/explore/arena',
-  '/tour': '/explore/tour',
-  '/calendar': '/explore/calendar',
-  '/classroom': '/explore/teachers',
-};
 
 export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -36,24 +24,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   const location = useLocation();
   const { t, fontScale } = useAccessibility();
   const compactNavigation = fontScale > 100;
-  const { user } = useAuth();
-  const [arenaSession, setArenaSession] = useState<ArenaSession | null>(loadArenaSession);
-  // Signed-out visitors only see links they can open; everything else needs
-  // an account (the Sign in button), so no link bounces them to the login page.
-  // Signed-out visitors see the same links, pointed at public overviews of
-  // each feature (Modules opens the module tabs on the home page), so no link
-  // ever bounces them to the login page. Signing in is the Sign in button.
-  const judge = !user && isJudgeMode();
-  const fullAccess = Boolean(user) || judge;
-  // Judges get every real page except the classroom, which needs an account.
-  const opensForGuest = (to: string) => (judge && to !== '/classroom') || (arenaSession && to === '/arena');
-  const links = user
-    ? NAV_LINKS
-    : NAV_LINKS.map((l) => ({ ...l, to: opensForGuest(l.to) ? l.to : GUEST_LINK[l.to] ?? l.to }));
-
-  useEffect(() => {
-    setArenaSession(loadArenaSession());
-  }, [location.pathname]);
+  const links = NAV_LINKS;
 
   // Auto-hide navbar on tour page
   const isTourPage = location.pathname === '/tour';
@@ -63,10 +34,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
     }
   }, [isTourPage]);
 
-  const isActive = (to: string) => {
-    if (to === '/classroom' && location.pathname === '/teacher') return true;
-    return location.pathname === to || location.pathname.startsWith(`${to}/`);
-  };
+  const isActive = (to: string) => location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   // Hide on scroll-down, reveal on scroll-up. Stays put near the top of the
   // page (and whenever the mobile menu is open) so it doesn't flicker.
@@ -134,16 +102,14 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             <HelpCircle className="w-4 h-4" />
           </button>
           <div className="ml-1">
-            <AuthWidget variant="desktop" />
+            <LearnerChip />
           </div>
-          {fullAccess && (
-            <Link
-              to="/dashboard"
-              className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
-            >
-              {t('nav.dashboard')}
-            </Link>
-          )}
+          <Link
+            to="/dashboard"
+            className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
+          >
+            {t('nav.dashboard')}
+          </Link>
           <ModeSwitch className="ml-2" />
         </div>
 
@@ -218,22 +184,20 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                   </Link>
                 </motion.div>
               ))}
-              {fullAccess && (
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 20 }}
-                  transition={{ delay: 0.4 }}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 20 }}
+                transition={{ delay: 0.4 }}
+              >
+                <Link
+                  to="/dashboard"
+                  onClick={() => setIsOpen(false)}
+                  className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-medium px-8 py-3 rounded-full mt-4 shadow-md"
                 >
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setIsOpen(false)}
-                    className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-medium px-8 py-3 rounded-full mt-4 shadow-md"
-                  >
-                    {t('nav.dashboard')}
-                  </Link>
-                </motion.div>
-              )}
+                  {t('nav.dashboard')}
+                </Link>
+              </motion.div>
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -248,7 +212,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 exit={{ opacity: 0, y: 20 }}
                 transition={{ delay: 0.45 }}
               >
-                <AuthWidget variant="mobile" onNavigate={() => setIsOpen(false)} />
+                <LearnerChip variant="mobile" onNavigate={() => setIsOpen(false)} />
               </motion.div>
               <motion.button
                 type="button"

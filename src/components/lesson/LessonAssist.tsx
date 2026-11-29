@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { learnerForPip } from "../../lib/learner";
+import { loadLearner } from "../../lib/useLearner";
 import { learningTask, type LearningResult } from "../../lib/learningAi";
 import { getSource } from "../../data/sources";
 import type { LearningTask } from "../../lib/learningContract";
@@ -37,8 +39,11 @@ export default function LessonAssist({
     setError("");
     setLocal(false);
     try {
+      // Explanations of a section use the learner's interests and style;
+      // answer feedback stays the same for everyone.
+      const learner = task === "feedback" ? undefined : learnerForPip(loadLearner());
       const value = await learningTask(
-        { task, moduleId, sectionId, questionId, choiceIndex },
+        { task, moduleId, sectionId, questionId, choiceIndex, ...(learner ? { learner } : {}) },
         abort.signal,
       );
       if (!abort.signal.aborted) setResult(value);

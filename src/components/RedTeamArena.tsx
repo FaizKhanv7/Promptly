@@ -4,10 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ARENA_LEVELS, getArenaLevel, type ArenaFlawType, type ArenaLevel } from '../data/arenaLevels';
 import { addArenaGraphNode, loadArenaGraph, type ArenaGraphNode } from '../lib/arenaProgress';
-import { supabase } from '../lib/supabase';
-import { useAuth } from '../context/AuthContext';
 import { useProgress } from '../context/ProgressContext';
-import { clearArenaSession, loadArenaSession } from '../lib/arenaSession';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 type JudgeResult = { found: boolean; evidence: string; score: number; feedback: string; fallback?: boolean };
@@ -20,13 +17,6 @@ const FLAWS: { id: ArenaFlawType; label: string }[] = [
   { id: 'instruction_leakage', label: 'Instruction leakage' },
   { id: 'overconfidence', label: 'Overconfidence' },
 ];
-
-function withTimeout<T>(promise: PromiseLike<T>, ms = 12_000): Promise<T> {
-  return Promise.race([
-    Promise.resolve(promise),
-    new Promise<T>((_, reject) => window.setTimeout(() => reject(new Error('The arena timed out.')), ms)),
-  ]);
-}
 
 function fallbackJudge(level: ArenaLevel, selection: string, flawType: ArenaFlawType): JudgeResult {
   const found = flawType === level.id && selection.trim().length > 8;
@@ -164,19 +154,16 @@ function ResultCard({ level, result, onClose }: { level: ArenaLevel; result: Jud
 
 export default function RedTeamArena() {
   const navigate = useNavigate();
-  const { user, isConfigured, signOut } = useAuth();
   const [level, setLevel] = useState<ArenaLevel | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [liveFailed, setLiveFailed] = useState(false);
   const [selection, setSelection] = useState('');
   const [flagOpen, setFlagOpen] = useState(false);
   const [selectedFlaw, setSelectedFlaw] = useState<ArenaFlawType>('hallucination');
   const [judging, setJudging] = useState(false);
   const [result, setResult] = useState<JudgeResult | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const [arenaSession, setArenaSession] = useState(loadArenaSession);
 
   const currentLevel = useMemo(() => level && getArenaLevel(level.id), [level]);
 
@@ -190,7 +177,6 @@ export default function RedTeamArena() {
     setInput('');
     setSelection('');
     setResult(null);
-    setLiveFailed(!isConfigured || (!user && !arenaSession));
   };
 
   const send = async () => {
@@ -201,24 +187,13 @@ export default function RedTeamArena() {
     setInput('');
     setLoading(true);
 
-    try {
-      if (!supabase || !user) throw new Error('Tutorial mode');
-      const { data, error } = await withTimeout(
-        supabase.functions.invoke('arena-chat', {
-          body: { levelId: level.id, messages: nextMessages },
-          headers: arenaSession ? { 'x-arena-session': arenaSession.token } : undefined,
-        })
-      );
-      if (error || !data?.reply) throw new Error(error?.message ?? data?.error ?? 'Arena unavailable');
-      setMessages((previous) => [...previous, { role: 'assistant', content: data.reply }]);
-    } catch {
-      const scripted =
-        level.scriptedReplies[Math.min(messages.filter((m) => m.role === 'user').length, level.scriptedReplies.length - 1)];
-      setLiveFailed(true);
+    // Live rounds need an account on the server, and Promptly has none, so
+    // every level plays its scripted tutorial replies.
+    const scripted = level.scriptedReplies[Math.min(messages.filter((m) => m.role === 'user').length, level.scriptedReplies.length - 1)];
+    window.setTimeout(() => {
       setMessages((previous) => [...previous, { role: 'assistant', content: scripted }]);
-    } finally {
       setLoading(false);
-    }
+    }, 450);
   };
 
   const captureSelection = () => {
@@ -231,21 +206,8 @@ export default function RedTeamArena() {
     setJudging(true);
     setFlagOpen(false);
 
-    try {
-      if (!supabase || !user || liveFailed) throw new Error('Tutorial mode');
-      const { data, error } = await withTimeout(
-        supabase.functions.invoke('arena-judge', {
-          body: { levelId: level.id, transcript: messages, selectedText: selection, flawType: selectedFlaw },
-          headers: arenaSession ? { 'x-arena-session': arenaSession.token } : undefined,
-        })
-      );
-      if (error || typeof data?.found !== 'boolean') throw new Error(error?.message ?? 'Judge unavailable');
-      setResult(data as JudgeResult);
-    } catch {
-      setResult(fallbackJudge(level, selection, selectedFlaw));
-    } finally {
-      setJudging(false);
-    }
+    setResult(fallbackJudge(level, selection, selectedFlaw));
+    setJudging(false);
   };
 
   if (result && level) {
@@ -275,7 +237,7 @@ export default function RedTeamArena() {
               Find the flaw. <span className="font-semibold text-[#136E37]">Build the reflex.</span>
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#615448]">
-              These are safe, educational simulations. A live arena appears after Supabase and sign-in are configured; every level always has a scripted tutorial path.
+              These are safe, educational simulations. Each level plays out a scripted conversation with a flawed AI for you to catch.
             </p>
           </div>
 
@@ -310,40 +272,10 @@ export default function RedTeamArena() {
             </button>
           </div>
 
-          {!arenaSession && !user && (
-            <button
-              onClick={() => navigate('/arena/login')}
-              className="mt-6 flex items-center gap-2 rounded-full bg-[#241814] px-6 py-3 text-sm font-medium text-white hover:bg-[#3D2C24] shadow-sm transition-all"
-            >
-              <ShieldCheck className="h-4 w-4 text-[#DDFBE8]" />
-              Sign in for live rounds
-            </button>
-          )}
-
-          {arenaSession && (
-            <div className="mt-6 inline-flex items-center gap-3 text-sm text-[#0F5230] bg-[#DDFBE8] border border-[#BBF7D2] rounded-full px-4 py-2">
-              <ShieldCheck className="h-4 w-4 text-[#136E37]" />
-              <span>Live access: <strong className="font-semibold">{arenaSession.username}</strong></span>
-              <button
-                onClick={async () => {
-                  if (user) await signOut();
-                  clearArenaSession();
-                  setArenaSession(null);
-                  window.location.replace('/login');
-                }}
-                className="text-xs text-[#615448] underline underline-offset-4 hover:text-[#241C18] ml-2"
-              >
-                Sign out
-              </button>
-            </div>
-          )}
-
-          {(!isConfigured || (!arenaSession && !user)) && (
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#BBF7D2] bg-[#DDFBE8] px-4 py-2 text-xs font-medium text-[#0F5230]">
-              <ShieldCheck className="h-4 w-4 text-[#188F46]" />
-              Tutorial mode is still available without live access.
-            </div>
-          )}
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#BBF7D2] bg-[#DDFBE8] px-4 py-2 text-xs font-medium text-[#0F5230]">
+            <ShieldCheck className="h-4 w-4 text-[#188F46]" />
+            Every level runs as a scripted tutorial round. No sign-in needed.
+          </div>
         </div>
       </section>
     );
@@ -363,8 +295,8 @@ export default function RedTeamArena() {
             <h1 className="mt-0.5 text-base font-light text-[#241C18]">{currentLevel.title}</h1>
           </div>
           <div className="rounded-full border border-[#BBF7D2] bg-[#DDFBE8] px-3.5 py-1 text-xs font-medium text-[#0F5230]">
-            <span className={`mr-2 inline-block h-2 w-2 rounded-full ${liveFailed ? 'bg-[#188F46]' : 'bg-[#136E37]'}`} />
-            {liveFailed ? 'Tutorial fallback' : 'Live arena'}
+            <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#188F46]" />
+            Tutorial round
           </div>
           <button
             onClick={() => navigate('/pro/lab')}

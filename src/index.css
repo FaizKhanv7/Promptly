@@ -1195,3 +1195,11 @@ html.reduce-motion *::after {
   .td-arc { stroke-dashoffset: 0; }
   .bd-drawer, .md-face { transition: none; }
 }
+
+/* Printing the certificate prints only the certificate. */
+@media print {
+  body * { visibility: hidden; }
+  #certificate, #certificate * { visibility: visible; }
+  #certificate { position: absolute; inset: 0; margin: 0; box-shadow: none; }
+  .print-hide { display: none !important; }
+}

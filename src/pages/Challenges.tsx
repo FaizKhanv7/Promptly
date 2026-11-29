@@ -12,6 +12,9 @@ import { CONCEPT_EDGES } from '../data/conceptMap';
 import { ADAPTIVE_QUESTIONS } from '../data/adaptiveQuiz';
 import CarvisOrb from '../components/CarvisOrb';
 import type { OrbState } from '../lib/carvisOrb';
+import { pickChallenges } from '../lib/recommend';
+import { useLearner } from '../lib/useLearner';
+import { useLearningEvents } from '../lib/useLearningEvents';
 
 // Reuses real, already fact-checked-false lines from Hallucination Hunt's
 // own content rather than inventing new "wrong facts" just for this demo
@@ -153,6 +156,36 @@ function HallucinationDemo() {
   );
 }
 
+function PickedForYou() {
+  const learner = useLearner();
+  const picks = pickChallenges(learner, useLearningEvents());
+  if (!picks.length) return null;
+  return (
+    <section aria-labelledby="picked-for-you" className="mt-8">
+      <h2 id="picked-for-you" className="text-xs uppercase tracking-widest text-[#136E37]">
+        Picked for you{learner ? `, ${learner.name}` : ''}
+      </h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        {picks.map((pick) => {
+          const c = CHALLENGES.find((item) => item.to === pick.to)!;
+          return (
+            <li key={pick.to}>
+              <Link to={pick.to} className="group flex h-full items-start gap-3 rounded-2xl border border-[#BBF7D2] bg-[#F0FDF5] p-4 hover:border-[#1FB85A]">
+                <c.Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" strokeWidth={1.75} aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-[#241C18]">{c.title}</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[#4A4038]">{pick.reason}</span>
+                </span>
+                <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#136E37] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function Challenges() {
   return (
     <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
@@ -164,6 +197,8 @@ export default function Challenges() {
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
           Each one takes a few minutes. Unlike the module quizzes, these are about judgment, not recall.
         </p>
+
+        <PickedForYou />
 
         <div className="mt-8">
           <HallucinationDemo />

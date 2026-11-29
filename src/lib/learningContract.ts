@@ -9,6 +9,8 @@ export type LearningTask =
   | "tutor"
   | "help";
 export type HelpTurn = { role: "user" | "pip"; text: string };
+/** Help and lesson explanations: what the learner chose to tell Promptly about themselves. Untrusted, length-limited. */
+export type LearnerContext = { name?: string; grade?: string; interests?: string[]; goal?: string; style?: string };
 export type LearningRequest = {
   task: LearningTask;
   prompt?: string;
@@ -21,6 +23,7 @@ export type LearningRequest = {
    *  quiz banks the server cannot load itself. Untrusted, length-limited. */
   question?: { prompt: string; choices: string[] };
   history?: HelpTurn[];
+  learner?: LearnerContext;
 };
 export type LearningResult = {
   text: string;
@@ -43,6 +46,24 @@ const TASKS: LearningTask[] = [
   "tutor",
   "help",
 ];
+/** The tasks that may be personalized with the learner's profile. */
+export const LEARNER_TASKS: LearningTask[] = ["help", "simplify", "example", "deeper"];
+
+const shortText = (value: unknown, max: number) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
+
+function validLearner(value: unknown): value is LearnerContext {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  if (Object.keys(v).some((key) => !["name", "grade", "interests", "goal", "style"].includes(key))) return false;
+  return (
+    (v.name === undefined || shortText(v.name, 24)) &&
+    (v.grade === undefined || shortText(v.grade, 12)) &&
+    (v.goal === undefined || shortText(v.goal, 60)) &&
+    (v.style === undefined || shortText(v.style, 60)) &&
+    (v.interests === undefined || (Array.isArray(v.interests) && v.interests.length <= 3 && v.interests.every((i) => shortText(i, 24))))
+  );
+}
+
 export function validLearningRequest(value: unknown): value is LearningRequest {
   if (!value || typeof value !== "object") return false;
   const v = value as LearningRequest;
@@ -103,6 +124,7 @@ export function validLearningRequest(value: unknown): value is LearningRequest {
       !v.history.every((turn) => turn && ["user", "pip"].includes(turn.role) && typeof turn.text === "string" && turn.text.trim() && turn.text.length <= 350))
   )
     return false;
+  if (v.learner !== undefined && (!LEARNER_TASKS.includes(v.task) || !validLearner(v.learner))) return false;
   if (
     v.temperature !== undefined &&
     (!Number.isFinite(v.temperature) ||

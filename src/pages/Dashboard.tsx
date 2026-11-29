@@ -1,11 +1,12 @@
 import LearningPlan from '../components/LearningPlan';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RotateCcw, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Cloud, CloudOff, Loader2, Trophy, UserCircle } from 'lucide-react';
+import { RotateCcw, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, HardDrive, Trophy, UserCircle, Award } from 'lucide-react';
 import { MODULES } from '../data/modules';
 import { BADGES, type Badge } from '../data/badges';
-import { useAuth } from '../context/AuthContext';
-import { useProfile } from '../context/ProfileContext';
+import { useLearner } from '../lib/useLearner';
+import PathCard from '../components/learner/PathCard';
+import WeeklyGoal from '../components/learner/WeeklyGoal';
 import { useProgress } from '../context/ProgressContext';
 import { getMasteryLevel } from '../lib/mastery';
 import ProgressBar from '../components/ProgressBar';
@@ -17,40 +18,12 @@ import { useLearningEvents } from '../lib/useLearningEvents';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
 
-function SyncStatus() {
-  const { user, isConfigured } = useAuth();
-  const { syncState } = useProgress();
-
-  if (!isConfigured) return null;
-
-  if (!user) {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-[#75675A]">
-        <CloudOff className="w-3.5 h-3.5" />
-        Saved on this device only.{' '}
-        <Link to="/login" className="font-medium text-[#136E37] underline hover:text-[#0F5230]">
-          Sign in
-        </Link>{' '}
-        to sync.
-      </span>
-    );
-  }
-
-  if (syncState === 'syncing') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-white/40 text-xs">
-        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        Syncing...
-      </span>
-    );
-  }
-
-  if (syncState === 'error') return <span className="inline-flex items-center gap-1.5 text-xs text-red-700"><CloudOff className="h-3.5 w-3.5" />Could not load progress. Refresh to retry.</span>;
-
+function SaveStatus() {
   return (
-    <span className="inline-flex items-center gap-1.5 text-sky-300/80 text-xs">
-      <Cloud className="w-3.5 h-3.5" />
-      Synced
+    <span className="inline-flex items-center gap-1.5 text-xs text-[#75675A]">
+      <HardDrive className="w-3.5 h-3.5" aria-hidden="true" />
+      Saved on this device.{' '}
+      <Link to="/profile" className="font-medium text-[#136E37] underline hover:text-[#0F5230]">Back up or move it</Link>
     </span>
   );
 }
@@ -59,8 +32,7 @@ export default function Dashboard() {
   // Analytics come from the learning events this account has recorded.
   const events = useLearningEvents();
 
-  const { user, isConfigured } = useAuth();
-  const { profile } = useProfile();
+  const learner = useLearner();
   const { xp, totalXpPossible, level, moduleProgress, earnedBadgeIds, badgeEarnedAt, completedSteps, resetProgress } =
     useProgress();
   const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
@@ -77,20 +49,12 @@ export default function Dashboard() {
         <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">Dashboard</p>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-white text-3xl sm:text-4xl md:text-5xl font-light leading-tight tracking-tight">
-            Your progress
+            {learner ? `${learner.name}’s progress` : 'Your progress'}
           </h1>
-          <SyncStatus />
+          <SaveStatus />
         </div>
 
-        {isConfigured && user && !profile && (
-          <div className="mt-6 border-l-2 border-sky-400/30 pl-4 py-1 text-sm text-white/60 max-w-xl">
-            You haven’t set up a public profile yet.{' '}
-            <Link to="/profile" className="text-sky-300 hover:text-sky-200 transition-colors">
-              Choose a display name
-            </Link>{' '}
-            to appear on the leaderboard.
-          </div>
-        )}
+        <div className="mt-8 grid gap-4 lg:grid-cols-[1.6fr_1fr]"><PathCard /><WeeklyGoal /></div>
 
         <LearningPlan events={events} />
 
@@ -118,11 +82,18 @@ export default function Dashboard() {
                 View leaderboard
               </Link>
               <Link
+                to="/certificate"
+                className="inline-flex items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors"
+              >
+                <Award className="w-4 h-4" />
+                {moduleProgress && Object.values(moduleProgress).some((m) => m.isComplete) ? 'View my certificate' : 'Certificate (unlocks with a module)'}
+              </Link>
+              <Link
                 to="/profile"
                 className="inline-flex items-center gap-2 text-white/60 hover:text-white text-sm transition-colors"
               >
                 <UserCircle className="w-4 h-4" />
-                {profile ? 'Edit my profile' : 'Set up my profile'}
+                {learner ? 'Edit my profile' : 'Set up my profile'}
               </Link>
             </div>
           </div>

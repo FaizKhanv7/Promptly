@@ -1,10 +1,5 @@
-let activeUserId: string | null = null;
-
-/** The signed-in account owning local saves in this browser tab. */
-export function setActiveStorageUser(userId: string | null): void {
-  activeUserId = userId;
-}
-
+// Every save in this browser is scoped under one local learner. The suffix is
+// kept so progress saved by earlier versions of the site still loads.
 export function accountStorageKey(baseKey: string): string {
-  return `${baseKey}:user:${activeUserId ?? 'guest'}`;
+  return `${baseKey}:user:guest`;
 }

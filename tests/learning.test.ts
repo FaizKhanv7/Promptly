@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
 import { learningDevHandler } from "../server/learningDev.ts";
 import {
   validLearningRequest,
@@ -26,6 +27,10 @@ import {
   watchedWholeCinema,
 } from "../src/components/tour/film/timeline.ts";
 import { isProPath } from "../src/lib/modeRoutes.ts";
+import { cleanLearner, learnerForPip, planFor } from "../src/lib/learner.ts";
+import { JUDGE_STOPS } from "../src/lib/judgeGuide.ts";
+import { pickBlast, pickChallenges, weakSpot } from "../src/lib/recommend.ts";
+import { weekDays } from "../src/lib/studyDays.ts";
 
 const output = {
   text: "A short explanation.",
@@ -477,4 +482,111 @@ test("Pip's under-the-hood panel matches the server's help settings", async () =
   assert.match(server, /max_completion_tokens: 1100,/);
   assert.match(panel, /const TEMPERATURE = 0\.3;/);
   assert.match(panel, /const MAX_REPLY_TOKENS = 1100;/);
+});
+
+test("a learner's goal orders the modules, and finished ones are skipped", () => {
+  const career = cleanLearner({ name: "Sam", goal: "career", interests: ["music"], experience: "lots" });
+  assert.ok(career);
+  const fresh = planFor(career, () => false);
+  assert.deepEqual(fresh.order.slice(0, 2), ["fundamentals", "real-world"]);
+  assert.equal(fresh.next, "fundamentals");
+  assert.deepEqual(fresh.spotlight, { interest: "music", moduleId: "creativity" });
+  assert.equal(fresh.stretch, true);
+  assert.equal(planFor(career, (id) => id === "fundamentals").next, "real-world");
+  assert.equal(planFor(career, () => true).next, null);
+  // Every goal covers all seven modules exactly once, fundamentals first.
+  for (const goal of ["curious", "school", "career", "create"]) {
+    const order = planFor(cleanLearner({ name: "x", goal }), () => false).order;
+    assert.deepEqual([...order].sort(), MODULES.map((m) => m.id).sort());
+    assert.equal(order[0], "fundamentals");
+  }
+});
+
+test("stored learner profiles are cleaned before use", () => {
+  assert.equal(cleanLearner({ name: "   " }), null);
+  assert.equal(cleanLearner("Sam"), null);
+  const odd = cleanLearner({ name: "A".repeat(40), color: "red", grade: "13", interests: ["music", "music", "art", "coding", "sports", "hacking"], goal: "money" });
+  assert.equal(odd?.name.length, 24);
+  assert.equal(odd?.grade, null);
+  assert.equal(odd?.goal, null);
+  assert.deepEqual(odd?.interests, ["music", "art", "coding"]);
+  assert.notEqual(odd?.color, "red");
+});
+
+test("Pip gets only the profile fields the learner filled in", () => {
+  assert.equal(learnerForPip(null), undefined);
+  const sent = learnerForPip(cleanLearner({ name: "Ana", grade: "Other", interests: ["gaming"] }));
+  assert.deepEqual(sent, { name: "Ana", interests: ["Gaming"] });
+  const full = learnerForPip(cleanLearner({ name: "Ana", grade: "10", interests: ["art"], goal: "school" }));
+  assert.ok(validLearningRequest({ task: "help", prompt: "What is a token?", learner: full }));
+});
+
+test("the learner field is only accepted, bounded, on help requests", () => {
+  const learner = { name: "Ana", interests: ["Music"] };
+  assert.equal(validLearningRequest({ task: "help", prompt: "hi", learner }), true);
+  assert.equal(validLearningRequest({ task: "tour", prompt: "hi", learner }), false);
+  assert.equal(validLearningRequest({ task: "help", prompt: "hi", learner: { name: "x".repeat(25) } }), false);
+  assert.equal(validLearningRequest({ task: "help", prompt: "hi", learner: { name: "Ana", role: "admin" } }), false);
+  assert.equal(validLearningRequest({ task: "help", prompt: "hi", learner: { interests: ["a", "b", "c", "d"] } }), false);
+  assert.equal(validLearningRequest({ task: "help", prompt: "hi", learner: [] }), false);
+});
+
+test("every judge guide stop opens a real page", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const routes = new Set([...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]));
+  for (const stop of JUDGE_STOPS) {
+    const known = routes.has(stop.path) || /^\/modules\/[a-z-]+$/.test(stop.path) && MODULES.some((m) => stop.path === `/modules/${m.id}`);
+    assert.ok(known, `${stop.path} is not a route`);
+  }
+});
+
+test("profile extras are bounded: style, icon and a 1 to 7 day weekly goal", () => {
+  const ok = cleanLearner({ name: "Ana", style: "steps", icon: "rocket", weeklyGoal: 3 });
+  assert.equal(ok?.style, "steps");
+  assert.equal(ok?.icon, "rocket");
+  assert.equal(ok?.weeklyGoal, 3);
+  const bad = cleanLearner({ name: "Ana", style: "shouty", icon: "<svg>", weeklyGoal: 9 });
+  assert.equal(bad?.style, null);
+  assert.equal(bad?.icon, "letter");
+  assert.equal(bad?.weeklyGoal, null);
+  assert.equal(cleanLearner({ name: "Ana", weeklyGoal: 2.5 })?.weeklyGoal, null);
+  const sent = learnerForPip(cleanLearner({ name: "Ana", style: "technical" }));
+  assert.match(sent?.style ?? "", /technical/);
+});
+
+test("lesson explanations accept the learner profile, answer feedback and other tasks do not", () => {
+  const learner = { name: "Ana", style: "step by step, in small numbered steps" };
+  const section = { moduleId: "fundamentals", sectionId: "x" };
+  for (const task of ["simplify", "example", "deeper"]) assert.equal(validLearningRequest({ task, ...section, learner }), true, task);
+  assert.equal(validLearningRequest({ task: "feedback", moduleId: "fundamentals", questionId: "q", choiceIndex: 0, learner }), false);
+  assert.equal(validLearningRequest({ task: "compare", prompt: "hi", learner }), false);
+  assert.equal(validLearningRequest({ task: "help", prompt: "hi", learner: { style: "x".repeat(61) } }), false);
+});
+
+const ev = (concept, correct, i) => ({ id: `${concept}-${i}`, concept, activity: "check", correct, source: "quiz", at: new Date(Date.UTC(2026, 10, 1, i)).toISOString() });
+
+test("picked-for-you starts with the learner's weak spot, then their goal and interests", () => {
+  const events = [ev("ethics", false, 1), ev("ethics", false, 2), ev("ethics", true, 3), ev("tools", true, 4), ev("tools", false, 5)];
+  assert.equal(weakSpot(events), "ethics");
+  assert.equal(weakSpot([ev("tools", false, 1)]), null);
+  const learner = cleanLearner({ name: "Ana", goal: "school", interests: ["writing", "coding"] });
+  const picks = pickChallenges(learner, events);
+  assert.equal(picks.length, 2);
+  assert.equal(picks[0].to, "/challenges/ethics-courtroom");
+  assert.equal(picks[1].to, "/challenges/hallucination-hunt");
+  // The goal and the "writing" interest both point at Hallucination Hunt: it appears once.
+  const noWeak = pickChallenges(learner, []);
+  assert.deepEqual(noWeak.map((p) => p.to), ["/challenges/hallucination-hunt", "/challenges/debug-the-ai"]);
+  assert.deepEqual(pickChallenges(null, []), []);
+  assert.equal(pickBlast(null, []), null);
+  assert.equal(pickBlast(learner, events)?.id, 3);
+  assert.equal(pickBlast(learner, [])?.id, 4);
+});
+
+test("the weekly goal counts Monday to Sunday", () => {
+  const week = weekDays(new Date(2026, 10, 29, 9)); // a Sunday
+  assert.equal(week.length, 7);
+  assert.equal(week[0], "2026-11-23");
+  assert.equal(week[6], "2026-11-29");
+  assert.equal(weekDays(new Date(2026, 10, 23, 0, 30))[0], "2026-11-23");
 });

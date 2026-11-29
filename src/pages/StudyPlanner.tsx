@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { CalendarCheck2, CalendarPlus, Download, ExternalLink, Flame, Loader2, Plus, Trash2, Trophy } from 'lucide-react';
 import { MODULES, STEP_LABELS, STEP_ORDER, stepId, type StepId } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
-import { useProfile } from '../context/ProfileContext';
 import { accountStorageKey } from '../lib/accountStorage';
 import { localDay, parseLocalDay } from '../lib/calendarDate';
 import { useLearningEvents } from '../lib/useLearningEvents';
@@ -22,6 +21,9 @@ import {
 } from '../lib/googleCalendar';
 import PlannerCalendar, { type PlannerItem } from '../components/planner/PlannerCalendar';
 import GoogleCalendarEmbed from '../components/GoogleCalendarEmbed';
+import WeeklyGoal from '../components/learner/WeeklyGoal';
+import { loadLearner } from '../lib/useLearner';
+import { useStudyDays } from '../lib/studyDays';
 
 const PLAN_KEY = 'promptly-study-plan-v1';
 const SESSIONS_KEY = 'promptly-planner-sessions-v1';
@@ -48,8 +50,12 @@ const toEvent = (s: Saved): CalendarEventInput => ({
   end: savedEnd(s),
 });
 
+// Study days spread across the week (0 = Sunday) for each weekly goal.
+const GOAL_DAYS: Record<number, number[]> = { 1: [3], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [0, 1, 2, 3, 4, 5, 6] };
+
 function loadSettings(): Settings {
-  const defaults: Settings = { days: [1, 3, 5], time: '16:00', minutes: 20, start: today(), goal: '' };
+  // A new plan starts from the learner's weekly goal.
+  const defaults: Settings = { days: GOAL_DAYS[loadLearner()?.weeklyGoal ?? 3], time: '16:00', minutes: 20, start: today(), goal: '' };
   try {
     const raw = JSON.parse(localStorage.getItem(accountStorageKey(PLAN_KEY)) || 'null');
     if (raw) return {
@@ -104,6 +110,21 @@ function streakFrom(days: Set<string>) {
   return n;
 }
 
+/** The longest run of consecutive study days on record. */
+function longestRun(days: Set<string>) {
+  let best = 0;
+  for (const day of days) {
+    const d = new Date(`${day}T12:00:00`);
+    d.setDate(d.getDate() - 1);
+    if (days.has(localDay(d))) continue; // not the start of a run
+    let n = 0;
+    const cursor = new Date(`${day}T12:00:00`);
+    while (days.has(localDay(cursor))) { n++; cursor.setDate(cursor.getDate() + 1); }
+    best = Math.max(best, n);
+  }
+  return best;
+}
+
 const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 const fmtDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const fmtTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -118,7 +139,6 @@ const LIGHT = `${BTN} border border-[#E3E8E4] bg-white text-[#241C18] hover:bord
  */
 export default function StudyPlanner() {
   const { completedSteps } = useProgress();
-  const { profile } = useProfile();
   const events = useLearningEvents();
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [saved, setSaved] = useState<Saved[]>(loadSaved);
@@ -191,9 +211,10 @@ export default function StudyPlanner() {
     }
     return m;
   }, [events]);
-  const computedStreak = streakFrom(new Set(activity.keys()));
-  const currentStreak = Math.max(profile?.current_streak ?? 0, computedStreak);
-  const longestStreak = Math.max(profile?.longest_streak ?? 0, currentStreak);
+  // Lesson steps count as study days too, not just checks and quizzes.
+  const studyDays = useStudyDays();
+  const currentStreak = streakFrom(studyDays);
+  const longestStreak = Math.max(currentStreak, longestRun(studyDays));
 
   const daySaved = saved.filter((s) => localDay(new Date(s.start)) === selected).sort((a, b) => a.start.localeCompare(b.start));
   const daySuggestion = suggestions.find((s) => localDay(s.start) === selected);
@@ -320,6 +341,7 @@ export default function StudyPlanner() {
             <p className="text-xs uppercase tracking-widest text-[#136E37]">Study planner</p>
             <h1 className="mt-3 text-3xl font-light leading-tight tracking-tight text-[#241C18] sm:text-4xl md:text-5xl">Plan your study sessions</h1>
             <p className="mt-2 max-w-xl text-sm text-[#5B4F45]">Pick a day to add a session. Everything you add here also goes to your Google Calendar.</p>
+            <div className="mt-5 max-w-md"><WeeklyGoal compact /></div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF4E5] px-3 py-1.5 text-sm font-semibold text-[#B45309]"><Flame className="h-4 w-4" aria-hidden="true" /> {currentStreak}-day streak</span>

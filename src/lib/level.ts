@@ -1,6 +1,4 @@
-// Shared level thresholds. Used by ProgressContext for the signed-in
-// user's own XP, and by Leaderboard/Profile to compute a level for other
-// users' aggregate XP returned from the `leaderboard` view.
+// Shared level thresholds, used by ProgressContext for the learner's XP.
 export const LEVELS = [
   { name: 'Novice', minXp: 0 },
   { name: 'Learner', minXp: 175 },

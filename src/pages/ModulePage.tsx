@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { accountStorageKey } from '../lib/accountStorage';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Undo2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, Undo2, Zap } from 'lucide-react';
+import { useLearner } from '../lib/useLearner';
 import { MODULES, getModule, XP, STEP_ORDER, STEP_LABELS, type StepId } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
 import StepSidebar from '../components/lesson/StepSidebar';
@@ -23,6 +24,7 @@ export default function ModulePage() {
   const { moduleId } = useParams<{ moduleId: string }>();
   const mod = moduleId ? getModule(moduleId) : undefined;
   const { isStepComplete, completeStep, isModuleUnlocked, quizAttempts, submitQuiz, moduleProgress } = useProgress();
+  const learner = useLearner();
   // The current step and game mode live in the URL (?step=game&mode=blast), not
   // in component state. State here used to be reset to "article" whenever the
   // page remounted (e.g. after a tab refocus triggered an auth refresh), and it
@@ -60,7 +62,11 @@ export default function ModulePage() {
   const progress = moduleProgress[mod.id];
   const modIndex = MODULES.findIndex((m) => m.id === mod.id);
   const nextModule = MODULES[modIndex + 1];
-  const quizUnlocked = isModuleUnlocked(mod.id);
+  const stepsDone = isModuleUnlocked(mod.id);
+  // Learners who said they already use AI a lot may skip ahead: pass the quiz
+  // first and the other four steps count as done.
+  const canTestOut = learner?.experience === 'lots' && !stepsDone && !progress?.isComplete;
+  const quizUnlocked = stepsDone || canTestOut;
   const bestAttempt = quizAttempts[mod.id];
 
   const stepComplete = (step: StepId) => isStepComplete(mod.id, step);
@@ -91,6 +97,18 @@ export default function ModulePage() {
         {progress?.isComplete && (
           <div className="mt-4 border-l-2 border-sky-400/30 pl-4 py-1 text-sm text-sky-300 max-w-xl">
             Module mastered, nice work. A badge for this has been added to your dashboard.
+          </div>
+        )}
+
+        {canTestOut && currentStep !== 'quiz' && (
+          <div className="mt-6 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#BBF7D2] bg-[#F0FDF5] px-5 py-4">
+            <p className="flex items-start gap-2.5 text-sm text-[#0F5230]">
+              <Zap className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+              <span><strong className="font-semibold">Already know this?</strong> Test out: pass the quiz now and the other four steps count as done.</span>
+            </p>
+            <button type="button" onClick={() => goToStep('quiz')} className="keep-white rounded-full bg-[#241814] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3D2C24]">
+              Take the quiz now
+            </button>
           </div>
         )}
 
@@ -193,7 +211,7 @@ export default function ModulePage() {
                 passingScore={mod.steps.quiz.passingScore}
                 unlocked={quizUnlocked}
                 bestAttempt={bestAttempt}
-                onSubmit={(score, total, responses) => submitQuiz(mod.id, score, total, mod.steps.quiz.passingScore, responses)}
+                onSubmit={(score, total, responses) => submitQuiz(mod.id, score, total, mod.steps.quiz.passingScore, responses, canTestOut)}
               />
             )}
 

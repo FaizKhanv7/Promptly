@@ -1,18 +1,16 @@
 import { isProPath } from "./lib/modeRoutes";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Routes, Route, useLocation, Navigate, Outlet } from "react-router-dom";
-import { loadArenaSession } from "./lib/arenaSession";
-import { isJudgeMode } from "./lib/judgeMode";
+import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Nav from "./components/Nav";
 import Tutorial from "./components/Tutorial";
-import LearningSync from "./components/LearningSync";
+import JudgeGuide from "./components/JudgeGuide";
+import { startGuide } from "./lib/judgeGuide";
 import XpCelebration from "./components/XpCelebration";
 const PipTour = lazy(() => import("./components/PipTour"));
 const Home = lazy(() => import("./pages/Home"));
 const ModulesOverview = lazy(() => import("./pages/ModulesOverview"));
 const ModulePage = lazy(() => import("./pages/ModulePage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Classroom = lazy(() => import("./pages/Classroom"));
 const StudyPlanner = lazy(() => import("./pages/StudyPlanner"));
 const Explore = lazy(() => import("./pages/Explore"));
 const Companion = lazy(() => import("./pages/Companion"));
@@ -38,11 +36,6 @@ const AccessibilitySettings = lazy(
 );
 const AccessibilityGuide = lazy(() => import("./pages/AccessibilityGuide"));
 const Blasts = lazy(() => import("./pages/Blasts"));
-const ArenaLogin = lazy(() => import("./pages/ArenaLogin"));
-import AccountLogin from "./pages/AccountLogin";
-import PortalRoute from "./components/PortalRoute";
-import RequireAccount from "./components/RequireAccount";
-import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 const ArenaShell = lazy(() => import("./pages/arena/ArenaShell"));
 const ArenaHub = lazy(() => import("./pages/arena/ArenaHub"));
@@ -59,55 +52,34 @@ const ProModules = lazy(() => import("./pages/pro/ProModules"));
 const ProDashboard = lazy(() => import("./pages/pro/ProDashboard"));
 const ProTrackPage = lazy(() => import("./pages/pro/ProTrackPage"));
 const ProLessonPage = lazy(() => import("./pages/pro/ProLessonPage"));
-import ProfileSettings from "./pages/ProfileSettings";
-import ChooseUsername from "./pages/ChooseUsername";
-import { useAuth } from "./context/AuthContext";
+const Welcome = lazy(() => import("./pages/Welcome"));
+const MyProfile = lazy(() => import("./pages/MyProfile"));
+const Certificate = lazy(() => import("./pages/Certificate"));
 
 // The tour is heavy on animation code; keep it out of the main bundle.
 const Challenges = lazy(() => import("./pages/Challenges"));
 const AiTour = lazy(() => import("./pages/AiTour"));
 
-/**
- * `/` — sends signed-in users to /modules and shows guests the public home.
- * While the session is still loading we show nothing (RequireAccount handles
- * its own spinner for the protected routes, so we stay consistent here).
- */
-function HomeRedirect() {
-  const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen" />;
-  if (user) return <Navigate to="/modules" replace />;
-  return <Home />;
-}
-
-function ProHome() {
-  const { user } = useAuth();
-  return user ? <Navigate to="/pro/modules" replace /> : <ProHub />;
-}
-
-function ArenaGate() {
-  return loadArenaSession() || isJudgeMode() ? <Outlet /> : <RequireAccount />;
+/** `/judges`: a short link that opens the judge guide at its first stop. */
+function StartJudgeGuide() {
+  useEffect(() => { startGuide(); }, []);
+  return <Navigate to="/" replace />;
 }
 
 function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
-  const { user } = useAuth();
   const isCompanionSandbox = location.pathname.startsWith("/companion/sandbox");
   const isArena = location.pathname.startsWith("/arena");
   const isProRoute = isProPath(location.pathname);
   const isTeacherRoute = location.pathname === "/teacher" || location.pathname.startsWith("/teacher/");
-  const isLoginPage =
-    location.pathname === "/login" ||
-    location.pathname === "/signin" ||
-    location.pathname === "/sign-in";
-  // The Arena, Pro mode, teacher workspace, and login page have no global nav.
+  // The Arena, Pro mode and teacher workspace have no global nav.
   const hideChrome =
     location.pathname === "/tour" ||
     isCompanionSandbox ||
     isArena ||
     isProRoute ||
-    isTeacherRoute ||
-    isLoginPage;
+    isTeacherRoute;
 
   // A new page starts at the top unless a section link supplies an anchor.
   useEffect(() => {
@@ -131,7 +103,6 @@ function App() {
       </a>
       {!hideChrome && <Nav onOpenTutorial={() => setTutorialOpen(true)} />}
 
-      <LearningSync />
       <main id="main-content">
         <Suspense
           fallback={
@@ -144,120 +115,85 @@ function App() {
           }
         >
           <Routes>
-            <Route path="/" element={<HomeRedirect />} />
-            <Route path="/login" element={<AccountLogin />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/username" element={<ChooseUsername />} />
-            <Route path="/signin" element={<Navigate to="/login" replace />} />
-            <Route path="/sign-in" element={<Navigate to="/login" replace />} />
-            <Route path="/arena/login" element={<ArenaLogin />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/welcome" element={<Welcome />} />
+            <Route path="/profile" element={<MyProfile />} />
+            <Route path="/certificate" element={<Certificate />} />
+            <Route path="/judges" element={<StartJudgeGuide />} />
+            {/* There are no accounts any more; old sign-in links land somewhere useful. */}
+            {["/login", "/signin", "/sign-in", "/username"].map((path) => (
+              <Route key={path} path={path} element={<Navigate to="/welcome" replace />} />
+            ))}
+            <Route path="/reset-password" element={<Navigate to="/" replace />} />
+            <Route path="/arena/login" element={<Navigate to="/arena" replace />} />
             <Route path="/reference" element={<Reference />} />
             <Route path="/explore/:feature" element={<Explore />} />
             <Route path="/practice" element={<Navigate to="/modules" replace />} />
             <Route path="/settings" element={<AccessibilitySettings />} />
-            <Route
-              path="/accessibility-guide"
-              element={<AccessibilityGuide />}
-            />
-            <Route path="/teacher/preview" element={<TeacherView demo />} />
-            <Route
-              path="/companion"
-              element={<Navigate to="/pro/lab" replace />}
-            />
-            <Route
-              path="/companion/sandbox/training"
-              element={<Navigate to="/pro/lab" replace />}
-            />
-            <Route
-              path="/companion/connections"
-              element={<Navigate to="/pro/lab/connections" replace />}
-            />
-            <Route
-              path="/teacher"
-              element={
-                <PortalRoute teacher>
-                  <TeacherView />
-                </PortalRoute>
-              }
-            />
-            <Route
-              path="/student"
-              element={
-                <PortalRoute>
-                  <Dashboard />
-                </PortalRoute>
-              }
-            />
-            <Route path="/portal" element={<PortalRoute landing />} />
+            <Route path="/accessibility-guide" element={<AccessibilityGuide />} />
+            <Route path="/teacher/preview" element={<TeacherView />} />
+            {["/teacher", "/classroom", "/portal"].map((path) => (
+              <Route key={path} path={path} element={<Navigate to="/teacher/preview" replace />} />
+            ))}
+            <Route path="/student" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/companion" element={<Navigate to="/pro/lab" replace />} />
+            <Route path="/companion/sandbox/training" element={<Navigate to="/pro/lab" replace />} />
+            <Route path="/companion/connections" element={<Navigate to="/pro/lab/connections" replace />} />
 
             <Route path="/pro" element={<ProLayout />}>
-              <Route index element={<ProHome />} />
+              <Route index element={<ProHub />} />
               <Route path="explore/modules" element={<ProExplore feature="modules" />} />
               <Route path="explore/lab" element={<ProExplore feature="lab" />} />
               <Route path="experiment" element={<Navigate to="/pro/lab" replace />} />
               <Route path="experiment/training" element={<Navigate to="/pro/lab" replace />} />
               <Route path="experiment/connections" element={<Navigate to="/pro/lab/connections" replace />} />
-              <Route element={<RequireAccount />}>
-                <Route path="modules" element={<ProModules />} />
-                <Route path="dashboard" element={<ProDashboard />} />
-                <Route path="lab" element={<Companion />} />
-                <Route path="lab/tools/:toolId" element={<ProLabTool />} />
-                <Route path="lab/connections" element={<NeuralConnections />} />
-                <Route path="track/:trackId" element={<ProTrackPage />} />
-                <Route path="track/:trackId/:lessonId" element={<ProLessonPage />} />
-              </Route>
+              <Route path="modules" element={<ProModules />} />
+              <Route path="dashboard" element={<ProDashboard />} />
+              <Route path="lab" element={<Companion />} />
+              <Route path="lab/tools/:toolId" element={<ProLabTool />} />
+              <Route path="lab/connections" element={<NeuralConnections />} />
+              <Route path="track/:trackId" element={<ProTrackPage />} />
+              <Route path="track/:trackId/:lessonId" element={<ProLessonPage />} />
             </Route>
 
-            {/* The Arena also accepts its own classroom login (ArenaLogin). */}
-            <Route element={<ArenaGate />}>
-                <Route path="/arena" element={<ArenaShell />}>
-                  <Route index element={<ArenaHub />} />
-                  <Route path="list" element={<ArenaList />} />
-                  <Route path="pets" element={<ArenaPets />} />
-                  <Route path="shop" element={<ArenaShop />} />
-                  <Route path="stats" element={<ArenaStats />} />
-                  <Route path="battle/:enemyId" element={<ArenaBattle />} />
-                </Route>
+            <Route path="/arena" element={<ArenaShell />}>
+              <Route index element={<ArenaHub />} />
+              <Route path="list" element={<ArenaList />} />
+              <Route path="pets" element={<ArenaPets />} />
+              <Route path="shop" element={<ArenaShop />} />
+              <Route path="stats" element={<ArenaStats />} />
+              <Route path="battle/:enemyId" element={<ArenaBattle />} />
             </Route>
 
-            {/* The landing page is the public overview; everything you learn,
-                play or track with needs a signed-in account. RequireAccount
-                sends visitors to /login and back to the page they wanted. */}
-            <Route element={<RequireAccount judges={false} />}>
-              <Route path="/profile" element={<ProfileSettings />} />
-              <Route path="/classroom" element={<Classroom />} />
-            </Route>
-            <Route element={<RequireAccount />}>
-              <Route path="/modules" element={<ModulesOverview />} />
-              <Route path="/modules/:moduleId" element={<ModulePage />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/calendar" element={<StudyPlanner />} />
-              <Route path="/planner" element={<Navigate to="/calendar" replace />} />
-              <Route path="/companion/sandbox" element={<RedTeamArena />} />
-              <Route path="/leaderboard" element={<Leaderboard />} />
-              <Route path="/glossary" element={<Glossary />} />
-              <Route path="/report" element={<Report />} />
-              <Route path="/challenges" element={<Challenges />} />
-              <Route path="/challenges/hallucination-hunt" element={<HallucinationHunt />} />
-              <Route path="/challenges/ethics-courtroom" element={<EthicsCourtroom />} />
-              <Route path="/challenges/bias-detective" element={<BiasDetective />} />
-              <Route path="/challenges/duel" element={<DuelMode />} />
-              <Route path="/challenges/concept-map" element={<ConceptMapBuilder />} />
-              <Route path="/challenges/debug-the-ai" element={<DebugTheAI />} />
-              <Route path="/challenges/ethics-story" element={<EthicsStory />} />
-              <Route path="/challenges/adaptive" element={<AdaptiveQuiz />} />
-              <Route path="/tools" element={<ToolCompare />} />
-              <Route path="/playground" element={<NeuralPlayground />} />
-              <Route path="/blasts" element={<Blasts />} />
-              <Route
-                path="/tour"
-                element={
-                  <Suspense fallback={<div className="min-h-screen bg-[#FFFFFF]" />}>
-                    <AiTour />
-                  </Suspense>
-                }
-              />
-            </Route>
+            <Route path="/modules" element={<ModulesOverview />} />
+            <Route path="/modules/:moduleId" element={<ModulePage />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/calendar" element={<StudyPlanner />} />
+            <Route path="/planner" element={<Navigate to="/calendar" replace />} />
+            <Route path="/companion/sandbox" element={<RedTeamArena />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/glossary" element={<Glossary />} />
+            <Route path="/report" element={<Report />} />
+            <Route path="/challenges" element={<Challenges />} />
+            <Route path="/challenges/hallucination-hunt" element={<HallucinationHunt />} />
+            <Route path="/challenges/ethics-courtroom" element={<EthicsCourtroom />} />
+            <Route path="/challenges/bias-detective" element={<BiasDetective />} />
+            <Route path="/challenges/duel" element={<DuelMode />} />
+            <Route path="/challenges/concept-map" element={<ConceptMapBuilder />} />
+            <Route path="/challenges/debug-the-ai" element={<DebugTheAI />} />
+            <Route path="/challenges/ethics-story" element={<EthicsStory />} />
+            <Route path="/challenges/adaptive" element={<AdaptiveQuiz />} />
+            <Route path="/tools" element={<ToolCompare />} />
+            <Route path="/playground" element={<NeuralPlayground />} />
+            <Route path="/blasts" element={<Blasts />} />
+            <Route
+              path="/tour"
+              element={
+                <Suspense fallback={<div className="min-h-screen bg-[#FFFFFF]" />}>
+                  <AiTour />
+                </Suspense>
+              }
+            />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
@@ -267,10 +203,11 @@ function App() {
         <>
           <Tutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
           <Suspense fallback={null}>
-            <PipTour canTour={location.pathname === '/' && !user} />
+            <PipTour canTour={location.pathname === '/'} />
           </Suspense>
         </>
       )}
+      {location.pathname !== "/tour" && <JudgeGuide />}
       <XpCelebration />
     </div>
   );

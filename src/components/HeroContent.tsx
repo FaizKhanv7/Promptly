@@ -26,12 +26,14 @@ import CalendarDemo from './CalendarDemo';
 import LearningAnalytics, { exampleEvents } from './LearningAnalytics';
 import BadgeShowcase from './BadgeShowcase';
 import TeacherPreview from './TeacherPreview';
+import WelcomeBack from './learner/WelcomeBack';
+import { useLearner } from '../lib/useLearner';
 
 const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'Is this course actually free?',
     answer:
-      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free to use. Create a free account to start, and your progress syncs across devices.',
+      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free, and there’s no account to create. Just open a module and start.',
   },
   {
     question: 'Do I need any coding or AI experience?',
@@ -61,12 +63,12 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'How is my progress saved?',
     answer:
-      'Your progress is saved to your account, so it follows you across devices. Sign in with your email and password to pick up where you left off.',
+      'In your browser, on your device. There are no accounts or passwords. To move your progress to another computer, download a backup from your profile and load it there.',
   },
   {
-    question: 'Is the leaderboard public? Does it show my real name or email?',
+    question: 'Is the leaderboard public? Does it show my real name?',
     answer:
-      'The leaderboard only shows the display name and avatar color you choose, never your email.',
+      'No. It ranks you against a sample class using the nickname and color from your profile, and it only appears on your own screen.',
   },
 ];
 
@@ -186,6 +188,7 @@ const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ b
 
 export default function HeroContent() {
   const { t } = useAccessibility();
+  const learner = useLearner();
   const example = useMemo(() => exampleEvents(), []);
 
   // The nav's Modules link for signed-out visitors is /#modules: jump to the
@@ -204,10 +207,12 @@ export default function HeroContent() {
       <section className="relative min-h-screen flex flex-col justify-center px-6 sm:px-8 md:px-12 pt-28 pb-20 overflow-hidden">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full">
           <div data-tour-target="hero" className="relative scroll-mt-24 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#E7EBE8] bg-white py-1 pl-1 pr-3 text-xs font-medium text-[#241C18] shadow-sm">
-              <span className="rounded-full bg-[#DDFBE8] px-2 py-0.5 font-semibold text-[#136E37]">New</span>
-              3D AI Tour, study planner and analytics
-            </span>
+            {learner ? <WelcomeBack /> : (
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E7EBE8] bg-white py-1 pl-1 pr-3 text-xs font-medium text-[#241C18] shadow-sm">
+                <span className="rounded-full bg-[#DDFBE8] px-2 py-0.5 font-semibold text-[#136E37]">New</span>
+                3D AI Tour, study planner and analytics
+              </span>
+            )}
 
             <h1 className="mt-6 text-[#191410] text-4xl sm:text-5xl md:text-6xl font-light leading-[1.12] tracking-tight">
               <span className="block">{t('hero.line1')}</span>
