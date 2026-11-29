@@ -3,7 +3,7 @@
 // numbers are hand-tuned for a short (few-minute), readable match rather
 // than simulated for competitive fairness.
 
-export type CardKind = 'troop' | 'spell';
+type CardKind = 'troop' | 'spell';
 
 export type RoyaleCard = {
   id: string;

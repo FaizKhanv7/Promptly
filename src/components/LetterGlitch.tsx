@@ -6,7 +6,7 @@ import { UI_FONT } from '../lib/typography';
 
 type Letter = { char: string; color: string; targetColor: string; colorProgress: number };
 
-export type LetterGlitchProps = {
+type LetterGlitchProps = {
   glitchColors?: string[];
   className?: string;
   glitchSpeed?: number;

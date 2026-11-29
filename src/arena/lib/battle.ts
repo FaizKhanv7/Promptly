@@ -13,7 +13,7 @@
 import { MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../data/enemies.ts';
 import type { ArenaQuestion, Difficulty, Enemy, PetRole, SpellId, TopicId } from '../types';
 
-export type BattlePhase = 'menu' | 'question' | 'feedback' | 'won' | 'lost';
+type BattlePhase = 'menu' | 'question' | 'feedback' | 'won' | 'lost';
 export type Intent = { kind: 'spell'; spell: SpellId } | { kind: 'recharge' } | { kind: 'align' };
 export type Served = { q: ArenaQuestion; order: number[]; correctDisplay: number };
 
@@ -79,7 +79,7 @@ export type BattleState = {
   history: HistoryEntry[];
 };
 
-export type BattleAction =
+type BattleAction =
   | { type: 'ask'; intent: Intent; served: Served }
   | { type: 'answer'; index: number }
   | { type: 'hint' }
@@ -88,7 +88,7 @@ export type BattleAction =
 export const ALIGN_STEPS = 2;
 export const METER_MAX = 3;
 
-export const playerMaxHpFor = (trainerLevel: number) => 80 + (trainerLevel - 1) * 10;
+const playerMaxHpFor = (trainerLevel: number) => 80 + (trainerLevel - 1) * 10;
 
 export function initBattle(cfg: BattleConfig): BattleState {
   const max = playerMaxHpFor(cfg.trainerLevel);

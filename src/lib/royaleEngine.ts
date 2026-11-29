@@ -18,7 +18,7 @@ import {
   type TowerKey,
 } from '../data/royaleCards.ts';
 
-export type Side = 'player' | 'bot';
+type Side = 'player' | 'bot';
 export type Lane = 'left' | 'right';
 export type Winner = Side | 'draw';
 
@@ -83,17 +83,17 @@ export type Engine = {
   nextId: number;
 };
 
-export const MOVE_SCALE = 1.5; // card speeds were tuned for a smaller field
-export const ATTACK_MS = 1000;
-export const PLAYER_REGEN_PER_S = 0.25; // answering questions is the main way to earn energy
-export const BOT_REGEN_PER_S = 1 / 2.8;
-export const BOT_THINK_S = 1.8;
+const MOVE_SCALE = 1.5; // card speeds were tuned for a smaller field
+const ATTACK_MS = 1000;
+const PLAYER_REGEN_PER_S = 0.25; // answering questions is the main way to earn energy
+const BOT_REGEN_PER_S = 1 / 2.8;
+const BOT_THINK_S = 1.8;
 export const PLAYER_MIN_Y = RIVER_Y + RIVER_HALF + 3; // troops may only be dropped past this line
-export const BOT_MAX_Y = RIVER_Y - RIVER_HALF - 3;
+const BOT_MAX_Y = RIVER_Y - RIVER_HALF - 3;
 
 type Rand = () => number;
 
-export function shuffleIds(rand: Rand): string[] {
+function shuffleIds(rand: Rand): string[] {
   const ids = ROYALE_CARDS.map((card) => card.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
@@ -173,7 +173,7 @@ const regionOf = (y: number): Region => (y < RIVER_Y - RIVER_HALF ? 'bot' : y > 
 const laneOfX = (x: number): Lane => (x < FIELD_W / 2 ? 'left' : 'right');
 
 // ── Playing cards ─────────────────────────────────────────────────────────
-export function canPlace(card: RoyaleCard, side: Side, y: number): boolean {
+function canPlace(card: RoyaleCard, side: Side, y: number): boolean {
   if (card.kind === 'spell') return true;
   return side === 'player' ? y >= PLAYER_MIN_Y && y <= FIELD_H - 6 : y <= BOT_MAX_Y && y >= 6;
 }

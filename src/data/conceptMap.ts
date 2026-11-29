@@ -4,8 +4,8 @@
 // correct directed relationships between them, each with a short label
 // naming the relationship (not just "these are related").
 
-export type ConceptNode = { id: string; label: string; angleDeg: number };
-export type ConceptEdge = { from: string; to: string; relation: string };
+type ConceptNode = { id: string; label: string; angleDeg: number };
+type ConceptEdge = { from: string; to: string; relation: string };
 
 export const CONCEPT_NODES: ConceptNode[] = [
   { id: 'training-data', label: 'Training Data', angleDeg: -90 },

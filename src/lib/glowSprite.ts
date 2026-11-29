@@ -46,7 +46,7 @@ export function glowSprite(color: string, core: number, halo: string | null, dpr
 export const spriteSize = (core: number, halo: string | null) => (halo ? core * 4 : core + 1);
 
 /** `#rrggbb` or `rgb(r, g, b)` with an alpha. Anything else is returned unchanged. */
-export function withAlpha(color: string, alpha: number): string {
+function withAlpha(color: string, alpha: number): string {
   const hex = /^#([0-9a-f]{6})$/i.exec(color.trim());
   if (hex) {
     const n = parseInt(hex[1], 16);

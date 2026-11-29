@@ -18,17 +18,17 @@ import LearnerChip from '../../components/learner/LearnerChip';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, getMastery, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
 
-export type OutlineHeading = {
+type OutlineHeading = {
   id: string;
   text: string;
 };
 
-export type BreadcrumbItem = {
+type BreadcrumbItem = {
   label: string;
   to?: string;
 };
 
-export type ProOutletContextType = {
+type ProOutletContextType = {
   setOutlineHeadings: (headings: OutlineHeading[]) => void;
   setBreadcrumbs: (crumbs: BreadcrumbItem[]) => void;
 };

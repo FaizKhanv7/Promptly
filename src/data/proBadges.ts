@@ -7,7 +7,7 @@ import type { ProProgressMap } from '../lib/proProgress';
 // 8x8 pixel icon, and reports how far along it is, so locked badges show a
 // real "3 / 8" rather than just a padlock.
 
-export type ProBadgeContext = {
+type ProBadgeContext = {
   progress: ProProgressMap;
 };
 
@@ -47,7 +47,7 @@ const completedMinutes = (ctx: ProBadgeContext) =>
 const completedXp = (ctx: ProBadgeContext) =>
   allLessons.reduce((sum, l) => sum + (ctx.progress[l.id]?.completed ? l.xpReward : 0), 0);
 
-export const PRO_BADGES: ProBadge[] = [
+const PRO_BADGES: ProBadge[] = [
   {
     id: 'first-token',
     title: 'First Token',

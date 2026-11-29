@@ -1,12 +1,8 @@
 import { stepId, type StepId } from '../data/modules';
 
-// Khan-Academy-style mastery tiers, replacing a flat completion percentage
-// with something that actually answers "what do I know here". Derived
-// straight from the same completedSteps Set the rest of the progress
-// system already uses. No new state, just a different read of it.
+// Mastery tiers for a module, worked out from the same completedSteps set
+// the rest of the progress code uses.
 export type MasteryLevel = 'not-started' | 'attempted' | 'familiar' | 'proficient' | 'mastered';
-
-export const MASTERY_ORDER: MasteryLevel[] = ['not-started', 'attempted', 'familiar', 'proficient', 'mastered'];
 
 export const MASTERY_LABELS: Record<MasteryLevel, string> = {
   'not-started': 'Not started',

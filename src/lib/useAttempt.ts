@@ -4,7 +4,7 @@ import { commitRotation, pickBankForNewAttempt, type Family } from './gameBanks'
 import { usePersistentState } from './usePersistentState';
 import type { BankId, BankRotation } from './gameLogic';
 
-export type Attempt<P> = { bank: BankId; seed: number; rotation: BankRotation; n: number; progress: P };
+type Attempt<P> = { bank: BankId; seed: number; rotation: BankRotation; n: number; progress: P };
 
 const isAttempt = <P,>(v: unknown): v is Attempt<P> => {
   const a = v as Attempt<P>;
@@ -13,10 +13,10 @@ const isAttempt = <P,>(v: unknown): v is Attempt<P> => {
 
 /**
  * One in-progress attempt of a mini-game: which question bank, which shuffle
- * seed, and the player's progress through it. Everything survives tab switches,
- * remounts and refreshes (sessionStorage, per account), and only changes when
- * `newAttempt()` is called. So questions never reshuffle under a player
- * mid-game, yet every genuinely new attempt gets the next bank and a new shuffle.
+ * seed, and the player's progress through it. It survives tab switches,
+ * remounts and refreshes (sessionStorage) and only changes on `newAttempt()`,
+ * so questions never reshuffle mid-game but each new attempt gets the next
+ * bank and a fresh shuffle.
  */
 export function useAttempt<P>(moduleId: string, family: Family, slot: string, initProgress: () => P) {
   const key = accountStorageKey(`promptly-attempt-v1:${moduleId}:${slot}`);

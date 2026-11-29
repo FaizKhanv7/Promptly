@@ -3,7 +3,7 @@ import { accountStorageKey } from './accountStorage';
 
 export type ArenaGraphNode = { id: string; label: string; type: ArenaFlawType; createdAt: string };
 const KEY = 'neuron-arena-graph-v1';
-export const ARENA_GRAPH_UPDATED_EVENT = 'neuron-arena-graph-updated';
+const ARENA_GRAPH_UPDATED_EVENT = 'neuron-arena-graph-updated';
 
 export function loadArenaGraph(): ArenaGraphNode[] {
   try {

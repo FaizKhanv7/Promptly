@@ -1,6 +1,6 @@
 // The Blasts feed: short videos, each with a quick quiz. Shared by the
 // Blasts page and its public overview (pages/Explore.tsx).
-export type QuickQuizQuestion = {
+type QuickQuizQuestion = {
   prompt: string;
   choices: string[];
   correctIndex: number;

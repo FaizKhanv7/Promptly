@@ -5,7 +5,7 @@
 
 import { accountStorageKey } from './accountStorage';
 
-export type CompanionIdentity = { name: string; voiceURI: string | null };
+type CompanionIdentity = { name: string; voiceURI: string | null };
 
 const DEFAULT_IDENTITY: CompanionIdentity = { name: 'Companion', voiceURI: null };
 const STORAGE_KEY = 'neuron-companion-identity-v1';

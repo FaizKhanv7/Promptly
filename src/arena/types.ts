@@ -62,7 +62,7 @@ export type OwnedPet = {
   shiny: boolean;
 };
 
-export type EnemyKind = 'regular' | 'miniboss' | 'boss';
+type EnemyKind = 'regular' | 'miniboss' | 'boss';
 
 export type Enemy = {
   id: string;

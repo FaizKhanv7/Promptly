@@ -38,12 +38,12 @@ export const LEARNER_ICONS = ['letter', 'bot', 'rocket', 'brain', 'sparkles', 'm
 
 export const LEARNER_COLORS = ['#1FB85A', '#0EA5E9', '#8B5CF6', '#EC4899', '#F97316', '#EAB308', '#14B8A6', '#64748B'];
 
-export type InterestId = (typeof INTERESTS)[number]['id'];
-export type GoalId = (typeof GOALS)[number]['id'];
-export type ExperienceId = (typeof EXPERIENCE)[number]['id'];
+type InterestId = (typeof INTERESTS)[number]['id'];
+type GoalId = (typeof GOALS)[number]['id'];
+type ExperienceId = (typeof EXPERIENCE)[number]['id'];
 export type Grade = (typeof GRADES)[number];
-export type StyleId = (typeof STYLES)[number]['id'];
-export type LearnerIcon = (typeof LEARNER_ICONS)[number];
+type StyleId = (typeof STYLES)[number]['id'];
+type LearnerIcon = (typeof LEARNER_ICONS)[number];
 
 export type Learner = {
   name: string;

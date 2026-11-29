@@ -8,7 +8,7 @@
 export type ToolCategory = 'Writing & Research' | 'Coding' | 'Image & Design' | 'Tutoring & Study' | 'General Chat';
 export type CostTier = 'Free' | 'Freemium' | 'Paid';
 
-export type AiTool = {
+type AiTool = {
   name: string;
   category: ToolCategory;
   cost: CostTier;

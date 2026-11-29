@@ -36,7 +36,15 @@ export default function ModulePage() {
   const modeParam = searchParams.get('mode');
   const gameMode: GameMode | null = currentStep === 'game' && (GAME_MODES as string[]).includes(modeParam ?? '') ? (modeParam as GameMode) : null;
 
-  useEffect(() => { if (mod) { try { localStorage.setItem(accountStorageKey('promptly-last-lesson'), JSON.stringify({ moduleId: mod.id, step: currentStep })); } catch { /* Optional resume. */ } } }, [mod, currentStep]);
+  // Remember the last lesson so the dashboard and home page can resume it.
+  useEffect(() => {
+    if (!mod) return;
+    try {
+      localStorage.setItem(accountStorageKey('promptly-last-lesson'), JSON.stringify({ moduleId: mod.id, step: currentStep }));
+    } catch {
+      // Storage blocked: resuming just won't work.
+    }
+  }, [mod, currentStep]);
 
   const setGameMode = (mode: GameMode | null) => setSearchParams(mode ? { step: 'game', mode } : { step: 'game' });
 

@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useLocation } from 'react-router-dom';
 import { accountStorageKey } from '../lib/accountStorage';
 
-export type AppMode = 'standard' | 'professional';
+type AppMode = 'standard' | 'professional';
 
 const STORAGE_KEY = 'neuron-mode-v1';
 const DEFAULT_MODE: AppMode = 'standard';

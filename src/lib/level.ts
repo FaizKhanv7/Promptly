@@ -1,5 +1,5 @@
 // Shared level thresholds, used by ProgressContext for the learner's XP.
-export const LEVELS = [
+const LEVELS = [
   { name: 'Novice', minXp: 0 },
   { name: 'Learner', minXp: 175 },
   { name: 'Practitioner', minXp: 400 },

@@ -88,7 +88,7 @@ export const ENTITIES: WorldEntity[] = [
   { type: 'chest', id: 'chest-core-2', x: 61, y: 20, credits: 35 },
 ];
 
-export type PropKind = 'lamp' | 'billboard' | 'planter' | 'solar' | 'datacenter' | 'greenhouse' | 'ruin' | 'relay';
+type PropKind = 'lamp' | 'billboard' | 'planter' | 'solar' | 'datacenter' | 'greenhouse' | 'ruin' | 'relay';
 export type Prop = { kind: PropKind; x: number; y: number; w: number; h: number; text?: string };
 
 /** The rift river that splits the map. Drawn as one animated strip. */
@@ -132,8 +132,6 @@ const RAW_PROPS: Prop[] = [
 
 /** Props that survived placement (filled in by build). */
 export const PROPS: Prop[] = [];
-export const RAW_PROP_COUNT = RAW_PROPS.length;
-
 export const PADS = ENTITIES.filter((e): e is Extract<WorldEntity, { type: 'pad' }> => e.type === 'pad');
 
 export type District = { id: string; name: string; blurb: string; x1: number; y1: number; x2: number; y2: number };

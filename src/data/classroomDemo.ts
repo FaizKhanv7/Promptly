@@ -1,8 +1,8 @@
 import { MODULES, STEP_ORDER, XP, type StepId } from './modules';
 
-export type ClassroomMemberStatus = 'not-started' | 'in-progress' | 'complete';
+type ClassroomMemberStatus = 'not-started' | 'in-progress' | 'complete';
 
-export type DemoClassroom = {
+type DemoClassroom = {
   id: string;
   teacher_id: string;
   name: string;
@@ -10,7 +10,7 @@ export type DemoClassroom = {
   created_at: string;
 };
 
-export type DemoStudent = {
+type DemoStudent = {
   id: string;
   displayName: string;
   xp: number;
@@ -19,7 +19,7 @@ export type DemoStudent = {
   moduleStatus: Record<string, ClassroomMemberStatus>;
 };
 
-export type DemoAssignment = {
+type DemoAssignment = {
   id: string;
   classroom_id: string;
   title: string;

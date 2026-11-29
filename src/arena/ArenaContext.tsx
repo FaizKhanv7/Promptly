@@ -1,8 +1,7 @@
+// Arena save state, kept in localStorage like the rest of the progress. It is
+// separate from the course XP in ProgressContext, so replaying battles can't
+// inflate it.
 import { recordLearning } from '../lib/learningEvents';
-// Arena save state. Lives in localStorage (same approach as the rest of the
-// site's guest progress). It is deliberately separate from the course XP in
-// ProgressContext, so replaying battles can't inflate the leaderboard.
-
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PUZZLES, type PuzzleId } from './lib/puzzles';
 import { ENEMY_BY_ID } from './data/enemies';

@@ -7,9 +7,8 @@ import { parseStored, type Stored } from './gameLogic';
  * question order, answers and score are saved after every change, so coming
  * back lands on the same game, same questions, same score.
  *
- * `key` should already include the account (accountStorageKey). Entries expire
- * after `maxAgeMs`, are discarded if `validate` rejects them, and `reset()`
- * clears the entry and starts from `init()` (used for a genuinely new attempt).
+ * Entries expire after `maxAgeMs` and are discarded if `validate` rejects
+ * them. `reset()` clears the entry and starts again from `init()`.
  */
 export function usePersistentState<S>(
   key: string,
@@ -70,10 +69,3 @@ export function usePersistentState<S>(
   return [state, setState, reset, restoredAt.current] as const;
 }
 
-export function clearSession(key: string) {
-  try {
-    window.sessionStorage.removeItem(key);
-  } catch {
-    // ignore
-  }
-}

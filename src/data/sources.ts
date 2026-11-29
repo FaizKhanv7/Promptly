@@ -358,7 +358,7 @@ export const SOURCE_GROUPS: { module: string; sources: Source[] }[] = [
   },
 ];
 
-export const ALL_SOURCES: Source[] = SOURCE_GROUPS.flatMap((g) => g.sources);
+const ALL_SOURCES: Source[] = SOURCE_GROUPS.flatMap((g) => g.sources);
 
 const SOURCE_MAP = new Map(ALL_SOURCES.map((s) => [s.id, s]));
 

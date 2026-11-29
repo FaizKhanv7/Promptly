@@ -45,7 +45,7 @@ const LABS: Record<string, { to: string; title: string; why: string }[]> = {
 
 export const labsFor = (moduleId: string) => LABS[moduleId] ?? [];
 
-export type DeeperLesson = { trackId: string; trackTitle: string; lesson: ProLesson; why: string };
+type DeeperLesson = { trackId: string; trackTitle: string; lesson: ProLesson; why: string };
 
 export function goDeeperFor(moduleId: string): DeeperLesson[] {
   return (LINKS[moduleId] ?? []).flatMap(({ lesson: lessonId, why }) => {

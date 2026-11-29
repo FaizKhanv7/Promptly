@@ -21,7 +21,7 @@ type Ring = { x: number; y: number; r: number; max: number; life: number; dur: n
 type Bolt = { pts: Pt[]; life: number; dur: number; color: string; width?: number };
 type Proj = { from: Pt; to: Pt; ctrl: Pt; t: number; dur: number; color: string; size: number; onHit?: () => void };
 
-export type BurstOpts = {
+type BurstOpts = {
   color: string | string[];
   count?: number;
   speed?: number;

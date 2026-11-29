@@ -101,7 +101,7 @@ export function buildBlastQuestions<T extends { id: string; bucket: string }>(ca
   });
 }
 
-export type BlastLayoutItem = { id: string; dx: number; dy: number; size: number; delay: number; dur: number };
+type BlastLayoutItem = { id: string; dx: number; dy: number; size: number; delay: number; dur: number };
 
 /** Per-bubble jitter and float timing. Bubbles sit in a CSS grid; this only nudges them. */
 export function blastLayout(ids: readonly string[], seed: number): BlastLayoutItem[] {
@@ -116,7 +116,7 @@ export function blastLayout(ids: readonly string[], seed: number): BlastLayoutIt
   }));
 }
 
-export type BlastStatus = 'ready' | 'playing' | 'paused' | 'ended';
+type BlastStatus = 'ready' | 'playing' | 'paused' | 'ended';
 
 export type BlastState = {
   status: BlastStatus;
@@ -263,7 +263,7 @@ export function blastStars(s: BlastState): number {
 
 export type Stored<T> = { v: 1; savedAt: number; state: T };
 
-export const SESSION_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const SESSION_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 export function parseStored<T>(raw: string | null, now: number, maxAgeMs = SESSION_MAX_AGE_MS): Stored<T> | null {
   if (!raw) return null;

@@ -19,7 +19,7 @@ const TEAM = {
 } as const;
 
 /** Arena units per canvas pixel width. */
-export const unitScale = (pixelWidth: number) => pixelWidth / FIELD_W;
+const unitScale = (pixelWidth: number) => pixelWidth / FIELD_W;
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();

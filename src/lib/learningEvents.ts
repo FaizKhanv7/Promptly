@@ -19,7 +19,7 @@ const CONCEPTS = [
   "future",
   "sustainability",
 ];
-export function isLearningEvent(value: unknown): value is LearningEvent {
+function isLearningEvent(value: unknown): value is LearningEvent {
   if (!value || typeof value !== "object") return false;
   const v = value as LearningEvent;
   return (
@@ -44,7 +44,7 @@ export function loadLearningEvents(): LearningEvent[] {
     return [];
   }
 }
-export function mergeLearningEvents(incoming: LearningEvent[]) {
+function mergeLearningEvents(incoming: LearningEvent[]) {
   const all = new Map(
     [...loadLearningEvents(), ...incoming.filter(isLearningEvent)].map((e) => [
       e.id,

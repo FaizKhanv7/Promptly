@@ -2,18 +2,16 @@
 // Broadcast). It has no React or DOM dependency, so the exact same code is
 // exercised against the real Realtime service by scripts/test-multiplayer.mjs.
 //
-// What this is, honestly: peer-to-peer rooms coordinated by the longest-present
-// player (the "host"). It is real multiplayer (separate browsers/accounts see
-// each other live) but NOT server-authoritative: each client reports its own
-// progress and finish time, so a determined player could forge them. A cheat-
-// proof mode needs a server-side game table + Edge Function (needs deployment
-// and your approval); see the report.
+// Rooms are peer-to-peer, coordinated by the longest-present player (the
+// "host"). Players in different browsers see each other live, but nothing is
+// checked on a server: each client reports its own progress and finish time,
+// so a determined player could fake them. Fine for a classroom race.
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { MAX_ROOM_PLAYERS, hostOf, rankPlayers, uniqueName, type BankId, type RoomPlayer } from './gameLogic';
 
 export type RoomPhase = 'setup' | 'lobby' | 'racing' | 'finished';
 export type Connection = 'connecting' | 'online' | 'offline';
-export type RoomConfig = { seed: number; bank: BankId };
+type RoomConfig = { seed: number; bank: BankId };
 
 export type RoomSnapshot = {
   phase: RoomPhase;

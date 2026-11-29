@@ -4,7 +4,7 @@
 // for the tests as well as in the browser.
 
 export type Vec3 = [number, number, number];
-export type Caption = { at: number; text: string };
+type Caption = { at: number; text: string };
 
 type ChapterSpec = {
   label: string;
@@ -123,8 +123,6 @@ export const CHAPTERS = SPECS.map((spec, index) => ({
   index,
   at: SPECS.slice(0, index).reduce((sum, s) => sum + s.duration, 0),
 }));
-export type Chapter = (typeof CHAPTERS)[number];
-
 export const CINEMA_DURATION = SPECS.reduce((sum, s) => sum + s.duration, 0);
 export const LAST_CHAPTER = CHAPTERS.length - 1;
 
@@ -147,7 +145,7 @@ export const watchedWholeCinema = (seen: number[]) => CHAPTERS.every((c) => seen
 /** A representative still moment of a chapter, used for reduced motion. */
 export const heroTime = (chapter: number) => CHAPTERS[chapter].at + CHAPTERS[chapter].duration * 0.66;
 
-export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const smooth = (x: number, a = 0, b = 1) => {
   const t = clamp01((x - a) / (b - a));
   return t * t * t * (t * (t * 6 - 15) + 10);
@@ -255,7 +253,7 @@ const hermite = (i: number, u: number, get: Channel) => {
   );
 };
 
-export type CameraPose = { pos: Vec3; look: Vec3; fov: number };
+type CameraPose = { pos: Vec3; look: Vec3; fov: number };
 
 /** The camera's pose at any moment of the film. */
 export function sampleCamera(time: number): CameraPose {
@@ -283,8 +281,8 @@ export const impactAt = (time: number) =>
   }, 0);
 
 /** The prompt types itself out during the cold open. */
-export const TYPE_START = 1;
-export const typeDuration = (chars: number) => Math.min(5.6, chars * 0.075);
+const TYPE_START = 1;
+const typeDuration = (chars: number) => Math.min(5.6, chars * 0.075);
 export const typedCount = (time: number, chars: number) =>
   Math.floor(clamp01((time - TYPE_START) / Math.max(0.01, typeDuration(chars))) * chars);
 
@@ -298,8 +296,8 @@ export const WORD_STEP = 0.36;
 export const wordRevealAt = (i: number) => at(6, 4.6 + i * WORD_STEP);
 
 /** Attention moves from token to token; each move gets a tonal swell. */
-export const FOCUS_START = at(4, 1.5);
-export const FOCUS_STEP = 2.6;
+const FOCUS_START = at(4, 1.5);
+const FOCUS_STEP = 2.6;
 export function attentionFocus(time: number, count: number) {
   if (count < 2 || time < FOCUS_START || time >= CHAPTERS[5].at) return -1;
   const k = Math.floor((time - FOCUS_START) / FOCUS_STEP);
@@ -317,7 +315,7 @@ export const TRANSITS: [number, number][] = [
 
 /* ── Sound cues ────────────────────────────────────────────────────────── */
 
-export type CueKind =
+type CueKind =
   | "heart"
   | "key"
   | "riser"

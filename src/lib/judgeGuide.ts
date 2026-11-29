@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 // A guided route through the site for TSA judges: each stop is a page, what
 // to look for there, and the part of the event's brief it answers.
 
-export type JudgeStop = {
+type JudgeStop = {
   path: string;
   title: string;
   criterion: string;

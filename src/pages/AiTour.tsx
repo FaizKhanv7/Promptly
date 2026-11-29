@@ -40,7 +40,7 @@ import { prefersReducedMotion } from "../lib/motion";
 import "../components/tour/cinema.css";
 
 const World = lazy(() => import("../components/tour/film/FilmWorld"));
-export const TOUR_XP_AWARD_ID = "ai-tour-complete";
+const TOUR_XP_AWARD_ID = "ai-tour-complete";
 const SAVE = "promptly-cinema-v4";
 const FINALE_AT = CHAPTERS[LAST_CHAPTER].at + 9;
 const IDEAS = [

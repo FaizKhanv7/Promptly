@@ -23,7 +23,7 @@ export type DialogNode = {
   onDone?: () => void;
 };
 
-export type DialogCtx = {
+type DialogCtx = {
   save: ArenaSave;
   go: (path: string) => void;
   /** Stores the player's spot and heads into a fight. */

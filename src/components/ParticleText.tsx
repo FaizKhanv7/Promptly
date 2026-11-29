@@ -79,7 +79,7 @@ const waitForFonts = async (font: string) => {
   await document.fonts.ready;
 };
 
-export type ParticleTextProps = {
+type ParticleTextProps = {
   text?: string;
   particleSize?: number;
   density?: number;

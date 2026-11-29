@@ -3,9 +3,9 @@
 // essay, an integrity office referral, a clean pass) rather than via a
 // quiz, since that's the actual point of this format per the spec.
 
-export type StoryChoice = { label: string; nextId: string };
+type StoryChoice = { label: string; nextId: string };
 
-export type StoryNode =
+type StoryNode =
   | { id: string; kind: 'decision'; text: string; choices: StoryChoice[] }
   | { id: string; kind: 'ending'; text: string; outcome: 'good' | 'mixed' | 'bad'; lesson: string };
 

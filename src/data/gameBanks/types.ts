@@ -13,7 +13,7 @@
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-export type BankOrigin = {
+type BankOrigin = {
   /** 'video' = the module video's narration script; 'article' = the module article / flashcards. */
   kind: 'video' | 'article';
   /** video: the script's module key (e.g. "video:fundamentals"); article: "article:<sectionId>" or "flashcards". */
@@ -22,7 +22,7 @@ export type BankOrigin = {
   excerpt: string;
 };
 
-export type BankSortCard = {
+type BankSortCard = {
   id: string;
   text: string;
   /** Must be one of the module's existing sort buckets. */
@@ -35,7 +35,7 @@ export type BankSortCard = {
   difficulty: Difficulty;
 };
 
-export type BankQuestion = {
+type BankQuestion = {
   id: string;
   prompt: string;
   /** Exactly four choices. */
@@ -48,7 +48,7 @@ export type BankQuestion = {
   difficulty: Difficulty;
 };
 
-export type BankPair = {
+type BankPair = {
   id: string;
   term: string;
   definition: string;

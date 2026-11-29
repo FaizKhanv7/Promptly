@@ -47,7 +47,7 @@ const TASKS: LearningTask[] = [
   "help",
 ];
 /** The tasks that may be personalized with the learner's profile. */
-export const LEARNER_TASKS: LearningTask[] = ["help", "simplify", "example", "deeper"];
+const LEARNER_TASKS: LearningTask[] = ["help", "simplify", "example", "deeper"];
 
 const shortText = (value: unknown, max: number) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
 

@@ -26,7 +26,7 @@ export function markStudyDay(now = new Date()) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function studyDaysFrom(events: LearningEvent[], marked: string[]) {
+function studyDaysFrom(events: LearningEvent[], marked: string[]) {
   return new Set([...marked, ...events.map((e) => localDay(new Date(e.at)))]);
 }
 

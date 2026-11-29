@@ -1,6 +1,6 @@
 // Extra teaching material for each Pro lesson, shown around the lesson text:
 // a real-world hook before it, key terms beside it, and takeaways after it.
-export type ProLessonExtras = {
+type ProLessonExtras = {
   /** One or two sentences on why this matters in practice. */
   hook: string;
   terms: { term: string; definition: string }[];

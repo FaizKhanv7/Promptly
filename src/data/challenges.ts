@@ -10,8 +10,8 @@
 // errors and correctly-left-alone true sentences, so guessing "everything
 // is wrong" doesn't win.
 
-export type HuntSentence = { text: string; isError: boolean; explanation?: string };
-export type HuntScenario = { id: string; prompt: string; sentences: HuntSentence[] };
+type HuntSentence = { text: string; isError: boolean; explanation?: string };
+type HuntScenario = { id: string; prompt: string; sentences: HuntSentence[] };
 
 export const HUNT_SCENARIOS: HuntScenario[] = [
   {
@@ -68,7 +68,7 @@ export const VERDICT_OPTIONS: { id: VerdictId; label: string }[] = [
   { id: 'depends', label: 'Depends: ask first' },
 ];
 
-export type CourtroomScenario = {
+type CourtroomScenario = {
   id: string;
   scenario: string;
   correctVerdict: VerdictId;
@@ -129,7 +129,7 @@ export const BIAS_CAUSE_OPTIONS: { id: BiasCauseId; label: string }[] = [
   { id: 'proxy-variable', label: 'An unrelated variable was used as a stand-in for a protected trait' },
 ];
 
-export type DetectiveScenario = {
+type DetectiveScenario = {
   id: string;
   output: string;
   correctCause: BiasCauseId;
@@ -152,7 +152,7 @@ export const PIPELINE_STAGES: { id: PipelineStageId; label: string }[] = [
   { id: 'interpretation', label: 'Interpretation' },
 ];
 
-export type DebugScenario = {
+type DebugScenario = {
   id: string;
   narrative: Record<PipelineStageId, string>;
   failedStage: PipelineStageId;

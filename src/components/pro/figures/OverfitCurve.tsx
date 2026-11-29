@@ -45,7 +45,11 @@ const ERRORS = Array.from({ length: 9 }, (_, i) => { const c = fit(i + 1); retur
 export default function OverfitCurve() {
   const [degree, setDegree] = useState(3);
   const coef = useMemo(() => fit(degree), [degree]);
-  const path = Array.from({ length: 120 }, (_, i) => { const x = -1 + (i / 119) * 2; const y = Math.max(-1.3, Math.min(1.3, evalPoly(coef, x))); return `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`; }).join(' ');
+  const path = Array.from({ length: 120 }, (_, i) => {
+    const x = -1 + (i / 119) * 2;
+    const y = Math.max(-1.3, Math.min(1.3, evalPoly(coef, x)));
+    return `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`;
+  }).join(' ');
   const { train, test } = ERRORS[degree - 1];
   const bestDegree = ERRORS.reduce((b, e, i) => (e.test < ERRORS[b].test ? i : b), 0) + 1;
   const maxErr = Math.max(...ERRORS.map((e) => Math.min(e.test, 0.4)));

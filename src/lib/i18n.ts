@@ -1,9 +1,6 @@
-// Deliberately scoped translation: the main nav labels and the homepage's
-// headline, the things a visitor sees before they've picked a module, not
-// the full course. Accurately translating every lesson would need a real
-// translation pipeline and review, not a hand-authored dictionary; this
-// covers "navigation and key headings" honestly instead of overclaiming
-// full localization.
+// Translations cover the navigation and key headings, not the lessons.
+// Translating the full course properly would need a reviewed translation
+// pipeline, not a hand-written dictionary.
 
 export type Language = 'en' | 'es' | 'zh' | 'hi';
 

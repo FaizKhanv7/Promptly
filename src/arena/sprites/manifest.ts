@@ -1,7 +1,7 @@
 import raw from './manifest.json';
 
-export type SpriteAnim = { row: number; frames: number; fps: number };
-export type SpriteDef = {
+type SpriteAnim = { row: number; frames: number; fps: number };
+type SpriteDef = {
   src: string;
   frameW: number;
   frameH: number;

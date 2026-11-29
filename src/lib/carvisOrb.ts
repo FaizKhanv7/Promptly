@@ -1,21 +1,14 @@
 /**
- * CARVIS. Multi-mode particle visualization for the homework assistant.
- * Floating particles with line connections between nearby ones.
- *
- * Recolored to the site's own blue palette (Tailwind sky-* plus the
- * "neuron" navy from tailwind.config.js) instead of the original red, so
- * this reads as an extension of the rest of the UI rather than a foreign
- * component.
+ * CARVIS: the particle orb behind the homework assistant. Floating particles,
+ * with lines between nearby ones, in the site's blue palette.
  */
 
 import * as THREE from "three";
 
 export type OrbState = "idle" | "listening" | "thinking" | "speaking";
 
-// Only these two members are ever read (see `animate`'s bass/mid sampling
-// below). Structural, not `AnalyserNode` itself, so a real mic analyser
-// AND a synthetic source (e.g. one driven by speech-synthesis word timing
-// instead of a real audio graph. See lib/speechPulse.ts) both satisfy it.
+// The two members `animate` reads. Any object with them works: a microphone
+// AnalyserNode or something synthetic.
 export interface FrequencyDataSource {
   readonly frequencyBinCount: number;
   getByteFrequencyData(array: Uint8Array): void;

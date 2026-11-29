@@ -1,17 +1,8 @@
-// "Train Your Companion". The client-side classifier itself.
-//
-// This is a real (if small) supervised-learning loop, not a simulated
-// progress bar: a bag-of-words perceptron trained on whatever label the
-// *student* assigns each example, scored against a held-out test set the
-// student never labels. Two things fall out of that design for free,
-// rather than needing to be special-cased:
-//
-//  1. "Mastery" reflects whether the model actually generalizes (held-out
-//     accuracy), not how many times the student clicked a button.
-//  2. Feeding it deliberately wrong labels measurably makes it worse.
-//     The perceptron update rule doesn't know or care whether the label
-//     it's given is "correct", so bad data straightforwardly produces a
-//     worse classifier. Mastery can regress because the model can.
+// "Train Your Companion": a small bag-of-words perceptron trained on the
+// labels the student gives each example, and scored on a held-out test set
+// the student never labels. So mastery measures whether the model
+// generalizes, not how many times they clicked, and wrong labels make the
+// model (and its mastery) worse.
 
 import type { TrainingCategory, TrainingExample } from '../data/training';
 import { accountStorageKey } from './accountStorage';
@@ -29,18 +20,10 @@ export const MASTERY_TIER_LABELS: Record<CompanionMasteryTier, string> = {
   mastered: 'Mastered',
 };
 
-// Deliberately brutal: mastery takes real, sustained, careful practice.
-// Not a handful of clicks, and not achievable by accident. Reaching
-// "Mastered" requires both a large volume of repetitions AND landing at
-// (or within a hair of) the literal ceiling accuracy. The best any
-// version of this exact classifier could ever score on this exact
-// held-out set, verified against the real training corpus, not assumed.
-// A flat threshold like "90%" would have been silently impossible for
-// some categories here (bag-of-words on short, topically diverse
-// sentences has a real, low ceiling for e.g. the hallucination category.
-// Confirmed by simulating 200 epochs of perfect training and checking
-// what it actually reaches), so the bar is anchored to getCeilingAccuracy
-// below instead of a number picked without checking.
+// "Mastered" needs plenty of labels and an accuracy close to the best this
+// classifier can reach on the category (getCeilingAccuracy). A fixed bar
+// like 90% would be impossible for some categories: bag-of-words tops out
+// well below that on short, varied sentences.
 const MIN_LABELS_UNTRAINED_END = 15; // fewer than this: not enough signal to score at all
 const MIN_LABELS_COMPETENT = 30;
 const MIN_LABELS_MASTERED = 60;
@@ -94,10 +77,9 @@ export function predictLabel(weights: Weights, features: string[]): 0 | 1 {
   return predictScore(weights, features) > 0 ? 1 : 0;
 }
 
-// Standard binary perceptron update: only nudges weights when the current
-// weights actually get this example wrong (relative to `assignedLabel`.
-// Deliberately not necessarily the ground truth). Each present feature
-// moves toward the assigned class by `learningRate`.
+// Standard perceptron update: when the current weights get the example wrong
+// (judged against the label the student gave, right or not), each feature
+// present moves toward that label by `learningRate`.
 export function trainOnLabel(weights: Weights, features: string[], assignedLabel: 0 | 1, learningRate = 1): Weights {
   const target = assignedLabel === 1 ? 1 : -1;
   const predicted = predictScore(weights, features) > 0 ? 1 : -1;
@@ -119,15 +101,11 @@ export function evaluateAccuracy(weights: Weights, category: TrainingCategory): 
   return correct / category.testSet.length;
 }
 
-// A "reference" well-trained model: the same perceptron, trained on the
-// same pool, but on ground-truth labels for many epochs instead of a
-// student's clicks. Computed on the fly (the corpora are tiny) rather
-// than hand-authored weights, so it stays honest to the same algorithm.
-// 200 epochs is well past where this converges (verified: further epochs
-// don't change the result). This is also, not incidentally, the exact
-// ceiling getCompanionMastery measures "Mastered" against below.
+// A reference model: the same perceptron trained on the correct labels for
+// 200 epochs (it has converged well before that). The pools are tiny, so
+// it's computed on the fly. Its accuracy is the ceiling used for mastery.
 const referenceCache = new Map<string, Weights>();
-export function getReferenceWeights(category: TrainingCategory, epochs = 200): Weights {
+function getReferenceWeights(category: TrainingCategory, epochs = 200): Weights {
   const cached = referenceCache.get(category.id);
   if (cached) return cached;
 
@@ -143,15 +121,11 @@ export function getReferenceWeights(category: TrainingCategory, epochs = 200): W
   return weights;
 }
 
-// The best held-out accuracy any set of weights from this perceptron
-// could ever reach on this category's data. I.e. the reference model's
-// own accuracy. Bag-of-words on short, topically varied sentences has a
-// real ceiling well under 100% for some categories (some held-out
-// sentences share almost no vocabulary with anything in the training
-// pool), so "Mastered" is defined relative to this instead of a flat
-// number that could be quietly unreachable.
+// The best held-out accuracy this perceptron reaches on a category: the
+// reference model's accuracy. Some test sentences share almost no words
+// with the training pool, so for some categories it's well under 100%.
 const ceilingCache = new Map<string, number>();
-export function getCeilingAccuracy(category: TrainingCategory): number {
+function getCeilingAccuracy(category: TrainingCategory): number {
   const cached = ceilingCache.get(category.id);
   if (cached !== undefined) return cached;
   const ceiling = evaluateAccuracy(getReferenceWeights(category), category);
@@ -162,16 +136,9 @@ export function getCeilingAccuracy(category: TrainingCategory): number {
 export function getCompanionMastery(category: TrainingCategory, labelsCount: number, weights: Weights): CompanionMasteryTier {
   const accuracy = evaluateAccuracy(weights, category);
   const ceiling = getCeilingAccuracy(category);
-  // Perceptrons don't converge to a single "best" separator. The exact
-  // hyperplane a real student's weights land on depends on the order
-  // labels happened to arrive in, not just whether each one was correct
-  // (verified by simulation: even 60 straight *correct* labels sometimes
-  // never reach the literal reference ceiling, since once weights stop
-  // misclassifying the pool, they stop updating at all. Order-dependent
-  // luck, not skill). Two test items of slack below the ceiling absorbs
-  // that variance while staying genuinely close to the theoretical best
-  //. Simulated at ~97% reachable through sustained correct labeling,
-  // effectively 0% by accident or occasional bad-faith labels.
+  // Where a perceptron ends up depends on the order of its labels, so even
+  // a run of correct labels can stop just short of the ceiling. Allow two
+  // test items of slack.
   const masteredBar = ceiling - 2 / category.testSet.length - 0.001;
 
   if (labelsCount < MIN_LABELS_UNTRAINED_END) return 'untrained';
@@ -181,45 +148,26 @@ export function getCompanionMastery(category: TrainingCategory, labelsCount: num
   return 'mastered';
 }
 
-// A real (if simple) confidence signal, not a fabricated one: how far the
-// weighted score sits from the 0 decision boundary, squashed to 0.5-1
-// with a logistic curve. Score 0 (no learned signal either way) reads as
-// 50%. Genuine uncertainty. Rather than a falsely reassuring number.
-// This is exactly what makes a badly-trained model dangerous: it can
-// have plenty of *feature overlap* (so a large |score|, so high
-// "confidence") while still being trained toward the wrong class.
-export function predictConfidence(weights: Weights, features: string[]): number {
-  const score = predictScore(weights, features);
-  const k = 0.6;
-  return 1 / (1 + Math.exp(-k * Math.abs(score)));
-}
-
 export function classify(weights: Weights, category: TrainingCategory, example: TrainingExample) {
   const features = extractFeatures(example.text, getVocabulary(category));
   return predictLabel(weights, features);
 }
 
 // --- Persistence -----------------------------------------------------
-// One localStorage entry per category, holding the trained weights and
-// which examples have been labeled (so accuracy/mastery survive reload).
-// `peakAccuracy` is tracked separately so the UI can show a concrete
-// "down from your best" signal when bad labels regress the model.
-// Otherwise a student would have no way to see the regression happened.
+// One localStorage entry per category: the weights, the labels given so far
+// and `peakAccuracy`, so the UI can say "down from your best" when bad
+// labels make the model worse.
 
 export type CompanionState = {
   weights: Weights;
   labelsCount: number;
   peakAccuracy: number;
-  /**
-   * The actual examples and labels supplied by the learner. We keep this
-   * separately from the perceptron weights because a correct label can
-   * leave the weights unchanged, while it is still meaningful training
-   * history that should be visible in the connection view.
-   */
+  /** Every example the learner labeled. A correct label can leave the weights
+   *  unchanged, but it still belongs in the history the connection view shows. */
   trainingHistory: CompanionTrainingRecord[];
 };
 
-export type CompanionTrainingRecord = {
+type CompanionTrainingRecord = {
   exampleId: string;
   text: string;
   assignedLabel: 0 | 1;
@@ -281,30 +229,4 @@ export function getMasteredCompanionCount(categories: TrainingCategory[]): numbe
     if (getCompanionMastery(category, state.labelsCount, state.weights) === 'mastered') count++;
   }
   return count;
-}
-
-// Maps a mastery tier to how "sharp" the orb should look (see
-// carvisOrb.ts's quality axis: 0 = dim/glitchy, 1 = sharp/bright).
-export const TIER_QUALITY: Record<CompanionMasteryTier, number> = {
-  untrained: 0.12,
-  learning: 0.4,
-  competent: 0.7,
-  mastered: 1,
-};
-
-// The companion is one entity even though training happens per-category
-//. Its visual growth (the orb, everywhere it appears including chat)
-// reflects overall progress across every skill, not just whichever
-// category tab happens to be selected. Plain average of each category's
-// tier-quality; a category never labeled at all sits at "untrained"
-// (0.12), so it pulls the average down until it's actually trained,
-// same as any real skill left unpracticed would.
-export function getOverallQuality(categories: TrainingCategory[]): number {
-  if (categories.length === 0) return TIER_QUALITY.untrained;
-  const total = categories.reduce((sum, category) => {
-    const state = loadCompanionState(category.id);
-    const tier = getCompanionMastery(category, state.labelsCount, state.weights);
-    return sum + TIER_QUALITY[tier];
-  }, 0);
-  return total / categories.length;
 }

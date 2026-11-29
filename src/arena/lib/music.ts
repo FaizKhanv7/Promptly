@@ -2,7 +2,7 @@
 // looping arpeggio over four chords. Calm while exploring, faster and a bit
 // darker in battle. Off by default; the Arena header has a toggle.
 
-export type MusicMood = 'explore' | 'battle';
+type MusicMood = 'explore' | 'battle';
 
 const PROGRESSIONS: Record<MusicMood, number[][]> = {
   explore: [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]],

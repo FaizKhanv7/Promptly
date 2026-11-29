@@ -1,9 +1,9 @@
 import { accountStorageKey } from './accountStorage';
 
-export const PRO_PROGRESS_KEY = 'neuron-pro-progress-v1';
+const PRO_PROGRESS_KEY = 'neuron-pro-progress-v1';
 export const PRO_PROGRESS_UPDATED_EVENT = 'promptly:pro-progress-updated';
 
-export type LessonProgress = {
+type LessonProgress = {
   visited: boolean;
   checkpointPassed: boolean;
   completed: boolean;

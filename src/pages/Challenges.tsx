@@ -16,9 +16,8 @@ import { pickChallenges } from '../lib/recommend';
 import { useLearner } from '../lib/useLearner';
 import { useLearningEvents } from '../lib/useLearningEvents';
 
-// Reuses real, already fact-checked-false lines from Hallucination Hunt's
-// own content rather than inventing new "wrong facts" just for this demo
-//. One honesty surface less to maintain.
+// The demo reuses the false lines from Hallucination Hunt's scenarios
+// instead of inventing new ones.
 const DEMO_LINES = HUNT_SCENARIOS.flatMap((s) => s.sentences.filter((sen) => sen.isError));
 
 const CHALLENGES = [
@@ -80,12 +79,9 @@ const CHALLENGES = [
   },
 ];
 
-// A small demo, not a real interaction: a companion at full visual
-// "mastered" quality still delivers a confidently wrong line, on a loop.
-// The point is literal. Mastery makes a companion sharp and capable, it
-// doesn't make it infallible, which is exactly what Hallucination Hunt is
-// about. Cycles: idle -> thinking -> "says" a false line -> reveals it's
-// wrong -> idle.
+// A looping demo: even a fully trained companion says something confidently
+// wrong, which is what Hallucination Hunt is about.
+// idle -> thinking -> says a false line -> reveals it's wrong -> idle.
 function HallucinationDemo() {
   const [lineIndex, setLineIndex] = useState(0);
   const [phase, setPhase] = useState<'thinking' | 'saying' | 'revealed'>('thinking');

@@ -1,4 +1,4 @@
-export type ProCheckpointQuestion = {
+type ProCheckpointQuestion = {
   id: string;
   prompt: string;
   choices: string[];
@@ -6,7 +6,7 @@ export type ProCheckpointQuestion = {
   explanation: string;
 };
 
-export type ProSection = {
+type ProSection = {
   id: string;
   heading: string;
   body: string; // Markdown-ish prose (rendered as structured paragraphs)
@@ -23,7 +23,7 @@ export type ProLesson = {
   checkpoint: ProCheckpointQuestion[];
 };
 
-export type ProTrack = {
+type ProTrack = {
   id: string;
   title: string;
   description: string;

@@ -214,7 +214,7 @@ export function BadgeGeometry({ shape, color, earned }: { shape: BadgeShape; col
   );
 }
 
-export type Badge3DProps = {
+type Badge3DProps = {
   shape: BadgeShape;
   color: string;
   earned: boolean;

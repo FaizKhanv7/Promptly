@@ -173,6 +173,3 @@ export const TRAINING_CATEGORIES: TrainingCategory[] = [
   },
 ];
 
-export function getTrainingCategory(id: TrainingCategoryId) {
-  return TRAINING_CATEGORIES.find((c) => c.id === id);
-}

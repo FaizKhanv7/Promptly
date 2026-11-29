@@ -1,7 +1,7 @@
 // Synthesized sound effects (WebAudio, no asset files). Off by default,
 // since this is often played in a classroom; the Arena header has a toggle.
 
-export type SfxKind =
+type SfxKind =
   | 'hit' | 'miss' | 'win' | 'select' | 'rescue'
   | 'cast' | 'zap' | 'boom' | 'coin' | 'fanfare' | 'step' | 'whoosh' | 'levelup' | 'shield' | 'encounter';
 

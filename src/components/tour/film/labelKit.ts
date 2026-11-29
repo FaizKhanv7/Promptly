@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { UI_FONT } from '../../../lib/typography';
 
@@ -124,12 +124,3 @@ export const easeInOut = (t: number) => {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 };
 
-/** Seconds since `deps` last changed, readable inside useFrame. */
-export function useSince(deps: unknown[]) {
-  const start = useRef(performance.now());
-  const key = JSON.stringify(deps);
-  useEffect(() => {
-    start.current = performance.now();
-  }, [key]);
-  return () => (performance.now() - start.current) / 1000;
-}

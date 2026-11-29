@@ -30,7 +30,7 @@ import { CanvasSizeGuard } from '../../../lib/useWebglRecovery';
 
 export type FilmToken = { id: number; text: string };
 
-export type WorldProps = {
+type WorldProps = {
   clock: RefObject<CinemaClock>;
   tokens: FilmToken[];
   words: string[];
@@ -52,7 +52,7 @@ export type Frame = { t: number; snap: boolean };
 
 const POSTER_TIME = CHAPTERS[3].at + 11;
 // The film is light: a warm paper background with ink-colored particles.
-export const FILM_BG = "#FFFFFF";
+const FILM_BG = "#FFFFFF";
 // The brain's greens, so the swarm reads as the same light as the landing-page brain.
 const PALETTE = ["#3EEA80", "#26D46B", "#1FB85A", "#84F1AE", "#3EEA80"];
 // Lower wherever text sits in front of the swarm, so the words stay readable.

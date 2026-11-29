@@ -8,7 +8,7 @@ import {
   type LearningResult,
 } from "../src/lib/learningContract.ts";
 
-export type LearningProvider = "groq" | "gemini";
+type LearningProvider = "groq" | "gemini";
 type Options = {
   apiKey: string;
   model: string;

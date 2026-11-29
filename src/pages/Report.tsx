@@ -5,13 +5,9 @@ import { useProgress } from '../context/ProgressContext';
 import { TRAINING_CATEGORIES } from '../data/training';
 import { COMPANION_UPDATED_EVENT, evaluateAccuracy, loadCompanionState } from '../lib/companion';
 
-// Five axes, each backed by data the site already genuinely computes.
-// No metric here is invented for the report. A radar/spider chart was
-// the original spec's suggestion, but that form distorts magnitude
-// comparison across axes (area and angle both mislead); a labeled
-// horizontal bar chart shows the same "more than one flat score" story
-// while staying precisely readable. See the dataviz skill's
-// choosing-a-form guidance.
+// Five measures, each computed from data the site already tracks. They're
+// drawn as labeled bars rather than a radar chart, which makes the axes
+// hard to compare.
 type ReportRow = { label: string; percent: number; detail: string };
 
 export default function Report() {

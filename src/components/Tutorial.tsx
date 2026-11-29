@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft, Compass, Layers, ListChecks, Award, Trophy, MessageCircle } from 'lucide-react';
 
-export const TUTORIAL_STORAGE_KEY = 'promptly-tutorial-seen-v1';
+const TUTORIAL_STORAGE_KEY = 'promptly-tutorial-seen-v1';
 
 const STEPS = [
   {

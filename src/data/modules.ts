@@ -56,7 +56,7 @@ export type StepId = 'article' | 'flashcards' | 'video' | 'game' | 'quiz';
 // data at all. They race over the module's own quiz.questions and
 // flashcards.cards respectively. See src/lib/multiplayer.ts and
 // GameModeSelect.tsx.
-export type GameConfig = {
+type GameConfig = {
   prompt: string;
   buckets: string[];
   cards: GameCard[];
@@ -1500,6 +1500,3 @@ export function getModule(moduleId: string) {
   return MODULES.find((m) => m.id === moduleId);
 }
 
-export function getAllStepIds() {
-  return MODULES.flatMap((m) => STEP_ORDER.map((s) => stepId(m.id, s)));
-}

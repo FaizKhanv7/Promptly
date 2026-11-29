@@ -100,7 +100,7 @@ export const tokenColumns = (compact: boolean) => (compact ? 2 : 6);
 const TOKEN_GAP = 2.6;
 
 /** A token's place in the neat grid it first appears in. */
-export function tokenSlot(i: number, n: number, cols: number): Vec3 {
+function tokenSlot(i: number, n: number, cols: number): Vec3 {
   const rows = Math.ceil(n / cols);
   const row = Math.floor(i / cols);
   const inRow = Math.min(cols, n - row * cols);
@@ -112,14 +112,14 @@ export function tokenSlot(i: number, n: number, cols: number): Vec3 {
 }
 
 /** A token's place in the space of meaning. */
-export function tokenHome(i: number): Vec3 {
+function tokenHome(i: number): Vec3 {
   const p = tilt(spiral(i * 13 + 5, 4.3));
   return add(PLACE.galaxy, [p[0], p[1] + (seed(i, 71) - 0.5) * 1.4, p[2]]);
 }
 
 const TUNNEL_MOUTH: Vec3 = [0, 0, TUNNEL.z0 + 3];
 
-export type Pose = { pos: Vec3; scale: number; visible: boolean };
+type Pose = { pos: Vec3; scale: number; visible: boolean };
 const HIDDEN: Pose = { pos: [0, 0, 0], scale: 0, visible: false };
 
 export function tokenPose(i: number, n: number, cols: number, time: number): Pose {
@@ -155,7 +155,7 @@ export const WORD_GAP = 2.4;
 export const WORD_ROW = 0.82;
 export const CORE_TOP: Vec3 = add(PLACE.core, [0, 3.5, 0]);
 
-export function wordSlot(i: number, n: number, cols: number): Vec3 {
+function wordSlot(i: number, n: number, cols: number): Vec3 {
   const rows = Math.ceil(n / cols);
   return add(PLACE.core, [((i % cols) - (cols - 1) / 2) * WORD_GAP, ((rows - 1) / 2 - Math.floor(i / cols)) * WORD_ROW - 0.5, 0]);
 }

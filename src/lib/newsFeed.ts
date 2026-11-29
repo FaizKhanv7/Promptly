@@ -1,12 +1,9 @@
-// Client side of the AI news strip: pulls the last few days of popular
-// AI stories from the Hacker News search API (public, no key, and it
-// allows browser requests), keeps the ones from established news outlets,
-// caches the result in localStorage for an hour so a page full of visitors
-// doesn't hammer the API on every load, and falls back to a small set of
-// real, verified headlines if the API is ever unreachable. Every headline
-// links to the outlet's own article; nothing is generated.
+// The AI news strip. Pulls the last few days of popular AI stories from the
+// Hacker News search API (public, no key needed), keeps the ones from
+// established outlets and caches them for an hour. If the API is down it
+// shows a small fixed set of real headlines. Every item links to the
+// outlet's own article.
 
-import { MODULES } from '../data/modules';
 
 export type Headline = { title: string; link: string; pubDate: string; source: string };
 
@@ -40,7 +37,7 @@ const FALLBACK_HEADLINES: Headline[] = [
 
 // Headlines come from a third-party API and are cached in localStorage, so treat links as untrusted:
 // only plain http(s) URLs are ever rendered (blocks javascript:, data:, etc.).
-export function isHttpUrl(value: unknown): value is string {
+function isHttpUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   try {
     const { protocol } = new URL(value);
@@ -194,9 +191,8 @@ export async function getHeadlines(): Promise<{ headlines: Headline[]; fetchedAt
   }
 }
 
-// Lightweight keyword match against the course's own module titles, so a
-// headline can be tagged with which module it's most relevant to. No
-// real classification, just a simple, transparent heuristic.
+// A simple keyword match that tags each headline with the module it's
+// closest to.
 const MODULE_KEYWORDS: { moduleId: string; label: string; keywords: string[] }[] = [
   { moduleId: 'ethics', label: 'Ethics', keywords: ['ethic', 'privacy', 'bias', 'regulat', 'lawsuit', 'sec ', 'copyright', 'safety', 'misinformation'] },
   { moduleId: 'tools', label: 'Tools', keywords: ['tool', 'assistant', 'copilot', 'app', 'chatbot', 'agent', 'launch', 'release', 'update'] },
@@ -212,11 +208,6 @@ export function tagHeadline(title: string): string | null {
     if (m.keywords.some((k) => lower.includes(k))) return m.label;
   }
   return null;
-}
-
-export function moduleTitleFor(label: string): string | undefined {
-  const entry = MODULE_KEYWORDS.find((m) => m.label === label);
-  return entry ? MODULES.find((mod) => mod.id === entry.moduleId)?.title : undefined;
 }
 
 export function timeAgo(dateStr: string): string {

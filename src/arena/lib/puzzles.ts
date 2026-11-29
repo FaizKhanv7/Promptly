@@ -12,7 +12,7 @@
 export type PuzzleId = 'power-grid' | 'security-door' | 'blackout';
 export const PUZZLE_IDS: PuzzleId[] = ['power-grid', 'security-door', 'blackout'];
 
-export type PuzzleDef = { name: string; blurb: string; solved: string; rule: string; steps: number; credits: number; xp: number };
+type PuzzleDef = { name: string; blurb: string; solved: string; rule: string; steps: number; credits: number; xp: number };
 
 export const PUZZLES: Record<PuzzleId, PuzzleDef> = {
   'power-grid': {

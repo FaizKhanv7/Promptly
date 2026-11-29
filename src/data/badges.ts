@@ -5,7 +5,7 @@ export type ModuleProgress = Record<
   { completed: number; total: number; percent: number; isComplete: boolean }
 >;
 
-export type BadgeCheckContext = {
+type BadgeCheckContext = {
   completedSteps: Set<string>;
   xp: number;
   moduleProgress: ModuleProgress;

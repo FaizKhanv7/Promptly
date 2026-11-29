@@ -6,8 +6,8 @@ import { accountStorageKey } from '../lib/accountStorage';
 
 const STORAGE_KEY = 'neuron-accessibility-v2';
 
-// Per-account display preferences. Standard and Pro each remember their own
-// light/dark choice (Standard is designed light, Pro dark).
+// Display preferences. Standard and Pro each remember their own light/dark
+// choice (Standard is designed light, Pro dark).
 export const FONT_SCALES = [90, 100, 112, 125, 140] as const;
 
 type Prefs = {
@@ -76,9 +76,8 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       window.localStorage.setItem(accountStorageKey(STORAGE_KEY), JSON.stringify(prefs));
-      // public/theme-init.js applies the theme before React loads, when the
-      // account is not known yet, so it reads this browser-wide copy of the
-      // last-used choice. Without it, dark mode flashed light on every load.
+      // public/theme-init.js reads this copy to apply the theme before React
+      // loads. Without it, dark mode flashed light on every page load.
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     } catch {
       // Private browsing / storage disabled: preference just won't persist.
