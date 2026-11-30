@@ -1,0 +1,7 @@
+# Never upload local secrets or tooling when deploying with the Vercel CLI.
+.env
+.env.*
+!.env.example
+.claude
+node_modules
+dist
