@@ -17,6 +17,7 @@ import { AccessibilityPanel } from '../../components/AccessibilityControls';
 import LearnerChip from '../../components/learner/LearnerChip';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, getMastery, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
+import { useFeatureLink } from '../../lib/infoPages';
 
 type OutlineHeading = {
   id: string;
@@ -43,11 +44,13 @@ export default function ProLayout() {
   const location = useLocation();
   const isDocs = location.pathname.startsWith('/pro/track/');
   const showBackdrop = isDocs || ['/pro', '/pro/modules', '/pro/dashboard'].includes(location.pathname);
+  // New visitors get each feature's info page first.
+  const featureLink = useFeatureLink();
   const sectionLinks = [
     { to: '/pro', label: t('nav.home'), end: true },
-    { to: '/pro/modules', label: t('nav.modules'), end: true },
-    { to: '/pro/lab', label: t('nav.lab'), end: false },
-    { to: '/teacher/preview', label: t('nav.teachers'), end: true },
+    { to: featureLink('/pro/modules'), label: t('nav.modules'), end: true },
+    { to: featureLink('/pro/lab'), label: t('nav.lab'), end: false },
+    { to: featureLink('/teacher/preview'), label: t('nav.teachers'), end: true },
   ];
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

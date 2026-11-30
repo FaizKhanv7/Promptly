@@ -7,6 +7,7 @@ import { useAccessibility } from '../context/AccessibilityContext';
 import { AccessibilityPanel } from './AccessibilityControls';
 import type { TranslationKey } from '../lib/i18n';
 import ModeSwitch from './ModeSwitch';
+import { useFeatureLink } from '../lib/infoPages';
 
 const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.modules', to: '/modules' },
@@ -24,7 +25,9 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   const location = useLocation();
   const { t, fontScale } = useAccessibility();
   const compactNavigation = fontScale > 100;
-  const links = NAV_LINKS;
+  // New visitors get each feature's info page first.
+  const featureLink = useFeatureLink();
+  const links = NAV_LINKS.map((l) => ({ ...l, to: featureLink(l.to) }));
 
   // Auto-hide navbar on tour page
   const isTourPage = location.pathname === '/tour';

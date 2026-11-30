@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import JudgeLauncher from './JudgeLauncher';
+import { useFeatureLink } from '../lib/infoPages';
 
 const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
   {
@@ -38,6 +39,7 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
 ];
 
 export default function Footer() {
+  const featureLink = useFeatureLink();
   return (
     <footer className="relative z-10 border-t border-[#EEF1EF] bg-[#FFFFFF] px-6 pb-12 pt-16 sm:px-10 md:px-14 lg:px-20">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 md:grid-cols-12">
@@ -62,7 +64,7 @@ export default function Footer() {
               <ul className="mt-4 space-y-3">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    <Link to={link.to} className="text-sm text-[#4A4038] hover:text-[#241C18]">
+                    <Link to={featureLink(link.to)} className="text-sm text-[#4A4038] hover:text-[#241C18]">
                       {link.label}
                     </Link>
                   </li>
