@@ -26,6 +26,7 @@ import CalendarDemo from './CalendarDemo';
 import LearningAnalytics, { exampleEvents } from './LearningAnalytics';
 import BadgeShowcase from './BadgeShowcase';
 import TeacherPreview from './TeacherPreview';
+import HeroShowcase from './HeroShowcase';
 import WelcomeBack from './learner/WelcomeBack';
 import { useLearner } from '../lib/useLearner';
 
@@ -205,6 +206,12 @@ export default function HeroContent() {
     <div>
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       <section className="relative min-h-screen flex flex-col justify-center px-6 sm:px-8 md:px-12 pt-28 pb-20 overflow-hidden">
+        {/* Soft green light and a faint grid behind the hero */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute -right-40 -top-40 h-[720px] w-[720px] rounded-full bg-[radial-gradient(circle,rgba(62,234,128,0.22),transparent_62%)]" />
+          <div className="absolute -left-60 top-1/3 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(31,184,90,0.10),transparent_65%)]" />
+          <div className="absolute inset-0 opacity-[0.5] [background-image:radial-gradient(#DCE5DE_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_70%_35%,black,transparent_70%)]" />
+        </div>
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full">
           <div data-tour-target="hero" className="relative scroll-mt-24 lg:col-span-7">
             {learner ? <WelcomeBack /> : (
@@ -251,6 +258,9 @@ export default function HeroContent() {
                 ))}
               </div>
             </div>
+          </div>
+          <div className="hidden lg:col-span-5 lg:block">
+            <HeroShowcase />
           </div>
         </div>
 
@@ -339,10 +349,10 @@ export default function HeroContent() {
           <div data-tour-target="teachers" className="scroll-mt-24">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#136E37]">For teachers</p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#241C18] sm:text-4xl">Run the course with your class</h2>
-            <p className="mt-4 text-base leading-relaxed text-[#5B4F45] sm:text-lg">Create a class, share a join code, assign modules, and see exactly where students need help.</p>
+            <p className="mt-4 text-base leading-relaxed text-[#5B4F45] sm:text-lg">See the course the way a teacher would, with a sample class of 25 learners: what’s assigned, who’s stuck, and what to teach next.</p>
             <ul className="mt-6 space-y-3">
               {[
-                'Classes with join codes, rosters and assignments with due dates',
+                'A class overview, a roster heatmap and assignments with due dates',
                 'Insights on common misconceptions, hard questions and where students stall',
                 'Hands-on teaching labs: tokenizer, next-word predictor, and bias from data',
               ].map((point) => (
@@ -351,9 +361,14 @@ export default function HeroContent() {
                 </li>
               ))}
             </ul>
-            <Link to="/explore/teachers" className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#241814]/15 bg-white px-5 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#241814]/30">
-              <GraduationCap className="h-4 w-4 text-[#136E37]" aria-hidden="true" /> Learn more for teachers
-            </Link>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/teacher/preview" className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241C18] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3A302A]">
+                Open the teacher preview <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link to="/explore/teachers" className="inline-flex items-center gap-2 rounded-full border border-[#241814]/15 bg-white px-5 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#241814]/30">
+                <GraduationCap className="h-4 w-4 text-[#136E37]" aria-hidden="true" /> Learn more
+              </Link>
+            </div>
           </div>
           <TeacherPreview />
         </div>

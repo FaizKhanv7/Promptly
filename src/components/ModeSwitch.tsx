@@ -26,6 +26,7 @@ export default function ModeSwitch({
     <div
       role="group"
       aria-label="Mode selection"
+      translate="no"
       className={`inline-flex items-center rounded-full bg-[#E5E7EB] border border-[#D1D5DB]/60 ${track} ${className}`}
     >
       <button

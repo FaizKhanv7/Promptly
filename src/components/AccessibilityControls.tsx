@@ -4,6 +4,7 @@ import { isProPath } from '../lib/modeRoutes';
 import { Accessibility, Contrast, Ear, Languages, Moon, Move, Type, X } from 'lucide-react';
 import { FONT_SCALES, useAccessibility } from '../context/AccessibilityContext';
 import { LANGUAGES } from '../lib/i18n';
+import { setPageLanguage, useTranslationStatus, type TranslationStatus } from '../lib/pageTranslator';
 
 function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -35,12 +36,34 @@ function Row({ icon: Icon, title, hint, children }: { icon: typeof Type; title: 
   );
 }
 
+/** What the on-device translator is doing, under the language buttons. */
+function TranslationNote({ status, onRetry }: { status: TranslationStatus; onRetry: () => void }) {
+  const text: Record<TranslationStatus['state'], string> = {
+    off: 'Lessons, quizzes and the rest of the page are translated on your device, in Chrome.',
+    unsupported: 'This browser can’t translate whole pages, so only the menus change. Chrome 138 or later translates everything, on your device.',
+    'needs-click': 'Your browser needs a click to download the translation model.',
+    downloading: 'Downloading the translation model. This happens once per language.',
+    translating: 'Translating this page on your device…',
+    done: 'Translated on your device by your browser. Machine translation can be imperfect; switch to English to check.',
+    error: 'The page couldn’t be translated just now, so only the menus changed.',
+  };
+  return (
+    <p className="mt-2 text-xs leading-relaxed text-[#6F635B]" aria-live="polite">
+      {text[status.state]}
+      {(status.state === 'needs-click' || status.state === 'error') && (
+        <button type="button" onClick={onRetry} className="ml-1 font-semibold text-[#136E37] underline underline-offset-2">Translate this page</button>
+      )}
+    </p>
+  );
+}
+
 /** Every accessibility setting, shared by the nav panel and the Settings page. */
 export function AccessibilityControls() {
   const a = useAccessibility();
+  const translation = useTranslationStatus();
   // Standard and Pro keep separate light/dark choices; this row changes the one you're in.
   const { pathname } = useLocation();
-  const pro = isProPath(pathname) || pathname.startsWith('/teacher');
+  const pro = isProPath(pathname);
   const dark = pro ? !a.proLightMode : !a.lightMode;
   const setDark = (d: boolean) => (pro ? a.setProLightMode(!d) : a.setLightMode(!d));
   const sliderId = useId();
@@ -93,13 +116,17 @@ export function AccessibilityControls() {
           <Languages className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-[#241C18]">{a.t('settings.language')}</p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-1.5" translate="no">
               {LANGUAGES.map((lang) => (
                 <button
                   key={lang.code}
                   type="button"
                   lang={lang.code}
-                  onClick={() => a.setLanguage(lang.code)}
+                  onClick={() => {
+                    a.setLanguage(lang.code);
+                    // Started here, inside the click, so the browser lets it download a language model.
+                    void setPageLanguage(lang.code);
+                  }}
                   aria-pressed={a.language === lang.code}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
                     a.language === lang.code ? 'border-[#1FB85A] bg-[#F0FDF5] text-[#136E37]' : 'border-[#E3E8E4] text-[#4A4038] hover:border-[#BBF7D2]'
@@ -109,6 +136,7 @@ export function AccessibilityControls() {
                 </button>
               ))}
             </div>
+            <TranslationNote status={translation} onRetry={() => void setPageLanguage(a.language)} />
           </div>
         </div>
       </div>

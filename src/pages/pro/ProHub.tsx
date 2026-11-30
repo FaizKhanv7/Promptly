@@ -179,7 +179,8 @@ export default function ProHub() {
           <LetterGlitch glitchColors={['#062c18', '#0f5230', '#3EEA80']} glitchSpeed={70} centerVignette outerVignette smooth />
         </div>
 
-        <div className="absolute inset-0 -z-10">
+        {/* Dimmed so the pixel neurons sit behind the headline instead of competing with it. */}
+        <div className="absolute inset-0 -z-10 opacity-[0.45]">
           <Suspense fallback={null}>
             <HeroDiveScene progress={diveProgress} still={Boolean(reduced)} paused={!heroVisible} />
           </Suspense>

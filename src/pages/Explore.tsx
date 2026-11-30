@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { MODULES, STEP_LABELS, STEP_ORDER, XP, type StepId } from '../data/modules';
 import { BADGES } from '../data/badges';
+import { DEMO_ASSIGNMENTS, DEMO_CLASSROOM, DEMO_STUDENTS } from '../data/classroomDemo';
 import BlastsDemo from '../components/explore/BlastsDemo';
 import ArenaDemo from '../components/explore/ArenaDemo';
 import TourDemo from '../components/explore/TourDemo';
@@ -158,30 +159,80 @@ function ModulesDetail() {
 }
 
 const TEACHER_TOOLS = [
-  { icon: Users, title: 'Class roster', text: 'Every student’s progress, XP and last activity in one table.' },
-  { icon: ClipboardCheck, title: 'Assignments with due dates', text: 'Modules and labs assigned to a class, with how many students have finished each one.' },
-  { icon: BarChart3, title: 'Class insights', text: 'Common misconceptions, the hardest questions, quiz performance, and where students stall.' },
-  { icon: Sparkles, title: 'A suggested teaching focus', text: 'Promptly turns class evidence into what to teach next.' },
-  { icon: FlaskConical, title: 'Teaching labs', text: 'Hands-on demos for class: a tokenizer visualizer, a next-word predictor, and a train-a-model lab on bias from data.' },
-  { icon: Download, title: 'Export', text: 'Download class data for your own records and grading.' },
+  { icon: Users, tab: 'roster', color: '#1FB85A', title: 'Class roster', text: 'Every student’s progress, XP and last activity in one table, with a square for each module.' },
+  { icon: ClipboardCheck, tab: 'assignments', color: '#0EA5E9', title: 'Assignments with due dates', text: 'Modules and labs assigned to a class, with how many students have finished each one.' },
+  { icon: BarChart3, tab: 'insights', color: '#F43F5E', title: 'Class insights', text: 'Common misconceptions, the hardest questions, quiz performance, and where students stall.' },
+  { icon: Sparkles, tab: 'overview', color: '#F59E0B', title: 'A suggested teaching focus', text: 'Promptly turns class evidence into what to teach next.' },
+  { icon: FlaskConical, tab: 'labs', color: '#8B5CF6', title: 'Teaching labs', text: 'Hands-on demos for class: a tokenizer visualizer, a next-word predictor, and a train-a-model lab on bias from data.' },
+  { icon: Download, tab: 'roster', color: '#14B8A6', title: 'Export', text: 'Download class data as a spreadsheet for your own records and grading.' },
 ];
+const SAMPLE_AVATAR_COLORS = ['#1FB85A', '#0EA5E9', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6'];
 
 function TeachersDetail() {
+  const learners = DEMO_STUDENTS.length;
+  const completion = Math.round(DEMO_STUDENTS.reduce((sum, s) => sum + s.completion, 0) / learners);
   return (
-    <section id="classroom" className="scroll-mt-24 border-t border-[#EEF1EF] px-6 py-16 sm:px-8 md:px-12">
+    <section id="classroom" className="scroll-mt-24 border-t border-[#EEF1EF] bg-[#F6F8F6] px-6 py-16 sm:px-8 md:px-12">
       <div className="mx-auto max-w-6xl">
-        <h2 className="text-3xl font-semibold tracking-tight text-[#241C18]">Classroom preview</h2>
-        <div className="mt-5 rounded-3xl border border-[#E3E8E4] bg-[#F6F8F6] p-6">
-          <p className="text-sm text-[#5B4F45]">Promptly has no accounts, so the teacher workspace runs on a sample class of 25 learners. Explore its roster, assignments and insights.</p>
-          <Link to="/teacher/preview" className={`${PRIMARY_ACTION} mt-4`}>Open the sample class <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        <div className="keep-white relative overflow-hidden rounded-[32px] bg-[#0B3B22] p-7 text-white shadow-[0_30px_80px_-40px_rgba(6,44,24,0.8)] sm:p-10">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_90%_10%,rgba(62,234,128,0.35),transparent_45%),radial-gradient(circle_at_0%_120%,rgba(31,184,90,0.45),transparent_50%)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.08] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" />
+          <div className="relative grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#86EFAC]">Classroom preview</p>
+              <h2 className="mt-3 text-3xl font-light tracking-tight text-white sm:text-4xl">{DEMO_CLASSROOM.name}</h2>
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">Promptly has no accounts, so the teacher workspace runs on a sample class. Open it to explore the roster, assignments, insights and labs.</p>
+              <Link to="/teacher/preview" className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0B3B22] hover:bg-[#F0FDF5]">
+                Open the sample class <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { value: String(learners), label: 'Sample learners' },
+                { value: `${completion}%`, label: 'Average completion' },
+                { value: String(DEMO_ASSIGNMENTS.length), label: 'Assignments' },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur-sm">
+                  <p className="text-2xl font-semibold text-white">{stat.value}</p>
+                  <p className="mt-1 text-[11px] leading-snug text-white/70">{stat.label}</p>
+                </div>
+              ))}
+              <div className="col-span-3 flex items-center gap-3 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15">
+                <div className="flex -space-x-2">
+                  {DEMO_STUDENTS.slice(0, 6).map((s, i) => (
+                    <span key={s.id} aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-bold text-white ring-2 ring-[#0B3B22]" style={{ background: SAMPLE_AVATAR_COLORS[i] }}>
+                      {s.displayName.split(' ').map((part) => part[0]).join('')}
+                    </span>
+                  ))}
+                </div>
+                <span className="text-xs text-white/80">Join code <span className="font-mono font-semibold tracking-[0.14em] text-white">{DEMO_CLASSROOM.join_code}</span></span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <h2 className="mt-16 text-2xl font-semibold tracking-tight text-[#241C18]">Teacher tools</h2>
-        <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {TEACHER_TOOLS.map(({ title, text }) => (
-            <li key={title} className="rounded-3xl border border-[#E7EBE8] bg-white p-6">
-              <h3 className="font-semibold text-[#241C18]">{title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#5B4F45]">{text}</p>
+        <div className="mt-16 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#136E37]">Teacher tools</p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#241C18]">Everything in the workspace</h2>
+          </div>
+          <p className="max-w-sm text-sm text-[#5B4F45]">Each card opens that part of the sample class.</p>
+        </div>
+        <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {TEACHER_TOOLS.map(({ icon: ToolIcon, tab, color, title, text }) => (
+            <li key={title}>
+              <Link to={`/teacher/preview?tab=${tab}`} className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-[#E3E8E4] bg-white p-6 transition hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_24px_50px_-30px_rgba(6,44,24,0.55)]">
+                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 opacity-0 transition-opacity group-hover:opacity-100" style={{ background: color }} />
+                <span aria-hidden="true" className="absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-[0.12]" style={{ background: color }} />
+                <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl" style={{ background: `${color}1A`, color }}>
+                  <ToolIcon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="relative mt-4 font-semibold text-[#241C18]">{title}</h3>
+                <p className="relative mt-1.5 flex-1 text-sm leading-relaxed text-[#5B4F45]">{text}</p>
+                <span className="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#136E37]">
+                  See it in the sample class <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

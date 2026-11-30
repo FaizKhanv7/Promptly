@@ -114,7 +114,7 @@ export default function ProLayout() {
             {isDocs && <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open course outline" className="rounded-lg p-1 text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] lg:hidden"><BookOpen className="h-5 w-5" aria-hidden="true" /></button>}
             <Link to="/pro" aria-label="Promptly Professional" className="group flex shrink-0 items-center gap-2.5 text-lg">
               <img src="/edupip.png" alt="" className="h-8 w-8 rounded-lg object-contain" />
-              <span className="font-semibold tracking-wider">PROMPTLY</span>
+              <span translate="no" className="font-semibold tracking-wider">PROMPTLY</span>
               <span className="rounded-full border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--pro-accent)]">Pro</span>
             </Link>
           </div>

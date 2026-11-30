@@ -50,6 +50,23 @@ function useShown() {
   return { ref, shown };
 }
 
+/** The chart's drawn size: it fills its card, which grows to match the column beside it. */
+function useChartSize() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 560, h: 200 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) setSize({ w: Math.round(width), h: Math.round(height) });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, ...size };
+}
+
 /** Deterministic example history for the landing page: steady practice that improves over time. */
 export function exampleEvents(now = Date.now()): LearningEvent[] {
   const out: LearningEvent[] = [];
@@ -85,6 +102,7 @@ export function exampleEvents(now = Date.now()): LearningEvent[] {
  */
 export default function LearningAnalytics({ events, example = false }: { events: LearningEvent[]; example?: boolean }) {
   const { ref, shown } = useShown();
+  const chartBox = useChartSize();
   const now = Date.now();
 
   const weeks = useMemo(() => {
@@ -159,9 +177,10 @@ export default function LearningAnalytics({ events, example = false }: { events:
   const activeDays = heat.filter((c) => c && c.n > 0).length;
 
   // Weekly activity as an area chart: right answers filled, missed as a line.
-  const W = 560;
-  const H = 170;
-  const x = (i: number) => (i / (weeks.length - 1)) * W;
+  const PAD = 10;
+  const W = chartBox.w;
+  const H = Math.max(140, chartBox.h - 34);
+  const x = (i: number) => PAD + (i / (weeks.length - 1)) * (W - PAD * 2);
   const y = (v: number) => H - (v / peak) * (H - 12);
   const line = (vals: number[]) => vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const rightLine = line(weeks.map((w) => w.right));
@@ -187,9 +206,9 @@ export default function LearningAnalytics({ events, example = false }: { events:
           ))}
         </div>
 
-        <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           {/* Weekly activity */}
-          <div className="rounded-3xl bg-[#F6F7F6] p-5">
+          <div className="flex flex-col rounded-3xl bg-[#F6F7F6] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold text-[#241C18]">Weekly activity</p>
               <div className="flex gap-3 text-xs text-[#5B4F45]">
@@ -197,7 +216,8 @@ export default function LearningAnalytics({ events, example = false }: { events:
                 <span className="inline-flex items-center gap-1.5"><i className="h-2 w-4 rounded-full bg-[#FF6B6B]" /> Missed</span>
               </div>
             </div>
-            <svg viewBox={`0 -6 ${W} ${H + 30}`} className="mt-4 w-full" role="img" aria-label={`Right and missed answers per week, last ${WEEKS} weeks`}>
+            <div ref={chartBox.ref} className="mt-4 min-h-[220px] flex-1 overflow-hidden">
+            <svg width={W} height={H + 30} viewBox={`0 -6 ${W} ${H + 30}`} className="block" role="img" aria-label={`Right and missed answers per week, last ${WEEKS} weeks`}>
               <defs>
                 <linearGradient id="la-fill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#3EEA80" stopOpacity="0.45" />
@@ -205,22 +225,23 @@ export default function LearningAnalytics({ events, example = false }: { events:
                 </linearGradient>
               </defs>
               {[0.25, 0.5, 0.75, 1].map((f) => (
-                <line key={f} x1="0" x2={W} y1={y(peak * f)} y2={y(peak * f)} stroke="#E3E8E4" strokeDasharray="3 5" />
+                <g key={f}><line x1={PAD} x2={W - PAD} y1={y(peak * f)} y2={y(peak * f)} stroke="#E3E8E4" strokeDasharray="3 5" /><text x={W - PAD} y={y(peak * f) - 5} textAnchor="end" fontSize="10" fill="#9A8F86">{Math.round(peak * f)}</text></g>
               ))}
-              <path className="la-area" d={`${rightLine} L${W},${H} L0,${H} Z`} fill="url(#la-fill)" />
+              <path className="la-area" d={`${rightLine} L${x(weeks.length - 1)},${H} L${PAD},${H} Z`} fill="url(#la-fill)" />
               <path className="la-line" d={rightLine} fill="none" stroke="#3EEA80" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" pathLength={1} />
               <path className="la-line la-line-2" d={missedLine} fill="none" stroke="#FF6B6B" strokeWidth="2.5" strokeDasharray="1 0" strokeLinejoin="round" strokeLinecap="round" pathLength={1} />
               {weeks.map((w, i) => (
                 <g key={w.label}>
                   <circle className="la-point" cx={x(i)} cy={y(w.right)} r="4.5" fill="#FFFFFF" stroke="#3EEA80" strokeWidth="2.5" style={{ transitionDelay: `${300 + i * 70}ms` }} />
-                  {i % 2 === 0 && <text x={x(i)} y={H + 22} textAnchor="middle" fontSize="11" fill="#6F635B">{w.label}</text>}
+                  {i % 2 === 0 && <text x={x(i)} y={H + 22} textAnchor={i === 0 ? 'start' : 'middle'} fontSize="11" fill="#6F635B">{w.label}</text>}
                 </g>
               ))}
             </svg>
+            </div>
           </div>
 
           {/* Practice mix + daily activity */}
-          <div className="grid grid-cols-1 gap-3">
+          <div className="flex flex-col gap-3">
             <div className="rounded-3xl bg-[#F6F7F6] p-5">
               <p className="font-semibold text-[#241C18]">How you practice</p>
               <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-[#E3E8E4]">
@@ -234,7 +255,7 @@ export default function LearningAnalytics({ events, example = false }: { events:
                 ))}
               </ul>
             </div>
-            {example && <StreakCalendar events={events} shown={shown} />}
+            {example ? <StreakCalendar events={events} shown={shown} /> : <StrongAndWeak accuracy={accuracy} />}
           </div>
         </div>
 
@@ -271,6 +292,38 @@ export default function LearningAnalytics({ events, example = false }: { events:
         {totalGraded === 0 && !example && <p className="mt-4 text-center text-sm text-[#5B4F45]">Answer a few questions and your analytics will fill in here.</p>}
       </div>
       {example && <p className="mt-3 text-center text-xs text-[#7D6F62]">Example data. Your own analytics appear on your dashboard as you learn.</p>}
+    </div>
+  );
+}
+
+type ModuleAccuracy = { id: string; title: string; attempts: number; pct: number | null };
+
+/** The learner's best module and the one to review, once they have answered enough to say. */
+function StrongAndWeak({ accuracy }: { accuracy: ModuleAccuracy[] }) {
+  const rated = accuracy.filter((a) => a.pct !== null && a.attempts >= 3).sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0));
+  const best = rated[0];
+  const review = rated.length > 1 ? rated[rated.length - 1] : null;
+  return (
+    <div className="flex-1 rounded-3xl bg-[#F6F7F6] p-5">
+      <p className="font-semibold text-[#241C18]">Strengths and next steps</p>
+      {best ? (
+        <ul className="mt-4 space-y-3">
+          <li className="rounded-2xl bg-white p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#136E37]">Strongest</p>
+            <p className="mt-1 text-sm font-semibold text-[#241C18]">{best.title}</p>
+            <p className="text-xs text-[#5B4F45]">{best.pct}% right over {best.attempts} answers</p>
+          </li>
+          {review && (
+            <li className="rounded-2xl bg-white p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B45309]">Worth reviewing</p>
+              <p className="mt-1 text-sm font-semibold text-[#241C18]">{review.title}</p>
+              <p className="text-xs text-[#5B4F45]">{review.pct}% right over {review.attempts} answers</p>
+            </li>
+          )}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm leading-relaxed text-[#5B4F45]">Answer three or more questions in a module and this shows where you’re strongest and what to review.</p>
+      )}
     </div>
   );
 }

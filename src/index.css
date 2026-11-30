@@ -655,7 +655,7 @@ html.pro-mode textarea:not(footer textarea):not(.bg-transparent):not([class*='bg
   background-color: #020d07;
 }
 .pro-hero-legibility {
-  background: linear-gradient(to right, rgba(2, 13, 7, 0.7), transparent 55%);
+  background: linear-gradient(to right, rgba(2, 13, 7, 0.88) 0%, rgba(2, 13, 7, 0.55) 45%, transparent 80%);
 }
 .pro-hero-fade {
   background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 60%, #000 100%);
@@ -1203,3 +1203,11 @@ html.reduce-motion *::after {
   #certificate { position: absolute; inset: 0; margin: 0; box-shadow: none; }
   .print-hide { display: none !important; }
 }
+
+/* Home hero: the cards around the lesson preview drift gently. */
+@keyframes hero-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.hero-float-a { animation: hero-float 6s ease-in-out infinite; }
+.hero-float-b { animation: hero-float 7s ease-in-out -2s infinite; }
+.hero-float-c { animation: hero-float 5.5s ease-in-out -4s infinite; }
+html.reduce-motion :is(.hero-float-a, .hero-float-b, .hero-float-c) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hero-float-a, .hero-float-b, .hero-float-c { animation: none; } }

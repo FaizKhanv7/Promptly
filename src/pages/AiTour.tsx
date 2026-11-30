@@ -403,6 +403,14 @@ export default function AiTour() {
   };
   const seek = (index: number) =>
     seekTo(CHAPTERS[Math.min(LAST_CHAPTER, Math.max(0, index))].at);
+  /** Skips to the end card, the way a video player's "next" does on its last chapter. */
+  const finish = () => {
+    seekTo(CINEMA_DURATION);
+    setPlaying(false);
+    setEnded(true);
+  };
+  /** Next stop, or the end card from the last one. */
+  const next = () => (clock.current.chapter >= LAST_CHAPTER ? finish() : seek(clock.current.chapter + 1));
   /** From the end card: follow a new question through the whole tour again. */
   const askAgain = () => {
     const next = again.trim();
@@ -430,8 +438,8 @@ export default function AiTour() {
   };
 
   // Keyboard: space plays and pauses, arrows move between stops, M mutes.
-  const keys = useRef({ togglePlay, seek, applySound, soundOn, chapter, started });
-  keys.current = { togglePlay, seek, applySound, soundOn, chapter, started };
+  const keys = useRef({ togglePlay, seek, next, applySound, soundOn, chapter, started });
+  keys.current = { togglePlay, seek, next, applySound, soundOn, chapter, started };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
@@ -439,7 +447,7 @@ export default function AiTour() {
       if (event.key === " " || event.key === "k") {
         event.preventDefault();
         k.togglePlay();
-      } else if (event.key === "ArrowRight" && k.started) k.seek(k.chapter + 1);
+      } else if (event.key === "ArrowRight" && k.started) k.next();
       else if (event.key === "ArrowLeft" && k.started) k.seek(k.chapter - 1);
       else if (event.key.toLowerCase() === "m") k.applySound(!k.soundOn);
     };
@@ -661,7 +669,7 @@ export default function AiTour() {
             <span>{liveMissing ? "No live answer this time" : "The model answered"}</span>
             <p>
               {liveMissing
-                ? `${error || "The live model could not be reached."} The scene showed how an answer is generated instead.`
+                ? `${error || "The live AI couldn’t be reached."} The tour still showed, step by step, how a model would build the answer. Try asking again in a minute.`
                 : answer}
             </p>
             {!liveMissing && (
@@ -742,8 +750,8 @@ export default function AiTour() {
             type="button"
             className="cinema-skip"
             aria-label="Next stop"
-            disabled={!started || chapter === LAST_CHAPTER}
-            onClick={() => seek(chapter + 1)}
+            disabled={!started || ended}
+            onClick={next}
           >
             <Glyph kind="next" />
           </button>

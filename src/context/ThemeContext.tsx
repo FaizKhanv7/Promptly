@@ -36,10 +36,10 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<AppMode>(loadMode);
   const { pathname } = useLocation();
-  // The professional look only belongs to the pro section and the teacher
-  // workspace; a stored "professional" choice must not recolour a standard
-  // page reached some other way.
-  const onProRoute = isProPath(pathname) || pathname.startsWith('/teacher');
+  // The professional look only belongs to the pro section; a stored
+  // "professional" choice must not recolour a standard page reached some
+  // other way.
+  const onProRoute = isProPath(pathname);
 
   useEffect(() => {
     try {

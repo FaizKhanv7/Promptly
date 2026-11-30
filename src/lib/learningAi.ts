@@ -38,7 +38,7 @@ export async function learningTask(
   try {
     value = await response.json();
   } catch {
-    throw new Error(isPip ? "Pip’s live service is unavailable right now." : "Live experiments are not connected on this deployment yet.");
+    throw new Error(isPip ? "Pip’s live service is unavailable right now." : "The live AI isn’t reachable right now.");
   }
   if (!response.ok && isPip) {
     if (response.status === 429) throw new Error("Pip is busy. Try again in a moment.");

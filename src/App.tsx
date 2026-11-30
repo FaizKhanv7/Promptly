@@ -1,3 +1,5 @@
+import { useAccessibility } from "./context/AccessibilityContext";
+import { setPageLanguage } from "./lib/pageTranslator";
 import { isProPath } from "./lib/modeRoutes";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
@@ -66,20 +68,27 @@ function StartJudgeGuide() {
   return <Navigate to="/" replace />;
 }
 
+/** Keeps the whole page in the chosen language, including after a reload. */
+function PageTranslation() {
+  const { language } = useAccessibility();
+  useEffect(() => {
+    void setPageLanguage(language);
+  }, [language]);
+  return null;
+}
+
 function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
   const isCompanionSandbox = location.pathname.startsWith("/companion/sandbox");
   const isArena = location.pathname.startsWith("/arena");
   const isProRoute = isProPath(location.pathname);
-  const isTeacherRoute = location.pathname === "/teacher" || location.pathname.startsWith("/teacher/");
-  // The Arena, Pro mode and teacher workspace have no global nav.
+  // The Arena and Pro mode have no global nav.
   const hideChrome =
     location.pathname === "/tour" ||
     isCompanionSandbox ||
     isArena ||
-    isProRoute ||
-    isTeacherRoute;
+    isProRoute;
 
   // A new page starts at the top unless a section link supplies an anchor.
   useEffect(() => {
@@ -93,7 +102,7 @@ function App() {
       className={`relative isolate min-h-screen ${
         location.pathname === "/tour"
           ? "bg-[#FFFFFF] text-[#241C18]"
-          : isProRoute || isTeacherRoute
+          : isProRoute
           ? "bg-[var(--pro-bg)] text-[var(--pro-text)]"
           : "bg-[#FFFFFF] text-[#241C18]"
       } selection:bg-[#DDFBE8] selection:text-[#241C18]`}
@@ -208,6 +217,7 @@ function App() {
         </>
       )}
       {location.pathname !== "/tour" && <JudgeGuide />}
+      <PageTranslation />
       <XpCelebration />
     </div>
   );

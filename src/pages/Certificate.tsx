@@ -49,7 +49,7 @@ export default function Certificate() {
           <div className="relative">
             <div className="flex items-center justify-center gap-2">
               <img src="/edupip.png" alt="" className="h-9 w-9 object-contain" />
-              <span className="text-lg font-semibold tracking-wider text-[#241C18]">PROMPTLY</span>
+              <span translate="no" className="text-lg font-semibold tracking-wider text-[#241C18]">PROMPTLY</span>
             </div>
             <p className="mt-8 text-xs font-semibold uppercase tracking-[0.3em] text-[#136E37]">{complete ? 'Certificate of completion' : 'Certificate of achievement'}</p>
             <p className="mt-6 text-sm text-[#5B4F45]">This is to recognize that</p>

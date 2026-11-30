@@ -1,6 +1,6 @@
-// Translations cover the navigation and key headings, not the lessons.
-// Translating the full course properly would need a reviewed translation
-// pipeline, not a hand-written dictionary.
+// Hand-written translations for the navigation and key headings. The rest of
+// the page, lessons included, is translated on the device by pageTranslator.ts
+// where the browser supports it.
 
 export type Language = 'en' | 'es' | 'zh' | 'hi';
 
@@ -47,7 +47,6 @@ export type TranslationKey =
   | 'pro.replayIntro'
   | 'settings.title'
   | 'settings.subtitle'
-  | 'settings.languageScope'
   | 'settings.accessibility'
   | 'settings.lightMode'
   | 'settings.lightModeHint'
@@ -55,7 +54,6 @@ export type TranslationKey =
   | 'settings.highContrastHint'
   | 'settings.alwaysOn'
   | 'settings.language'
-  | 'settings.languageHint'
   | 'settings.screenReader'
   | 'settings.screenReaderGuideLink';
 
@@ -113,13 +111,6 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
     zh: '这些偏好会按账户保存在此设备上，并立即应用于整个网站。',
     hi: 'ये प्राथमिकताएँ इस डिवाइस पर आपके खाते के लिए सहेजी जाती हैं और तुरंत पूरी साइट पर लागू होती हैं।',
   },
-  'settings.languageScope': {
-    en: 'Lesson articles, flashcards and quizzes stay in English for now; translating them accurately needs human review.',
-    es: 'Los artículos, tarjetas y cuestionarios siguen en inglés por ahora; traducirlos con precisión requiere revisión humana.',
-    zh: '课程文章、抽认卡和测验暂时仍为英文;准确翻译它们需要人工审校。',
-    hi: 'पाठ, फ़्लैशकार्ड और क्विज़ अभी अंग्रेज़ी में ही हैं; इनका सटीक अनुवाद करने के लिए मानवीय समीक्षा ज़रूरी है।',
-  },
-
   'settings.accessibility': { en: 'Accessibility', es: 'Accesibilidad', zh: '无障碍功能', hi: 'सुगम्यता' },
   'settings.lightMode': { en: 'Light Mode', es: 'Modo claro', zh: '浅色模式', hi: 'लाइट मोड' },
   'settings.lightModeHint': {
@@ -137,12 +128,6 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
   },
   'settings.alwaysOn': { en: 'Always on', es: 'Siempre activo', zh: '始终开启', hi: 'हमेशा चालू' },
   'settings.language': { en: 'Language', es: 'Idioma', zh: '语言', hi: 'भाषा' },
-  'settings.languageHint': {
-    en: 'Choose the language for navigation and key headings.',
-    es: 'Elige el idioma para la navegación y los títulos principales.',
-    zh: '选择导航和主要标题使用的语言。',
-    hi: 'नेविगेशन और मुख्य शीर्षकों के लिए भाषा चुनें।',
-  },
   'settings.screenReader': { en: 'Screen Reader Instructions', es: 'Instrucciones para lectores de pantalla', zh: '屏幕阅读器使用说明', hi: 'स्क्रीन रीडर निर्देश' },
   'settings.screenReaderGuideLink': {
     en: 'Full screen reader & keyboard guide →',
@@ -151,6 +136,11 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
     hi: 'पूरी स्क्रीन रीडर और कीबोर्ड गाइड →',
   },
 };
+
+/** Every hand-written string in `language`, so page translation can leave them alone. */
+export function dictionaryText(language: Language): Set<string> {
+  return new Set(Object.values(DICT).map((entry) => (entry[language] ?? entry.en).trim()));
+}
 
 export function translate(key: TranslationKey, language: Language): string {
   return DICT[key][language] ?? DICT[key].en;

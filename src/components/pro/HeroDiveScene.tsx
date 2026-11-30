@@ -287,7 +287,7 @@ function Scene({ progress }: { progress: MutableRefObject<number> }) {
       <EffectComposer multisampling={0}>
         {/* a soft glow around the brightest pixels; height caps the blur
             resolution, which a glow this soft doesn't need at full size */}
-        <Bloom intensity={0.5} luminanceThreshold={0.5} luminanceSmoothing={0.8} mipmapBlur height={240} />
+        <Bloom intensity={0.3} luminanceThreshold={0.6} luminanceSmoothing={0.8} mipmapBlur height={240} />
       </EffectComposer>
     </>
   );

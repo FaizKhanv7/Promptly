@@ -35,7 +35,7 @@ export default function LearnerChip({ variant = 'desktop', tone = 'standard', on
         : `inline-flex max-w-[150px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs font-medium ${pro ? 'text-[var(--pro-text-muted)] hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]' : 'text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18]'}`}
     >
       <Avatar learner={learner} size={big ? 'md' : 'sm'} />
-      <span className="truncate">{learner.name}</span>
+      <span translate="no" className="truncate">{learner.name}</span>
     </Link>
   );
 }

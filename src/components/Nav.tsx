@@ -73,7 +73,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
       >
         <Link to="/" className="flex items-center gap-2.5 text-[#241C18] font-light text-lg tracking-wide group">
           <img src="/edupip.png" alt="Promptly Logo" className="w-8 h-8 rounded-lg object-contain" />
-          <span className="font-semibold tracking-wider text-[#241C18]">PROMPTLY</span>
+          <span translate="no" className="font-semibold tracking-wider text-[#241C18]">PROMPTLY</span>
         </Link>
 
         <div className={`hidden items-center gap-1 ${compactNavigation ? '' : 'xl:flex'}`}>

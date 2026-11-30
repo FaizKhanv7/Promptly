@@ -1,24 +1,62 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, BarChart3, Clipboard, Download, LayoutDashboard, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BarChart3,
+  BookOpen,
+  CalendarClock,
+  Check,
+  Clipboard,
+  Copy,
+  Download,
+  FlaskConical,
+  LayoutDashboard,
+  Lightbulb,
+  Sparkles,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import { MODULES } from '../data/modules';
 import { DEMO_ASSIGNMENTS, DEMO_CLASSROOM, DEMO_HARDEST_QUESTIONS, DEMO_MISCONCEPTIONS, DEMO_MODULE_STALLS, DEMO_STUDENTS } from '../data/classroomDemo';
-import { useTheme } from '../context/ThemeContext';
-import ProBackdrop from '../components/pro/ProBackdrop';
-import { CLASSROOM_LABS, type Classroom, type ClassroomSnapshot } from '../lib/classrooms';
+import { CLASSROOM_LABS, type ClassroomSnapshot } from '../lib/classrooms';
 
-type Tab = 'classes' | 'roster' | 'assignments' | 'insights';
+const TABS = ['overview', 'roster', 'assignments', 'insights', 'labs'] as const;
+type Tab = (typeof TABS)[number];
+type Student = ClassroomSnapshot['students'][number];
+type Status = Student['moduleStatus'][string];
 
-const relativeDate = (value: string | null) => {
-  if (!value) return 'No activity yet';
-  const days = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 86_400_000));
-  return days === 0 ? 'Active today' : days === 1 ? 'Active yesterday' : `Active ${days} days ago`;
+const DAY = 86_400_000;
+const SHORT: Record<string, string> = {
+  fundamentals: 'Basics',
+  tools: 'Tools',
+  ethics: 'Ethics',
+  'real-world': 'Real world',
+  creativity: 'Creativity',
+  future: 'Future',
+  sustainability: 'Footprint',
 };
-const dueDateLabel = (value: string | null) => value ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value)) : 'No due date';
+const AVATAR_COLORS = ['#1FB85A', '#0EA5E9', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'];
+const STATUS_STYLE: Record<Status, { cell: string; label: string }> = {
+  complete: { cell: 'bg-[#1FB85A]', label: 'Mastered' },
+  'in-progress': { cell: 'bg-[#FCD34D]', label: 'In progress' },
+  'not-started': { cell: 'bg-[#EEF1EF]', label: 'Not started' },
+};
 
-function Meter({ value, tone = 'bg-cyan-300' }: { value: number; tone?: string }) {
-  return <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/[0.08]"><span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(value, 100))}%` }} /></span>;
-}
+const daysSince = (value: string | null) => (value ? Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / DAY)) : null);
+const relativeDate = (value: string | null) => {
+  const days = daysSince(value);
+  if (days === null) return 'No activity yet';
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
+};
+const dueLabel = (value: string | null) => {
+  if (!value) return { text: 'No due date', late: false };
+  const days = Math.ceil((new Date(value).getTime() - Date.now()) / DAY);
+  if (days < 0) return { text: `Closed ${-days} ${days === -1 ? 'day' : 'days'} ago`, late: true };
+  if (days === 0) return { text: 'Due today', late: false };
+  return { text: `Due in ${days} ${days === 1 ? 'day' : 'days'}`, late: false };
+};
+const initials = (name: string) => name.split(' ').map((part) => part[0]).join('').slice(0, 2);
 
 function exportCsv(rows: string[][], filename: string) {
   const body = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(',')).join('\n');
@@ -30,205 +68,376 @@ function exportCsv(rows: string[][], filename: string) {
   URL.revokeObjectURL(url);
 }
 
+function Avatar({ name, index, size = 'h-8 w-8 text-[11px]' }: { name: string; index: number; size?: string }) {
+  return (
+    <span aria-hidden="true" className={`keep-white inline-flex flex-none items-center justify-center rounded-full font-bold text-white ring-2 ring-white ${size}`} style={{ background: AVATAR_COLORS[index % AVATAR_COLORS.length] }}>
+      {initials(name)}
+    </span>
+  );
+}
+
+function Ring({ value, size = 56, stroke = 7, color = '#1FB85A' }: { value: number; size?: number; stroke?: number; color?: string }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#EEF1EF" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(Math.min(value, 100) / 100) * c} ${c}`} />
+    </svg>
+  );
+}
+
+function Bar({ value, color = '#1FB85A' }: { value: number; color?: string }) {
+  return (
+    <span className="mt-2 block h-2 overflow-hidden rounded-full bg-[#EEF1EF]">
+      <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(value, 100))}%`, background: color }} />
+    </span>
+  );
+}
+
+function Card({ title, subtitle, icon: Icon, action, children, className = '' }: { title: string; subtitle?: string; icon?: typeof Users; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-3xl border border-[#E3E8E4] bg-white p-5 shadow-[0_18px_44px_-36px_rgba(6,44,24,0.45)] sm:p-6 ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          {Icon && <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#F0FDF5] text-[#136E37]"><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>}
+          <div>
+            <h2 className="font-semibold text-[#241C18]">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-[#6F635B]">{subtitle}</p>}
+          </div>
+        </div>
+        {action}
+      </div>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
 const SAMPLE: ClassroomSnapshot = { students: DEMO_STUDENTS, assignments: DEMO_ASSIGNMENTS, questionAttempts: [], arenaAttempts: [] };
-const SAMPLE_INSIGHTS = { misconceptions: DEMO_MISCONCEPTIONS, hardest: DEMO_HARDEST_QUESTIONS, stalls: DEMO_MODULE_STALLS };
 
 /** The teacher workspace, shown with a sample class (Promptly has no accounts). */
 export default function TeacherView() {
-  const { setMode } = useTheme();
-  const [tab, setTab] = useState<Tab>('classes');
+  // ?tab=roster etc. opens a view directly (the Teachers overview links to each one).
+  const [params] = useSearchParams();
+  const asked = params.get('tab');
+  const [tab, setTab] = useState<Tab>(TABS.includes(asked as Tab) ? (asked as Tab) : 'overview');
+  const [copied, setCopied] = useState(false);
   const classroom = DEMO_CLASSROOM;
-  const snapshot = SAMPLE;
+  const { students, assignments } = SAMPLE;
 
-  useEffect(() => { setMode('professional'); }, [setMode]);
+  const stats = useMemo(() => {
+    const avgXp = Math.round(students.reduce((sum, s) => sum + s.xp, 0) / students.length);
+    const avgCompletion = Math.round(students.reduce((sum, s) => sum + s.completion, 0) / students.length);
+    const activeThisWeek = students.filter((s) => (daysSince(s.lastActive) ?? 99) < 7).length;
+    const mastered = students.reduce((sum, s) => sum + Object.values(s.moduleStatus).filter((v) => v === 'complete').length, 0);
+    const byModule = MODULES.map((m) => {
+      const count = (status: Status) => students.filter((s) => (s.moduleStatus[m.id] ?? 'not-started') === status).length;
+      return { id: m.id, title: m.title, complete: count('complete'), progress: count('in-progress'), none: count('not-started') };
+    });
+    const checkIns = students
+      .map((s, index) => ({ s, index, idle: daysSince(s.lastActive) ?? 99 }))
+      .filter(({ s, idle }) => idle >= 5 || s.completion < 20)
+      .sort((a, b) => a.s.completion - b.s.completion || b.idle - a.idle)
+      .slice(0, 4);
+    return { avgXp, avgCompletion, activeThisWeek, mastered, byModule, checkIns };
+  }, [students]);
 
-  const avgXp = Math.round(snapshot.students.reduce((sum, student) => sum + student.xp, 0) / snapshot.students.length);
-  const avgCompletion = Math.round(snapshot.students.reduce((sum, student) => sum + student.completion, 0) / snapshot.students.length);
-  const tabs: { id: Tab; label: string; Icon: typeof LayoutDashboard }[] = [{ id: 'classes', label: 'Classes', Icon: LayoutDashboard }, { id: 'roster', label: 'Roster', Icon: Users }, { id: 'assignments', label: 'Assignments', Icon: Clipboard }, { id: 'insights', label: 'Insights', Icon: BarChart3 }];
-
-  return (
-    <div className="keep-white relative isolate min-h-screen bg-[var(--pro-bg)] text-[var(--pro-text)]">
-      <ProBackdrop dim />
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-black/55 px-4 py-3.5 backdrop-blur-md sm:px-8">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-          <Link to="/explore/teachers" className="inline-flex items-center gap-2 text-sm text-[var(--pro-text-muted)] hover:text-[var(--pro-text)]"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Teachers</Link>
-          <Link to="/modules" className="rounded-full border border-white/15 px-4 py-1.5 text-xs text-[var(--pro-text-muted)] hover:text-[var(--pro-text)]">Back to the course</Link>
-        </div>
-      </header>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-7 sm:py-10">
-        <p className="mb-7 rounded-2xl border border-sky-300/25 bg-sky-300/[0.07] p-4 text-sm"><strong className="text-sky-200">Classroom preview.</strong> Explore assignments and progress for {snapshot.students.length} sample learners.</p>
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[.2em] text-cyan-300">Teacher workspace</p>
-            <h1 className="mt-2 text-3xl font-light tracking-tight sm:text-4xl">{classroom.name}</h1>
-            <p className="mt-2 text-sm text-[var(--pro-text-muted)]">Assign work and see how your class is progressing.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--pro-border)] bg-[var(--pro-surface)] p-3">
-            <span className="text-xs text-[var(--pro-text-muted)]">Join code</span>
-            <span className="font-semibold tracking-[.16em] text-cyan-200">{classroom.join_code}</span>
-          </div>
-        </div>
-
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          <Stat label="Enrolled learners" value={snapshot.students.length} detail="Current classroom" />
-          <Stat label="Average XP" value={avgXp} detail="Across enrolled learners" />
-          <Stat label="Average completion" value={`${avgCompletion}%`} detail="Across all seven modules" />
-        </div>
-        <div className="mt-8 flex flex-wrap gap-1 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-surface)] p-1" role="group" aria-label="Teacher workspace views">
-          {tabs.map(({ id, label, Icon }) => (
-            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm transition ${tab === id ? 'bg-white font-medium text-black' : 'text-[var(--pro-text-muted)] hover:text-[var(--pro-text)]'}`}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>
-          ))}
-        </div>
-        <div className="mt-6">
-          {tab === 'classes' && <Classes classrooms={[classroom]} />}
-          {tab === 'roster' && <Roster students={snapshot.students} onExport={() => exportCsv(
-            [['Student', 'XP', 'Completion %', 'Last active', ...MODULES.map((module) => module.title)], ...snapshot.students.map((student) => [student.displayName, String(student.xp), String(student.completion), student.lastActive ?? '', ...MODULES.map((module) => student.moduleStatus[module.id] ?? 'not-started')])],
-            `${classroom.name.replaceAll(/[^a-z0-9]+/gi, '-').toLowerCase()}-progress.csv`,
-          )} />}
-          {tab === 'assignments' && <Assignments snapshot={snapshot} />}
-          {tab === 'insights' && <Insights data={SAMPLE_INSIGHTS} />}
-        </div>
-      </section>
-    </div>
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(classroom.join_code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch { /* clipboard blocked: the code is on screen anyway */ }
+  };
+  const exportRoster = () => exportCsv(
+    [['Student', 'XP', 'Completion %', 'Last active', ...MODULES.map((m) => m.title)], ...students.map((s) => [s.displayName, String(s.xp), String(s.completion), s.lastActive ?? '', ...MODULES.map((m) => s.moduleStatus[m.id] ?? 'not-started')])],
+    `${classroom.name.replaceAll(/[^a-z0-9]+/gi, '-').toLowerCase()}-progress.csv`,
   );
-}
 
-function Stat({ label, value, detail }: { label: string; value: string | number; detail: string }) {
-  return (
-    <div className="rounded-2xl border border-[var(--pro-border)] bg-[var(--pro-surface)] p-4">
-      <p className="text-xs uppercase tracking-widest text-[var(--pro-text-muted)]">{label}</p>
-      <p className="mt-2 text-2xl font-semibold">{value}</p>
-      <p className="mt-1 text-xs text-[var(--pro-text-muted)]">{detail}</p>
-    </div>
-  );
-}
-
-function Classes({ classrooms }: { classrooms: Classroom[] }) {
-  return (
-    <section className="rounded-2xl border border-[var(--pro-border)] bg-[var(--pro-surface)] p-5">
-      <h2 className="font-semibold">Your classrooms</h2>
-      <div className="mt-4 space-y-2">
-        {classrooms.map((room) => (
-          <div key={room.id} className="flex w-full items-center justify-between gap-3 rounded-xl border border-cyan-300/50 bg-cyan-300/[0.08] p-4">
-            <span className="text-sm font-medium">{room.name}</span>
-            <span className="shrink-0 text-xs tracking-wider text-cyan-200">{room.join_code}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Roster({ students, onExport }: { students: ClassroomSnapshot['students']; onExport: () => void }) {
-  return (
-    <section className="overflow-hidden rounded-2xl border border-[var(--pro-border)] bg-[var(--pro-surface)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--pro-border)] p-5">
-        <div>
-          <p className="text-sm font-semibold">Roster and learning status</p>
-          <p className="mt-1 text-xs text-[var(--pro-text-muted)]">Only this classroom’s teacher can see per-module status.</p>
-        </div>
-        <button type="button" onClick={onExport} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pro-border)] px-3 py-2 text-xs font-semibold text-[var(--pro-text-muted)] hover:text-white">
-          <Download className="h-3.5 w-3.5" />Export CSV
-        </button>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="min-w-[920px] w-full text-left text-sm">
-          <thead className="border-b border-[var(--pro-border)] text-[11px] uppercase tracking-widest text-[var(--pro-text-muted)]">
-            <tr>
-              <th className="px-5 py-3">Learner</th>
-              <th className="px-4 py-3">XP</th>
-              <th className="px-4 py-3">Complete</th>
-              <th className="px-4 py-3">Last active</th>
-              {MODULES.map((module) => <th title={module.title} key={module.id} className="px-2 py-3 text-center">{module.title.split(' ')[0]}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {students.map((student) => (
-              <tr key={student.id} className="border-b border-[var(--pro-border)] last:border-0">
-                <td className="px-5 py-3.5 font-medium text-white">{student.displayName}</td>
-                <td className="px-4 py-3.5 text-cyan-200">{student.xp}</td>
-                <td className="px-4 py-3.5"><span>{student.completion}%</span><Meter value={student.completion} /></td>
-                <td className="px-4 py-3.5 text-xs text-[var(--pro-text-muted)]">{relativeDate(student.lastActive)}</td>
-                {MODULES.map((module) => {
-                  const status = student.moduleStatus[module.id] ?? 'not-started';
-                  return (
-                    <td key={module.id} className="px-2 py-3.5 text-center">
-                      <span title={`${module.title}: ${status}`} className={`inline-block h-2.5 w-2.5 rounded-full ${status === 'complete' ? 'bg-sky-300' : status === 'in-progress' ? 'bg-amber-300' : 'bg-white/15'}`} />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!students.length && <p className="p-6 text-sm text-[var(--pro-text-muted)]">No learners have joined yet. Share the join code to populate the roster.</p>}
-    </section>
-  );
-}
-
-function Assignments({ snapshot }: { snapshot: ClassroomSnapshot }) {
-  return (
-    <div className="grid gap-5">
-      <section className="rounded-2xl border border-[var(--pro-border)] bg-[var(--pro-surface)] p-5">
-        <h2 className="font-semibold">Scheduled work</h2>
-        {snapshot.assignments.length ? (
-          <ul className="mt-4 divide-y divide-[var(--pro-border)]">
-            {snapshot.assignments.map((item) => {
-              const module = MODULES.find((entry) => entry.id === item.module_id);
-              const lab = CLASSROOM_LABS.find((entry) => entry.id === item.lab_id);
-              const finished = module ? snapshot.students.filter((student) => student.moduleStatus[module.id] === 'complete').length : null;
-              return (
-                <li key={item.id} className="flex flex-wrap justify-between gap-3 py-3">
-                  <div>
-                    <p className="text-sm font-medium">{item.title}</p>
-                    <p className="mt-1 text-xs text-[var(--pro-text-muted)]">{module?.title ?? lab?.label ?? 'Professional lab'}</p>
-                  </div>
-                  <div className="text-xs">
-                    <p className="text-sky-100">{dueDateLabel(item.due_date)}</p>
-                    {finished !== null && <p className="mt-1 text-[var(--pro-text-muted)]">{finished} of {snapshot.students.length} learners completed</p>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : <p className="mt-4 text-sm text-[var(--pro-text-muted)]">No work is scheduled yet.</p>}
-      </section>
-    </div>
-  );
-}
-
-type InsightData = {
-  misconceptions: { label: string; value: number; detail: string }[];
-  hardest: { label: string; value: number; attempts: number }[];
-  stalls: { label: string; value: number }[];
-};
-
-function Insights({ data }: { data: InsightData }) {
-  const cards = [
-    { title: 'Common misconceptions', subtitle: 'Highest incorrect-answer rates', rows: data.misconceptions.map((item) => ({ label: item.label, value: item.value, right: item.detail })), tone: 'bg-rose-300' },
-    { title: 'Hardest five questions', subtitle: 'Quiz performance in this class', rows: data.hardest.map((item) => ({ label: item.label, value: item.value, right: `${item.attempts} attempts` })), tone: 'bg-amber-300' },
-    { title: 'Where learners stall', subtitle: 'Not yet complete by module', rows: data.stalls.map((item) => ({ label: item.label, value: item.value, right: `${item.value}% unfinished` })), tone: 'bg-cyan-300' },
+  const tabs: { id: Tab; label: string; Icon: typeof Users }[] = [
+    { id: 'overview', label: 'Overview', Icon: LayoutDashboard },
+    { id: 'roster', label: 'Roster', Icon: Users },
+    { id: 'assignments', label: 'Assignments', Icon: Clipboard },
+    { id: 'insights', label: 'Insights', Icon: BarChart3 },
+    { id: 'labs', label: 'Teaching labs', Icon: FlaskConical },
   ];
+  const focus = DEMO_MISCONCEPTIONS[0];
+
   return (
-    <div className="grid gap-5 xl:grid-cols-3">
-      {cards.map((card) => (
-        <section key={card.title} className="rounded-2xl border border-[var(--pro-border)] bg-[var(--pro-surface)] p-5">
-          <p className="text-sm font-semibold">{card.title}</p>
-          <p className="mt-1 text-xs text-[var(--pro-text-muted)]">{card.subtitle}</p>
-          <div className="mt-5 space-y-4">
-            {card.rows.map((row) => (
-              <div key={row.label}>
-                <div className="flex gap-3 text-xs">
-                  <span className="min-w-0 flex-1 leading-relaxed text-white/80">{row.label}</span>
-                  <span className="shrink-0 text-[var(--pro-text-muted)]">{row.right}</span>
+    <div className="min-h-screen bg-[#F6F8F6] pb-24 pt-24 md:pt-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Class banner */}
+        <section className="keep-white relative overflow-hidden rounded-[32px] bg-[#0B3B22] px-6 py-8 text-white shadow-[0_30px_80px_-40px_rgba(6,44,24,0.8)] sm:px-10 sm:py-10">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_20%,rgba(62,234,128,0.35),transparent_45%),radial-gradient(circle_at_10%_110%,rgba(31,184,90,0.45),transparent_50%)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.09] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" />
+          <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/20">
+                <Sparkles className="h-3.5 w-3.5 text-[#86EFAC]" aria-hidden="true" /> Classroom preview with {students.length} sample learners
+              </span>
+              <h1 className="mt-5 text-3xl font-light tracking-tight text-white sm:text-5xl">{classroom.name}</h1>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
+                Assign modules and labs, see who’s stuck and on what, and get a suggestion for what to teach next.
+              </p>
+              <div className="mt-6 flex items-center gap-3">
+                <div className="flex -space-x-2">
+                  {students.slice(0, 7).map((s, i) => <Avatar key={s.id} name={s.displayName} index={i} size="h-9 w-9 text-[11px] ring-[#0B3B22]" />)}
                 </div>
-                <Meter value={row.value} tone={card.tone} />
+                <span className="text-sm text-white/80">+{students.length - 7} more · {stats.activeThisWeek} active this week</span>
               </div>
-            ))}
+            </div>
+            <div className="w-full max-w-xs rounded-3xl bg-white p-5 text-[#241C18] shadow-xl lg:w-72">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6F635B]">Class join code</p>
+              <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-[#BBF7D2] bg-[#F0FDF5] px-4 py-3">
+                <span className="font-mono text-2xl font-bold tracking-[0.18em] text-[#0B3B22]">{classroom.join_code}</span>
+                <button type="button" onClick={copyCode} aria-label="Copy join code" className="rounded-xl p-2 text-[#136E37] hover:bg-white">
+                  {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                </button>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-[#5B4F45]">In a live class, students would enter this code to join. This preview uses sample data, so nothing is shared.</p>
+            </div>
           </div>
         </section>
+
+        {/* Headline numbers */}
+        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <Stat icon={Users} label="Learners" value={String(students.length)} detail={`${stats.activeThisWeek} active this week`} />
+          <Stat icon={TrendingUp} label="Average XP" value={String(stats.avgXp)} detail="Per learner" />
+          <div className="flex items-center gap-4 rounded-3xl border border-[#E3E8E4] bg-white p-5">
+            <div className="relative">
+              <Ring value={stats.avgCompletion} />
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-[#241C18]">{stats.avgCompletion}%</span>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6F635B]">Completion</p>
+              <p className="mt-1 text-xs text-[#5B4F45]">Average across all seven modules</p>
+            </div>
+          </div>
+          <Stat icon={BookOpen} label="Modules mastered" value={String(stats.mastered)} detail="Across the whole class" />
+        </div>
+
+        {/* Views */}
+        <div className="mt-8 flex gap-1 overflow-x-auto rounded-2xl border border-[#E3E8E4] bg-white p-1.5" role="tablist" aria-label="Teacher workspace views">
+          {tabs.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`inline-flex flex-none items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${tab === id ? 'keep-white bg-[#0B3B22] text-white shadow-sm' : 'text-[#5B4F45] hover:bg-[#F6F8F6] hover:text-[#241C18]'}`}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />{label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-6" role="tabpanel">
+          {tab === 'overview' && (
+            <div className="grid gap-6 lg:grid-cols-3">
+              <Card title="Class progress by module" subtitle="How many of the 25 learners have mastered, started or not opened each module" icon={BarChart3} className="lg:col-span-2">
+                <ul className="space-y-4">
+                  {stats.byModule.map((m) => (
+                    <li key={m.id}>
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="font-medium text-[#241C18]">{m.title}</span>
+                        <span className="text-xs text-[#6F635B]">{m.complete} mastered · {m.progress} in progress</span>
+                      </div>
+                      <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-[#EEF1EF]">
+                        <span className="h-full bg-[#1FB85A]" style={{ width: `${(m.complete / students.length) * 100}%` }} />
+                        <span className="h-full bg-[#FCD34D]" style={{ width: `${(m.progress / students.length) * 100}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <Legend />
+              </Card>
+
+              <div className="grid content-start gap-6">
+                <section className="keep-white relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] p-6 text-white shadow-[0_18px_44px_-30px_rgba(234,88,12,0.8)]">
+                  <Lightbulb aria-hidden="true" className="absolute -right-4 -top-4 h-28 w-28 text-white/15" />
+                  <p className="relative text-[11px] font-semibold uppercase tracking-[0.16em] text-white/85">Suggested teaching focus</p>
+                  <p className="relative mt-2 text-lg font-semibold leading-snug text-white">“{focus.label}”</p>
+                  <p className="relative mt-2 text-sm text-white/90">{focus.value}% of the class still believe this. Running the Hallucination Hunt challenge together targets it directly.</p>
+                </section>
+
+                <Card title="Check in with" subtitle="Lowest progress or quiet for 5+ days" icon={AlertTriangle}>
+                  <ul className="space-y-3">
+                    {stats.checkIns.map(({ s, index }) => (
+                      <li key={s.id} className="flex items-center gap-3">
+                        <Avatar name={s.displayName} index={index} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-[#241C18]">{s.displayName}</p>
+                          <p className="text-xs text-[#6F635B]">{s.completion}% complete · last seen {relativeDate(s.lastActive).toLowerCase()}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              </div>
+
+              <Card title="Coming up" subtitle="Assigned work and how much of the class has finished" icon={CalendarClock} className="lg:col-span-3">
+                <AssignmentList assignments={assignments} students={students} />
+              </Card>
+            </div>
+          )}
+
+          {tab === 'roster' && (
+            <Card
+              title="Roster and learning status"
+              subtitle="Each square is one module. Only this classroom’s teacher would see per-module status."
+              icon={Users}
+              action={(
+                <button type="button" onClick={exportRoster} className="inline-flex items-center gap-2 rounded-xl border border-[#E3E8E4] px-3.5 py-2 text-xs font-semibold text-[#241C18] hover:border-[#1FB85A]">
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
+                </button>
+              )}
+            >
+              <div className="-mx-5 overflow-x-auto sm:-mx-6">
+                <table className="w-full min-w-[860px] text-left text-sm">
+                  <thead className="border-y border-[#EEF1EF] bg-[#FAFBFA] text-[11px] uppercase tracking-[0.12em] text-[#6F635B]">
+                    <tr>
+                      <th className="px-6 py-3 font-semibold">Learner</th>
+                      <th className="px-4 py-3 font-semibold">XP</th>
+                      <th className="px-4 py-3 font-semibold">Complete</th>
+                      <th className="px-4 py-3 font-semibold">Last active</th>
+                      {MODULES.map((m) => <th key={m.id} title={m.title} className="px-1 py-3 text-center font-semibold">{SHORT[m.id] ?? m.title}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {students.map((s, index) => {
+                      const idle = daysSince(s.lastActive) ?? 99;
+                      return (
+                        <tr key={s.id} className="border-b border-[#F1F3F1] last:border-0 hover:bg-[#FAFBFA]">
+                          <td className="px-6 py-3">
+                            <span className="flex items-center gap-3"><Avatar name={s.displayName} index={index} /><span className="font-medium text-[#241C18]">{s.displayName}</span></span>
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-[#136E37]">{s.xp}</td>
+                          <td className="w-40 px-4 py-3"><span className="text-xs font-semibold text-[#241C18]">{s.completion}%</span><Bar value={s.completion} /></td>
+                          <td className={`px-4 py-3 text-xs ${idle >= 5 ? 'font-semibold text-[#B45309]' : 'text-[#6F635B]'}`}>{relativeDate(s.lastActive)}</td>
+                          {MODULES.map((m) => {
+                            const status = s.moduleStatus[m.id] ?? 'not-started';
+                            return (
+                              <td key={m.id} className="px-1 py-3 text-center">
+                                <span title={`${m.title}: ${STATUS_STYLE[status].label}`} aria-label={`${m.title}: ${STATUS_STYLE[status].label}`} className={`mx-auto block h-6 w-9 rounded-md ${STATUS_STYLE[status].cell}`} />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <Legend />
+            </Card>
+          )}
+
+          {tab === 'assignments' && (
+            <Card title="Scheduled work" subtitle="Modules and labs assigned to this class" icon={Clipboard}>
+              <AssignmentList assignments={assignments} students={students} />
+            </Card>
+          )}
+
+          {tab === 'insights' && <Insights />}
+
+          {tab === 'labs' && (
+            <div className="grid gap-5 md:grid-cols-3">
+              {CLASSROOM_LABS.map((lab, i) => (
+                <Link key={lab.id} to={lab.path} className="group relative overflow-hidden rounded-3xl border border-[#E3E8E4] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#1FB85A] hover:shadow-[0_24px_50px_-34px_rgba(6,44,24,0.6)]">
+                  <span aria-hidden="true" className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-20" style={{ background: AVATAR_COLORS[i] }} />
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F0FDF5] text-[#136E37]"><FlaskConical className="h-5 w-5" aria-hidden="true" /></span>
+                  <h3 className="mt-4 font-semibold text-[#241C18]">{lab.label}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#5B4F45]">{lab.description}</p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#136E37]">Open the lab <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                </Link>
+              ))}
+              <p className="text-center text-xs text-[#6F635B] md:col-span-3">Each lab is a hands-on demo you can project in class. They open in the Pro track and need no sign-in.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ icon: Icon, label, value, detail }: { icon: typeof Users; label: string; value: string; detail: string }) {
+  return (
+    <div className="rounded-3xl border border-[#E3E8E4] bg-white p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6F635B]">{label}</p>
+        <Icon className="h-4 w-4 text-[#1FB85A]" aria-hidden="true" />
+      </div>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-[#241C18]">{value}</p>
+      <p className="mt-1 text-xs text-[#5B4F45]">{detail}</p>
+    </div>
+  );
+}
+
+function Legend() {
+  return (
+    <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#5B4F45]">
+      {(Object.keys(STATUS_STYLE) as Status[]).map((status) => (
+        <li key={status} className="inline-flex items-center gap-2"><span className={`h-3 w-3 rounded ${STATUS_STYLE[status].cell}`} />{STATUS_STYLE[status].label}</li>
+      ))}
+    </ul>
+  );
+}
+
+function AssignmentList({ assignments, students }: { assignments: ClassroomSnapshot['assignments']; students: Student[] }) {
+  return (
+    <ul className="grid gap-4 md:grid-cols-3">
+      {assignments.map((item) => {
+        const module = MODULES.find((m) => m.id === item.module_id);
+        const lab = CLASSROOM_LABS.find((l) => l.id === item.lab_id);
+        const finished = module ? students.filter((s) => s.moduleStatus[module.id] === 'complete').length : null;
+        const due = dueLabel(item.due_date);
+        const Icon = module ? BookOpen : FlaskConical;
+        return (
+          <li key={item.id} className="flex items-center gap-4 rounded-2xl border border-[#EEF1EF] bg-[#FAFBFA] p-4">
+            {finished !== null ? (
+              <div className="relative flex-none">
+                <Ring value={(finished / students.length) * 100} size={52} stroke={6} />
+                <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-[#241C18]">{finished}/{students.length}</span>
+              </div>
+            ) : (
+              <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-full bg-[#F0FDF5] text-[#136E37]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+            )}
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#241C18]">{item.title}</p>
+              <p className="mt-0.5 truncate text-xs text-[#6F635B]">{module?.title ?? lab?.label ?? 'Lab'}</p>
+              <span className={`mt-2 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${due.late ? 'bg-[#F3F4F6] text-[#5B4F45]' : 'bg-[#DDFBE8] text-[#136E37]'}`}>{due.text}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Insights() {
+  const cards = [
+    { title: 'Common misconceptions', subtitle: 'Highest incorrect-answer rates', icon: AlertTriangle, color: '#F43F5E', rows: DEMO_MISCONCEPTIONS.map((item) => ({ label: item.label, value: item.value, right: `${item.value}%`, note: item.detail })) },
+    { title: 'Hardest five questions', subtitle: 'Share of the class that missed each one', icon: BarChart3, color: '#F59E0B', rows: DEMO_HARDEST_QUESTIONS.map((item) => ({ label: item.label, value: item.value, right: `${item.value}%`, note: `${item.attempts} attempts` })) },
+    { title: 'Where learners stall', subtitle: 'Share of the class not finished, by module', icon: TrendingUp, color: '#0EA5E9', rows: DEMO_MODULE_STALLS.map((item) => ({ label: item.label, value: item.value, right: `${item.value}%`, note: '' })) },
+  ];
+  return (
+    <div className="grid gap-6 xl:grid-cols-3">
+      {cards.map((card) => (
+        <Card key={card.title} title={card.title} subtitle={card.subtitle} icon={card.icon}>
+          <ul className="space-y-4">
+            {card.rows.map((row) => (
+              <li key={row.label}>
+                <div className="flex gap-3 text-sm">
+                  <span className="min-w-0 flex-1 leading-snug text-[#241C18]">{row.label}</span>
+                  <span className="shrink-0 font-semibold text-[#241C18]">{row.right}</span>
+                </div>
+                <Bar value={row.value} color={card.color} />
+                {row.note && <p className="mt-1 text-[11px] text-[#6F635B]">{row.note}</p>}
+              </li>
+            ))}
+          </ul>
+        </Card>
       ))}
     </div>
   );

@@ -62,6 +62,14 @@ function statusFor(studentIndex: number): Record<string, ClassroomMemberStatus> 
   );
 }
 
+// Dates are relative to today so the sample class always looks current.
+function daysFromNow(days: number, hour = 23) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, hour === 23 ? 59 : 0, 0, 0);
+  return d.toISOString();
+}
+
 export const DEMO_STUDENTS: DemoStudent[] = names.map((displayName, index) => {
   const moduleStatus = statusFor(index);
   const completedModules = Object.values(moduleStatus).filter((status) => status === 'complete').length;
@@ -74,7 +82,7 @@ export const DEMO_STUDENTS: DemoStudent[] = names.map((displayName, index) => {
     displayName,
     xp: expectedXp(completedModules, partialSteps),
     completion,
-    lastActive: new Date(Date.UTC(2026, 9, 17 - daysAgo, 14 + (index % 6))).toISOString(),
+    lastActive: daysFromNow(-daysAgo, 14 + (index % 6)),
     moduleStatus,
   };
 });
@@ -86,8 +94,8 @@ export const DEMO_ASSIGNMENTS: DemoAssignment[] = [
     title: 'Finish AI Fundamentals',
     module_id: 'fundamentals',
     lab_id: null,
-    due_date: '2026-10-21T23:59:00.000Z',
-    created_at: '2026-10-13T14:00:00.000Z',
+    due_date: daysFromNow(-2),
+    created_at: daysFromNow(-12, 14),
   },
   {
     id: 'demo-assignment-2',
@@ -95,8 +103,8 @@ export const DEMO_ASSIGNMENTS: DemoAssignment[] = [
     title: 'Tokenizer visualizer lab',
     module_id: null,
     lab_id: 'tokenizer-visualizer',
-    due_date: '2026-10-24T23:59:00.000Z',
-    created_at: '2026-10-14T14:00:00.000Z',
+    due_date: daysFromNow(3),
+    created_at: daysFromNow(-6, 14),
   },
   {
     id: 'demo-assignment-3',
@@ -104,8 +112,8 @@ export const DEMO_ASSIGNMENTS: DemoAssignment[] = [
     title: 'Bias from data lab reflection',
     module_id: null,
     lab_id: 'train-a-model',
-    due_date: '2026-10-28T23:59:00.000Z',
-    created_at: '2026-10-15T14:00:00.000Z',
+    due_date: daysFromNow(8),
+    created_at: daysFromNow(-2, 14),
   },
 ];
 
