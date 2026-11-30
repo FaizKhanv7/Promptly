@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/learning.ts": {
+      "includeFiles": "{server,src}/**/*.ts"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
