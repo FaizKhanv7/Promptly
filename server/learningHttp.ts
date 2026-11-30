@@ -2,8 +2,18 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { LearningError, learningProviders, runLearningTaskWith } from "./learning.ts";
 import { validLearningRequest } from "../src/lib/learningContract.ts";
 
-/** Local-only adapter. Secrets are loaded by Vite's server, never injected into its client. */
-export function learningDevHandler(env: Record<string, string>) {
+/**
+ * The /api/learning endpoint as a plain Node handler, used by Vite's dev
+ * server and by the Vercel function in api/learning.ts. Provider keys come
+ * from server-side environment variables and never reach the browser.
+ *
+ * Rate limits live in memory: per server process locally, per warm function
+ * instance on Vercel. That is enough to stop a runaway loop, not a hard quota.
+ */
+export function learningHandler(
+  env: Record<string, string | undefined>,
+  { behindProxy = false }: { behindProxy?: boolean } = {},
+) {
   const requests = new Map<string, number[]>();
   let day = new Date().toISOString().slice(0, 10);
   let spent = 0;
@@ -21,10 +31,17 @@ export function learningDevHandler(env: Record<string, string>) {
       reply(405, { error: "Use POST." });
       return true;
     }
-    if (
-      req.headers.origin &&
-      req.headers.origin !== `http://${req.headers.host}`
-    ) {
+    // Only pages served from this same site may call it.
+    const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? "");
+    let sameSite = true;
+    if (req.headers.origin) {
+      try {
+        sameSite = new URL(req.headers.origin).host === host;
+      } catch {
+        sameSite = false;
+      }
+    }
+    if (!sameSite) {
       reply(403, { error: "This origin is not allowed." });
       return true;
     }
@@ -51,7 +68,9 @@ export function learningDevHandler(env: Record<string, string>) {
           503,
         );
       const now = Date.now();
-      const identity = req.socket.remoteAddress ?? "local";
+      // On Vercel the platform sets x-forwarded-for; locally there is no proxy to trust.
+      const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+      const identity = (behindProxy && forwarded) || req.socket.remoteAddress || "local";
       const recent = (requests.get(identity) ?? []).filter(
         (t) => now - t < 60000,
       );
@@ -74,13 +93,13 @@ export function learningDevHandler(env: Record<string, string>) {
       recent.push(now);
       requests.set(identity, recent);
       spent += units;
-      reply(
-        200,
-        await runLearningTaskWith(
-          body,
-          learningProviders((name) => env[name], body.task),
-        ),
-      );
+      const providers = learningProviders((name) => env[name], body.task);
+      if (!providers.length)
+        throw new LearningError(
+          "The live AI isn’t set up on this site yet.",
+          503,
+        );
+      reply(200, await runLearningTaskWith(body, providers));
     } catch (error) {
       reply(error instanceof LearningError ? error.status : 500, {
         error:

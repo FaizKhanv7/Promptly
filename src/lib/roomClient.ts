@@ -1,13 +1,12 @@
-// Framework-free multiplayer room protocol on Supabase Realtime (Presence +
-// Broadcast). It has no React or DOM dependency, so the exact same code is
-// exercised against the real Realtime service by scripts/test-multiplayer.mjs.
+// Framework-free multiplayer room protocol. The network part is a
+// RoomTransport (p2pTransport.ts in the app): it shares each player's state
+// and passes messages; everything about phases and hosts lives here.
 //
 // Rooms are peer-to-peer, coordinated by the longest-present player (the
 // "host"). Players in different browsers see each other live, but nothing is
 // checked on a server: each client reports its own progress and finish time,
 // so a determined player could fake them. Fine for a classroom race.
-import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
-import { MAX_ROOM_PLAYERS, hostOf, rankPlayers, uniqueName, type BankId, type RoomPlayer } from './gameLogic';
+import { MAX_ROOM_PLAYERS, hostOf, rankPlayers, uniqueName, type BankId, type RoomPlayer } from './gameLogic.ts';
 
 export type RoomPhase = 'setup' | 'lobby' | 'racing' | 'finished';
 export type Connection = 'connecting' | 'online' | 'offline';
@@ -45,10 +44,32 @@ export type JoinOptions = {
   };
 };
 
-const GRACE_MS = 2500;
+/** What a room needs from the network. */
+export type RoomTransport = {
+  join(name: string, handlers: TransportHandlers): TransportChannel;
+};
+export type TransportHandlers = {
+  /** The set of players, or one player's state, changed. */
+  onPlayers(): void;
+  /** A player we hadn't seen before arrived. */
+  onPeerJoin(playerId: string): void;
+  onMessage(event: string, payload: unknown): void;
+};
+export type TransportChannel = {
+  /** Shares this player's state with everyone in the room. */
+  track(self: RoomPlayer): void;
+  send(event: string, payload: unknown): void;
+  /** Everyone in the room, including this player. */
+  players(): RoomPlayer[];
+  leave(): void;
+};
+
+// How long a joiner waits to find anyone before deciding the code is wrong.
+// Browsers take a few seconds to connect to each other directly.
+const GRACE_MS = 10000;
 
 export class RoomClient {
-  private channel: RealtimeChannel | null = null;
+  private channel: TransportChannel | null = null;
   private listeners = new Set<(s: RoomSnapshot) => void>();
   private self: RoomPlayer | null = null;
   private creator = false;
@@ -57,11 +78,11 @@ export class RoomClient {
   private sawOthers = false;
   private snap: RoomSnapshot = { phase: 'setup', roomCode: null, players: [], hostId: null, config: null, round: 0, connection: 'connecting', error: null, raceStartedAt: null };
 
-  private client: SupabaseClient;
+  private transport: RoomTransport;
   private gameKey: string;
 
-  constructor(client: SupabaseClient, gameKey: string) {
-    this.client = client;
+  constructor(transport: RoomTransport, gameKey: string) {
+    this.transport = transport;
     this.gameKey = gameKey;
   }
 
@@ -88,44 +109,33 @@ export class RoomClient {
     this.self = { id: opts.selfId, name: opts.name.trim().slice(0, 24) || 'Player', color: opts.color, joinedAt: opts.joinedAt ?? Date.now(), progress: opts.resume?.progress ?? 0, finished: opts.resume?.finished ?? false, elapsedMs: opts.resume?.elapsedMs ?? null };
     this.set({ phase: opts.resume ? (opts.resume.finished ? 'finished' : 'racing') : 'lobby', roomCode: opts.code, players: [], hostId: null, config: opts.resume?.config ?? null, round: opts.resume?.round ?? 0, connection: 'connecting', error: null, raceStartedAt: opts.resume?.raceStartedAt ?? null });
 
-    const channel = this.client.channel(`game-${this.gameKey}-${opts.code}`, { config: { presence: { key: opts.selfId }, broadcast: { self: false } } });
-    this.channel = channel;
-
-    channel.on('presence', { event: 'sync' }, () => this.onSync());
-    channel.on('presence', { event: 'join' }, ({ key }: { key: string }) => this.onPeerJoin(key));
-    channel.on('broadcast', { event: 'start' }, ({ payload }) => this.onStart(payload));
-    channel.on('broadcast', { event: 'room-state' }, ({ payload }) => this.onRoomState(payload));
-    channel.on('broadcast', { event: 'lobby' }, ({ payload }) => this.onLobby(payload));
-
-    channel.subscribe(async (status) => {
-      if (this.channel !== channel) return;
-      if (status === 'SUBSCRIBED') {
-        // Fires again after every automatic reconnect: re-announce our current state.
-        await channel.track(this.self!);
-        this.set({ connection: 'online' });
-        if (!this.graceTimer && !this.creator) {
-          this.graceTimer = setTimeout(() => this.checkRoomExists(), GRACE_MS);
-        }
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-        this.set({ connection: 'offline' });
-      }
+    const channel = this.transport.join(`promptly-${this.gameKey}-${opts.code}`, {
+      onPlayers: () => this.channel === channel && this.onSync(),
+      onPeerJoin: (id) => this.channel === channel && this.onPeerJoin(id),
+      onMessage: (event, payload) => {
+        if (this.channel !== channel) return;
+        if (event === 'start') this.onStart(payload as Parameters<RoomClient['onStart']>[0]);
+        else if (event === 'room-state') this.onRoomState(payload as Parameters<RoomClient['onRoomState']>[0]);
+        else if (event === 'lobby') this.onLobby(payload as { from?: string });
+      },
     });
+    this.channel = channel;
+    // The creator is the room. A joiner is "connecting" until it finds someone.
+    this.set({ connection: this.creator ? 'online' : 'connecting' });
+    channel.track(this.self!);
+    if (!this.creator) this.graceTimer = setTimeout(() => this.checkRoomExists(), GRACE_MS);
   }
 
   private presencePlayers(): RoomPlayer[] {
-    if (!this.channel) return [];
-    const state = this.channel.presenceState<RoomPlayer>();
-    const out: RoomPlayer[] = [];
-    for (const key of Object.keys(state)) {
-      const p = (state[key] as unknown as RoomPlayer[])[0];
-      if (p && typeof p.id === 'string') out.push(p);
-    }
-    return out;
+    return this.channel?.players() ?? [];
   }
 
   private onSync() {
     const players = this.presencePlayers();
-    if (players.some((p) => p.id !== this.self?.id)) this.sawOthers = true;
+    if (players.some((p) => p.id !== this.self?.id)) {
+      this.sawOthers = true;
+      if (this.snap.connection !== 'online') this.set({ connection: 'online' });
+    }
     const host = hostOf(players);
     this.set({ players, hostId: host?.id ?? null });
 
@@ -140,7 +150,7 @@ export class RoomClient {
       const earlier = players.filter((p) => p.id !== this.self!.id && (p.joinedAt < this.self!.joinedAt || (p.joinedAt === this.self!.joinedAt && p.id < this.self!.id)));
       if (earlier.some((p) => p.name === this.self!.name)) {
         this.self = { ...this.self, name: uniqueName(this.self.name, earlier.map((p) => p.name)) };
-        void this.channel?.track(this.self);
+        this.channel?.track(this.self);
       }
     }
     // Everyone finished → results phase.
@@ -165,7 +175,7 @@ export class RoomClient {
     const timer = setTimeout(() => {
       this.peerReplyTimers.delete(timer);
       if (this.isHost && this.snap.phase !== 'lobby') {
-        void this.channel?.send({ type: 'broadcast', event: 'room-state', payload: { phase: this.snap.phase, config: this.snap.config, round: this.snap.round, from: this.self!.id } });
+        this.channel?.send('room-state', { phase: this.snap.phase, config: this.snap.config, round: this.snap.round, from: this.self!.id });
       }
     }, 150);
     this.peerReplyTimers.add(timer);
@@ -177,7 +187,7 @@ export class RoomClient {
 
   private beginRace(config: RoomConfig, round: number) {
     if (this.self) this.self = { ...this.self, progress: 0, finished: false, elapsedMs: null };
-    void this.channel?.track(this.self!);
+    if (this.self) this.channel?.track(this.self);
     this.set({ phase: 'racing', config, round, raceStartedAt: Date.now() });
   }
 
@@ -195,7 +205,7 @@ export class RoomClient {
   private onLobby(payload: { from?: string }) {
     if (!this.fromHost(payload) || !this.self) return;
     this.self = { ...this.self, progress: 0, finished: false, elapsedMs: null };
-    void this.channel?.track(this.self);
+    this.channel?.track(this.self);
     this.set({ phase: 'lobby', config: null, raceStartedAt: null });
   }
 
@@ -203,7 +213,7 @@ export class RoomClient {
   start(config: RoomConfig) {
     if (!this.isHost || this.snap.phase !== 'lobby') return false;
     const round = this.snap.round + 1;
-    void this.channel?.send({ type: 'broadcast', event: 'start', payload: { config, round, from: this.self!.id } });
+    this.channel?.send('start', { config, round, from: this.self!.id });
     this.beginRace(config, round);
     return true;
   }
@@ -211,7 +221,7 @@ export class RoomClient {
   /** Host only: send everyone back to the lobby for another round. */
   backToLobby() {
     if (!this.isHost) return;
-    void this.channel?.send({ type: 'broadcast', event: 'lobby', payload: { from: this.self!.id } });
+    this.channel?.send('lobby', { from: this.self!.id });
     this.onLobby({ from: this.self!.id });
   }
 
@@ -220,7 +230,7 @@ export class RoomClient {
     if (!this.self || !this.channel || this.snap.phase === 'lobby') return;
     const elapsed = finished ? Date.now() - (this.snap.raceStartedAt ?? Date.now()) : null;
     this.self = { ...this.self, progress: Math.max(0, Math.min(100, Math.round(progress))), finished, elapsedMs: finished ? (this.self.elapsedMs ?? elapsed) : null };
-    void this.channel.track(this.self);
+    this.channel.track(this.self);
     // Optimistic local view; presence sync confirms.
     this.set({ players: this.snap.players.map((p) => (p.id === this.self!.id ? this.self! : p)) });
   }
@@ -236,10 +246,7 @@ export class RoomClient {
     this.peerReplyTimers.clear();
     const channel = this.channel;
     this.channel = null;
-    if (channel) {
-      void channel.untrack().catch(() => undefined);
-      void this.client.removeChannel(channel);
-    }
+    channel?.leave();
     if (resetState) {
       this.self = null;
       this.set({ phase: 'setup', roomCode: null, players: [], hostId: null, config: null, round: 0, error: null, raceStartedAt: null });

@@ -1,6 +1,6 @@
 import { MODULES } from "../src/data/modules.ts";
 import { PRO_TRACKS } from "../src/data/proTracks.ts";
-import { extractionAttempt, homeworkRequest, REFUSAL_EXTRACTION, REFUSAL_HOMEWORK, buildLeakIndex, leaksPrompt } from "../supabase/functions/_shared/guard.ts";
+import { extractionAttempt, homeworkRequest, REFUSAL_EXTRACTION, REFUSAL_HOMEWORK, buildLeakIndex, leaksPrompt } from "./guard.ts";
 import {
   validLearningRequest,
   validLearningResult,

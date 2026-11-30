@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { supabase } from './supabase';
+import { p2pTransport } from './p2pTransport';
 import { RoomClient, type JoinOptions, type RoomSnapshot } from './roomClient';
 import { commitRotation, pickBankForNewAttempt, type Family } from './gameBanks';
 import type { RoomPlayer } from './gameLogic';
@@ -12,21 +12,15 @@ export function generateRoomCode() {
   return Array.from(crypto.getRandomValues(new Uint8Array(4)), (byte) => CODE_CHARS[byte % CODE_CHARS.length]).join('');
 }
 
-const EMPTY: RoomSnapshot = {
-  phase: 'setup', roomCode: null, players: [], hostId: null, config: null,
-  round: 0, connection: 'offline', error: null, raceStartedAt: null,
-};
-
-/** Presence and Broadcast rooms are real peer sessions, with client-reported results. */
+/** Rooms are real peer-to-peer sessions between browsers, with client-reported results. */
 export function useGameRoom(gameKey: string) {
-  const client = useMemo(() => supabase ? new RoomClient(supabase, gameKey) : null, [gameKey]);
+  const client = useMemo(() => new RoomClient(p2pTransport, gameKey), [gameKey]);
   const key = `promptly-room-v1:${gameKey}`;
-  const subscribe = useCallback((notify: () => void) => client ? client.subscribe(notify) : () => {}, [client]);
-  const getSnapshot = useCallback(() => client?.getSnapshot() ?? EMPTY, [client]);
+  const subscribe = useCallback((notify: () => void) => client.subscribe(notify), [client]);
+  const getSnapshot = useCallback(() => client.getSnapshot(), [client]);
   const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   useEffect(() => {
-    if (!client) return;
     try {
       const raw = sessionStorage.getItem(key);
       if (raw) {
@@ -40,7 +34,7 @@ export function useGameRoom(gameKey: string) {
   // Save the live round as well as room identity. A refresh can rejoin as the
   // same player with the same questions, score and host seniority.
   useEffect(() => {
-    if (!snap.roomCode || !snap.config || !client?.selfId) return;
+    if (!snap.roomCode || !snap.config || !client.selfId) return;
     try {
       const raw = sessionStorage.getItem(key);
       if (!raw) return;
@@ -58,7 +52,6 @@ export function useGameRoom(gameKey: string) {
   }, [client, key, snap]);
 
   const joinRoom = useCallback((code: string, name: string, color: string, creator: boolean) => {
-    if (!client) return;
     const opts: JoinOptions = {
       code: code.toUpperCase(), name, color, creator,
       selfId: crypto.randomUUID(), joinedAt: Date.now(),
@@ -68,22 +61,21 @@ export function useGameRoom(gameKey: string) {
   }, [client, key]);
 
   const startRace = useCallback(() => {
-    if (!client) return;
     const family: Family = gameKey.startsWith('match-') ? 'pairs' : 'mc';
     const moduleId = gameKey.replace(/^(match|live)-/, '');
     const next = pickBankForNewAttempt(moduleId, family);
     if (client.start({ seed: next.seed, bank: next.bank })) commitRotation(moduleId, family, next.rotation);
   }, [client, gameKey]);
 
-  const setSelfProgress = useCallback((progress: number, finished = false) => client?.report(progress, finished), [client]);
+  const setSelfProgress = useCallback((progress: number, finished = false) => client.report(progress, finished), [client]);
   const leaveRoom = useCallback(() => {
     sessionStorage.removeItem(key);
-    client?.leave();
+    client.leave();
   }, [client, key]);
 
   return {
-    ...snap, racers: snap.players, selfId: client?.selfId ?? '', isHost: client?.isHost ?? false,
+    ...snap, racers: snap.players, selfId: client.selfId ?? '', isHost: client.isHost,
     joinRoom, startRace, setSelfProgress, leaveRoom,
-    results: client?.results() ?? [],
+    results: client.results(),
   };
 }

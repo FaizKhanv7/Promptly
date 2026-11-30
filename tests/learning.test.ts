@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { learningDevHandler } from "../server/learningDev.ts";
+import { learningHandler } from "../server/learningHttp.ts";
 import {
   validLearningRequest,
   validLearningResult,
@@ -129,8 +129,8 @@ test("model output must pass validation and cannot introduce unknown source IDs"
     false,
   );
 });
-test("local API enforces methods, origins, JSON validation, body size, and a bounded daily budget", async (t) => {
-  const handle = learningDevHandler({ LEARNING_DAILY_CALL_LIMIT: "1" });
+test("the API enforces methods, origins, JSON validation, body size, and a bounded daily budget", async (t) => {
+  const handle = learningHandler({ LEARNING_DAILY_CALL_LIMIT: "1" });
   const server = createServer(async (req, res) => {
     if (!(await handle(req, res))) {
       res.writeHead(404);
@@ -155,6 +155,17 @@ test("local API enforces methods, origins, JSON validation, body size, and a bou
       })
     ).status,
     403,
+  );
+  // Same site over HTTPS, as on Vercel: allowed through to validation.
+  assert.equal(
+    (
+      await fetch(url, {
+        method: "POST",
+        headers: { Origin: "https://promptly.example", "X-Forwarded-Host": "promptly.example" },
+        body: "null",
+      })
+    ).status,
+    400,
   );
   assert.equal(
     (await fetch(url, { method: "POST", body: "null" })).status,

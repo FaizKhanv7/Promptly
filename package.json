@@ -17,7 +17,6 @@
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",
     "@react-three/postprocessing": "^3.0.5",
-    "@supabase/supabase-js": "^2.112.3",
     "@tensorflow/tfjs": "^4.22.0",
     "framer-motion": "^13.1.0",
     "gpt-tokenizer": "^4.0.4",
@@ -28,7 +27,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2",
-    "three": "^0.185.1"
+    "three": "^0.185.1",
+    "trystero": "0.26.0"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

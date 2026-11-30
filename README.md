@@ -37,46 +37,42 @@ some.
   questions and the lesson "Explain simply / Show an example / Go deeper"
   buttons so the answers fit the learner.
 - **The AI tasks** (Pip, lesson explanations, quiz hints, prompt review,
-  temperature comparison, the AI Tour) all go through one service:
-  `server/learning.ts`, with the request format in
-  `src/lib/learningContract.ts`.
+  temperature comparison, the AI Tour) all go through one endpoint,
+  `/api/learning`. The logic is in `server/learning.ts`, the request format
+  in `src/lib/learningContract.ts`, and `server/learningHttp.ts` serves it:
+  from Vite's dev server locally, and from `api/learning.ts` on Vercel.
+- **Multiplayer** (Live Race, Match Race and Duel) is peer to peer.
+  `src/lib/roomClient.ts` runs the room (lobby, host, race, results) and
+  `src/lib/p2pTransport.ts` connects browsers directly over WebRTC with
+  [Trystero](https://github.com/dmotz/trystero), which finds peers through
+  public Nostr relays. There is no game server and nothing to sign in to;
+  anyone with the room code can join.
 - **The neural network lab** (`/playground`) is a small network written by hand
   in `src/lib/tinyNet.ts`, with forward pass, backprop and gradient descent.
 - **The judge guide** (`/judges`, or the card in the home page footer) walks
   TSA judges through the site, and can load sample progress that is put back
   when the guide closes.
+- **The teacher workspace** (`/teacher/preview`) shows a sample class from
+  `src/data/classroomDemo.ts`; there are no teacher accounts.
 
-## Deploying the learning service
+## Deploying on Vercel
 
-In production, `/api/learning` is the Supabase `learning` Edge Function. From
-a linked Supabase CLI session:
+Import the repository as a Vercel project (framework: Vite). `vercel.json`
+sets the security headers and the single-page-app rewrite, and Vercel builds
+`api/learning.ts` into a serverless function on its own.
 
-1. Apply migrations with `supabase db push`. `202611070001_learning_experiments.sql`
-   adds the model-call budget the function uses.
-2. Put `GROQ_API_KEY`, `GROQ_LEARNING_MODEL`, `LEARNING_RATE_SALT` (a long
-   random string), `LEARNING_DAILY_CALL_LIMIT=300` and `ALLOWED_ORIGINS`
-   (comma-separated production origins) in a secrets file outside the repo, and
-   load it with `supabase secrets set --env-file /path/to/secrets.env`.
-3. Deploy with `supabase functions deploy learning`. It runs with
-   `verify_jwt=false` because the tasks are public. Requests must come from an
-   allowed origin, bodies are capped at 8 KB, and the database limits each IP
-   to 12 calls a minute and everyone to 300 a day by default.
-4. Build the site with the production `VITE_SUPABASE_URL` and public anon key.
+In the project's environment variables, add `GROQ_API_KEY` (or
+`GEMINI_API_KEY`). `GROQ_LEARNING_MODEL` and `LEARNING_DAILY_CALL_LIMIT`
+(default 300) are optional. Without a key the site still works and the AI
+features say they're unavailable.
 
-The function refuses to run if its secrets or the budget migration are missing.
-Redeploy it whenever `server/learning.ts` or `src/lib/learningContract.ts`
-changes, or the live site won't pick up the change.
+The function only accepts requests from pages on the same site, caps bodies
+at 8 KB, and allows 12 calls a minute per visitor. Those limits are kept in
+memory, so each warm function instance counts separately: enough to stop a
+runaway loop, not a strict quota.
 
-Never put a provider key or the service-role key in a `VITE_` variable: Vite
-puts those in the browser bundle.
-
-### Left over from accounts
-
-The site used to have Supabase sign-in, teacher classrooms and live Red Team
-Arena rounds. The app no longer calls any of that: Teachers shows a sample class
-(`src/data/classroomDemo.ts`) and the Red Team Arena plays scripted rounds. The
-old migrations and the `assistant`, `arena-chat`, `arena-judge` and
-`arena-login` functions are still in `supabase/` if accounts ever come back.
+Never put a provider key in a `VITE_` variable: Vite puts those in the
+browser bundle.
 
 ## Competition documents
 

@@ -14,12 +14,8 @@ export async function learningTask(
   const isPip = request.task === 'help' || request.task === 'tutor';
   const saved = isPip ? undefined : cache.get(key);
   if (saved) return saved;
-  const base = import.meta.env.VITE_SUPABASE_URL;
-  const url = import.meta.env.DEV
-    ? "/api/learning"
-    : base
-      ? `${base}/functions/v1/learning`
-      : "/api/learning";
+  // Served by Vite in development and by api/learning.ts on Vercel.
+  const url = "/api/learning";
   let response;
   try {
     response = await fetch(url, {

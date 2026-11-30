@@ -28,9 +28,4 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
-# Supabase CLI local cache
-supabase/.temp/
 
-# Security suite throwaway Supabase workdir
-/security/.workdir
-/security/node_modules

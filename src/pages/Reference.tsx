@@ -48,11 +48,11 @@ const TECHNOLOGIES: { group: string; items: Credit[] }[] = [
   {
     group: 'Backend & services',
     items: [
-      { label: 'Supabase', detail: 'Accounts, progress sync, profiles, the leaderboard, and edge functions.', url: 'https://supabase.com' },
       { label: 'Groq API', detail: 'Hosted language model behind Pip’s chat, hints, and lesson explanations.', url: 'https://groq.com' },
       { label: 'Google Gemini API', detail: 'Backup model provider for the same features.', url: 'https://ai.google.dev' },
       { label: 'gpt-tokenizer', detail: 'Real GPT-family tokenization in the AI tour and tokenizer lab.', url: 'https://github.com/niieani/gpt-tokenizer' },
-      { label: 'Vercel', detail: 'Hosting for the production site.', url: 'https://vercel.com' },
+      { label: 'Vercel', detail: 'Hosting for the site and the serverless function behind the AI features.', url: 'https://vercel.com' },
+      { label: 'Trystero', detail: 'Peer-to-peer multiplayer rooms between browsers, connected through public Nostr relays.', url: 'https://github.com/dmotz/trystero' },
     ],
   },
 ];
@@ -62,11 +62,6 @@ const MEDIA_AND_CODE: Credit[] = [
     label: 'React Bits',
     detail: 'ParticleText and LetterGlitch components, adapted to TypeScript and restyled for the hero sections.',
     url: 'https://reactbits.dev',
-  },
-  {
-    label: 'Orbit Images by Dominik Koch',
-    detail: 'Orbiting image component used in the “How it works” showcase.',
-    url: 'https://x.com/dominikkoch',
   },
   {
     label: 'Remotion',

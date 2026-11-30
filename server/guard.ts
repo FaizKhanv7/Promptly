@@ -1,7 +1,7 @@
 // Cheap, local, deterministic guardrails for the assistant. They run on every request, need no network
 // and cannot "fail open": there is no moderation service to time out. Pattern lists only catch OBVIOUS
 // attempts; they are a first line (and a cost saver), not a jailbreak-proof boundary. The model-side
-// instructions, output filter and role handling in assistant/index.ts are the other layers.
+// instructions and output filter in learning.ts are the other layers.
 
 const normalize = (text: string) =>
   text.normalize('NFKC').toLowerCase().replace(/[​-‏⁠﻿]/g, '').replace(/[^\p{L}\p{N}\s'.,?!:;"-]/gu, ' ').replace(/\s+/g, ' ').trim();
