@@ -1,62 +1,41 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { toProPath, toStandardPath } from '../lib/modeRoutes';
 
-// The Standard | Pro switch. One component, used in both modes' headers, so
-// it looks and behaves identically everywhere: a light pill track with the
-// active mode as the raised segment. Switching lands on the equivalent page
-// in the other mode (see lib/modeRoutes.ts).
-export default function ModeSwitch({
-  className = '',
-  size = 'sm',
-  onSwitch,
-}: {
-  className?: string;
-  size?: 'sm' | 'lg';
-  onSwitch?: () => void;
-}) {
+// Moves between the standard course and Expert (Pro) mode. It lives at the top
+// of each mode's dashboard and lands on the equivalent page in the other mode
+// (see lib/modeRoutes.ts).
+export default function ModeSwitch({ className = '' }: { className?: string }) {
   const { setMode, isPro } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const track = size === 'lg' ? 'p-1 text-xs' : 'p-0.5 text-xs';
-  const seg = size === 'lg' ? 'px-4 py-1.5' : 'px-2.5 py-1';
-
-  return (
-    <div
-      role="group"
-      aria-label="Mode selection"
-      translate="no"
-      className={`inline-flex items-center rounded-full bg-[#E5E7EB] border border-[#D1D5DB]/60 ${track} ${className}`}
-    >
+  if (isPro) {
+    return (
       <button
         type="button"
         onClick={() => {
           setMode('standard');
-          onSwitch?.();
-          if (pathname.startsWith('/pro')) navigate(toStandardPath(pathname));
+          navigate(toStandardPath(pathname));
         }}
-        className={`${seg} rounded-full font-medium transition-all ${
-          !isPro ? 'bg-[#FFFFFF] text-[#241C18] shadow-xs' : 'text-[#615448] hover:text-[#241C18]'
-        }`}
-        aria-pressed={!isPro}
+        className={`inline-flex items-center gap-2 rounded-2xl border border-[var(--pro-border)] px-5 py-3 text-sm font-semibold text-[var(--pro-text)] transition-colors hover:bg-[var(--pro-accent-bg)] ${className}`}
       >
-        Standard
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Return To Basic
       </button>
-      <button
-        type="button"
-        onClick={() => {
-          setMode('professional');
-          onSwitch?.();
-          if (!pathname.startsWith('/pro')) navigate(toProPath(pathname));
-        }}
-        className={`${seg} rounded-full font-medium transition-all ${
-          isPro ? 'bg-[#241814] text-[#FFFFFF] shadow-xs' : 'text-[#615448] hover:text-[#241C18]'
-        }`}
-        aria-pressed={isPro}
-      >
-        Pro
-      </button>
-    </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setMode('professional');
+        navigate(toProPath(pathname));
+      }}
+      className={`group inline-flex items-center gap-2 rounded-2xl bg-[#241814] px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#3D2C24] ${className}`}
+    >
+      Launch Expert Mode <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+    </button>
   );
 }

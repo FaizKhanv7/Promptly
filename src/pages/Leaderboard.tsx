@@ -55,7 +55,7 @@ export default function Leaderboard() {
   const rows = [...SAMPLE_LEARNERS, { name: me?.name ?? 'You', xp, color: me?.color ?? '#3EEA80', you: true }].sort((a, b) => b.xp - a.xp);
 
   return (
-    <section className="min-h-screen bg-[#EDFAF2] px-4 pb-20 pt-24 sm:px-6 md:pt-28">
+    <section className="min-h-screen px-4 pb-20 pt-28 sm:px-6 md:pt-28">
       <div className="mx-auto max-w-md overflow-hidden rounded-[2rem] border border-[#062C18] bg-[#112519] shadow-[0_22px_60px_rgba(6,44,24,0.25)]">
         <header className="border-b border-[#0F5230] px-5 pb-5 pt-6">
           <div className="flex items-start justify-between gap-4">

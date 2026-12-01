@@ -36,7 +36,7 @@ export default function MyProfile() {
   };
 
   return (
-    <section className="min-h-screen bg-[#FFFFFF] px-6 pb-24 pt-28 sm:px-8 md:pt-36">
+    <section className="min-h-screen px-6 pb-24 pt-28 sm:px-8 md:pt-36">
       <div className="mx-auto max-w-3xl">
         <div className="flex items-center gap-4">
           <Avatar learner={draft} size="lg" />

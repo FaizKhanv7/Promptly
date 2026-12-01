@@ -6,7 +6,6 @@ import LearnerChip from './learner/LearnerChip';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { AccessibilityPanel } from './AccessibilityControls';
 import type { TranslationKey } from '../lib/i18n';
-import ModeSwitch from './ModeSwitch';
 import { useFeatureLink } from '../lib/infoPages';
 
 const NAV_LINKS: { key: TranslationKey; to: string }[] = [
@@ -21,6 +20,8 @@ const NAV_LINKS: { key: TranslationKey; to: string }[] = [
 export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // Docked: at the very top of the page the bar has no background, so it reads as part of the hero.
+  const [atTop, setAtTop] = useState(true);
   const lastScrollY = useRef(0);
   const location = useLocation();
   const { t, fontScale } = useAccessibility();
@@ -44,6 +45,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   useEffect(() => {
     const handleScroll = () => {
       const currentY = window.scrollY;
+      setAtTop(currentY < 8);
       if (isOpen) {
         setHidden(false);
       } else if (currentY > lastScrollY.current && currentY > 96) {
@@ -58,6 +60,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
     const handlePointer = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.clientY < 72) setHidden(false);
     };
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('pointermove', handlePointer, { passive: true });
     return () => {
@@ -72,11 +75,13 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
         animate={{ y: hidden ? '-100%' : '0%' }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
         onFocusCapture={() => setHidden(false)}
-        className="fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 sm:px-8 md:px-12 py-4 bg-[#FFFFFF]/85 backdrop-blur-md border-b border-[#E5E7EB]/80 transition-all duration-300"
+        className={`fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 sm:px-8 md:px-12 transition-[background-color,padding,box-shadow] duration-300 ${
+          atTop && !isOpen ? 'py-6 bg-transparent' : 'py-4 bg-[#F4F2EC]/90 backdrop-blur-md shadow-[0_1px_0_rgba(36,28,24,0.08)]'
+        }`}
       >
-        <Link to="/" className="flex items-center gap-2.5 text-[#241C18] font-light text-lg tracking-wide group">
-          <img src="/edupip.png" alt="Promptly Logo" className="w-8 h-8 rounded-lg object-contain" />
-          <span translate="no" className="font-semibold tracking-wider text-[#241C18]">PROMPTLY</span>
+        <Link to="/" className="flex items-center gap-2.5 text-[#241C18] text-xl group">
+          <img src="/edupip.png" alt="Promptly Logo" className="w-9 h-9 rounded-lg object-contain" />
+          <span translate="no" className="font-extrabold tracking-tight text-[#241C18]">Promptly</span>
         </Link>
 
         <div className={`hidden items-center gap-1 ${compactNavigation ? '' : 'xl:flex'}`}>
@@ -85,10 +90,10 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
               key={link.to}
               to={link.to}
               aria-current={isActive(link.to) ? 'page' : undefined}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm transition-colors duration-200 2xl:px-3.5 ${
+              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[15px] font-medium transition-colors duration-200 2xl:px-3.5 ${
                 isActive(link.to)
-                  ? 'bg-[#E5E7EB] text-[#241C18] font-medium shadow-xs'
-                  : 'text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6]'
+                  ? 'bg-[rgba(36,28,24,0.07)] text-[#241C18]'
+                  : 'text-[#241C18]/80 hover:text-[#241C18] hover:bg-[rgba(36,28,24,0.05)]'
               }`}
             >
               {t(link.key)}
@@ -109,11 +114,10 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           </div>
           <Link
             to="/dashboard"
-            className="bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2 rounded-full hover:bg-[#3D2C24] transition-all ml-2 shadow-sm"
+            className="bg-[#241814] text-white text-[15px] font-semibold px-5 py-2 rounded-xl hover:bg-[#3D2C24] transition-colors ml-2"
           >
             {t('nav.dashboard')}
           </Link>
-          <ModeSwitch className="ml-2" />
         </div>
 
         <button
@@ -196,18 +200,10 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 <Link
                   to="/dashboard"
                   onClick={() => setIsOpen(false)}
-                  className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-medium px-8 py-3 rounded-full mt-4 shadow-md"
+                  className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-semibold px-8 py-3 rounded-2xl mt-4"
                 >
                   {t('nav.dashboard')}
                 </Link>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 20 }}
-                transition={{ delay: 0.42 }}
-              >
-                <ModeSwitch size="lg" onSwitch={() => setIsOpen(false)} />
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, y: 20 }}

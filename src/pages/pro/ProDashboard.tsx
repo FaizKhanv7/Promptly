@@ -14,6 +14,7 @@ import {
 import { useLearner } from '../../lib/useLearner';
 import { useProgress } from '../../context/ProgressContext';
 import ProgressBar from '../../components/ProgressBar';
+import ModeSwitch from '../../components/ModeSwitch';
 import { useProOutlet } from './ProLayout';
 
 // The Standard dashboard, in the Professional look: level and XP, mastery per
@@ -111,6 +112,7 @@ export default function ProDashboard() {
   return (
     <div className="px-6 sm:px-8 md:px-12 pt-16 pb-24">
       <div className="max-w-6xl mx-auto">
+        <div className="mb-8 flex justify-end"><ModeSwitch /></div>
         <p className="text-sky-400 text-xs tracking-widest uppercase mb-4">Dashboard</p>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-white text-4xl sm:text-5xl font-light leading-[1.1] tracking-tight">{learner ? `${learner.name}’s progress` : 'Your progress'}</h1>

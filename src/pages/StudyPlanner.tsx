@@ -338,7 +338,7 @@ export default function StudyPlanner() {
         {/* Header: title, streak, Google connection */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-widest text-[#136E37]">Study planner</p>
+            <p className="marker text-sm font-bold text-[#241C18]">Study planner</p>
             <h1 className="mt-3 text-3xl font-light leading-tight tracking-tight text-[#241C18] sm:text-4xl md:text-5xl">Plan your study sessions</h1>
             <p className="mt-2 max-w-xl text-sm text-[#5B4F45]">Pick a day to add a session. Everything you add here also goes to your Google Calendar.</p>
             <div className="mt-5 max-w-md"><WeeklyGoal compact /></div>

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
 import { useLearner } from '../../lib/useLearner';
 import { Avatar } from './LearnerFields';
 
@@ -18,9 +17,9 @@ export default function LearnerChip({ variant = 'desktop', tone = 'standard', on
           ? `inline-flex items-center gap-2 text-2xl font-light ${pro ? 'text-[var(--pro-text)] hover:text-[var(--pro-accent)]' : 'text-[#241C18] hover:text-[#136E37]'}`
           : pro
             ? 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--pro-border)] px-3.5 py-1.5 text-sm font-medium text-[var(--pro-accent)] hover:bg-[var(--pro-accent-bg)]'
-            : 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#BBF7D2] bg-[#F0FDF5] px-3.5 py-1.5 text-sm font-medium text-[#0F5230] hover:border-[#1FB85A]'}
+            : 'inline-flex items-center whitespace-nowrap rounded-xl border-[1.5px] border-[#241C18] bg-[#84F1AE] px-5 py-2 text-[15px] font-semibold text-[#241C18] transition-colors hover:bg-[#3EEA80]'}
       >
-        <Sparkles className={big ? 'h-5 w-5' : 'h-3.5 w-3.5'} aria-hidden="true" /> Make it yours
+        Make it yours
       </Link>
     );
   }

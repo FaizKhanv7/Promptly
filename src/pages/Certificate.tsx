@@ -15,7 +15,7 @@ export default function Certificate() {
 
   if (!mastered.length) {
     return (
-      <section className="min-h-screen bg-[#FFFFFF] px-6 pb-24 pt-28 md:pt-36">
+      <section className="min-h-screen px-6 pb-24 pt-28 md:pt-36">
         <div className="mx-auto max-w-xl rounded-3xl border border-[#E3E8E4] p-8 text-center">
           <Lock className="mx-auto h-8 w-8 text-[#9A8F86]" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-light text-[#241C18]">Your certificate unlocks with your first module</h1>

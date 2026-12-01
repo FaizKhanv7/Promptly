@@ -104,7 +104,7 @@ function App() {
           ? "bg-[#FFFFFF] text-[#241C18]"
           : isProRoute
           ? "bg-[var(--pro-bg)] text-[var(--pro-text)]"
-          : "bg-[#FFFFFF] text-[#241C18]"
+          : "bg-transparent text-[#241C18]"
       } selection:bg-[#DDFBE8] selection:text-[#241C18]`}
     >
       <a className="skip-link" href="#main-content">

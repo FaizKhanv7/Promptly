@@ -41,15 +41,15 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
 export default function Footer() {
   const featureLink = useFeatureLink();
   return (
-    <footer className="relative z-10 border-t border-[#EEF1EF] bg-[#FFFFFF] px-6 pb-12 pt-16 sm:px-10 md:px-14 lg:px-20">
+    <footer className="footer-fade relative z-10 px-6 pb-10 pt-24 sm:px-10 md:px-14 lg:px-20">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 md:grid-cols-12">
         <div className="md:col-span-5">
-          <Link to="/" className="inline-flex items-center gap-2">
-            <img src="/edupip.png" alt="" className="h-8 w-8 object-contain" />
-            <span className="text-lg font-semibold tracking-tight text-[#241C18]">Promptly</span>
+          <Link to="/" className="inline-flex items-center gap-2.5">
+            <img src="/edupip.png" alt="" className="h-9 w-9 object-contain" />
+            <span className="text-xl font-extrabold tracking-tight text-[#241C18]">Promptly</span>
           </Link>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#5B4F45]">
-            A free, interactive AI literacy course for high school students. Learn the fundamentals, practical tools, and ethical use of AI with gamified lessons and 3D badges.
+          <p className="mt-4 max-w-sm text-base leading-relaxed text-[#4E4338]">
+            Free, hands-on AI literacy for high schoolers.
           </p>
           <a href="mailto:info@promptly-ai.org" className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[#241C18] hover:text-[#136E37]">
             <Mail className="h-4 w-4 text-[#136E37]" strokeWidth={1.75} aria-hidden="true" />
@@ -60,11 +60,11 @@ export default function Footer() {
         <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#136E37]">{col.title}</p>
+              <p className="text-sm font-bold text-[#241C18]">{col.title}</p>
               <ul className="mt-4 space-y-3">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    <Link to={featureLink(link.to)} className="text-sm text-[#4A4038] hover:text-[#241C18]">
+                    <Link to={featureLink(link.to)} className="text-[15px] text-[#3A302A] hover:text-[#0F5230]">
                       {link.label}
                     </Link>
                   </li>
@@ -75,12 +75,12 @@ export default function Footer() {
         </nav>
       </div>
 
-      <div className="mx-auto mt-12 flex max-w-7xl flex-wrap justify-between gap-3 border-t border-[#EEF1EF] pt-6 text-xs text-[#6F635B]">
+      <div className="mx-auto mt-64 max-w-7xl">
+        <JudgeLauncher />
+      </div>
+      <div className="mx-auto mt-16 flex max-w-7xl flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/60">
         <p>© 2026 Promptly AI Learning. Free AI education for everyone.</p>
         <p>Every fact is sourced. See the Reference page.</p>
-      </div>
-      <div className="mx-auto mt-8 max-w-7xl">
-        <JudgeLauncher />
       </div>
     </footer>
   );

@@ -10,6 +10,7 @@ import WeeklyGoal from '../components/learner/WeeklyGoal';
 import { useProgress } from '../context/ProgressContext';
 import { getMasteryLevel } from '../lib/mastery';
 import ProgressBar from '../components/ProgressBar';
+import ModeSwitch from '../components/ModeSwitch';
 import Badge3D from '../components/Badge3D';
 import MasteryPill from '../components/MasteryPill';
 import BadgeModal from '../components/BadgeModal';
@@ -44,17 +45,20 @@ export default function Dashboard() {
   };
 
   return (
-    <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
+    <section className="px-6 sm:px-8 md:px-12 pt-32 md:pt-40 pb-32 min-h-screen">
       <div className="max-w-7xl mx-auto">
-        <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">Dashboard</p>
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-white text-3xl sm:text-4xl md:text-5xl font-light leading-tight tracking-tight">
-            {learner ? `${learner.name}’s progress` : 'Your progress'}
-          </h1>
-          <SaveStatus />
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="marker text-sm font-bold text-[#241C18]">Dashboard</p>
+            <h1 className="mt-5 text-4xl sm:text-5xl md:text-6xl font-bold leading-tight tracking-tight text-[#241C18]">
+              {learner ? `${learner.name}’s progress` : 'Your progress'}
+            </h1>
+            <div className="mt-4"><SaveStatus /></div>
+          </div>
+          <ModeSwitch />
         </div>
 
-        <div className="mt-8 grid gap-4 lg:grid-cols-[1.6fr_1fr]"><PathCard /><WeeklyGoal /></div>
+        <div className="mt-14 grid gap-4 lg:grid-cols-[1.6fr_1fr]"><PathCard /><WeeklyGoal /></div>
 
         <LearningPlan events={events} />
 

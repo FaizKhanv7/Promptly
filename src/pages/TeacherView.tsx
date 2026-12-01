@@ -164,12 +164,12 @@ export default function TeacherView() {
   const focus = DEMO_MISCONCEPTIONS[0];
 
   return (
-    <div className="min-h-screen bg-[#F6F8F6] pb-24 pt-24 md:pt-28">
+    <div className="min-h-screen pb-32 pt-28 md:pt-36">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Class banner */}
         <section className="keep-white relative overflow-hidden rounded-[32px] bg-[#0B3B22] px-6 py-8 text-white shadow-[0_30px_80px_-40px_rgba(6,44,24,0.8)] sm:px-10 sm:py-10">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_20%,rgba(62,234,128,0.35),transparent_45%),radial-gradient(circle_at_10%_110%,rgba(31,184,90,0.45),transparent_50%)]" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.09] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" />
+          <img src="/images/classroom.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(11,59,34,0.96)_0%,rgba(11,59,34,0.88)_45%,rgba(11,59,34,0.55)_100%)]" />
           <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/20">

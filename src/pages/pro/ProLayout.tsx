@@ -11,7 +11,6 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import ProBackdrop from '../../components/pro/ProBackdrop';
-import ModeSwitch from '../../components/ModeSwitch';
 import ThemeToggle from '../../components/ThemeToggle';
 import { AccessibilityPanel } from '../../components/AccessibilityControls';
 import LearnerChip from '../../components/learner/LearnerChip';
@@ -141,7 +140,6 @@ export default function ProLayout() {
             <NavLink to="/pro/dashboard" className="ml-2 rounded-full bg-[#3EEA80] px-5 py-2 text-sm font-medium text-[#04140A] shadow-sm transition-all hover:bg-[#84F1AE]">
               {t('nav.dashboard')}
             </NavLink>
-            <ModeSwitch className="ml-2" />
           </div>
 
           <button
@@ -168,7 +166,6 @@ export default function ProLayout() {
               {t('nav.dashboard')}
             </NavLink>
             <div className="mt-4 flex items-center gap-3">
-              <ModeSwitch size="lg" onSwitch={() => setNavOpen(false)} />
               <ThemeToggle className="shrink-0 border border-[var(--pro-border)] text-[var(--pro-text)]" />
             </div>
             <div className="mt-2"><LearnerChip variant="mobile" tone="pro" onNavigate={() => setNavOpen(false)} /></div>
