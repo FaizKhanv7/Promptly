@@ -3,6 +3,8 @@ import { setPageLanguage } from "./lib/pageTranslator";
 import { isProPath } from "./lib/modeRoutes";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { lockedInfoPage } from "./lib/featureLocks";
+import { useLearner } from "./lib/useLearner";
 import Nav from "./components/Nav";
 import ScrollIndicator from "./components/ScrollIndicator";
 import ArenaTransition from "./components/ArenaTransition";
@@ -84,6 +86,7 @@ function App() {
   const isCompanionSandbox = location.pathname.startsWith("/companion/sandbox");
   const isArena = location.pathname.startsWith("/arena");
   const isProRoute = isProPath(location.pathname);
+  const lockedTo = useLearner() ? null : lockedInfoPage(location.pathname);
   // The Arena and Pro mode have no global nav.
   const hideChrome =
     location.pathname === "/tour" ||
@@ -126,6 +129,10 @@ function App() {
             </div>
           }
         >
+          {/* Until someone makes Promptly theirs, the features show their info pages. */}
+          {lockedTo ? (
+            <Navigate to={lockedTo} replace />
+          ) : (
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/welcome" element={<Welcome />} />
@@ -209,6 +216,7 @@ function App() {
             />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          )}
         </Suspense>
       </main>
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactElement } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -16,6 +16,7 @@ import {
   GraduationCap,
   Layers,
   Lightbulb,
+  Lock,
   Play,
   Route,
   Swords,
@@ -33,6 +34,14 @@ import TeachersDemo from '../components/explore/TeachersDemo';
 import CalendarDemo from '../components/CalendarDemo';
 import { prefersReducedMotion } from '../lib/motion';
 import Footer from '../components/Footer';
+import { useOpenLink } from '../lib/infoPages';
+import { useLearner } from '../lib/useLearner';
+
+/** A link into a feature. Without a profile it goes through "Make it yours" first, then on to the feature. */
+function OpenLink({ to, ...rest }: Omit<ComponentProps<typeof Link>, 'to'> & { to: string }) {
+  const open = useOpenLink();
+  return <Link to={open(to)} {...rest} />;
+}
 
 /** Ticks once per `ms` while motion is allowed: drives the small looping previews. */
 function useTick(ms: number) {
@@ -181,9 +190,9 @@ function TeachersDetail() {
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#86EFAC]">Classroom preview</p>
               <h2 className="mt-3 text-3xl font-light tracking-tight text-white sm:text-4xl">{DEMO_CLASSROOM.name}</h2>
               <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">Promptly has no accounts, so the teacher workspace runs on a sample class. Open it to explore the roster, assignments, insights and labs.</p>
-              <Link to="/teacher/preview" className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0B3B22] hover:bg-[#F0FDF5]">
+              <OpenLink to="/teacher/preview" className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0B3B22] hover:bg-[#F0FDF5]">
                 Open the sample class <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              </OpenLink>
             </div>
             <div className="grid grid-cols-3 gap-3">
               {[
@@ -220,7 +229,7 @@ function TeachersDetail() {
         <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {TEACHER_TOOLS.map(({ icon: ToolIcon, tab, color, title, text }) => (
             <li key={title}>
-              <Link to={`/teacher/preview?tab=${tab}`} className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-[#E3E8E4] bg-white p-6 transition hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_24px_50px_-30px_rgba(6,44,24,0.55)]">
+              <OpenLink to={`/teacher/preview?tab=${tab}`} className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-[#E3E8E4] bg-white p-6 transition hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_24px_50px_-30px_rgba(6,44,24,0.55)]">
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 opacity-0 transition-opacity group-hover:opacity-100" style={{ background: color }} />
                 <span aria-hidden="true" className="absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-[0.12]" style={{ background: color }} />
                 <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl" style={{ background: `${color}1A`, color }}>
@@ -231,7 +240,7 @@ function TeachersDetail() {
                 <span className="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#136E37]">
                   See it in the sample class <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </span>
-              </Link>
+              </OpenLink>
             </li>
           ))}
         </ul>
@@ -259,14 +268,14 @@ function CalendarDetail() {
             </div>
           ))}
         </div>
-        <Link to="/calendar" className={`${PRIMARY_ACTION} mt-8`}>Open study planner <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        <OpenLink to="/calendar" className={`${PRIMARY_ACTION} mt-8`}>Open study planner <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink>
       </div>
     </section>
   );
 }
 
 function TeacherActions() {
-  return <Link to="/teacher/preview" className={PRIMARY_ACTION}>Preview teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>;
+  return <OpenLink to="/teacher/preview" className={PRIMARY_ACTION}>Preview teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink>;
 }
 
 const PRIMARY_ACTION = 'keep-white inline-flex items-center justify-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] active:scale-[0.98]';
@@ -298,7 +307,7 @@ const FEATURES: Record<string, Feature> = {
     Detail: ModulesDetail,
     wide: true,
     stacked: true,
-    Actions: () => <Link to="/modules" className={PRIMARY_ACTION}>Open modules <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>,
+    Actions: () => <OpenLink to="/modules" className={PRIMARY_ACTION}>Open modules <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink>,
   },
   calendar: {
     eyebrow: 'Study planner',
@@ -309,7 +318,7 @@ const FEATURES: Record<string, Feature> = {
     Preview: CalendarDemo,
     Detail: CalendarDetail,
     wide: true,
-    Actions: () => <><Link to="/calendar" className={PRIMARY_ACTION}>Open study planner <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link><a href="#how-it-works" className={SECONDARY_ACTION}>How it works</a></>,
+    Actions: () => <><OpenLink to="/calendar" className={PRIMARY_ACTION}>Open study planner <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink><a href="#how-it-works" className={SECONDARY_ACTION}>How it works</a></>,
   },
   teachers: {
     eyebrow: 'Teachers',
@@ -364,6 +373,7 @@ const REAL_PAGE: Record<string, string> = {
 export default function Explore() {
   const { feature = '' } = useParams();
   const { hash } = useLocation();
+  const learner = useLearner();
   useEffect(() => {
     if (!hash) return;
     document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -395,8 +405,14 @@ export default function Explore() {
               ))}
             </ul>
             <div className="mt-6 flex flex-wrap gap-2.5">
-              {Actions ? <Actions /> : <Link to={REAL_PAGE[feature]} className={PRIMARY_ACTION}>Open {f.eyebrow} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
+              {Actions ? <Actions /> : <OpenLink to={REAL_PAGE[feature]} className={PRIMARY_ACTION}>Open {f.eyebrow} <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink>}
             </div>
+            {!learner && (
+              <p className="mt-4 flex items-center gap-2 text-sm text-[#5B4F45]">
+                <Lock className="h-4 w-4 flex-none text-[#136E37]" aria-hidden="true" />
+                Opens after you make Promptly yours: six quick questions, no account.
+              </p>
+            )}
             </div>
           </div>
           <div aria-hidden="true" inert className="min-w-0">

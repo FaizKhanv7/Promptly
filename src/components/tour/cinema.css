@@ -1108,7 +1108,7 @@
 }
 
 /* The way in: the words lift away while the camera dives into the swarm,
-   light streaks race outward, and a flash hands over to the film. Only
+   light streaks race outward, and the camera breaks through into the dark. Only
    transforms and opacity move, so it stays smooth on slower machines. */
 .cinema-entry.is-leaving {
   animation: none;
@@ -1151,13 +1151,42 @@
   animation: cinema-streaks 2200ms cubic-bezier(0.55, 0, 0.8, 0.2) forwards;
   will-change: transform, opacity;
 }
-/* The flash that hands over to the film. */
+/* Breaking through the surface: rings of light burst outward like a
+   membrane snapping, then a moment of black before the inside appears. */
+.cinema-warp > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40vmax;
+  height: 40vmax;
+  margin: -20vmax 0 0 -20vmax;
+  border-radius: 50%;
+  border: 2px solid rgba(182, 255, 208, 0.9);
+  box-shadow: 0 0 24px rgba(62, 234, 128, 0.55), inset 0 0 24px rgba(62, 234, 128, 0.35);
+  opacity: 0;
+  transform: scale(0.05);
+  animation: cinema-breach 2200ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+.cinema-warp > span + span {
+  border-width: 1px;
+  animation-delay: 140ms;
+}
 .cinema-warp > i {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 50%, #eafff2 0%, #3eea80 30%, #000 75%);
+  background: #000;
   opacity: 0;
-  animation: cinema-flash 2200ms ease-in forwards;
+  animation: cinema-cut 2200ms ease-in forwards;
+}
+@keyframes cinema-breach {
+  0%, 70% { opacity: 0; transform: scale(0.05); }
+  74% { opacity: 1; }
+  100% { opacity: 0; transform: scale(5); }
+}
+@keyframes cinema-cut {
+  0%, 84% { opacity: 0; }
+  96%, 100% { opacity: 1; }
 }
 @keyframes cinema-streaks {
   0% { opacity: 0; transform: scale(0.35) rotate(0deg); }
@@ -1176,12 +1205,12 @@
 @keyframes cinema-warp-out {
   to { opacity: 0; }
 }
-/* The film fades in from the flash. */
+/* The film fades up out of the dark. */
 .cinema.has-started .cinema-universe {
   animation: cinema-arrive 1100ms ease-out both;
 }
 @keyframes cinema-arrive {
-  from { opacity: 0; filter: brightness(2.2); }
+  from { opacity: 0; filter: brightness(1.5); }
   to { opacity: 1; filter: none; }
 }
 

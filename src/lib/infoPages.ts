@@ -1,9 +1,10 @@
 import { useLearner } from './useLearner';
 
 // Each feature's info page: what it is, with an animated preview and a button
-// into the real thing. A first-time visitor (no profile yet) lands here from
-// the nav and footer; once someone has set up a profile, links go straight to
-// the feature.
+// into the real thing. The features themselves open only after "Make it
+// yours": until someone has a profile, every feature page (and every page
+// inside one) sends them to its info page instead, and the info page's button
+// leads to "Make it yours" first.
 const INFO_PAGE: Record<string, string> = {
   '/modules': '/explore/modules',
   '/arena': '/explore/arena',
@@ -19,4 +20,10 @@ const INFO_PAGE: Record<string, string> = {
 export function useFeatureLink() {
   const learner = useLearner();
   return (to: string) => (learner ? to : INFO_PAGE[to] ?? to);
+}
+
+/** Returns a function for links that open a feature: straight there with a profile, through "Make it yours" without one. */
+export function useOpenLink() {
+  const learner = useLearner();
+  return (to: string) => (learner ? to : `/welcome?next=${encodeURIComponent(to)}`);
 }

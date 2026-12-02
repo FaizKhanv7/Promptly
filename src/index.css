@@ -1292,8 +1292,10 @@ html.reduce-motion *:not(.cinema, .cinema *)::after {
 @keyframes td-dive { 0% { transform: scale(1); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(9); opacity: 0; } }
 .td-streak { opacity: 0; animation: td-streak .7s ease-in forwards; }
 @keyframes td-streak { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 40% { opacity: 1; } 100% { opacity: 0; clip-path: inset(0 0 0 60%); } }
-.td-flash { opacity: 0; animation: td-flash 1.3s ease-in forwards; }
-@keyframes td-flash { 0%, 75% { opacity: 0; } 100% { opacity: .9; } }
+.td-breach { opacity: 0; animation: td-breach 1.3s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes td-breach { 0%, 62% { opacity: 0; transform: scale(.05); } 68% { opacity: 1; } 100% { opacity: 0; transform: scale(5); } }
+.td-cut { opacity: 0; animation: td-cut 1.3s ease-in forwards; }
+@keyframes td-cut { 0%, 82% { opacity: 0; } 100% { opacity: 1; } }
 .td-in { animation: qb-in .3s ease-out both; }
 .td-drift { animation: td-drift 14s ease-in-out infinite alternate; }
 @keyframes td-drift { from { transform: scale(1.04) translateX(-1%); } to { transform: scale(1.12) translateX(1%); } }

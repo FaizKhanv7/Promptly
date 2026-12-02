@@ -195,7 +195,8 @@ export default function TourDemo() {
                 {streaks.map((s, i) => (
                   <span key={i} className="td-streak absolute left-1/2 top-[45%] h-px origin-left" style={{ width: `${s.length}%`, transform: `rotate(${s.angle}deg)`, animationDelay: `${0.35 + s.delay}s`, background: `linear-gradient(90deg, transparent, ${HOT})` }} />
                 ))}
-                <span className="td-flash absolute inset-0" style={{ background: `radial-gradient(circle at 50% 45%, ${HOT}, ${GLOW} 30%, transparent 70%)` }} />
+                <span className="td-breach absolute left-1/2 top-[45%] h-40 w-40 -ml-20 -mt-20 rounded-full border-2" style={{ borderColor: HOT, boxShadow: `0 0 18px ${GLOW}` }} />
+                <span className="td-cut absolute inset-0 bg-black" />
               </div>
             )}
             <div className={`absolute inset-x-0 bottom-12 flex flex-col items-center px-8 transition-opacity duration-300 ${beat === 'dive' ? 'opacity-0' : ''}`}>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { safeNext } from '../lib/featureLocks';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Lock } from 'lucide-react';
 import { cleanLearner, emptyLearner, type Learner } from '../lib/learner';
@@ -21,6 +22,9 @@ const STEPS: { title: string; Field: Field }[] = [
 /** Six quick questions that personalize Promptly. No account involved. */
 export default function Welcome() {
   const navigate = useNavigate();
+  // The feature they were trying to open: the finish screen sends them on to it.
+  const [params] = useSearchParams();
+  const next_ = safeNext(params.get('next'));
   const reduceMotion = useReducedMotion();
   const [draft, setDraft] = useState<Learner>(() => loadLearner() ?? emptyLearner());
   const [step, setStep] = useState(0);
@@ -56,11 +60,11 @@ export default function Welcome() {
             {done ? (
               <>
                 <h1 className="text-3xl font-light tracking-tight text-[#241C18] sm:text-4xl">You’re all set, {draft.name.trim()}.</h1>
-                <p className="mt-3 text-[#5B4F45]">Your dashboard, your module order and Pip’s examples now fit you. Change any answer from your profile.</p>
+                <p className="mt-3 text-[#5B4F45]">Every part of Promptly is open to you now, and your dashboard, your module order and Pip’s examples fit you. Change any answer from your profile.</p>
                 <div className="mt-8"><PathCard /></div>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <button type="button" onClick={() => navigate('/modules')} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24]">
-                    See all modules <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <button type="button" onClick={() => navigate(next_ ?? '/modules')} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24]">
+                    {next_ ? 'Continue' : 'See all modules'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-full border border-[#DFE5DF] px-5 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#136E37]">Open my dashboard</Link>
                 </div>
@@ -83,7 +87,6 @@ export default function Welcome() {
                   {step > 0 && step < STEPS.length - 1 && (
                     <button type="button" onClick={next} className="text-sm font-medium text-[#5B4F45] underline underline-offset-2 hover:text-[#241C18]">Skip this one</button>
                   )}
-                  <Link to="/modules" className="ml-auto text-sm text-[#6F635B] hover:text-[#241C18]">Skip for now</Link>
                 </div>
               </>
             )}

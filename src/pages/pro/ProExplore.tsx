@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowRight, BookOpen, FlaskConical, Network, ScanLine } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { useOpenLink } from '../../lib/infoPages';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { PRO_LAB_TOOLS } from '../../data/proLabTools';
 import ProLabDemo from '../../components/explore/ProLabDemo';
@@ -63,7 +64,9 @@ function LabInfo() {
 export default function ProExplore({ feature }: { feature: 'modules' | 'lab' }) {
   const { hash } = useLocation();
   const isLab = feature === 'lab';
-  const destination = isLab ? '/pro/lab' : '/pro/modules';
+  const open = useOpenLink();
+  // Without a profile this goes through "Make it yours" first.
+  const destination = open(isLab ? '/pro/lab' : '/pro/modules');
 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' });

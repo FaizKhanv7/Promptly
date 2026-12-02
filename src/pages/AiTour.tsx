@@ -517,7 +517,7 @@ export default function AiTour() {
         start(withSound);
         clock.current.jump = true;
         warp.current = 0;
-        // The flash stays up a moment longer and fades into the film.
+        // The dark stays a moment longer and fades into the film.
         window.setTimeout(() => setEntering(false), 600);
       }
     };
@@ -823,6 +823,8 @@ export default function AiTour() {
       )}
       {entering && (
         <div className="cinema-warp" aria-hidden="true">
+          <span />
+          <span />
           <i />
         </div>
       )}
