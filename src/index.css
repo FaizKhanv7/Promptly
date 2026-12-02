@@ -1284,6 +1284,25 @@ html.reduce-motion *:not(.cinema, .cinema *)::after {
 @keyframes td-spin { to { transform: rotate(360deg); } }
 .td-ring { animation: td-ring 1.4s ease-out both; }
 @keyframes td-ring { from { opacity: 0; transform: scale(.6); } }
+.td-breathe { animation: td-breathe 6s ease-in-out infinite; }
+@keyframes td-breathe { 50% { transform: scale(1.03); } }
+.td-spark { animation: td-spark 2.4s ease-in-out infinite; }
+@keyframes td-spark { 0%, 100% { opacity: .25; } 45% { opacity: 1; } }
+.td-dive { animation: td-dive 1.3s cubic-bezier(.6, 0, .9, .4) forwards; }
+@keyframes td-dive { 0% { transform: scale(1); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(9); opacity: 0; } }
+.td-streak { opacity: 0; animation: td-streak .7s ease-in forwards; }
+@keyframes td-streak { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 40% { opacity: 1; } 100% { opacity: 0; clip-path: inset(0 0 0 60%); } }
+.td-flash { opacity: 0; animation: td-flash 1.3s ease-in forwards; }
+@keyframes td-flash { 0%, 75% { opacity: 0; } 100% { opacity: .9; } }
+.td-in { animation: qb-in .3s ease-out both; }
+.td-drift { animation: td-drift 14s ease-in-out infinite alternate; }
+@keyframes td-drift { from { transform: scale(1.04) translateX(-1%); } to { transform: scale(1.12) translateX(1%); } }
+.td-pulse { stroke-dasharray: 2 40; stroke-dashoffset: 2; animation: td-pulse 2.6s linear infinite; }
+@keyframes td-pulse { to { stroke-dashoffset: -40; } }
+.td-fiber { stroke-dasharray: 4 18; animation: td-fiber 1s linear infinite; }
+@keyframes td-fiber { to { stroke-dashoffset: -22; } }
+.td-gate { animation: td-gate 2s ease-in forwards; }
+@keyframes td-gate { from { transform: scale(.55); opacity: .5; } to { transform: scale(1.25); opacity: 1; } }
 .md-card { position: relative; perspective: 900px; }
 .md-face { position: absolute; inset: 0; backface-visibility: hidden; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
 .md-back { transform: rotateY(180deg); }
@@ -1292,7 +1311,8 @@ html.reduce-motion *:not(.cinema, .cinema *)::after {
 .md-progress { animation: md-progress 1.6s linear forwards; }
 @keyframes md-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .ad-ping, .ad-flash, .ad-hurt, .td-scene, .td-token, .td-arc, .td-spin, .td-ring, .md-progress { animation: none !important; }
+  .ad-ping, .ad-flash, .ad-hurt, .td-scene, .td-token, .td-arc, .td-spin, .td-ring, .td-breathe, .td-spark, .td-dive, .td-in, .td-drift, .td-pulse, .td-fiber, .td-gate, .md-progress { animation: none !important; }
+  .td-pulse { stroke-dasharray: none; opacity: .5; }
   .td-arc { stroke-dashoffset: 0; }
   .md-face { transition: none; }
 }
