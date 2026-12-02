@@ -103,7 +103,7 @@ function buildLinkGeometry(source: THREE.BufferGeometry, maxLinks: number, maxDi
 
 // Random points filling the volume of the brain, not just its surface.
 // This is the "stuff inside" a hollow wireframe shell wouldn't have.
-function buildInteriorPoints(count: number) {
+export function buildInteriorPoints(count: number) {
   const positions = new Float32Array(count * 3);
   const dir = new THREE.Vector3();
   const v = new THREE.Vector3();

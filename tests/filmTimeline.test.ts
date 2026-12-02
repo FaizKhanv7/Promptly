@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CHAPTERS, CINEMA_DURATION, IMPACTS, NARRATION, TOKEN_LIMIT, TUNNEL, WORD_LIMIT,
-  buildCues, captionAt, cardOpacity, cinemaChapter, ringPassTimes, sampleCamera,
-  tokenRevealAt, watchedWholeCinema, wordRevealAt,
+  CHAPTERS, CINEMA_DURATION, FLIGHTS, IMPACTS, NARRATION, TOKEN_LIMIT, TUNNEL, WORD_LIMIT,
+  buildCues, captionAt, cardOpacity, cinemaChapter, gateFor, ringPassTimes, sampleCamera,
+  stationCamera, tokenRevealAt, watchedWholeCinema, wordRevealAt,
 } from '../src/components/tour/film/timeline.ts';
 import {
   MORPH, SHAPE_COUNT, SHAPE_OF, orbPose, shapePoint, tokenPose, wordPose,
@@ -110,4 +110,20 @@ test('tokens, words, the guiding light and particle shapes never produce bad pos
     for (let k = 0; k < 400; k++) assert.ok(finite(shapePoint(shape, k, 400)), `shape ${shape}`);
   assert.equal(tokenPose(0, 4, 6, 0).visible, false);
   assert.equal(tokenPose(0, 4, 6, tokenRevealAt(0) + 2).visible, true);
+});
+
+test("flights open a gate at the place the camera used to fly to", () => {
+  for (const [chapter, arrive] of Object.entries(FLIGHTS)) {
+    const index = Number(chapter);
+    assert.ok(arrive! > CHAPTERS[index].at && arrive! < CHAPTERS[index].at + CHAPTERS[index].duration, `chapter ${index} arrives inside itself`);
+    assert.deepEqual(gateFor(index), sampleCamera(arrive!).pos);
+  }
+  assert.equal(gateFor(4), null, "attention plays where meaning ends, so there is no flight");
+});
+
+test("the camera waits at a place until the film reaches its arrival", () => {
+  const tokens = CHAPTERS[2];
+  assert.deepEqual(stationCamera(tokens.at + 0.5), sampleCamera(FLIGHTS[2]!));
+  assert.deepEqual(stationCamera(FLIGHTS[2]! + 3), sampleCamera(FLIGHTS[2]! + 3));
+  assert.deepEqual(stationCamera(CHAPTERS[4].at + 1), sampleCamera(CHAPTERS[4].at + 1));
 });

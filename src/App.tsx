@@ -102,7 +102,7 @@ function App() {
     <div
       className={`relative isolate min-h-screen ${
         location.pathname === "/tour"
-          ? "bg-[#FFFFFF] text-[#241C18]"
+          ? "bg-black text-[#D9FFE6]"
           : isProRoute
           ? "bg-[var(--pro-bg)] text-[var(--pro-text)]"
           : "bg-transparent text-[#241C18]"

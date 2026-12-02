@@ -29,11 +29,14 @@ const SPECS: ChapterSpec[] = [
     ],
   },
   {
-    label: "Inside the model",
+    label: "Going in",
     duration: 8,
-    title: ["Inside", "the model"],
-    card: [0.9, 7],
-    captions: [{ at: 3.4, text: "This is what happens next, inside the model." }],
+    title: [],
+    card: [0, 0],
+    captions: [
+      { at: 0.6, text: "A model isn’t a brain, only loosely inspired by one." },
+      { at: 5, text: "Your question is about to travel through it." },
+    ],
   },
   {
     label: "Tokens",
@@ -266,6 +269,27 @@ export function sampleCamera(time: number): CameraPose {
     look: [axis("look", 0), axis("look", 1), axis("look", 2)],
     fov: hermite(i, u, (k) => k.fov),
   };
+}
+
+/* ── Flights the viewer makes ──────────────────────────────────────────── */
+
+// Between places, the viewer flies instead of the camera. When the chapter
+// before one of these ends, the film holds and a gate opens where the camera
+// would have arrived; the chapter starts when the viewer reaches it. Keyed
+// by chapter, valued by the film time the camera arrives at that place.
+export const FLIGHTS: Partial<Record<number, number>> = { 2: 22.5, 3: 39.5, 5: 72 };
+
+/** Where the gate in front of `chapter` stands, if the viewer flies there. */
+export const gateFor = (chapter: number): Vec3 | null => {
+  const arrive = FLIGHTS[chapter];
+  return arrive === undefined ? null : sampleCamera(arrive).pos;
+};
+
+/** The camera's pose with the flights taken out: until the film reaches a
+ *  place's arrival time, the camera waits there instead of flying in. */
+export function stationCamera(time: number): CameraPose {
+  const arrive = FLIGHTS[cinemaChapter(time)];
+  return sampleCamera(arrive !== undefined && time < arrive ? arrive : time);
 }
 
 /* ── Beats ─────────────────────────────────────────────────────────────── */

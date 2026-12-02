@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { UI_FONT } from '../../../lib/typography';
+import { FILM } from './theme';
 
 // Shared helpers for text and glow in the tour's 3D world.
 // Crisp text that lives in the 3D world: drawn once to a canvas (in the
-// site's fonts and colors) and shown on a plane. Used for every word,
+// site's fonts and the film's colors) and shown on a plane. Used for every word,
 // token, number and caption inside the AI.
 
 export type LabelStyle = {
@@ -47,7 +48,7 @@ export function labelTexture(text: string, style: LabelStyle = {}) {
   const key = `${fontEpoch}|${text}|${JSON.stringify(style)}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const { fg = '#241C18', bg, border, weight = 400, radius = 0.5, padX = bg ? 0.55 : 0.08, padY = bg ? 0.28 : 0.08, shadow = false } = style;
+  const { fg = FILM.ink, bg, border, weight = 400, radius = 0.5, padX = bg ? 0.55 : 0.08, padY = bg ? 0.28 : 0.08, shadow = false } = style;
   const font = `${weight} ${PX}px ${UI_FONT}`;
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
@@ -68,7 +69,7 @@ export function labelTexture(text: string, style: LabelStyle = {}) {
     g.beginPath();
     g.roundRect(x + 2, y + 2, bw - 4, bh - 4, r);
     if (shadow) {
-      g.shadowColor = 'rgba(36,28,24,0.18)';
+      g.shadowColor = 'rgba(62,234,128,0.35)';
       g.shadowBlur = PX * 0.3;
       g.shadowOffsetY = PX * 0.08;
     }

@@ -31,12 +31,11 @@ const TECHNOLOGIES: { group: string; items: Credit[] }[] = [
     items: [
       { label: 'Tailwind CSS', detail: 'Utility-first CSS framework used for styling.', url: 'https://tailwindcss.com' },
       { label: 'Framer Motion', detail: 'Page transitions and interactive UI animation.', url: 'https://motion.dev' },
-      { label: 'GSAP', detail: 'Hover animation in the curriculum gallery.', url: 'https://gsap.com' },
       { label: 'lucide-react', detail: 'Open-source icon set used throughout the site.', url: 'https://lucide.dev' },
       {
-        label: 'Plus Jakarta Sans',
+        label: 'Figtree',
         detail: 'Promptly’s typeface, provided through Google Fonts.',
-        url: 'https://fonts.google.com/specimen/Plus+Jakarta+Sans',
+        url: 'https://fonts.google.com/specimen/Figtree',
       },
       {
         label: 'Lexend',

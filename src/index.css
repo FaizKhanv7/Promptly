@@ -248,9 +248,12 @@ html.dark-mode {
 html.dark-mode :is(img, video, canvas, iframe) {
   filter: invert(1) hue-rotate(180deg);
 }
-/* The AI tour's 3D film is drawn light like the rest of the page, so in dark
-   mode it inverts with the page instead of keeping its light colors. */
-html.dark-mode .cinema-canvas canvas {
+/* The AI tour is already dark, so dark mode leaves it as it is: the tour is
+   inverted back once as a whole, and nothing inside it inverts again. */
+html.dark-mode .cinema {
+  filter: invert(1) hue-rotate(180deg);
+}
+html.dark-mode .cinema :is(img, video, canvas, iframe) {
   filter: none;
 }
 
@@ -350,14 +353,14 @@ html:not(.pro-mode) :is([class*='border-white/']):not(footer):not(footer *):not(
 
 /* Card surfaces */
 html:not(.pro-mode) :is([class*='bg-white/5'], [class*='bg-white/8'], [class*='bg-white/10']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  background-color: rgba(255, 255, 255, 0.72) !important;
+  background-color: rgba(250, 248, 242, 0.78) !important;
   border-color: rgba(0, 0, 0, 0.12);
 }
 html:not(.pro-mode) :is([class*='bg-white/15'], [class*='bg-white/20']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  background-color: rgba(255, 255, 255, 0.92) !important;
+  background-color: rgba(250, 248, 242, 0.94) !important;
 }
 html:not(.pro-mode) :is([class*='bg-black/95'], [class*='bg-black/90'], [class*='bg-black/80']):not(footer):not(footer *):not(.keep-white):not(.keep-white *) {
-  background-color: rgba(255, 255, 255, 0.98) !important;
+  background-color: rgba(250, 248, 242, 0.98) !important;
 }
 
 /* Primary buttons with high contrast espresso theme */
@@ -421,7 +424,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 input:not(footer input):not(.bg-transparent):not([class*='bg-transparent']),
 textarea:not(footer textarea):not(.bg-transparent):not([class*='bg-transparent']),
 select:not(footer select) {
-  background-color: #FFFFFF;
+  background-color: #FAF8F2;
   color: #241C18;
   border-color: rgba(0, 0, 0, 0.16);
   outline: none !important;
@@ -1124,7 +1127,7 @@ html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
    Watch-only animations; colors are explicit so the light-theme rewrite
    leaves them alone.
    ────────────────────────────────────────────────────────────────────────── */
-.qb-choice { border-color: #e3e8e4; background: #ffffff; color: #241c18; transition: border-color .25s, background-color .25s, color .25s; }
+.qb-choice { border-color: rgba(36, 28, 24, 0.14); background: #FAF8F2; color: #241c18; transition: border-color .25s, background-color .25s, color .25s; }
 .qb-key { border-color: #241c18; color: #241c18; transition: background-color .25s, border-color .25s, color .25s; }
 .qb-choice[data-state='wrong'] { border-color: #e5484d; background: #fdeced; color: #b42318; }
 .qb-choice[data-state='wrong'] .qb-key { border-color: #e5484d; background: #e5484d; color: #fff; }
@@ -1172,7 +1175,7 @@ html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
 .la-cell { opacity: 0; transform: scale(.6); transition: opacity .35s, transform .35s; }
 .la.is-shown .la-cell { opacity: 1; transform: none; }
 
-.qd-tile { background: #ffffff; color: #241c18; box-shadow: 0 1px 0 #e3efe7, 0 0 0 1.5px #e3efe7 inset; transition: background-color .25s, box-shadow .25s, color .25s, opacity .25s, transform .25s; }
+.qd-tile { background: #FAF8F2; color: #241c18; box-shadow: 0 1px 0 #e3efe7, 0 0 0 1.5px #e3efe7 inset; transition: background-color .25s, box-shadow .25s, color .25s, opacity .25s, transform .25s; }
 .qd-key { background: #f0fdf5; color: #136e37; transition: background-color .25s, color .25s; }
 .qd-tile[data-state='wrong'] { background: #fff1f0; color: #b42318; box-shadow: 0 0 0 2px #f97066 inset; animation: qd-shake .4s ease-in-out; }
 .qd-tile[data-state='wrong'] .qd-key { background: #f04438; color: #fff; }
@@ -1239,9 +1242,11 @@ html.high-contrast :focus-visible {
 }
 
 /* Reduce motion: a site-wide switch for visitors whose device setting is off. */
-html.reduce-motion *,
-html.reduce-motion *::before,
-html.reduce-motion *::after {
+/* The AI tour has its own motion switch, which follows this setting unless
+   the viewer picks "Full motion" there, so the tour is left out here. */
+html.reduce-motion *:not(.cinema, .cinema *),
+html.reduce-motion *:not(.cinema, .cinema *)::before,
+html.reduce-motion *:not(.cinema, .cinema *)::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
@@ -1352,7 +1357,7 @@ html:not(.pro-mode) main :is(a, button):is([class*='bg-[#241814]'], [class*='bg-
 
 /* Glass cards read as paper cards: solid white with a soft ink edge. */
 html:not(.pro-mode) main .liquid-glass {
-  background: #FFFFFF;
+  background: #FAF8F2;
   border-color: rgba(36, 28, 24, 0.14);
   border-radius: 1.5rem;
   box-shadow: 0 1px 0 rgba(36, 28, 24, 0.04);
@@ -1563,3 +1568,66 @@ html.dyslexia-font .arena-pixel { --px-font: var(--font-ui); --px-display: var(-
 .px-tab.is-active { background-color: #5C9C63; color: #FFFFFF; transform: translateY(3px); box-shadow: 0 0 0 0 var(--px-ink); }
 .px-tab, .px-chip { font-family: var(--px-display); font-size: 13px; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { .px-btn, .px-tab { transition: none; } }
+/* ── Paper everywhere ──────────────────────────────────────────────────────
+   Pages were first built on white, with white and pale grey cards. In the
+   standard site those all become the paper palette, so every page matches the
+   landing page: full-page backgrounds let the grain show through, cards are a
+   lighter paper, inset panels a deeper one. Pro, the AI tour, the footer and
+   dark "keep-white" pieces keep their own colors.
+   Every selector weighs the same as the single class it recolors (the rest is
+   inside :where), so a Tailwind hover: class on the same element still wins. */
+html:not(.pro-mode) {
+  --paper-card: #FAF8F2;
+  --paper-inset: #EDE9DF;
+  --paper-track: #E2DDD1;
+  --paper-edge: rgba(36, 28, 24, 0.13);
+}
+:where(html:not(.pro-mode)) .bg-white:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#FFFFFF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
+  background-color: var(--paper-card);
+}
+:where(html:not(.pro-mode)) .bg-\[\#F6F8F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#F6F7F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#FAFBFA\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#F4F5F4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#F3F4F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#EEF1EF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#F9FAFB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
+  background-color: var(--paper-inset);
+}
+:where(html:not(.pro-mode)) .bg-\[\#E5E7EB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#E3E8E4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .bg-\[\#D9DED9\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
+  background-color: var(--paper-track);
+}
+:where(html:not(.pro-mode)) .hover\:bg-white:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#FFFFFF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover {
+  background-color: var(--paper-card);
+}
+:where(html:not(.pro-mode)) .hover\:bg-\[\#F6F8F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#F6F7F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#FAFBFA\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#F4F5F4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#F3F4F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#EEF1EF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#F9FAFB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover {
+  background-color: var(--paper-inset);
+}
+:where(html:not(.pro-mode)) .hover\:bg-\[\#E5E7EB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#E3E8E4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
+:where(html:not(.pro-mode)) .hover\:bg-\[\#D9DED9\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover {
+  background-color: var(--paper-track);
+}
+:where(html:not(.pro-mode)) .border-\[\#E3E8E4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .border-\[\#EEF1EF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .border-\[\#E5E7EB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .border-\[\#E7EBE8\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .border-\[\#DFE5DF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .border-\[\#EEF0EE\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
+:where(html:not(.pro-mode)) .border-\[\#D9DED9\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
+  border-color: var(--paper-edge);
+}
+/* A page or band painted white or pale grey shows the paper behind it instead. */
+:where(html:not(.pro-mode) main) :is(.min-h-screen, section):is(.bg-white, .bg-\[\#FFFFFF\], .bg-\[\#F6F8F6\], .bg-\[\#F6F7F6\], .bg-\[\#FAFBFA\], .bg-\[\#F4F5F4\], .bg-\[\#F3F4F6\], .bg-\[\#EEF1EF\], .bg-\[\#F9FAFB\]):where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
+  background-color: transparent;
+}

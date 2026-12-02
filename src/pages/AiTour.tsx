@@ -15,6 +15,7 @@ import { decode, encode } from "gpt-tokenizer";
 import {
   CHAPTERS,
   CINEMA_DURATION,
+  FLIGHTS,
   LAST_CHAPTER,
   TOKEN_LIMIT,
   buildCues,
@@ -23,11 +24,13 @@ import {
   cinemaChapter,
   smooth,
   typedCount,
+  gateFor,
   watchedWholeCinema,
   type CinemaClock,
 } from "../components/tour/film/timeline";
 import { wordLimit } from "../components/tour/film/layout";
 import { createFilmAudio, type FilmAudio } from "../components/tour/film/audio/engine";
+import { createBrainSound, type BrainSound } from "../components/tour/film/audio/brainSound";
 import {
   REVIEWED_ANSWER,
   REVIEWED_PROMPT,
@@ -37,17 +40,23 @@ import { learningTask, type LearningResult } from "../lib/learningAi";
 import { accountStorageKey } from "../lib/accountStorage";
 import { recordLearning } from "../lib/learningEvents";
 import { prefersReducedMotion } from "../lib/motion";
+import { useLookAround } from "../components/tour/useLookAround";
+import { useInVr, useVrAvailable, vrStore } from "../components/tour/film/vr";
+import { newExplore, type Explore } from "../components/tour/film/explore";
 import "../components/tour/cinema.css";
 
 const World = lazy(() => import("../components/tour/film/FilmWorld"));
 const TOUR_XP_AWARD_ID = "ai-tour-complete";
+// Before the tour starts, the world shows only particles: its words and
+// tokens belong to the question the viewer is about to type.
+const NO_TOKENS: { id: number; text: string }[] = [];
+const NO_WORDS: string[] = [];
+// How busy the network sounds at each stop: attention and the layers crackle most.
+const ACTIVITY = [0.1, 0.2, 0.45, 0.4, 0.85, 0.95, 0.6, 0.7, 0.25];
+/** How long the dive into the model takes, in milliseconds. */
+const ENTRY_MS = 2200;
 const SAVE = "promptly-cinema-v4";
 const FINALE_AT = CHAPTERS[LAST_CHAPTER].at + 9;
-const IDEAS = [
-  "Why is the Earth round?",
-  "Why is the sky blue?",
-  "How do vaccines work?",
-];
 
 function loadCinema() {
   try {
@@ -66,6 +75,10 @@ function loadCinema() {
       return {
         prompt: value.prompt as string,
         time: value.time as number,
+        reached: Math.min(
+          CINEMA_DURATION,
+          Math.max(value.time as number, Number.isFinite(value.reached) ? (value.reached as number) : 0),
+        ),
         seen: value.seen.filter(
           (n: unknown) =>
             Number.isInteger(n) && Number(n) >= 0 && Number(n) <= LAST_CHAPTER,
@@ -74,17 +87,24 @@ function loadCinema() {
   } catch {
     /* The film also works without local storage. */
   }
-  return { prompt: REVIEWED_PROMPT, time: 0, seen: [] as number[] };
+  return { prompt: REVIEWED_PROMPT, time: 0, reached: 0, seen: [] as number[] };
 }
 
 function Glyph({
   kind,
 }: {
-  kind: "play" | "pause" | "back" | "next" | "sound" | "muted";
+  kind: "play" | "pause" | "back" | "next" | "sound" | "muted" | "vr";
 }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      {kind === "play" ? (
+      {kind === "vr" ? (
+        <path
+          d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v6a2.5 2.5 0 0 1-2.5 2.5h-3l-2-2.5h-3l-2 2.5h-3A2.5 2.5 0 0 1 3 14.5v-6Z"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      ) : kind === "play" ? (
         <path d="m8 5 10 7-10 7V5Z" fill="currentColor" />
       ) : kind === "pause" ? (
         <path d="M8 5v14M16 5v14" stroke="currentColor" strokeWidth="2.5" />
@@ -154,17 +174,38 @@ export default function AiTour() {
     jump: true,
   });
   const watched = useRef(new Set(saved.seen));
+  // The furthest point the viewer has watched to. They can go back over what
+  // they've seen, but never jump ahead of it: the tour has to be watched.
+  const reached = useRef(saved.reached);
+  const [reachedChapter, setReachedChapter] = useState(cinemaChapter(saved.reached));
+  const markReached = (time: number) => {
+    if (time <= reached.current) return;
+    reached.current = time;
+    const index = time >= CINEMA_DURATION ? CHAPTERS.length : cinemaChapter(time);
+    setReachedChapter((current) => (current === index ? current : index));
+  };
+  const resetReached = () => {
+    reached.current = 0;
+    setReachedChapter(0);
+  };
+  // Flying between places: the world moves the camera, this page runs the clock.
+  const explore = useRef<Explore>(newExplore());
+  const guide = useRef<HTMLDivElement>(null);
+  const [travelTo, setTravelTo] = useState<number | null>(null);
   const [chapter, setChapter] = useState(clock.current.chapter);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [ended, setEnded] = useState(false);
   const [prompt, setPrompt] = useState(saved.prompt);
-  const [draft, setDraft] = useState(saved.prompt);
+  // Empty until the viewer types: the tour only follows a question they asked.
+  const [draft, setDraft] = useState("");
   const [again, setAgain] = useState("");
   const [result, setResult] = useState<LearningResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [quietMotion, setQuietMotion] = useState(false);
+  // Starts from the device and site motion settings; the tour's own button
+  // then has the final say for this page.
+  const [motionChoice, setMotionChoice] = useState<"full" | "gentle" | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const [volume, setVolume] = useState(0.85);
   const [caption, setCaption] = useState("");
@@ -172,10 +213,13 @@ export default function AiTour() {
   const [idle, setIdle] = useState(false);
   const [seekTick, setSeekTick] = useState(0);
   const [compact, setCompact] = useState(() => window.innerWidth < 768);
-  const reduced = Boolean(useReducedMotion()) || quietMotion || prefersReducedMotion();
+  const prefersCalm = Boolean(useReducedMotion()) || prefersReducedMotion();
+  const quietMotion = motionChoice ? motionChoice === "gentle" : prefersCalm;
+  const reduced = quietMotion;
 
   const controller = useRef<AbortController | null>(null);
   const audio = useRef<FilmAudio | null>(null);
+  const brain = useRef<BrainSound | null>(null);
   const progress = useRef<HTMLSpanElement>(null);
   const timeLabel = useRef<HTMLSpanElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -270,6 +314,7 @@ export default function AiTour() {
         JSON.stringify({
           prompt: currentPrompt.current,
           time: finished ? 0 : clock.current.time,
+          reached: finished ? 0 : reached.current,
           seen: finished ? [] : [...watched.current],
         }),
       );
@@ -283,6 +328,8 @@ export default function AiTour() {
   useEffect(() => {
     const engine = createFilmAudio();
     audio.current = engine;
+    const brainSound = createBrainSound();
+    brain.current = brainSound;
     const save = () => persistRef.current();
     const resize = () => setCompact(window.innerWidth < 768);
     window.addEventListener("pagehide", save);
@@ -293,6 +340,8 @@ export default function AiTour() {
       window.removeEventListener("resize", resize);
       controller.current?.abort();
       engine.dispose();
+      brainSound.dispose();
+      brain.current = null;
       audio.current = null;
     };
   }, []);
@@ -300,21 +349,58 @@ export default function AiTour() {
   useEffect(() => audio.current?.setCues(cues), [cues]);
   useEffect(() => paint(clock.current.time), [paint, started, reduced, typed, chapter]);
 
+  // One step of the film. The page's frame loop drives it normally; in a
+  // headset the headset's own frames do, since the page's loop can pause.
+  const advance = useRef<(delta: number) => void>(() => undefined);
+  const inVr = useInVr();
+  const vrActive = useRef(inVr);
+  vrActive.current = inVr;
   useEffect(() => {
     clock.current.playing = playing;
     audio.current?.setPlaying(playing, clock.current.time);
     if (!playing) {
+      brain.current?.setActivity(0);
+      advance.current = () => undefined;
       persistRef.current();
       return;
     }
-    let frame = 0;
-    let previous = performance.now();
-    const tick = (now: number) => {
-      const delta = Math.min(0.08, (now - previous) / 1000);
-      previous = now;
-      if (document.visibilityState === "visible")
-        clock.current.time = Math.min(CINEMA_DURATION, clock.current.time + delta);
+    let done = false;
+    /** Through the gate: the next chapter starts where the viewer arrived. */
+    const arrive = () => {
+      const ex = explore.current;
+      const next = ex.next;
+      Object.assign(ex, { mode: "dock", gate: null, arrived: false, autopilot: false });
+      brain.current?.fire();
+      clock.current.time = CHAPTERS[next].at;
+      clock.current.chapter = next;
+      markReached(CHAPTERS[next].at);
+      setChapter(next);
+      setTravelTo(null);
+      persistRef.current();
+    };
+    advance.current = (delta: number) => {
+      if (done) return;
+      const ex = explore.current;
+      if (ex.mode === "travel") {
+        brain.current?.setActivity(0.35);
+        if (ex.arrived) arrive();
+        return;
+      }
+      // Before a flight, the film holds and the gate opens. With gentler
+      // motion the film just cuts to the next place instead.
+      const from = cinemaChapter(clock.current.time);
+      const flight = from + 1;
+      const holdAt = flight <= LAST_CHAPTER && FLIGHTS[flight] !== undefined ? CHAPTERS[flight].at - 0.05 : Infinity;
+      if (!view.current.reduced && clock.current.time + delta >= holdAt) {
+        clock.current.time = holdAt;
+        paint(holdAt);
+        Object.assign(ex, { mode: "travel", next: flight, gate: gateFor(flight), arrived: false, autopilot: vrActive.current });
+        setTravelTo(flight);
+        return;
+      }
+      clock.current.time = Math.min(CINEMA_DURATION, clock.current.time + delta);
       const time = clock.current.time;
+      markReached(time);
       const current = cinemaChapter(time);
       const scene = CHAPTERS[current];
       if (time - scene.at >= scene.duration - 0.2) watched.current.add(current);
@@ -325,7 +411,10 @@ export default function AiTour() {
       }
       paint(time);
       audio.current?.frame(time);
+      brain.current?.setDepth(time / CINEMA_DURATION);
+      brain.current?.setActivity(ACTIVITY[current] ?? 0.3);
       if (time >= CINEMA_DURATION) {
+        done = true;
         clock.current.playing = false;
         setPlaying(false);
         setEnded(true);
@@ -338,13 +427,20 @@ export default function AiTour() {
             correct: null,
           });
         }
-        return;
       }
-      frame = requestAnimationFrame(tick);
+    };
+    let frame = 0;
+    let previous = performance.now();
+    const tick = (now: number) => {
+      const delta = Math.min(0.08, (now - previous) / 1000);
+      previous = now;
+      if (!vrActive.current && document.visibilityState === "visible") advance.current(delta);
+      if (!done) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [playing, paint]);
+  const onVrFrame = useCallback((delta: number) => advance.current(delta), []);
 
   const prepare = async (question: string) => {
     controller.current?.abort();
@@ -365,8 +461,12 @@ export default function AiTour() {
 
   const applySound = (on: boolean, level = volume) => {
     setSoundOn(on);
-    if (on) audio.current?.unlock();
+    if (on) {
+      audio.current?.unlock();
+      brain.current?.unlock();
+    }
     audio.current?.setVolume(on ? level : 0);
+    brain.current?.setEnabled(on, level);
   };
   /** Makes `next` the question the tour follows, from the beginning. */
   const adopt = (next: string) => {
@@ -377,19 +477,56 @@ export default function AiTour() {
     setResult(null);
     setError("");
     watched.current.clear();
+    resetReached();
     seek(0);
   };
   /** Starts the tour for the question in the box. A new question starts from the top. */
   const start = (withSound: boolean) => {
+    const next = draft.trim();
+    if (!next) return;
     applySound(withSound);
-    const next = draft.trim() || prompt;
     const changed = next !== prompt;
     if (changed) adopt(next);
     setStarted(true);
     setPlaying(true);
     if (changed || !result) void prepare(next);
   };
+  // The way in: the start screen falls away and the camera dives into the
+  // swarm before the film begins. `warp` runs 0 to 1 and the world reads it.
+  const warp = useRef(0);
+  const [entering, setEntering] = useState(false);
+  const enter = (withSound: boolean) => {
+    if (entering) return;
+    if (!draft.trim()) {
+      document.getElementById("cinema-prompt")?.focus();
+      return;
+    }
+    // Sound has to be unlocked inside the click, before the dive starts.
+    applySound(withSound);
+    if (reduced) {
+      start(withSound);
+      return;
+    }
+    setEntering(true);
+    brain.current?.dive(ENTRY_MS);
+    const began = performance.now();
+    const dive = (now: number) => {
+      warp.current = Math.min(1, (now - began) / ENTRY_MS);
+      if (warp.current < 1) requestAnimationFrame(dive);
+      else {
+        start(withSound);
+        clock.current.jump = true;
+        warp.current = 0;
+        // The flash stays up a moment longer and fades into the film.
+        window.setTimeout(() => setEntering(false), 600);
+      }
+    };
+    requestAnimationFrame(dive);
+  };
   const seekTo = (time: number) => {
+    if (time > reached.current + 0.01) return;
+    Object.assign(explore.current, newExplore());
+    setTravelTo(null);
     const index = cinemaChapter(time);
     clock.current.time = time;
     clock.current.chapter = index;
@@ -403,21 +540,35 @@ export default function AiTour() {
   };
   const seek = (index: number) =>
     seekTo(CHAPTERS[Math.min(LAST_CHAPTER, Math.max(0, index))].at);
-  /** Skips to the end card, the way a video player's "next" does on its last chapter. */
+  /** Whether stop `index` has been watched up to, so the viewer may go back to it. */
+  const canVisit = (index: number) => index < reachedChapter || (index === reachedChapter && index <= LAST_CHAPTER);
+  /** Back to the end card, once the viewer has watched that far. */
   const finish = () => {
+    if (reached.current < CINEMA_DURATION) return;
     seekTo(CINEMA_DURATION);
     setPlaying(false);
     setEnded(true);
   };
-  /** Next stop, or the end card from the last one. */
-  const next = () => (clock.current.chapter >= LAST_CHAPTER ? finish() : seek(clock.current.chapter + 1));
+  /** Flies to the waiting gate by itself. */
+  const autopilot = () => {
+    if (explore.current.mode === "travel") explore.current.autopilot = true;
+  };
+  /** Autopilot while a gate is open; otherwise forward again over stops already watched. */
+  const next = () => {
+    if (explore.current.mode === "travel") autopilot();
+    else if (clock.current.chapter >= LAST_CHAPTER) finish();
+    else if (CHAPTERS[clock.current.chapter + 1].at <= reached.current) seek(clock.current.chapter + 1);
+  };
+  const canNext = travelTo !== null || (chapter >= LAST_CHAPTER ? reachedChapter > LAST_CHAPTER : chapter + 1 <= reachedChapter);
   /** From the end card: follow a new question through the whole tour again. */
   const askAgain = () => {
     const next = again.trim();
     if (!next) return;
     setAgain("");
-    if (next === prompt) watched.current.clear();
-    else {
+    if (next === prompt) {
+      watched.current.clear();
+      resetReached();
+    } else {
       adopt(next);
       void prepare(next);
     }
@@ -427,6 +578,7 @@ export default function AiTour() {
   };
   const replay = () => {
     watched.current.clear();
+    resetReached();
     seek(0);
     setStarted(true);
     setPlaying(true);
@@ -437,9 +589,26 @@ export default function AiTour() {
     else setPlaying((v) => !v);
   };
 
+  // Looking around: drag, the mouse, or the phone's tilt turn the view.
+  const root = useRef<HTMLDivElement>(null);
+  const { look, moved, tilting, toggleTilt } = useLookAround(root, !reduced);
+  const [touch] = useState(() => window.matchMedia?.("(pointer: coarse)").matches && "DeviceOrientationEvent" in window);
+  const vrAvailable = useVrAvailable();
+  /** Puts the tour in the headset and starts it, with sound (the click allows audio). */
+  const enterVr = async () => {
+    if (!started) start(true);
+    else if (ended) replay();
+    else setPlaying(true);
+    try {
+      await vrStore.enterVR();
+    } catch {
+      /* The headset refused or was busy: the film keeps playing on screen. */
+    }
+  };
+
   // Keyboard: space plays and pauses, arrows move between stops, M mutes.
-  const keys = useRef({ togglePlay, seek, next, applySound, soundOn, chapter, started });
-  keys.current = { togglePlay, seek, next, applySound, soundOn, chapter, started };
+  const keys = useRef({ togglePlay, seek, next, applySound, autopilot, soundOn, chapter, started });
+  keys.current = { togglePlay, seek, next, applySound, autopilot, soundOn, chapter, started };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
@@ -450,6 +619,7 @@ export default function AiTour() {
       } else if (event.key === "ArrowRight" && k.started) k.next();
       else if (event.key === "ArrowLeft" && k.started) k.seek(k.chapter - 1);
       else if (event.key.toLowerCase() === "m") k.applySound(!k.soundOn);
+      else if (event.key.toLowerCase() === "f" && k.started) k.autopilot();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -484,28 +654,35 @@ export default function AiTour() {
       : busy
         ? "Writing a live answer"
         : "Live answer unavailable";
-  const resuming = saved.time > 0 && (draft.trim() || prompt) === saved.prompt;
+  const resuming = saved.time > 0 && draft.trim() === saved.prompt;
 
   return (
     <div
-      className={`cinema ${started ? "has-started" : ""} ${reduced ? "is-reduced" : ""} ${idle ? "is-idle" : ""}`}
+      ref={root}
+      className={`cinema ${started ? "has-started" : ""} ${entering ? "is-entering" : ""} ${reduced ? "is-reduced" : ""} ${idle ? "is-idle" : ""}`}
     >
-      <h1 className="cinema-sr">Inside the model: a guided tour of how a language model answers</h1>
+      <h1 className="cinema-sr">A guided flight through an AI model, following your question to its answer</h1>
       <div className="cinema-universe">
         <FilmBoundary>
           <Suspense fallback={<StillFallback />}>
             {webgl ? (
               <World
                 clock={clock}
-                tokens={tokens}
-                words={words}
-                prompt={prompt}
+                tokens={started ? tokens : NO_TOKENS}
+                words={started ? words : NO_WORDS}
+                prompt={started ? prompt : ""}
                 reduced={reduced}
                 playing={playing}
                 poster={!started}
                 compact={compact}
                 chapter={chapter}
                 seekTick={seekTick}
+                look={look}
+                onVrFrame={onVrFrame}
+                explore={explore}
+                guide={guide}
+                warp={warp}
+                gateLabel={travelTo === null ? "" : `NEXT · ${String(travelTo + 1).padStart(2, "0")} ${CHAPTERS[travelTo].label.toUpperCase()}`}
               />
             ) : (
               <StillFallback />
@@ -517,19 +694,35 @@ export default function AiTour() {
       <div className="cinema-bar cinema-bar-top" aria-hidden="true" />
       <div className="cinema-bar cinema-bar-bottom" aria-hidden="true" />
 
+      {started && !reduced && !inVr && travelTo === null && (
+        <p className={`cinema-look-hint ${moved ? "is-done" : ""}`} aria-hidden="true">
+          {touch ? "Drag to look around" : "W A S D move · drag to look"}
+        </p>
+      )}
+
       <header className="cinema-header">
         <Link to="/" className="cinema-brand">
           <img src="/edupip.png" alt="" />
           <span>
-            PROMPTLY<span>Inside the model</span>
+            PROMPTLY
           </span>
         </Link>
         <div className="cinema-header-right">
           <span className="cinema-film-label">A guided tour</span>
+          {vrAvailable && (
+            <button type="button" className="cinema-vr" onClick={() => void enterVr()}>
+              <Glyph kind="vr" /> Enter VR
+            </button>
+          )}
+          {touch && !reduced && (
+            <button type="button" aria-pressed={tilting} onClick={() => void toggleTilt()}>
+              {tilting ? "Stop tilt" : "Tilt to look"}
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={quietMotion}
-            onClick={() => setQuietMotion((v) => !v)}
+            onClick={() => setMotionChoice(quietMotion ? "full" : "gentle")}
           >
             {quietMotion ? "Full motion" : "Gentler motion"}
           </button>
@@ -545,8 +738,10 @@ export default function AiTour() {
             <button
               type="button"
               key={scene.label}
-              aria-label={`Stop ${i + 1}: ${scene.label}`}
+              aria-label={`Stop ${i + 1}: ${scene.label}${canVisit(i) ? "" : ", not reached yet"}`}
               aria-current={chapter === i ? "step" : undefined}
+              disabled={!canVisit(i)}
+              title={canVisit(i) ? undefined : "Watch up to this stop first"}
               onClick={() => seek(i)}
             >
               <em>
@@ -565,16 +760,14 @@ export default function AiTour() {
 
       <div
         ref={card}
-        className={`cinema-card ${chapter === 1 ? "is-title" : ""}`}
+        className="cinema-card"
         aria-hidden={!started}
       >
         {copy.title.length > 0 && (
           <>
             <p className="cinema-kicker">
               <span />
-              {chapter === 1
-                ? "Promptly presents"
-                : `Stop ${String(chapter + 1).padStart(2, "0")} / ${copy.label}`}
+              {`Stop ${String(chapter + 1).padStart(2, "0")} / ${copy.label}`}
             </p>
             <h2>
               {copy.title.map((line, i) => (
@@ -588,77 +781,50 @@ export default function AiTour() {
       </div>
 
       {!started && (
-        <section className="cinema-entry" aria-labelledby="cinema-entry-title">
-          <p className="cinema-kicker">
-            <span />A guided tour in 3D · {TOTAL}
-          </p>
-          <h2 id="cinema-entry-title">
-            <span>Inside</span>
-            <span className="cinema-title-soft">the model.</span>
-          </h2>
-          <p className="cinema-lede">
-            Ask anything, then follow your question through a language model: from words to
-            tokens, through meaning, attention and layers, to its answer.
-          </p>
+        <section className={`cinema-entry ${entering ? "is-leaving" : ""}`} aria-label="Ask the model a question">
           <form
-            className="cinema-ask"
+            className="cinema-console"
             onSubmit={(e) => {
               e.preventDefault();
-              start(true);
+              enter(true);
             }}
           >
-            <label htmlFor="cinema-prompt">Ask the model anything</label>
+            <label htmlFor="cinema-prompt" className="cinema-sr">
+              Type a question for the model
+            </label>
             <input
               id="cinema-prompt"
               type="text"
               maxLength={600}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Why is the Earth round?"
+              placeholder="Type a question…"
               autoComplete="off"
+              autoFocus
+              disabled={entering}
             />
-            <div className="cinema-ask-ideas">
-              {IDEAS.map((idea) => (
-                <button
-                  type="button"
-                  key={idea}
-                  aria-pressed={draft.trim() === idea}
-                  onClick={() => setDraft(idea)}
-                >
-                  {idea}
-                </button>
-              ))}
-            </div>
-            <div className="cinema-entry-actions">
-              <button type="submit" className="cinema-enter">
-                <Glyph kind="play" />
-                {resuming ? "Resume with sound" : "Begin with sound"}
-                <span>{TOTAL}</span>
-              </button>
-              <button type="button" className="cinema-quiet" onClick={() => start(false)}>
-                Watch silently
-              </button>
-            </div>
-            <small>
-              Your question is sent to a hosted AI model to write the answer. Leave personal
-              details out.
-            </small>
+            <p className="cinema-entry-hint" aria-live="polite">
+              {draft.trim() ? (
+                <>
+                  <button type="submit" className="cinema-enter" disabled={entering}>
+                    {resuming ? "Resume" : "Go inside"} <kbd aria-hidden="true">↵</kbd>
+                  </button>
+                  <button type="button" className="cinema-quiet" disabled={entering} onClick={() => enter(false)}>
+                    without sound
+                  </button>
+                </>
+              ) : (
+                "Ask anything, then follow it through a language model."
+              )}
+            </p>
+            <p className="cinema-console-note">Your question goes to a hosted AI model. Leave personal details out.</p>
           </form>
         </section>
       )}
-
-      {started && chapter >= 2 && chapter <= 7 && (
-        <aside className="cinema-following" aria-label="The question we are following">
-          <span>Following</span>
-          <p>{prompt}</p>
-          {chapter === 2 && (
-            <small>
-              {tokenIds.length} tokens · GPT-family tokenization
-              {tokenIds.length > tokens.length ? ` · first ${tokens.length} shown` : ""}
-            </small>
-          )}
-          {(chapter === 6 || chapter === 7) && <small>{provenance}</small>}
-        </aside>
+      {entering && (
+        <div className="cinema-warp" aria-hidden="true">
+          <i />
+        </div>
       )}
 
       {started && finale && (
@@ -711,8 +877,49 @@ export default function AiTour() {
         </section>
       )}
 
+      {travelTo !== null && (
+        <div className="cinema-travel" role="status">
+          <p className="cinema-travel-next">
+            <span className="cinema-label">Fly to</span>
+            {String(travelTo + 1).padStart(2, "0")} {CHAPTERS[travelTo].label}
+          </p>
+          {touch ? (
+            <p className="cinema-travel-keys">Drag to look · hold Fly to move</p>
+          ) : (
+            <p className="cinema-travel-keys">
+              <kbd>W</kbd>
+              <kbd>A</kbd>
+              <kbd>S</kbd>
+              <kbd>D</kbd> fly <kbd>Shift</kbd> faster <kbd>E</kbd>
+              <kbd>Q</kbd> up, down · click to steer with the mouse
+            </p>
+          )}
+          <div className="cinema-travel-actions">
+            {touch && (
+              <button
+                type="button"
+                className="cinema-hold"
+                onPointerDown={() => look.current.hold("w", true)}
+                onPointerUp={() => look.current.hold("w", false)}
+                onPointerCancel={() => look.current.hold("w", false)}
+                onPointerLeave={() => look.current.hold("w", false)}
+              >
+                Fly
+              </button>
+            )}
+            <button type="button" onClick={autopilot}>
+              <kbd aria-hidden="true">F</kbd> Autopilot
+            </button>
+          </div>
+        </div>
+      )}
+      <div ref={guide} className="cinema-guide" hidden aria-hidden="true">
+        <i />
+        <span data-distance />
+      </div>
+
       <p className="cinema-caption" aria-live="polite">
-        {caption && <span key={caption}>{caption}</span>}
+        {caption && travelTo === null && <span key={caption}>{caption}</span>}
       </p>
 
       <footer className="cinema-footer">
@@ -750,7 +957,7 @@ export default function AiTour() {
             type="button"
             className="cinema-skip"
             aria-label="Next stop"
-            disabled={!started || ended}
+            disabled={!started || ended || !canNext}
             onClick={next}
           >
             <Glyph kind="next" />
@@ -774,6 +981,7 @@ export default function AiTour() {
                 const level = Number(e.target.value);
                 setVolume(level);
                 audio.current?.setVolume(level);
+                brain.current?.setEnabled(true, level);
               }}
             />
           )}
@@ -787,6 +995,11 @@ export default function AiTour() {
             <div>
               <strong>An illustration of a language model.</strong>
               <p>
+                The brain and its neurons are a picture, not a diagram: a language model is an
+                artificial neural network, loosely inspired by brains, and works very differently
+                from one.
+              </p>
+              <p>
                 The scenes illustrate tokens, meaning, attention, layers and generation. The beams,
                 neighboring words and probability bars are examples. They do not show a hosted
                 model’s hidden activity or measured attention.
@@ -797,6 +1010,7 @@ export default function AiTour() {
                 replayed for the scene. It still needs fact-checking.
               </p>
               <p>Music and sound effects are generated in your browser. Space plays and pauses, the arrow keys move between stops, and M mutes.</p>
+              <p>Between places you fly yourself: W A S D move, E and Q rise and sink, Shift goes faster, click to steer with the mouse (Esc lets go), and F flies there for you.</p>
               {error && <p>{error}</p>}
               <Link to="/reference">Sources & credits ↗</Link>
             </div>

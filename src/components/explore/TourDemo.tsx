@@ -28,7 +28,7 @@ const BEATS: Beat<B>[] = [
 const FILM: B[] = ['open', 'title', 'tokens', 'meaning', 'attention', 'layers', 'answer', 'limits'];
 const CAPTIONS: Partial<Record<B, string>> = {
   open: 'Every answer begins the same way.',
-  title: 'This is what happens next, inside the model.',
+  title: 'Your question is about to travel through it.',
   tokens: 'Tokens are small pieces of text. Each one becomes a number.',
   meaning: 'Pieces used in similar ways end up close together.',
   attention: 'Now the tokens look at each other.',
@@ -36,7 +36,7 @@ const CAPTIONS: Partial<Record<B, string>> = {
   answer: 'One is chosen and added to the context.',
   limits: 'That is not the same as what is true.',
 };
-const LABELS = ['The question', 'Inside the model', 'Tokens', 'Meaning', 'Attention', 'The layers', 'A response', 'The limits'];
+const LABELS = ['The question', 'Going in', 'Tokens', 'Meaning', 'Attention', 'The layers', 'A response', 'The limits'];
 
 /**
  * A miniature AI Tour, played by a cursor: it types a question into the tour,

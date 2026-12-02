@@ -14,7 +14,7 @@ const SECTIONS = [
     title: '2. Using the accessibility settings',
     body: [
       'Open accessibility controls from the accessibility button in the navigation, in Standard or Pro. Use Text size, Dyslexia-friendly font, High contrast, Reduce motion, and Dark mode to adjust how the site looks.',
-      'Promptly uses Plus Jakarta Sans. Turn on Dyslexia-friendly font to switch to Lexend, a typeface designed to make reading easier.',
+      'Promptly uses Figtree. Turn on Dyslexia-friendly font to switch to Lexend, a typeface designed to make reading easier.',
       'Every setting applies immediately, with no page reload.',
     ],
   },

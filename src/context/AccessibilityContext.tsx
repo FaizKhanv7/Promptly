@@ -18,7 +18,7 @@ type Prefs = {
   fontScale: number;
   highContrast: boolean;
   reduceMotion: boolean;
-  /** Lexend instead of Plus Jakarta Sans, for easier reading. */
+  /** Lexend instead of Figtree, for easier reading. */
   dyslexiaFont: boolean;
 };
 

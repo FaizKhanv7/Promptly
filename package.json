@@ -17,6 +17,7 @@
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",
     "@react-three/postprocessing": "^3.0.5",
+    "@react-three/xr": "6.6.32",
     "@tensorflow/tfjs": "^4.22.0",
     "framer-motion": "^13.1.0",
     "gpt-tokenizer": "^4.0.4",
