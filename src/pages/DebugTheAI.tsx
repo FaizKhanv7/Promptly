@@ -72,8 +72,8 @@ export default function DebugTheAI() {
           Find where the pipeline actually broke
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          Every stage below is described honestly. Three of the four worked exactly as intended. Click the one
-          stage where things actually went wrong.
+          Every stage below is described honestly. Three of the four worked exactly as intended. Click the
+          stage where it went wrong.
         </p>
 
         <AnimatePresence mode="wait">

@@ -66,7 +66,7 @@ export default function RoomSetup({ room, title }: { room: ReturnType<typeof use
           ) : (
             <p className="text-white/40 text-xs inline-flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Waiting for the host to start...
+              Waiting for the host to start…
             </p>
           )}
           <div className="mt-4">

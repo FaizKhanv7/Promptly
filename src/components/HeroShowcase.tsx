@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Check, Flame, Gamepad2, Layers, PlayCircle, Sparkles, Trophy } from 'lucide-react';
+import { BookOpen, Check, Flame, Gamepad2, Layers, PlayCircle, Trophy, Zap } from 'lucide-react';
 import { MODULES } from '../data/modules';
 import { prefersReducedMotion } from '../lib/motion';
 
@@ -76,7 +76,7 @@ export default function HeroShowcase() {
       {/* XP */}
       <div className="hero-float-b keep-white absolute -right-3 bottom-0 w-52 rounded-2xl bg-[#0B3B22] p-4 text-white shadow-[0_30px_60px_-30px_rgba(6,44,24,0.9)] sm:-right-8">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white"><Sparkles className="h-4 w-4 text-[#86EFAC]" /> +15 XP</span>
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white"><Zap className="h-4 w-4 text-[#86EFAC]" /> +15 XP</span>
           <span className="text-[11px] text-white/70">Learner</span>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15">

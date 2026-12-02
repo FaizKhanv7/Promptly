@@ -154,7 +154,7 @@ export default function QuestionDemo({ questions, label, tone = 'light' }: { que
   const done = (index % total) + (showRight ? 1 : 0);
 
   return (
-    <div className={`qd relative ${tone === 'pro' ? 'qd-pro' : ''}`} aria-hidden="true" inert>
+    <div className={`qd relative isolate ${tone === 'pro' ? 'qd-pro' : ''}`} aria-hidden="true" inert>
       <div ref={root} className={`qd-card relative overflow-hidden rounded-[32px] p-5 ring-1 sm:p-7 ${c.card}`}>
         {/* Status bar: progress, streak, XP */}
         <div className="flex items-center gap-3">

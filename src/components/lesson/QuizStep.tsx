@@ -59,7 +59,7 @@ export default function QuizStep({ module: mod, passingScore, unlocked, bestAtte
     const shown = state.result ?? (bestAttempt ? { score: bestAttempt.score, total: bestAttempt.total, passed: bestAttempt.passed } : null);
     return <div className="max-w-xl"><div className="border-t border-white/10 pt-8 text-center">
       {shown?.passed ? <Trophy className="w-9 h-9 text-amber-300 mx-auto mb-4" strokeWidth={1.25} /> : <RotateCw className="w-9 h-9 text-white/25 mx-auto mb-4" strokeWidth={1.25} />}
-      <p className="text-white/40 text-xs uppercase tracking-widest mb-2">{shown?.passed ? 'Mastery achieved' : 'Not quite there yet'}</p>
+      <p className="text-white/40 text-xs uppercase tracking-widest mb-2">{shown?.passed ? 'Module mastered' : 'Not quite there yet'}</p>
       <p className="text-white text-3xl font-light mb-1">{shown?.score}/{shown?.total}</p>
       <p className="text-white/50 text-sm mb-6">{shown?.passed ? 'You passed this module’s quiz. Nice work.' : `You need ${Math.ceil(passingScore * order.length)}/${order.length} to pass. Review and try again.`}</p>
       <button type="button" onClick={startQuiz} className="inline-flex items-center gap-2 text-sm px-5 py-2.5 rounded-full bg-white text-black hover:bg-white/90"><RotateCw className="w-4 h-4" />{shown?.passed ? 'Retake quiz' : 'Try again'}</button>

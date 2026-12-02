@@ -325,7 +325,7 @@ export const MODULES: Module[] = [
   {
     id: 'tools',
     title: 'Practical AI Tools & Techniques',
-    tagline: 'Using AI well, not just using AI',
+    tagline: 'Picking the right tool and prompting it well',
     description:
       'Move from theory to practice. Learn what categories of AI tools exist, how to prompt them effectively, and how to use them as a study aid without letting them do your thinking for you.',
     icon: 'wrench',

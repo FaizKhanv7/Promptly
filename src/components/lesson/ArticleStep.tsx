@@ -170,7 +170,7 @@ export default function ArticleStep({ moduleId, sections, complete, onComplete, 
           }`}
         >
           {complete ? <CheckCircle2 className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
-          {complete ? 'Article complete' : onNext ? `Complete & continue to ${nextLabel}` : 'Mark article complete'}
+          {complete ? 'Article complete' : onNext ? `Finish and go to ${nextLabel}` : 'Mark article complete'}
           {!complete && onNext && <ArrowRight className="w-3.5 h-3.5" />}
         </button>
       </div>

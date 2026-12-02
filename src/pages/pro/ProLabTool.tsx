@@ -18,7 +18,7 @@ export default function ProLabTool() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
       <Link to="/pro/lab#tools" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--pro-accent)] hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Lab tools</Link>
-      <h1 className="mt-4 text-3xl font-light tracking-tight sm:text-4xl">{tool?.label ?? 'Lab tool unavailable'}</h1>
+      <h1 className="mt-4 text-3xl font-light tracking-tight sm:text-4xl">{tool?.label ?? 'No lab tool at this address'}</h1>
       {tool && Widget && (
         <>
           <p className="mt-3 text-sm leading-relaxed text-[var(--pro-text-muted)]">{tool.description}</p>

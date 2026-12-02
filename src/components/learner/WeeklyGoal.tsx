@@ -19,7 +19,7 @@ export default function WeeklyGoal({ compact = false }: { compact?: boolean }) {
     return (
       <section aria-label="Weekly goal" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E3E8E4] bg-white p-5">
         <p className="flex items-center gap-2.5 text-sm text-[#3A302A]">
-          <Target className="h-5 w-5 text-[#136E37]" aria-hidden="true" /> Set a weekly goal to keep a rhythm going.
+          <Target className="h-5 w-5 text-[#136E37]" aria-hidden="true" /> Set a weekly goal for how often you study.
         </p>
         {learner ? (
           <div className="flex gap-1.5">
@@ -30,7 +30,7 @@ export default function WeeklyGoal({ compact = false }: { compact?: boolean }) {
             ))}
           </div>
         ) : (
-          <Link to="/welcome" className="text-sm font-semibold text-[#136E37] underline underline-offset-2">Make it yours</Link>
+          <Link to="/welcome" className="text-sm font-semibold text-[#136E37] underline underline-offset-2">Set a goal</Link>
         )}
       </section>
     );

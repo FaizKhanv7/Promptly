@@ -7,7 +7,6 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Sparkles,
   Award,
   Check,
   Copy,
@@ -88,7 +87,7 @@ export default function ProLessonPage() {
       id: s.id,
       text: s.heading,
     }));
-    headings.push({ id: 'checkpoint', text: 'Knowledge Checkpoint' });
+    headings.push({ id: 'checkpoint', text: 'Checkpoint quiz' });
     setOutlineHeadings(headings);
   }, [track, lesson, setBreadcrumbs, setOutlineHeadings]);
 
@@ -106,15 +105,15 @@ export default function ProLessonPage() {
   if (!track || !lesson || !lessonId) {
     return (
       <div className="py-12 text-center space-y-4">
-        <h2 className="text-xl font-normal text-[var(--pro-text)]">Lesson Not Found</h2>
+        <h2 className="text-xl font-normal text-[var(--pro-text)]">Lesson not found</h2>
         <p className="text-sm text-[var(--pro-text-muted)]">
-          The requested lesson does not exist in this track.
+          This track has no lesson at this address.
         </p>
         <Link
           to="/pro"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--pro-bg-secondary)] border border-[var(--pro-border)] text-xs text-[var(--pro-text)]"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Tracks
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to all tracks
         </Link>
       </div>
     );
@@ -212,13 +211,13 @@ export default function ProLessonPage() {
               {lesson.estimatedMinutes} min read
             </span>
             <span className="flex items-center gap-1.5 text-[var(--pro-accent)]">
-              <Sparkles className="w-3.5 h-3.5" />
-              +{lesson.xpReward} XP Reward
+              <Award className="w-3.5 h-3.5" />
+              +{lesson.xpReward} XP
             </span>
             {isCompleted && (
               <span className="flex items-center gap-1 text-[var(--pro-success)]">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Lesson Completed
+                Completed
               </span>
             )}
           </div>
@@ -333,17 +332,17 @@ export default function ProLessonPage() {
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-[var(--pro-accent)]" />
               <h2 className="text-lg font-normal text-[var(--pro-text)]">
-                Knowledge Checkpoint
+                Checkpoint quiz
               </h2>
             </div>
             <p className="text-xs text-[var(--pro-text-muted)] mt-1">
-              Verify your comprehension of the core mechanisms covered in this module.
+              Answer these to check you followed the lesson.
             </p>
           </div>
 
           {isCheckpointPassed && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40 self-start">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Checkpoint Passed
+              <CheckCircle2 className="w-3.5 h-3.5" /> Checkpoint passed
             </span>
           )}
         </div>
@@ -430,7 +429,7 @@ export default function ProLessonPage() {
                         <>
                           <AlertCircle className="w-3.5 h-3.5 text-[var(--pro-warning)]" />
                           <span className="text-[var(--pro-warning)]">
-                            Explanation (Target Answer: {q.choices[q.correctIndex]})
+                            Not quite. Answer: {q.choices[q.correctIndex]}
                           </span>
                         </>
                       )}
@@ -448,8 +447,8 @@ export default function ProLessonPage() {
           <div className="text-xs text-[var(--pro-text-subtle)]">
             {submittedCheckpoint ? (
               <span>
-                Score: {checkpointScore} / {lesson.checkpoint.length}{' '}
-                {checkpointScore === lesson.checkpoint.length ? '— Passed!' : '— Review answers above'}
+                Score: {checkpointScore} / {lesson.checkpoint.length}.{' '}
+                {checkpointScore === lesson.checkpoint.length ? 'Passed!' : 'Read the notes above, then try again.'}
               </span>
             ) : (
               <span>Select an answer for each question</span>
@@ -464,7 +463,7 @@ export default function ProLessonPage() {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] hover:bg-[var(--pro-bg-tertiary)] border border-[var(--pro-border)] transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Retry Quiz</span>
+                <span>Try again</span>
               </button>
             )}
 
@@ -475,7 +474,7 @@ export default function ProLessonPage() {
                 disabled={Object.keys(selectedAnswers).length < lesson.checkpoint.length}
                 className="px-4 py-1.5 rounded-md text-xs font-semibold bg-[var(--pro-accent)] text-black hover:bg-[var(--pro-accent)]/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                Submit Checkpoint
+                Check answers
               </button>
             )}
           </div>
@@ -487,12 +486,12 @@ export default function ProLessonPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)]">
           <div className="space-y-1">
             <h3 className="text-sm font-medium text-[var(--pro-text)]">
-              {isCompleted ? 'Module Completed' : 'Finish & Claim Experience'}
+              {isCompleted ? 'Lesson complete' : 'Done with this lesson?'}
             </h3>
             <p className="text-xs text-[var(--pro-text-muted)]">
               {isCompleted
-                ? `You have earned ${lesson.xpReward} XP for mastering this engineering specification.`
-                : `Mark this module as complete to earn ${lesson.xpReward} XP and update your mastery profile.`}
+                ? `You earned ${lesson.xpReward} XP for this lesson.`
+                : `Mark it complete to earn ${lesson.xpReward} XP and update your track mastery.`}
             </p>
           </div>
 
@@ -507,7 +506,7 @@ export default function ProLessonPage() {
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{isCompleted ? 'Completed' : 'Mark Complete'}</span>
+            <span>{isCompleted ? 'Completed' : 'Mark complete'}</span>
           </button>
         </div>
 
@@ -540,7 +539,7 @@ export default function ProLessonPage() {
               to={`/pro/track/${track.id}`}
               className="flex items-center gap-2 text-xs text-[var(--pro-accent)] hover:underline p-2"
             >
-              <span>Back to Track Overview</span>
+              <span>Back to the track</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           )}

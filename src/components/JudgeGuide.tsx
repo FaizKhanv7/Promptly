@@ -95,7 +95,7 @@ export default function JudgeGuide() {
             <ul className="mt-3 space-y-1.5">
               {stop.look.map((item) => (
                 <li key={item} className="flex gap-2 text-sm leading-snug text-white/80">
-                  <Check className="mt-0.5 h-4 w-4 flex-none text-[#3EEA80]" aria-hidden="true" /> {item}
+                  <span aria-hidden="true" className="mt-[0.6em] h-[2px] w-4 flex-none rounded-full bg-[#3EEA80]" /> {item}
                 </li>
               ))}
             </ul>

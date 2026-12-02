@@ -13,8 +13,7 @@ const TABS = [
   { to: '/arena/stats', label: 'Stats', end: false },
 ];
 
-const iconBtn =
-  'flex h-8 w-8 items-center justify-center rounded-full text-[#615448] transition-colors hover:bg-[#F3F4F6] hover:text-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#136E37]';
+const iconBtn = 'px-btn flex h-9 w-9 items-center justify-center text-[#241C18]';
 
 function Frame() {
   const { save, trainer, toggleSound, toggleMusic } = useArena();
@@ -45,19 +44,19 @@ function Frame() {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#FFFFFF] text-[#241C18]">
+    <div data-arena-shell className="arena-pixel fixed inset-0 z-40 flex flex-col bg-[#FFFFFF] text-[#241C18]">
       {!inBattle && (
-        <header className="relative z-[70] flex shrink-0 items-center gap-3 border-b border-[#E5E7EB]/80 bg-[#FFFFFF]/95 px-3 py-2.5 backdrop-blur-md sm:px-6">
+        <header className="px-header relative z-[70] flex shrink-0 items-center gap-3 px-3 py-2 sm:px-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-[#615448] transition-colors hover:bg-[#F3F4F6] hover:text-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#136E37]"
+            className="px-btn inline-flex h-9 items-center gap-1.5 px-3 text-sm text-[#241C18]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Exit</span>
           </Link>
           <div className="hidden items-center gap-2.5 md:flex">
-            <img src="/edupip.png" alt="" className="h-8 w-8 rounded-lg object-contain" />
-            <span className="font-semibold tracking-wider text-[#241C18]">DRIFTFALL</span>
+            <img src="/pixelpip-sprite.png" alt="" className="h-9 w-9 object-contain [image-rendering:pixelated]" />
+            <span className="px-title text-lg text-[#241C18]">DRIFTFALL</span>
           </div>
 
           {/* Every tab shows the same partner picker until one is chosen, so
@@ -72,9 +71,7 @@ function Frame() {
                 to={tab.to}
                 end={tab.end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#136E37] ${
-                    isActive ? 'bg-[#DDFBE8] font-medium text-[#136E37]' : 'text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18]'
-                  }`
+                  `px-tab whitespace-nowrap px-3 py-1.5 text-sm ${isActive ? 'is-active' : ''}`
                 }
               >
                 {tab.label}
@@ -84,14 +81,14 @@ function Frame() {
           )}
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <span className="hidden rounded-full bg-[#DDFBE8] px-2.5 py-1 text-sm font-medium text-[#136E37] sm:inline" aria-label={`Explorer level ${trainer.level}`}>
+            <span className="px-chip hidden bg-[#DDFBE8] px-2.5 py-1 text-sm text-[#136E37] sm:inline" aria-label={`Explorer level ${trainer.level}`}>
               Lv {trainer.level}
             </span>
-            <span className="hidden items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-sm font-medium text-[#241C18] md:inline-flex" aria-label={`${save.keys.length} alignment keys`}>
+            <span className="px-chip hidden items-center gap-1 bg-[#FFFFFF] px-2.5 py-1 text-sm text-[#241C18] md:inline-flex" aria-label={`${save.keys.length} Power Cores`}>
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               {save.keys.length}/4
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-sm font-medium text-[#241C18]" aria-label={`${save.credits} credits`}>
+            <span className="px-chip inline-flex items-center gap-1 bg-[#F2EE9C] px-2.5 py-1 text-sm text-[#241C18]" aria-label={`${save.credits} credits`}>
               <Coins className="h-4 w-4 text-[#136E37]" aria-hidden="true" />
               {save.credits}
             </span>

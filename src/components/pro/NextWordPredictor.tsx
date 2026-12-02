@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Bot, Play, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Bot, Info, Play, SlidersHorizontal } from 'lucide-react';
 import { PUBLIC_DOMAIN_CORPUS, buildModel, countsAfter, sample, toDistribution, wordsFrom } from '../../lib/ngram';
 
 type NextWordPredictorProps = {
@@ -38,9 +38,9 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
           <Bot className="h-3.5 w-3.5" /> Interactive lab 02
         </div>
-        <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Next-Word Predictor</h3>
+        <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Next-word predictor</h3>
         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--pro-text-muted)]">
-          A trigram model trained in this browser on bundled public-domain book excerpts ({model.tokens.length.toLocaleString()} words). It illustrates next-token probability—not an LLM.
+          A trigram model trained in this browser on bundled public-domain book excerpts ({model.tokens.length.toLocaleString()} words). It shows next-token probability; it is not an LLM.
         </p>
       </div>
 
@@ -99,7 +99,7 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
         )}
 
         <div className="flex items-start gap-2 rounded-lg border border-[var(--pro-warning)]/35 bg-[var(--pro-warning-bg)] p-3 text-xs leading-relaxed text-[var(--pro-text-muted)]">
-          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pro-warning)]" />
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pro-warning)]" aria-hidden="true" />
           <p><span className="font-semibold text-[var(--pro-text)]">Scale matters:</span> this is a count-based n-gram model with a tiny local corpus. LLMs learn probability distributions with neural networks over enormous datasets and much longer context, but the sampling idea is related.</p>
         </div>
 

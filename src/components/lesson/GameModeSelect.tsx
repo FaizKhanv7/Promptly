@@ -7,7 +7,7 @@ const MODES: { mode: GameMode; title: string; description: string; Icon: typeof 
   {
     mode: 'sort',
     title: 'Sort',
-    description: 'Categorize each card into the right bucket. No timer, no pressure.',
+    description: 'Sort each card into the right bucket. There’s no timer.',
     Icon: Shapes,
     tags: [{ Icon: LayoutGrid, label: 'Solo' }],
   },

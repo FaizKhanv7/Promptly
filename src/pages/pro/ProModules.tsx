@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, BookOpen, Award, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { Clock, BookOpen, Award, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
 import { useProOutlet } from './ProLayout';
@@ -118,7 +118,7 @@ export default function ProModules() {
                           <span className="flex items-center gap-4 shrink-0 text-xs text-white/40">
                             <span className="hidden sm:inline">{lesson.estimatedMinutes} min</span>
                             <span className="hidden sm:inline-flex items-center gap-1 text-sky-300/80">
-                              <Sparkles className="w-3 h-3" />+{lesson.xpReward} XP
+                              +{lesson.xpReward} XP
                             </span>
                             {isDone ? (
                               <CheckCircle2 className="w-4 h-4 text-[var(--pro-success)]" />

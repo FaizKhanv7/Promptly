@@ -60,7 +60,7 @@ export function DemoWindow({ children, className = '', tone = 'light' }: { path?
     <div
       aria-hidden="true"
       inert
-      className={`relative overflow-hidden rounded-[22px] border ${pro ? 'border-[var(--pro-border)] bg-[var(--pro-bg)] shadow-[0_30px_80px_-40px_rgba(41,211,113,0.4)]' : 'border-[#E3E8E4] bg-white shadow-[0_30px_70px_-36px_rgba(36,28,24,0.5)]'} ${className}`}
+      className={`relative isolate overflow-hidden rounded-[22px] border ${pro ? 'border-[var(--pro-border)] bg-[var(--pro-bg)] shadow-[0_30px_80px_-40px_rgba(41,211,113,0.4)]' : 'border-[#E3E8E4] bg-white shadow-[0_30px_70px_-36px_rgba(36,28,24,0.5)]'} ${className}`}
     >
       {children}
     </div>
@@ -72,7 +72,7 @@ export function Cursor({ x, y, clicking = false, hidden = false }: { x: number; 
   if (prefersReducedMotion()) return null;
   return (
     <svg
-      className={`qb-cursor pointer-events-none absolute left-0 top-0 z-[90] ${clicking ? 'is-clicking' : ''} ${hidden ? 'opacity-0' : ''}`}
+      className={`qb-cursor pointer-events-none absolute left-0 top-0 ${clicking ? 'is-clicking' : ''} ${hidden ? 'opacity-0' : ''}`}
       style={{ transform: `translate(${x}px, ${y}px)` }}
       width="24"
       height="28"

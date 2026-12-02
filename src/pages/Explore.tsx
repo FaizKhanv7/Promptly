@@ -7,7 +7,6 @@ import {
   BookOpen,
   CalendarDays,
   CalendarPlus,
-  CheckCircle2,
   ClipboardCheck,
   Download,
   FileText,
@@ -16,8 +15,9 @@ import {
   Gamepad2,
   GraduationCap,
   Layers,
+  Lightbulb,
   Play,
-  Sparkles,
+  Route,
   Swords,
   Users,
   Video,
@@ -26,7 +26,6 @@ import {
 import { MODULES, STEP_LABELS, STEP_ORDER, XP, type StepId } from '../data/modules';
 import { BADGES } from '../data/badges';
 import { DEMO_ASSIGNMENTS, DEMO_CLASSROOM, DEMO_STUDENTS } from '../data/classroomDemo';
-import BlastsDemo from '../components/explore/BlastsDemo';
 import ArenaDemo from '../components/explore/ArenaDemo';
 import TourDemo from '../components/explore/TourDemo';
 import ModulesDemo from '../components/explore/ModulesDemo';
@@ -63,7 +62,7 @@ const CHALLENGES = [
   ['Bias Detective', 'Trace an AI output back to its actual root cause.'],
   ['Debug the AI', 'Find where a broken pipeline went wrong.'],
   ['Concept Map Builder', 'Connect AI terms into the relationships that hold.'],
-  ['Ethics Story', 'A choose-your-own-adventure with real consequences.'],
+  ['Ethics Story', 'A choose-your-own-adventure with several endings.'],
   ['Adaptive Challenge', 'Questions that get harder when you’re right.'],
   ['Duel Mode', 'Race a classmate live through the same cases.'],
 ];
@@ -136,7 +135,7 @@ function ModulesDetail() {
                   <p className="mt-4 text-[15px] leading-relaxed text-[#4A4038]">{m.description}</p>
                   <ul className="mt-4 space-y-2">
                     {m.steps.article.sections.slice(0, 4).map((sec) => (
-                      <li key={sec.id} className="flex items-start gap-2 text-sm text-[#241C18]"><CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-[#1FB85A]" aria-hidden="true" /> {sec.heading}</li>
+                      <li key={sec.id} className="flex items-start gap-2 text-sm text-[#241C18]"><span className="mt-0.5 flex h-4 w-4 flex-none items-center justify-center" aria-hidden="true"><span className="h-1.5 w-1.5 rounded-full bg-[#1FB85A]" /></span> {sec.heading}</li>
                     ))}
                   </ul>
                   <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
@@ -162,7 +161,7 @@ const TEACHER_TOOLS = [
   { icon: Users, tab: 'roster', color: '#1FB85A', title: 'Class roster', text: 'Every student’s progress, XP and last activity in one table, with a square for each module.' },
   { icon: ClipboardCheck, tab: 'assignments', color: '#0EA5E9', title: 'Assignments with due dates', text: 'Modules and labs assigned to a class, with how many students have finished each one.' },
   { icon: BarChart3, tab: 'insights', color: '#F43F5E', title: 'Class insights', text: 'Common misconceptions, the hardest questions, quiz performance, and where students stall.' },
-  { icon: Sparkles, tab: 'overview', color: '#F59E0B', title: 'A suggested teaching focus', text: 'Promptly turns class evidence into what to teach next.' },
+  { icon: Lightbulb, tab: 'overview', color: '#F59E0B', title: 'A suggested teaching focus', text: 'Promptly turns class evidence into what to teach next.' },
   { icon: FlaskConical, tab: 'labs', color: '#8B5CF6', title: 'Teaching labs', text: 'Hands-on demos for class: a tokenizer visualizer, a next-word predictor, and a train-a-model lab on bias from data.' },
   { icon: Download, tab: 'roster', color: '#14B8A6', title: 'Export', text: 'Download class data as a spreadsheet for your own records and grading.' },
 ];
@@ -214,7 +213,7 @@ function TeachersDetail() {
         <div className="mt-16 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#136E37]">Teacher tools</p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#241C18]">Everything in the workspace</h2>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#241C18]">What’s in the teacher workspace</h2>
           </div>
           <p className="max-w-sm text-sm text-[#5B4F45]">Each card opens that part of the sample class.</p>
         </div>
@@ -310,25 +309,17 @@ const FEATURES: Record<string, Feature> = {
     Preview: CalendarDemo,
     Detail: CalendarDetail,
     wide: true,
-    Actions: () => <><Link to="/calendar" className={PRIMARY_ACTION}>Open study planner <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link><a href="#how-it-works" className={SECONDARY_ACTION}>Learn more</a></>,
+    Actions: () => <><Link to="/calendar" className={PRIMARY_ACTION}>Open study planner <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link><a href="#how-it-works" className={SECONDARY_ACTION}>How it works</a></>,
   },
   teachers: {
     eyebrow: 'Teachers',
-    title: 'Bring AI literacy into your classroom',
+    title: 'Teach AI literacy to your class',
     text: 'Assign lessons, follow student progress, and see what to teach next, shown here with a sample class.',
     points: ['Rosters, assignments and due dates', 'Insights on misconceptions, hard questions and where students stall', 'Hands-on teaching labs to use in class'],
     icon: GraduationCap,
     Preview: TeachersDemo,
     Detail: TeachersDetail,
     Actions: TeacherActions,
-  },
-  blasts: {
-    eyebrow: 'Blasts',
-    title: 'AI ideas in under a minute',
-    text: 'Blasts are short, vertical videos that each explain one AI idea, followed by a quick check so it sticks.',
-    points: ['Short explainers on neural networks, data, bias and prompting', 'A quick question after each video', 'Swipe through at your own pace, on any device'],
-    icon: Play,
-    Preview: BlastsDemo,
   },
   arena: {
     eyebrow: 'Arena',
@@ -344,7 +335,7 @@ const FEATURES: Record<string, Feature> = {
     title: 'Follow your own question inside a language model',
     text: 'Type any question, then watch it travel through a model in a guided 3D tour: from words to tokens, through meaning, attention and layers, to its answer.',
     points: ['A 2½-minute guided film with captions and optional sound', 'Uses your real question and real tokenization', 'Ends with the model’s answer and a reminder to fact-check it'],
-    icon: Sparkles,
+    icon: Route,
     Preview: TourDemo,
   },
   challenges: {
@@ -363,7 +354,6 @@ const FEATURES: Record<string, Feature> = {
 // Where each overview's real feature lives.
 const REAL_PAGE: Record<string, string> = {
   modules: '/modules',
-  blasts: '/blasts',
   arena: '/arena',
   tour: '/tour',
   calendar: '/calendar',
@@ -400,7 +390,7 @@ export default function Explore() {
             <ul className={f.stacked ? "mt-5 flex flex-wrap gap-x-5 gap-y-2" : f.wide ? "mt-4 space-y-3 lg:mt-14" : "mt-6 space-y-3"}>
               {f.points.map((p) => (
                 <li key={p} className="flex items-start gap-3 text-[15px] text-[#241C18]">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 flex-none text-[#1FB85A]" aria-hidden="true" /> {p}
+                  <span className="mt-0.5 flex h-5 w-5 flex-none items-center justify-center" aria-hidden="true"><span className="h-1.5 w-1.5 rounded-full bg-[#1FB85A]" /></span> {p}
                 </li>
               ))}
             </ul>

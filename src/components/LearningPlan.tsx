@@ -31,14 +31,14 @@ export default function LearningPlan({ events }: { events: LearningEvent[] }) {
       <div className="learning-plan-intro">
         <span>Your next move</span>
         <h2>
-          A little direction.
+          One clear next step,
           <br />
-          Room to explore.
+          and room to explore.
         </h2>
         <p>
           {events.some((e) => e.correct !== null)
             ? "Suggestions based on the checks you have tried across lessons and practice."
-            : "Start with one idea. As you try checks and experiments, your next steps will become more personal."}
+            : "Start with one idea. These suggestions get more specific as you answer checks."}
         </p>
       </div>
       <div className="learning-plan-actions">
@@ -62,7 +62,7 @@ export default function LearningPlan({ events }: { events: LearningEvent[] }) {
           <p>
             {module
               ? STEP_LABELS[resumeStep]
-              : "Put your knowledge into practice."}
+              : "Pick one and test what you know."}
           </p>
         </Link>
         {suggestion ? (
@@ -76,23 +76,23 @@ export default function LearningPlan({ events }: { events: LearningEvent[] }) {
           </Link>
         ) : (
           <Link to="/tour">
-            <span>02 / A cinematic journey</span>
+            <span>02 / Short film</span>
             <strong>
               Follow your question through AI <span aria-hidden="true">↗</span>
             </strong>
             <p>
-              Follow a question through tokens, context, and generation in a
-              continuous 94-second film.
+              Watch one question go through tokens, context, and generation
+              in a 94-second film.
             </p>
           </Link>
         )}
-        <Link to="/blasts">
-          <span>03 / Quick review</span>
+        <Link to="/challenges">
+          <span>03 / Quick practice</span>
           <strong>
-            Watch a Blast{" "}
+            Try a challenge{" "}
             <span aria-hidden="true">↗</span>
           </strong>
-          <p>Short videos with a quick quiz, for a few minutes of review.</p>
+          <p>Short drills that test judgment, a few minutes each.</p>
         </Link>
       </div>
     </section>

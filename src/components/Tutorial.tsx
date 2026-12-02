@@ -21,25 +21,25 @@ const STEPS = [
     Icon: ListChecks,
     pip: '/computerpip.png',
     title: 'Five steps per module',
-    body: 'Each module is one unit: Article, Flashcards, Video, Mini-game, then Quiz. The checklist on the left of every module page tracks exactly where you are.',
+    body: 'Each module goes article, flashcards, video, mini-game, then quiz. The checklist on the left of every module page shows where you are.',
   },
   {
     Icon: Award,
     pip: '/cheerpip.png',
     title: 'XP and 3D badges',
-    body: 'Every step earns XP. Pass a module’s quiz at 80%+ to master it and unlock a unique, procedurally generated 3D badge.',
+    body: 'Every step earns XP. Pass a module’s quiz at 80% or higher to master it and earn its 3D badge.',
   },
   {
     Icon: Trophy,
     pip: '/musicpip.png',
-    title: 'Leaderboard & profile',
-    body: 'Set up a display name (never your email) on your Profile page to appear on the Leaderboard and show off your badges.',
+    title: 'Leaderboard and profile',
+    body: 'Set a display name (not your email) on your profile page. That’s the name the leaderboard and your badges show under.',
   },
   {
     Icon: MessageCircle,
     pip: '/edupip.png',
-    title: 'AI homework helper',
-    body: 'The floating assistant button explains how AI works and coaches your homework: it won’t just hand you finished answers.',
+    title: 'Ask Pip for help',
+    body: 'Pip, the round button in the bottom-right corner, explains how AI works and helps with homework. You get hints, not finished answers.',
   },
 ];
 
@@ -213,7 +213,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                         onClick={() => (isLast ? finish() : setIndex((i) => i + 1))}
                         className="inline-flex items-center gap-2 bg-[#241814] text-[#FFFFFF] text-sm font-medium px-5 py-2.5 rounded-full hover:bg-[#3D2C24] transition-all shadow-sm"
                       >
-                        {isLast ? 'Get started' : 'Next'}
+                        {isLast ? 'Done' : 'Next'}
                         {!isLast && <ArrowRight className="w-4 h-4" />}
                       </button>
                     </div>

@@ -29,7 +29,7 @@ import {
 import { isProPath } from "../src/lib/modeRoutes.ts";
 import { cleanLearner, learnerForPip, planFor } from "../src/lib/learner.ts";
 import { JUDGE_STOPS } from "../src/lib/judgeGuide.ts";
-import { pickBlast, pickChallenges, weakSpot } from "../src/lib/recommend.ts";
+import { pickChallenges, weakSpot } from "../src/lib/recommend.ts";
 import { weekDays } from "../src/lib/studyDays.ts";
 
 const output = {
@@ -589,9 +589,6 @@ test("picked-for-you starts with the learner's weak spot, then their goal and in
   const noWeak = pickChallenges(learner, []);
   assert.deepEqual(noWeak.map((p) => p.to), ["/challenges/hallucination-hunt", "/challenges/debug-the-ai"]);
   assert.deepEqual(pickChallenges(null, []), []);
-  assert.equal(pickBlast(null, []), null);
-  assert.equal(pickBlast(learner, events)?.id, 3);
-  assert.equal(pickBlast(learner, [])?.id, 4);
 });
 
 test("the weekly goal counts Monday to Sunday", () => {

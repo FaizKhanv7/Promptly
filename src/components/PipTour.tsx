@@ -3,9 +3,10 @@ import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { prefersReducedMotion } from '../lib/motion';
 import PipChat from './PipChat';
+import { PIP_SHORTCUT } from '../lib/pipShortcut';
 
 const STEPS = [
-  { target: 'hero', title: 'Welcome to Promptly', text: 'This is your starting point for learning how AI works and how to use it well.' },
+  { target: 'hero', title: 'Welcome to Promptly', text: 'This short tour points out the four parts of the home page you’ll use most.' },
   { target: 'modules', title: 'Learn and practice', text: 'Work through seven modules, each with a reading, flashcards, a video, a mini-game and a quiz. Pip gives hints when you’re stuck.' },
   { target: 'calendar', title: 'Plan your study time', text: 'Pick your study days and times in the Study planner. Your daily streak appears next to your planned sessions.' },
   { target: 'teachers', title: 'Work with a class', text: 'Open Teachers to join with a classroom code or preview the teacher workspace.' },
@@ -57,8 +58,20 @@ export default function PipTour({ canTour }: { canTour: boolean }) {
     launcher.current?.focus({ preventScroll: true });
   };
 
+  // Ctrl+K / ⌘K opens (or closes) the Ask Pip bar from anywhere.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      setPanel((current) => (current === 'chat' ? 'closed' : 'chat'));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
     <>
+      <PipChat open={panel === 'chat'} onClose={close} onTour={canTour ? () => { setStep(0); setPanel('tour'); } : undefined} />
       {touring && <Spotlight key={current.target} target={current.target} />}
       <div
         onKeyDown={(event) => {
@@ -69,7 +82,6 @@ export default function PipTour({ canTour }: { canTour: boolean }) {
         }}
         className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[49] flex w-[min(22rem,calc(100vw-2rem))] flex-col items-end [&>*]:pointer-events-auto"
       >
-        <PipChat open={panel === 'chat'} onClose={close} onTour={canTour ? () => { setStep(0); setPanel('tour'); } : undefined} />
         {touring && (
           <section id="pip-tour" role="region" aria-labelledby="pip-tour-heading" className="mb-3 max-h-[min(24rem,calc(100dvh-6rem))] w-full overflow-y-auto rounded-3xl border border-[#E3E8E4] bg-white p-4 shadow-[0_14px_45px_-16px_rgba(36,28,24,0.35)] sm:p-5">
             <div className="flex items-center justify-between">
@@ -90,12 +102,14 @@ export default function PipTour({ canTour }: { canTour: boolean }) {
           ref={launcher}
           type="button"
           onClick={panel === 'closed' ? () => setPanel('chat') : close}
-          aria-label={panel === 'closed' ? 'Open Pip assistant' : 'Close Pip panel'}
+          aria-label={panel === 'closed' ? `Ask Pip (${PIP_SHORTCUT})` : 'Close Pip panel'}
+          aria-keyshortcuts="Control+K Meta+K"
+          title={`Ask Pip · ${PIP_SHORTCUT}`}
           aria-expanded={panel !== 'closed'}
           aria-controls={touring ? 'pip-tour' : 'pip-chat'}
           className="keep-white grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#241814] text-white shadow-[0_4px_20px_rgba(36,28,24,0.28)] transition-colors hover:bg-[#3D2C24]"
         >
-          {panel === 'closed' ? <img src="/edupip.png" alt="" className="h-9 w-9 object-contain" /> : <X className="h-5 w-5" aria-hidden="true" />}
+          {panel === 'closed' ? <img src="/computerpip.png" alt="" className="h-10 w-10 object-contain" /> : <X className="h-5 w-5" aria-hidden="true" />}
         </button>
       </div>
     </>

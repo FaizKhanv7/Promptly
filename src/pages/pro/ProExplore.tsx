@@ -79,7 +79,7 @@ export default function ProExplore({ feature }: { feature: 'modules' | 'lab' }) 
           </p>
           <h1 className="mt-3 text-4xl font-light tracking-tight sm:text-5xl">{isLab ? 'See how a model learns' : 'Go deeper into how AI works'}</h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--pro-text-muted)] sm:text-base">
-            {isLab ? 'Watch a training example become a prediction. Then build and test your own text classifier.' : 'Explore four technical tracks: how language models work, training and data, using AI responsibly, and building with AI. Every lesson has an interactive figure, a predict-then-check challenge, and a checkpoint with Pip.'}
+            {isLab ? 'Watch a training example become a prediction. Then build and test your own text classifier.' : 'Four technical tracks: how language models work, training and data, using AI responsibly, and building with AI. Every lesson has an interactive figure, a predict-then-check challenge, and a checkpoint with Pip.'}
           </p>
         </div>
         <Link className={START} to={destination}>
@@ -91,7 +91,7 @@ export default function ProExplore({ feature }: { feature: 'modules' | 'lab' }) 
         <LabInfo />
       ) : (
         <>
-          <p className="sr-only">An animated example of a Pro lesson: a learner reads a section and its code, answers the knowledge checkpoint, and marks the lesson complete.</p>
+          <p className="sr-only">An animated example of a Pro lesson: a learner reads a section and its code, answers the checkpoint quiz, and marks the lesson complete.</p>
           <ProModulesDemo />
           <div className="mt-12">
             <CurriculumInfo />

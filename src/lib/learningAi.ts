@@ -46,7 +46,7 @@ export async function learningTask(
       value.error || "The live experiment is unavailable. Try again shortly.",
     );
   if (!validLearningResult(value))
-    throw new Error("This result could not be checked. Please try again.");
+    throw new Error("This result could not be checked. Try again.");
   if (!isPip) {
     if (cache.size >= 40) cache.delete(cache.keys().next().value!);
     cache.set(key, value);

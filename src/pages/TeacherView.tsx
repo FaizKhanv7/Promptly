@@ -13,7 +13,6 @@ import {
   FlaskConical,
   LayoutDashboard,
   Lightbulb,
-  Sparkles,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -173,7 +172,7 @@ export default function TeacherView() {
           <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/20">
-                <Sparkles className="h-3.5 w-3.5 text-[#86EFAC]" aria-hidden="true" /> Classroom preview with {students.length} sample learners
+                <Users className="h-3.5 w-3.5 text-[#86EFAC]" aria-hidden="true" /> Classroom preview with {students.length} sample learners
               </span>
               <h1 className="mt-5 text-3xl font-light tracking-tight text-white sm:text-5xl">{classroom.name}</h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">

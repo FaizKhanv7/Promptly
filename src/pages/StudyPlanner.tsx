@@ -241,7 +241,7 @@ export default function StudyPlanner() {
       setSaved((list) => list.map((s) => (s.id === session.id ? synced : s)));
       setMessage({ tone: 'ok', text: googleSyncAvailable ? 'Added to your planner and your Google Calendar.' : 'Added to your planner. Click Save in the Google Calendar tab that opened.' });
     } catch (e) {
-      setMessage({ tone: 'error', text: `Added to your planner, but not to Google Calendar: ${e instanceof Error ? e.message : 'something went wrong.'}` });
+      setMessage({ tone: 'error', text: `Added to your planner, but not to Google Calendar: ${e instanceof Error ? e.message : 'the request failed.'}` });
     } finally {
       setBusy('');
     }
@@ -339,7 +339,7 @@ export default function StudyPlanner() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="marker text-sm font-bold text-[#241C18]">Study planner</p>
-            <h1 className="mt-3 text-3xl font-light leading-tight tracking-tight text-[#241C18] sm:text-4xl md:text-5xl">Plan your study sessions</h1>
+            <h1 className="mt-3 text-3xl font-light leading-tight tracking-tight text-[#241C18] sm:text-4xl md:text-5xl">Pick when you’ll study</h1>
             <p className="mt-2 max-w-xl text-sm text-[#5B4F45]">Pick a day to add a session. Everything you add here also goes to your Google Calendar.</p>
             <div className="mt-5 max-w-md"><WeeklyGoal compact /></div>
           </div>

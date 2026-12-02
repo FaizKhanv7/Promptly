@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { Award, Medal, Sparkles, Trophy } from 'lucide-react';
+import { Award, Eye, Medal, Sparkles, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useProgress } from '../context/ProgressContext';
 import { useLearner } from '../lib/useLearner';
@@ -64,7 +64,7 @@ export default function Leaderboard() {
               <p className="mt-1 text-xs font-medium text-[#B6C5BA]">You, ranked against a sample class by XP.</p>
             </div>
             <div className="flex items-center gap-1.5 rounded-full bg-[#062C18] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#3EEA80]">
-              <Sparkles className="h-3.5 w-3.5" />
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               Preview
             </div>
           </div>

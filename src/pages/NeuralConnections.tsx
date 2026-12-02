@@ -171,7 +171,7 @@ function AllTrainingNetwork({
       onPointerUp={onRotateEnd}
       onPointerCancel={onRotateEnd}
     >
-      <title id="connection-map-title">Rotatable all-training connection map</title>
+      <title id="connection-map-title">Connection map for all training</title>
       <desc id="connection-map-description">Small square nodes represent saved prompts and their outcome connections. Drag to rotate the network and hover a square to trace one connection.</desc>
 
       <g aria-hidden="true">
@@ -471,8 +471,8 @@ export default function NeuralConnections() {
                 ) : (
                   <p className="text-sm text-[var(--pro-text-muted)]">
                     {categoryFilter === 'all'
-                      ? 'Hover a square to reveal and highlight its connection. Drag the map in any direction to rotate it.'
-                      : 'Hover a prompt node to reveal its exact connection.'}
+                      ? 'Hover a square to highlight its connection. Drag the map in any direction to rotate it.'
+                      : 'Hover a prompt node to see the label you gave it.'}
                   </p>
                 )}
               </div>

@@ -21,7 +21,7 @@ export default function ModeSwitch({ className = '' }: { className?: string }) {
         }}
         className={`inline-flex items-center gap-2 rounded-2xl border border-[var(--pro-border)] px-5 py-3 text-sm font-semibold text-[var(--pro-text)] transition-colors hover:bg-[var(--pro-accent-bg)] ${className}`}
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Return To Basic
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Standard
       </button>
     );
   }
@@ -35,7 +35,7 @@ export default function ModeSwitch({ className = '' }: { className?: string }) {
       }}
       className={`group inline-flex items-center gap-2 rounded-2xl bg-[#241814] px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#3D2C24] ${className}`}
     >
-      Launch Expert Mode <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      Open Expert mode <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
     </button>
   );
 }

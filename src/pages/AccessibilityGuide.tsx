@@ -5,7 +5,7 @@ const SECTIONS = [
   {
     title: '1. Getting around the site',
     body: [
-      'The Standard navigation links to Modules, Practice, Blasts, Arena, AI Tour, Calendar, and Teachers. In Professional mode, use Modules and Lab.',
+      'The Standard navigation links to Modules, Arena, AI Tour, Study planner, and Teachers. In Professional mode, use Modules and Lab.',
       'Press Tab to move forward through links and controls, and Shift + Tab to move backward. Press Enter or Space to activate whatever is focused.',
       'Most screen readers have a headings shortcut (for example, "H" in NVDA and JAWS, or the rotor in VoiceOver) to jump between the major sections of a page instead of reading everything in order.',
     ],
@@ -36,7 +36,7 @@ const SECTIONS = [
   {
     title: '5. Still stuck?',
     body: [
-      'If something on this site doesn’t work with a screen reader or keyboard-only navigation, start with the Settings page: Light Mode or High Contrast Mode resolves most low-visibility issues, and every interactive element on this site is a real, focusable button or link rather than a div pretending to be one.',
+      'If something on this site doesn’t work with a screen reader or keyboard-only navigation, start with the Settings page: turning off Dark mode or turning on High contrast fixes most low-visibility issues, and every interactive element on this site is a real, focusable button or link rather than a div pretending to be one.',
     ],
   },
 ];

@@ -6,7 +6,6 @@ import { useLearner } from './useLearner';
 // the feature.
 const INFO_PAGE: Record<string, string> = {
   '/modules': '/explore/modules',
-  '/blasts': '/explore/blasts',
   '/arena': '/explore/arena',
   '/tour': '/explore/tour',
   '/calendar': '/explore/calendar',

@@ -109,7 +109,7 @@ function HallucinationDemo() {
       </div>
       <div className="flex-1 min-w-0 text-center sm:text-left">
         <p className="text-white/30 text-[10px] uppercase tracking-widest mb-2">
-          A fully-mastered companion, talking right now
+          Example: a fully trained companion
         </p>
         <div className="min-h-[3.5rem] flex items-center justify-center sm:justify-start">
           <AnimatePresence mode="wait">
@@ -135,7 +135,7 @@ function HallucinationDemo() {
             >
               <XCircle className="w-4 h-4 text-white/30 shrink-0" />
               <span>
-                That's confidently wrong. Even at full mastery. <span className="text-white/70">That's the whole point.</span>
+                Confidently wrong, even at full mastery. <span className="text-white/70">Catching that is the skill.</span>
               </span>
             </motion.div>
           )}

@@ -194,7 +194,7 @@ export default function ProLayout() {
               }
             >
               <BookOpen className="w-3.5 h-3.5" />
-              <span>All Tracks Overview</span>
+              <span>All tracks</span>
             </NavLink>
           </div>
 
@@ -278,11 +278,12 @@ export default function ProLayout() {
             <div className="relative w-72 max-w-[85vw] bg-[var(--pro-bg-secondary)] border-r border-[var(--pro-border)] p-4 flex flex-col z-10 overflow-y-auto">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--pro-border)]">
                 <span className="text-xs font-bold tracking-wider text-[var(--pro-text)]">
-                  NAVIGATION
+                  COURSE OUTLINE
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close course outline"
                   className="p-1 rounded text-[var(--pro-text-muted)] hover:text-[var(--pro-text)]"
                 >
                   <X className="w-5 h-5" />
@@ -296,7 +297,7 @@ export default function ProLayout() {
                 className="flex items-center gap-2 px-2.5 py-2 mb-3 rounded-md text-xs font-medium text-[var(--pro-text)] bg-[var(--pro-bg-tertiary)]"
               >
                 <BookOpen className="w-4 h-4 text-[var(--pro-accent)]" />
-                <span>All Tracks Overview</span>
+                <span>All tracks</span>
               </NavLink>
 
               <div className="space-y-4">
@@ -402,7 +403,7 @@ export default function ProLayout() {
       <footer
         className="pro-footer relative z-10 border-t border-white/10 text-[var(--pro-text-subtle)] py-5 px-6 text-center text-xs"
       >
-        Promptly Professional Track © {new Date().getFullYear()} — Advanced LLM Engineering Curriculum
+        Promptly Professional Track © {new Date().getFullYear()} · How LLMs work, and how to build with them
       </footer>
     </div>
   );

@@ -1056,10 +1056,10 @@ function ResultPanel({ state, enemy, reward, onRestart }: { state: BattleState; 
             { show: true, node: <>+{reward.xp} Arena XP</>, cls: 'bg-[#DDFBE8] text-[#136E37]' },
             { show: !!reward.petName, node: <>{reward.petName} +{reward.petXp} XP{reward.petLeveledUp ? ' · Level up!' : ''}</>, cls: 'bg-[#EBDFF7] text-[#0F5230]' },
             { show: !!reward.petEvolvedTo, node: <>Evolved into {reward.petEvolvedTo}!</>, cls: 'bg-[#EBDFF7] text-[#0F5230]' },
-            { show: !!reward.trainerLevelUp, node: <>Trainer level {reward.trainerLevelUp}!</>, cls: 'bg-[#DDFBE8] text-[#136E37]' },
+            { show: !!reward.trainerLevelUp, node: <>Explorer level {reward.trainerLevelUp}!</>, cls: 'bg-[#DDFBE8] text-[#136E37]' },
             { show: !!reward.dropItem, node: <>Unlocked: {reward.dropItem?.name}</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
             { show: reward.keyEarned, node: <><KeyRound className="h-4 w-4" aria-hidden="true" /> Power Core earned!</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
-            { show: reward.keyEarned, node: <><Award className="h-4 w-4" aria-hidden="true" /> Badge earned: Breach Breaker! Find it on your dashboard.</>, cls: 'bg-[#DDFBE8] text-[#136E37]' },
+            { show: reward.keyEarned, node: <><Award className="h-4 w-4" aria-hidden="true" /> Badge earned: Breach Breaker. Find it on your dashboard.</>, cls: 'bg-[#DDFBE8] text-[#136E37]' },
           ]
             .filter((r) => r.show)
             .map((r, i) => (

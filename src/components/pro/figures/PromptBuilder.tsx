@@ -30,7 +30,7 @@ export default function PromptBuilder() {
 
   return (
     <Figure
-      title="Build a production-grade prompt"
+      title="Build a prompt, one part at a time"
       caption="Start with only the task, then add parts one at a time. Each part removes a guess the model would otherwise have to make."
       note="Responses are illustrative. The more of the reader, goal, limits and format you state, the less the model fills in with generic defaults."
     >

@@ -2,14 +2,14 @@ import { usePersistentState } from '../lib/usePersistentState';
 import { accountStorageKey } from '../lib/accountStorage';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { RotateCcw, ArrowLeft, Sparkles, AlertTriangle, Scale } from 'lucide-react';
+import { RotateCcw, ArrowLeft, CheckCircle2, AlertTriangle, Scale } from 'lucide-react';
 import { STORY_NODES, STORY_START_ID } from '../data/ethicsStory';
 
 // One hue (the site's blue), three brightness levels instead of three
 // hues. Good outcomes read as bright/saturated blue, bad ones fade to
 // plain neutral gray, mixed sits between the two.
 const OUTCOME_STYLE = {
-  good: { icon: Sparkles, color: 'text-sky-300', border: 'border-l-sky-400/40', bg: 'bg-sky-400/10', label: 'Good outcome' },
+  good: { icon: CheckCircle2, color: 'text-sky-300', border: 'border-l-sky-400/40', bg: 'bg-sky-400/10', label: 'Good outcome' },
   mixed: { icon: Scale, color: 'text-sky-400/70', border: 'border-l-sky-400/15', bg: 'bg-sky-400/5', label: 'Mixed outcome' },
   bad: { icon: AlertTriangle, color: 'text-white/40', border: 'border-l-white/10', bg: 'bg-white/[0.02]', label: 'Bad outcome' },
 } as const;

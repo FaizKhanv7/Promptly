@@ -10,7 +10,7 @@ const WHY_ITEMS: WhyItem[] = [
     sourceId: 'common-sense-media-2024',
   },
   {
-    text: 'UNESCO published a formal AI Competency Framework for Students in 2024, defining what AI literacy should look like at each stage of education: this course is built around that same spirit of understanding how AI works before relying on it.',
+    text: 'UNESCO published a formal AI Competency Framework for Students in 2024, defining what AI literacy should look like at each stage of education. This course follows the same idea: understand how AI works before you rely on it.',
     sourceId: 'unesco-competency-2024',
   },
 ];

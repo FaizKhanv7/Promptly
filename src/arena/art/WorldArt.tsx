@@ -1,4 +1,3 @@
-import { SPRITES_ON } from '../sprites/flag';
 
 // Overworld sprites and tile decorations for the tech field, all inline SVG:
 // server racks and antenna masts instead of trees, crates instead of rocks,
@@ -170,11 +169,10 @@ export function BuildingSvg({ id }: { id: 'lab' | 'kiosk' | 'dome' }) {
 
 export function NpcSvg({ id }: { id: 'pip' | 'vendor' | 'tipbot' }) {
   if (id === 'pip') {
-    // Pip is the Promptly mascot, the same logo as the site header.
+    // Pip is the Promptly mascot, drawn in pixels to match the game.
     return (
       <div className="relative h-full w-full" role="img" aria-label="Pip, your guide">
-        {!SPRITES_ON && <div className="absolute inset-[4%] rounded-full bg-[#AAF6C7]/70 blur-[7px]" aria-hidden="true" />}
-        <img src="/edupip.png" alt="" draggable={false} className="arena-float relative h-full w-full select-none object-contain drop-shadow-[0_3px_0_rgba(32,56,41,0.3)]" />
+        <img src="/pixelpip-sprite.png" alt="" draggable={false} className="arena-float relative h-full w-full select-none object-contain [image-rendering:pixelated] drop-shadow-[0_3px_0_rgba(32,56,41,0.3)]" />
       </div>
     );
   }

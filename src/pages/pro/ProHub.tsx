@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { BookOpen, ArrowRight, FlaskConical, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { BookOpen, ArrowRight, FlaskConical, RotateCcw } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import LetterGlitch from '../../components/LetterGlitch';
@@ -70,9 +70,9 @@ function TrackTabs() {
           <h3 className="mt-2 text-2xl font-light tracking-tight text-white">{track.title}</h3>
           <p className="mt-3 text-sm font-light leading-relaxed text-white/60">{track.description}</p>
           <ul className="mt-5 space-y-2.5">
-            {track.lessons.slice(0, 5).map((lesson) => (
+            {track.lessons.slice(0, 5).map((lesson, i) => (
               <li key={lesson.id} className="flex items-start gap-2.5 text-sm text-white/80">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-[var(--pro-accent)]" aria-hidden="true" />
+                <span className="mt-px w-4 flex-none text-right tabular-nums text-[var(--pro-accent)]" aria-hidden="true">{i + 1}</span>
                 {lesson.title}
               </li>
             ))}
@@ -215,7 +215,7 @@ export default function ProHub() {
                   to="/pro/explore/modules"
                   className="inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-6 py-3 rounded-full hover:bg-white/90 transition-colors"
                 >
-                  Explore modules
+                  Browse the modules
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
@@ -223,7 +223,7 @@ export default function ProHub() {
                   className="inline-flex items-center gap-2 text-white/60 hover:text-white text-sm px-4 py-3 transition-colors"
                 >
                   <FlaskConical className="w-4 h-4" />
-                  Explore the Lab
+                  Tour the Lab
                 </Link>
                 {!reduced && (
                   <button
@@ -322,7 +322,7 @@ export default function ProHub() {
               to="/pro/explore/modules"
               className="inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-6 py-3 rounded-full hover:bg-white/90 transition-colors"
             >
-              Learn more about the modules
+              See every lesson in each track
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

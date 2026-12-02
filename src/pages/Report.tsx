@@ -49,9 +49,9 @@ export default function Report() {
     });
 
     return [
-      { label: 'Course Progress', percent: Math.round(courseProgress), detail: `${Math.round(courseProgress)}% across all modules` },
+      { label: 'Course progress', percent: Math.round(courseProgress), detail: `${Math.round(courseProgress)}% across all modules` },
       {
-        label: 'Quiz Performance',
+        label: 'Quiz performance',
         percent: Math.round(quizPerformance),
         detail: quizList.length ? `Average across ${quizList.length} module quiz${quizList.length === 1 ? '' : 'zes'}` : 'No quizzes attempted yet',
       },
@@ -65,13 +65,13 @@ export default function Report() {
   return (
     <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
       <div className="max-w-5xl mx-auto">
-        <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">Your AI Literacy Report</p>
+        <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">Your AI literacy report</p>
         <h1 className="text-white text-3xl sm:text-4xl md:text-5xl font-light leading-tight tracking-tight">
-          One score never tells the whole story
+          Your progress, broken down
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          A breakdown across course progress, quiz retention, and how well your trained companions actually
-          generalize. Not just how much you've clicked.
+          Course progress, quiz scores, and how well your trained companions handle examples they never saw
+          in training. Clicking through pages alone won't raise these.
         </p>
 
         <div className="mt-10 pt-8 border-t border-white/10">

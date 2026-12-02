@@ -104,7 +104,7 @@ export default function ModulePage() {
 
         {progress?.isComplete && (
           <div className="mt-4 border-l-2 border-sky-400/30 pl-4 py-1 text-sm text-sky-300 max-w-xl">
-            Module mastered, nice work. A badge for this has been added to your dashboard.
+            Module complete. Its badge is now on your dashboard.
           </div>
         )}
 

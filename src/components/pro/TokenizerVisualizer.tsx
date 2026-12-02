@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Braces, CheckCircle2, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { Award, Braces, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { decode, decodeGenerator, encode } from 'gpt-tokenizer';
 
 type TokenizerVisualizerProps = {
@@ -87,7 +87,7 @@ export default function TokenizerVisualizer({ onComplete }: TokenizerVisualizerP
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
             <Braces className="h-3.5 w-3.5" /> Interactive lab 01
           </div>
-          <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Tokenizer Visualizer</h3>
+          <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Tokenizer visualizer</h3>
           <p className="mt-1 text-xs leading-relaxed text-[var(--pro-text-muted)]">
             Real browser-side BPE via <span className="font-mono text-[var(--pro-text)]">gpt-tokenizer</span> using its o200k_base encoding.
           </p>
@@ -197,7 +197,7 @@ export default function TokenizerVisualizer({ onComplete }: TokenizerVisualizerP
               completed ? 'cursor-default border border-[var(--pro-success)]/40 bg-[var(--pro-success-bg)] text-[var(--pro-success)]' : 'bg-[var(--pro-accent)] text-black hover:bg-[var(--pro-accent)]/90'
             }`}
           >
-            {completed ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {completed ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Award className="h-3.5 w-3.5" />}
             {completed ? 'Complete' : 'Claim lab XP'}
           </button>
         </div>

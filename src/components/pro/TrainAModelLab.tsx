@@ -200,8 +200,8 @@ export default function TrainAModelLab({ onComplete }: TrainAModelLabProps) {
     <section className="not-prose rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] overflow-hidden shadow-sm">
       <div className="border-b border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]/60 p-5">
         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]"><BarChart3 className="h-3.5 w-3.5" /> Interactive lab 03</div>
-        <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Train-a-Model: Bias from Data</h3>
-        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--pro-text-muted)]">Train a tiny neural classifier locally with TensorFlow.js. The fictional neighborhoods are a proxy feature in a synthetic exercise—not real applicants or a valid decision system.</p>
+        <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Train a model: bias from data</h3>
+        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--pro-text-muted)]">Train a tiny neural classifier locally with TensorFlow.js. The fictional neighborhoods are a proxy feature in a synthetic exercise. They aren’t real applicants, and this isn’t a valid decision system.</p>
       </div>
 
       <div className="space-y-5 p-5">

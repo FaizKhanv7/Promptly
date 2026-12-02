@@ -122,13 +122,13 @@ export default function Reference() {
   return (
     <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
       <div className="max-w-5xl mx-auto">
-        <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">Reference Page</p>
+        <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">Reference page</p>
         <h1 className="text-white text-3xl sm:text-4xl font-light leading-tight tracking-tight">
           Sources & required forms
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          Every factual claim in this course's articles, flashcards, mini-games, and quizzes is grounded in a
-          specific, cited source below, not generated without verification. The site includes team-created materials, open-source tools, and AI-assisted development. Live AI explanations are labeled and should be checked against the reviewed lesson and its sources.
+          Every factual claim in this course's articles, flashcards, mini-games, and quizzes comes from a
+          specific source cited below. The site includes team-created materials, open-source tools, and AI-assisted development. Live AI explanations are labeled and should be checked against the reviewed lesson and its sources.
         </p>
 
         <div className="mt-10 pt-8 border-t border-white/10">
@@ -210,15 +210,15 @@ export default function Reference() {
               separately in multiple places.
             </p>
             <p>
-              <span className="text-white/80">Train Your Companion</span> is a real client-side classifier, not a
-              scripted animation: labeling an example runs one step of a bag-of-words perceptron (
+              <span className="text-white/80">Train Your Companion</span> is a real classifier that runs in the
+              browser: labeling an example runs one step of a bag-of-words perceptron (
               <code className="text-white/70">src/lib/companion.ts</code>), and its "mastery" tier is scored against
               a held-out test set the student never labels. So accuracy, and therefore mastery, can go down if
               fed deliberately bad labels. The capstone's "reference model" is the same algorithm trained on the
               same examples with correct labels, computed on the fly rather than hand-authored.
             </p>
             <p>
-              <span className="text-white/80">Badges</span> are earned procedurally generated 3D shapes built from Three.js primitives.
+              <span className="text-white/80">Badges</span> are 3D shapes generated procedurally from Three.js primitives.
             </p>
             <p>
               <span className="text-white/80">AI learning experiments</span> use server-side Groq calls for a learner’s question, response comparisons, inline explanations, and feedback. Prompts are bounded and outputs are checked before display. Lesson examples use the reviewed section text and can cite only source IDs from that section. The cinematic tour’s tokenization is real GPT-family tokenization; its pixel worlds illustrate context, layers, and generation rather than measuring a hosted model’s internals. Reviewed examples are labeled separately from live outputs. Its optional ambient score is generated in the browser from original oscillator arrangements; no third-party music is used.

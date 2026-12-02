@@ -102,7 +102,7 @@ export default function LessonAssist({
             <span>
               {local
                 ? "Reviewed lesson takeaway"
-                : "AI explanation · grounded in this lesson"}
+                : "AI explanation · based on this lesson"}
             </span>
             <button
               type="button"

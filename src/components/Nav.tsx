@@ -10,7 +10,6 @@ import { useFeatureLink } from '../lib/infoPages';
 
 const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.modules', to: '/modules' },
-  { key: 'nav.blasts', to: '/blasts' },
   { key: 'nav.arena', to: '/arena' },
   { key: 'nav.tour', to: '/tour' },
   { key: 'nav.calendar', to: '/calendar' },
@@ -80,7 +79,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
         }`}
       >
         <Link to="/" className="flex items-center gap-2.5 text-[#241C18] text-xl group">
-          <img src="/edupip.png" alt="Promptly Logo" className="w-9 h-9 rounded-lg object-contain" />
+          <img src="/edupip.png" alt="" className="w-9 h-9 rounded-lg object-contain" />
           <span translate="no" className="font-extrabold tracking-tight text-[#241C18]">Promptly</span>
         </Link>
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Coins, Flame, Heart, KeyRound, LogOut, Map as MapIcon, Maximize2, Music, PawPrint, ScrollText, ShoppingBag, Sparkles, Swords, Volume2, Zap } from 'lucide-react';
+import { ArrowLeft, Check, Coins, Flame, Gift, Heart, KeyRound, LogOut, Map as MapIcon, Maximize2, Music, PawPrint, ScrollText, ShoppingBag, Swords, Volume2, Zap } from 'lucide-react';
 import { BUILDINGS, DIRS, ENTITIES, GRID, MAP_H, MAP_W, PROPS, START, districtAt, findPath, type Dir } from '../../arena/world/map';
 import { ENEMIES, MAX_TOKENS, SPELLS } from '../../arena/data/enemies';
 import { TOPICS } from '../../arena/data/topics';
@@ -300,7 +300,7 @@ export default function ArenaDemo() {
             Click a character, drifter or chest to interact · click the ground to walk · WASD to move · M for the map
           </div>
           <div className="absolute bottom-3 right-3 z-[50] flex gap-2">
-            {([['Map', MapIcon], ['Daily', Sparkles], ['Pets', PawPrint], ['Shop', ShoppingBag]] as const).map(([label, Icon]) => (
+            {([['Map', MapIcon], ['Daily', Gift], ['Pets', PawPrint], ['Shop', ShoppingBag]] as const).map(([label, Icon]) => (
               <span key={label} className="flex h-12 w-12 flex-col items-center justify-center rounded-2xl border border-black/10 bg-gradient-to-b from-white to-[#DEFBE9] text-[#1B673B] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
                 <Icon className="h-4 w-4" />
                 <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wide">{label}</span>

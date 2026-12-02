@@ -119,7 +119,7 @@ export default function ModulesDemo() {
                 </div>
                 <span ref={set('done')} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium sm:text-sm ${at('done1') ? 'bg-[#DDFBE8] text-[#136E37]' : 'keep-white bg-[#241814] text-white'}`}>
                   {at('done1') ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
-                  {at('done1') ? 'Article complete' : 'Complete & continue to Flashcards'}
+                  {at('done1') ? 'Article complete' : 'Finish and go to Flashcards'}
                   {!at('done1') && <ArrowRight className="h-3.5 w-3.5" />}
                 </span>
               </div>
@@ -191,7 +191,7 @@ export default function ModulesDemo() {
 
             {step === 'quiz' && (
               <div className="max-w-3xl">
-                <p className="mb-3 text-sm text-[#136E37]">{at('mastered') ? `Module mastered · +${xp} XP` : `Pass the quiz with at least ${PASS} of ${QUIZ_TOTAL} correct.`}</p>
+                <p className="mb-3 text-sm text-[#136E37]">{at('mastered') ? `Module mastered · +${xp} XP` : `Pass this quiz with at least ${PASS} of ${QUIZ_TOTAL} correct.`}</p>
                 <div className="mb-3 flex items-center gap-1.5">{Array.from({ length: QUIZ_TOTAL }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < (at('mastered') ? PASS : 1) ? 'bg-[#1FB85A]' : 'bg-white/10'}`} />)}</div>
                 <p className="mb-2 text-xs text-[#5B4F45]">Question 1 of {QUIZ_TOTAL}</p>
                 <p className="mb-3 text-base font-normal leading-snug text-[#241C18]">{QUIZ_Q.prompt}</p>

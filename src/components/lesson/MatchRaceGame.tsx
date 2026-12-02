@@ -42,7 +42,7 @@ export default function MatchRaceGame({ module: mod, complete, onComplete }: { m
   if (mode === 'solo') return <SoloRound mod={mod} complete={complete} onComplete={onComplete} onExit={() => setMode('choose')} />;
   if (room.phase === 'setup' || room.phase === 'lobby' || !room.config || !room.roomCode) return <div>
     {room.phase === 'setup' && <button type="button" onClick={() => setMode('choose')} className="mb-5 text-sm text-sky-300 hover:text-white">← Solo or multiplayer</button>}
-    <RoomSetup room={room} title="Multiplayer Match" />
+    <RoomSetup room={room} title="Multiplayer match" />
   </div>;
   return <MultiplayerRound key={`${room.roomCode}:${room.round}`} mod={mod} room={room} complete={complete} onComplete={onComplete} onExit={() => { room.leaveRoom(); setMode('choose'); }} />;
 }

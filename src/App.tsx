@@ -4,6 +4,8 @@ import { isProPath } from "./lib/modeRoutes";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Nav from "./components/Nav";
+import ScrollIndicator from "./components/ScrollIndicator";
+import ArenaTransition from "./components/ArenaTransition";
 import Tutorial from "./components/Tutorial";
 import JudgeGuide from "./components/JudgeGuide";
 import { startGuide } from "./lib/judgeGuide";
@@ -37,7 +39,6 @@ const AccessibilitySettings = lazy(
   () => import("./pages/AccessibilitySettings"),
 );
 const AccessibilityGuide = lazy(() => import("./pages/AccessibilityGuide"));
-const Blasts = lazy(() => import("./pages/Blasts"));
 import NotFound from "./pages/NotFound";
 const ArenaShell = lazy(() => import("./pages/arena/ArenaShell"));
 const ArenaHub = lazy(() => import("./pages/arena/ArenaHub"));
@@ -107,6 +108,8 @@ function App() {
           : "bg-transparent text-[#241C18]"
       } selection:bg-[#DDFBE8] selection:text-[#241C18]`}
     >
+      <ScrollIndicator />
+      <ArenaTransition />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
@@ -194,7 +197,8 @@ function App() {
             <Route path="/challenges/adaptive" element={<AdaptiveQuiz />} />
             <Route path="/tools" element={<ToolCompare />} />
             <Route path="/playground" element={<NeuralPlayground />} />
-            <Route path="/blasts" element={<Blasts />} />
+            <Route path="/blasts" element={<Navigate to="/modules" replace />} />
+            <Route path="/explore/blasts" element={<Navigate to="/explore/modules" replace />} />
             <Route
               path="/tour"
               element={

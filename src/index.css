@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&family=Lexend:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&family=Lexend:wght@300;400;500;600;700;800&family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -18,7 +18,7 @@ html {
   --font-code: var(--font-ui);
   /* Paper: an off-white page with a fine grain over it. */
   --paper: #F4F2EC;
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .14 0 0 0 0 .11 0 0 0 0 .09 0 0 0 .42 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .14 0 0 0 0 .11 0 0 0 0 .09 0 0 0 .21 -.07'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --leaf: #5C9C63;
   --marker: #F2EE9C;
   font-family: var(--font-ui);
@@ -89,21 +89,79 @@ html.dyslexia-font {
   color: #241C18;
 }
 
-/* Neutral scrollbar */
-::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+/* The page itself shows no native scrollbar, so there is no gutter or track.
+   ScrollIndicator.tsx draws a floating thumb in its place. */
+html {
+  scrollbar-width: none;
 }
-::-webkit-scrollbar-track {
-  background: #F3F4F6;
+html::-webkit-scrollbar {
+  display: none;
+}
+.page-scroll-thumb {
+  --thumb: rgba(36, 28, 24, 0.24);
+  --thumb-hover: rgba(36, 28, 24, 0.42);
+  position: fixed;
+  top: 0;
+  right: 3px;
+  z-index: 70;
+  width: 6px;
+  border-radius: 9999px;
+  background: var(--thumb);
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+  transition: width 0.15s, background-color 0.15s;
+}
+.page-scroll-thumb::before {
+  /* A wider, invisible grab area. */
+  content: '';
+  position: absolute;
+  inset: 0 -6px;
+}
+.page-scroll-thumb:hover,
+html.is-dragging-scroll .page-scroll-thumb {
+  width: 8px;
+  background: var(--thumb-hover);
+}
+html.is-dragging-scroll,
+html.is-dragging-scroll * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+html.pro-mode .page-scroll-thumb,
+html.dark-mode .page-scroll-thumb {
+  --thumb: rgba(230, 247, 236, 0.2);
+  --thumb-hover: rgba(230, 247, 236, 0.38);
+}
+html.pro-mode.pro-light .page-scroll-thumb {
+  --thumb: rgba(11, 26, 18, 0.22);
+  --thumb-hover: rgba(11, 26, 18, 0.4);
+}
+@media (pointer: coarse) {
+  .page-scroll-thumb { display: none; }
+}
+@media print {
+  .page-scroll-thumb { display: none; }
+}
+
+/* Inner scroll areas: no track, just the thumb. The transparent border insets
+   the thumb from the edge. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D1D5DB;
+  background-color: rgba(36, 28, 24, 0.22);
+  background-clip: padding-box;
+  border: 2.5px solid transparent;
   border-radius: 9999px;
-  border: 2px solid #F3F4F6;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9CA3AF;
+  background-color: rgba(36, 28, 24, 0.4);
 }
 
 /* Frosted glass on a white background */
@@ -615,15 +673,11 @@ html.pro-mode ::selection {
   color: #fff;
 }
 
-html.pro-mode ::-webkit-scrollbar-track {
-  background: #030a06;
-}
 html.pro-mode ::-webkit-scrollbar-thumb {
-  background: #14281d;
-  border: 2px solid #030a06;
+  background-color: rgba(230, 247, 236, 0.16);
 }
 html.pro-mode ::-webkit-scrollbar-thumb:hover {
-  background: #062c18;
+  background-color: rgba(230, 247, 236, 0.3);
 }
 
 /* Frosted glass, neuron-style: every panel that uses the secondary surface
@@ -753,12 +807,11 @@ html.pro-mode.pro-light ::selection {
   background: rgba(62, 234, 128, 0.35);
   color: #0b1a12;
 }
-html.pro-mode.pro-light ::-webkit-scrollbar-track {
-  background: #f1fbf5;
-}
 html.pro-mode.pro-light ::-webkit-scrollbar-thumb {
-  background: #bbf7d2;
-  border: 2px solid #f1fbf5;
+  background-color: rgba(11, 26, 18, 0.2);
+}
+html.pro-mode.pro-light ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(11, 26, 18, 0.36);
 }
 html.pro-mode.pro-light select option {
   background-color: #ffffff;
@@ -1091,7 +1144,7 @@ html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
 .qb-pip-idle { animation: qb-float 3s ease-in-out infinite; }
 @keyframes qb-float { 50% { transform: translateY(-6px); } }
 
-.qb-cursor { z-index: 90; transition: transform .9s cubic-bezier(.45, 0, .2, 1); filter: drop-shadow(0 3px 4px rgba(36, 28, 24, .25)); will-change: transform; }
+.qb-cursor { z-index: 20; transition: transform .9s cubic-bezier(.45, 0, .2, 1); filter: drop-shadow(0 3px 4px rgba(36, 28, 24, .25)); will-change: transform; }
 .qb-cursor.is-clicking path { animation: qb-click .3s ease-out; transform-origin: 3px 2px; }
 @keyframes qb-click { 50% { transform: scale(.8); } }
 
@@ -1212,12 +1265,6 @@ html.reduce-motion *::after {
 }
 
 /* Info-page demos (components/explore/*): a cursor using mini versions of the real thing. */
-.bd-scroll { animation: bd-scroll .85s cubic-bezier(.6, 0, .2, 1) forwards; }
-@keyframes bd-scroll { to { transform: translateY(-100%); } }
-.bd-drawer { z-index: 5; transform: translateX(115%); transition: transform .45s cubic-bezier(.2, .9, .3, 1); }
-.bd-drawer.is-open { transform: none; }
-.bd-pop { animation: bd-pop .45s cubic-bezier(.2, .9, .3, 1.6); }
-@keyframes bd-pop { 40% { transform: scale(1.3); } }
 .ad-ping { animation: ad-ping .9s ease-out infinite; }
 @keyframes ad-ping { from { transform: translate(-50%, -50%) scale(.4); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } }
 .ad-flash { animation: ad-flash .45s ease-out both; }
@@ -1240,9 +1287,9 @@ html.reduce-motion *::after {
 .md-progress { animation: md-progress 1.6s linear forwards; }
 @keyframes md-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .bd-scroll, .bd-pop, .ad-ping, .ad-flash, .ad-hurt, .td-scene, .td-token, .td-arc, .td-spin, .td-ring, .md-progress { animation: none !important; }
+  .ad-ping, .ad-flash, .ad-hurt, .td-scene, .td-token, .td-arc, .td-spin, .td-ring, .md-progress { animation: none !important; }
   .td-arc { stroke-dashoffset: 0; }
-  .bd-drawer, .md-face { transition: none; }
+  .md-face { transition: none; }
 }
 
 /* Printing the certificate prints only the certificate. */
@@ -1310,3 +1357,209 @@ html:not(.pro-mode) main .liquid-glass {
   border-radius: 1.5rem;
   box-shadow: 0 1px 0 rgba(36, 28, 24, 0.04);
 }
+
+/* ── Modules page: the course drawn as a neural network (NeuralModuleMap) ── */
+.nm-node {
+  width: 88px;
+  height: 88px;
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1);
+}
+@media (max-width: 767px) {
+  .nm-node { width: 68px; height: 68px; }
+}
+.nm-node:hover { transform: translateY(-3px); }
+.nm-node:active { transform: translateY(0) scale(.97); }
+/* Progress: a green arc drawn around the neuron. */
+.nm-node__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(#5C9C63 var(--pct), #EFEBE3 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+.nm-node__core {
+  position: absolute;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #241C18;
+  background: #FFFFFF;
+  color: #241C18;
+  transition: background-color .25s, color .25s;
+}
+.nm-node__core.is-done { background: #DDEFD9; color: #1B4A2C; }
+.nm-node:hover .nm-node__core { background: #F7F5EF; }
+.nm-node:hover .nm-node__core.is-done { background: #CFE6CB; }
+.nm-node.is-selected .nm-node__core { background: #241C18; color: #FFFFFF; }
+/* Selected: the site's highlighter swipe behind the neuron. */
+.nm-node__mark {
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+  background: var(--marker);
+  border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%;
+  transform: rotate(-8deg) scale(.6);
+  opacity: 0;
+  transition: opacity .2s, transform .3s cubic-bezier(.2, .9, .3, 1.3);
+}
+.nm-node.is-selected .nm-node__mark { opacity: 1; transform: rotate(-8deg) scale(1); }
+.nm-node:focus-visible .nm-node__core { box-shadow: 0 0 0 4px rgba(92, 156, 99, .45); }
+.nm-node__num {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #241C18;
+  background: #FFFFFF;
+  color: #241C18;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.nm-node__next {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--marker);
+  color: #241C18;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Signals travelling along the wires. */
+.nm-signal {
+  stroke-dasharray: 9 91;
+  stroke-dashoffset: 100;
+  animation: nm-flow .55s linear 1 both;
+}
+.nm-signal--loop { stroke-dasharray: 7 43; animation: nm-flow 1.3s linear infinite; }
+@keyframes nm-flow { to { stroke-dashoffset: 0; } }
+/* Building the network on load: neurons pop in, wires draw out to them. */
+.nm-pop { opacity: 0; transform: scale(.4); transition: opacity .35s ease-out, transform .5s cubic-bezier(.2, .9, .3, 1.35); }
+.nm-pop.is-in { opacity: 1; transform: none; }
+.nm-edge { stroke-dasharray: 1; stroke-dashoffset: 1; animation: nm-draw .45s ease-out forwards; }
+@keyframes nm-draw { to { stroke-dashoffset: 0; } }
+/* A neuron firing during the forward pass. */
+.nm-fire { animation: nm-fire .5s ease-out; }
+@keyframes nm-fire { 40% { transform: scale(1.08); } }
+.nm-detail-img { animation: nm-img .45s ease-out both; }
+@keyframes nm-img { from { opacity: 0; transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .nm-signal, .nm-fire, .nm-detail-img { animation: none; }
+  .nm-edge { animation: none; stroke-dasharray: none; }
+  .nm-node, .nm-node__mark, .nm-pop { transition: none; }
+}
+html.reduce-motion :is(.nm-signal, .nm-fire, .nm-detail-img) { animation: none; }
+html.reduce-motion .nm-edge { animation: none; stroke-dasharray: none; }
+html.reduce-motion .nm-pop { transition: none; }
+
+/* ── Ask Pip spotlight (PipChat) ─────────────────────────────────────────── */
+.pip-spot__backdrop { animation: pip-fade .2s ease-out both; }
+.pip-spot__panel { animation: pip-drop .32s cubic-bezier(.2, .9, .3, 1.15) both; }
+.pip-spot__results { animation: pip-fade .3s ease-out .08s both; }
+.pip-msg { animation: qb-in .3s ease-out both; }
+@keyframes pip-fade { from { opacity: 0; } }
+@keyframes pip-drop { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
+
+/* Pip floats outside the bar's right edge while it's empty… */
+.pip-send {
+  --w: 48px;
+  width: var(--w);
+  height: var(--w);
+  margin-top: calc(var(--w) / -2);
+  border-radius: 9999px;
+  transform: translate(86px, -4px) scale(1.5);
+  transition: transform .5s cubic-bezier(.3, 1.35, .45, 1), background-color .25s ease, box-shadow .25s ease;
+  background: transparent;
+}
+.pip-send__mascot, .pip-send__arrow {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity .25s ease, transform .45s cubic-bezier(.3, 1.35, .45, 1);
+}
+.pip-send__mascot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(36, 28, 24, .22));
+  animation: pip-float 3.2s ease-in-out infinite;
+}
+.pip-send__arrow { opacity: 0; transform: scale(.3) rotate(-90deg); color: #FFFFFF; }
+@keyframes pip-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-7px) rotate(3deg); }
+}
+/* …and folds into the send button once there's something to send. */
+.pip-send[data-state='send'],
+.pip-send[data-state='thinking'] {
+  transform: none;
+  background: #241814;
+  box-shadow: 0 6px 16px -6px rgba(36, 28, 24, .6);
+  cursor: pointer;
+}
+.pip-send[data-state='send']:hover { background: #3D2C24; }
+.pip-send[data-state='send'] .pip-send__mascot,
+.pip-send[data-state='thinking'] .pip-send__mascot { opacity: 0; transform: scale(.4) rotate(25deg); }
+.pip-send[data-state='send'] .pip-send__arrow,
+.pip-send[data-state='thinking'] .pip-send__arrow { opacity: 1; transform: none; }
+.pip-send[data-state='thinking'] .qd-dots i { background: #FFFFFF; }
+.pip-send:focus-visible { outline: 2px solid #5C9C63; outline-offset: 3px; }
+/* Narrow screens: no room beside the bar, so Pip perches on top of it. */
+@media (max-width: 760px) {
+  .pip-send { transform: translate(-4px, -56px) scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pip-spot__backdrop, .pip-spot__panel, .pip-spot__results, .pip-msg, .pip-send__mascot img { animation: none; }
+  .pip-send, .pip-send__mascot, .pip-send__arrow { transition-duration: .01s; }
+}
+html.reduce-motion :is(.pip-spot__backdrop, .pip-spot__panel, .pip-spot__results, .pip-msg, .pip-send__mascot img) { animation: none; }
+
+/* ── Arena: pixel UI ─────────────────────────────────────────────────────────
+   Everything inside the game shell gets square corners, chunky ink borders,
+   hard stepped shadows and a pixel typeface. The map itself and round
+   decorative shapes (shadows, auras, platforms) are left alone. */
+.arena-pixel {
+  --px-ink: #241C18;
+  --px-font: 'Pixelify Sans', var(--font-ui);
+  --px-display: 'Silkscreen', 'Pixelify Sans', var(--font-ui);
+  font-family: var(--px-font);
+  -webkit-font-smoothing: none;
+}
+html.dyslexia-font .arena-pixel { --px-font: var(--font-ui); --px-display: var(--font-ui); -webkit-font-smoothing: auto; }
+.arena-pixel :is(h1, h2, h3) { font-family: var(--px-display); font-weight: 700; letter-spacing: 0; }
+.arena-pixel [class*="rounded"]:not([data-arena-world] *):not([class*="rounded-[50%]"]):not([aria-hidden="true"]):not([style*="radial-gradient"]) {
+  border-radius: 0 !important;
+}
+.arena-pixel :is(.border, .border-2):not([data-arena-world] *) { border-width: 2px; }
+.arena-pixel .border-black\/10:not([data-arena-world] *) { border-color: var(--px-ink); }
+.arena-pixel [class*="shadow-"]:not(img):not([class*="drop-shadow"]):not([data-arena-world] *) {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), 0 4px 0 0 rgba(36, 28, 24, 0.25) !important;
+}
+.arena-pixel [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.arena-pixel img:not([data-arena-world] *) { image-rendering: pixelated; }
+
+/* Header and shared controls. */
+.px-header { background: #FFFFFF; border-bottom: 3px solid var(--px-ink); box-shadow: 0 3px 0 0 rgba(36, 28, 24, 0.12); }
+.px-title { font-family: var(--px-display); font-weight: 700; letter-spacing: 0.02em; }
+.px-btn, .px-tab, .px-chip { border: 2px solid var(--px-ink); background-color: #FFFFFF; }
+.px-chip { box-shadow: 0 2px 0 0 var(--px-ink); }
+.px-btn, .px-tab { box-shadow: 0 3px 0 0 var(--px-ink); transition: transform .08s steps(2), box-shadow .08s steps(2), background-color .12s; }
+.px-btn:hover, .px-tab:hover { background-color: #F2EE9C; }
+.px-btn:active, .px-tab:active { transform: translateY(3px); box-shadow: 0 0 0 0 var(--px-ink); }
+.px-btn:focus-visible, .px-tab:focus-visible { outline: 3px solid #136E37; outline-offset: 3px; }
+.px-tab.is-active { background-color: #5C9C63; color: #FFFFFF; transform: translateY(3px); box-shadow: 0 0 0 0 var(--px-ink); }
+.px-tab, .px-chip { font-family: var(--px-display); font-size: 13px; text-transform: uppercase; }
+@media (prefers-reduced-motion: reduce) { .px-btn, .px-tab { transition: none; } }

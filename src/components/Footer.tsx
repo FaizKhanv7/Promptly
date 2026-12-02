@@ -10,7 +10,6 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
       { to: '/modules', label: 'Modules' },
       { to: '/tour', label: 'AI Tour' },
       { to: '/challenges', label: 'Challenges' },
-      { to: '/blasts', label: 'Blasts' },
       { to: '/playground', label: 'Neural network lab' },
       { to: '/arena', label: 'Arena' },
     ],
@@ -79,7 +78,7 @@ export default function Footer() {
         <JudgeLauncher />
       </div>
       <div className="mx-auto mt-16 flex max-w-7xl flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/60">
-        <p>© 2026 Promptly AI Learning. Free AI education for everyone.</p>
+        <p>© 2026 Promptly AI Learning</p>
         <p>Every fact is sourced. See the Reference page.</p>
       </div>
     </footer>

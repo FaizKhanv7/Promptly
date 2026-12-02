@@ -65,16 +65,3 @@ export function pickChallenges(learner: Learner | null, events: LearningEvent[])
   return picks.filter((p) => !seen.has(p.to) && seen.add(p.to)).slice(0, 2);
 }
 
-// Blasts, by id, and the concept each one teaches.
-const BLAST_CONCEPT: Record<number, string> = { 1: 'fundamentals', 2: 'fundamentals', 3: 'ethics', 4: 'tools', 5: 'fundamentals' };
-
-/** The Blast to open first: one on the learner's weak spot, or on their path's next idea. */
-export function pickBlast(learner: Learner | null, events: LearningEvent[]): { id: number; reason: string } | null {
-  const weak = weakSpot(events);
-  const forWeak = weak && Object.entries(BLAST_CONCEPT).find(([, concept]) => concept === weak);
-  if (forWeak) return { id: Number(forWeak[0]), reason: 'On a topic you’ve been missing lately' };
-  if (learner?.goal === 'school' || learner?.goal === 'create') return { id: 4, reason: 'Prompting is the fastest win for your goal' };
-  if (learner?.goal === 'career') return { id: 2, reason: 'How AI learns from data, for your goal' };
-  if (learner) return { id: 1, reason: 'A quick start on how AI works' };
-  return null;
-}

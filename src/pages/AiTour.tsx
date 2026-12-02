@@ -330,7 +330,7 @@ export default function AiTour() {
         setPlaying(false);
         setEnded(true);
         if (watchedWholeCinema([...watched.current])) {
-          award.current(TOUR_XP_AWARD_ID, 50, "AI journey complete");
+          award.current(TOUR_XP_AWARD_ID, 50, "AI tour complete");
           recordLearning({
             source: "tour",
             concept: "fundamentals",
@@ -701,7 +701,7 @@ export default function AiTour() {
           </form>
           <div className="cinema-finale-actions">
             <Link to="/modules/fundamentals">
-              Keep exploring <span aria-hidden="true">↗</span>
+              Open AI Fundamentals <span aria-hidden="true">↗</span>
             </Link>
             <button type="button" onClick={replay}>
               Watch again

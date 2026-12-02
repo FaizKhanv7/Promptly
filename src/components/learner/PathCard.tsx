@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Cpu, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Compass, Cpu, Route } from 'lucide-react';
 import { MODULES } from '../../data/modules';
 import { useProgress } from '../../context/ProgressContext';
 import { goalShort, interestLabel, planFor } from '../../lib/learner';
@@ -18,14 +18,14 @@ export default function PathCard() {
     return (
       <Link to="/welcome" className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#BBF7D2] bg-[#F0FDF5] p-5 hover:border-[#1FB85A]">
         <span className="flex items-center gap-3">
-          <Sparkles className="h-5 w-5 flex-none text-[#136E37]" aria-hidden="true" />
+          <Route className="h-5 w-5 flex-none text-[#136E37]" aria-hidden="true" />
           <span>
-            <span className="block font-semibold text-[#241C18]">Get a path made for you</span>
+            <span className="block font-semibold text-[#241C18]">Get your own module order</span>
             <span className="block text-sm text-[#5B4F45]">Six quick questions. No account, nothing to sign up for.</span>
           </span>
         </span>
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#136E37]">
-          Make it yours <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          Set up my path <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
       </Link>
     );
@@ -83,7 +83,7 @@ export default function PathCard() {
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-[#EEF1EF] pt-4 text-sm text-[#5B4F45]">
           {plan.spotlight && (
             <p>
-              <Sparkles className="mr-1.5 inline h-4 w-4 text-[#136E37]" aria-hidden="true" />
+              <Compass className="mr-1.5 inline h-4 w-4 text-[#136E37]" aria-hidden="true" />
               Into {interestLabel(plan.spotlight.interest).toLowerCase()}? Don’t miss{' '}
               <Link to={`/modules/${plan.spotlight.moduleId}`} className="font-medium text-[#136E37] underline underline-offset-2">{titleOf(plan.spotlight.moduleId)}</Link>.
             </p>

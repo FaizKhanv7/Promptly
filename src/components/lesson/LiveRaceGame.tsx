@@ -19,7 +19,7 @@ const valid = (x: unknown): x is Progress => !!x && typeof x === 'object' && typ
 export default function LiveRaceGame({ module: mod, complete, onComplete }: { module: Module; complete: boolean; onComplete: () => void }) {
   const room = useGameRoom(`live-${mod.id}`);
   if (room.phase === 'setup' || room.phase === 'lobby' || !room.config || !room.roomCode) {
-    return <RoomSetup room={room} title="Live Trivia Race" />;
+    return <RoomSetup room={room} title="Live trivia race" />;
   }
   return <Round key={`${room.roomCode}:${room.round}`} mod={mod} room={room} complete={complete} onComplete={onComplete} />;
 }

@@ -34,7 +34,7 @@ export default function PromptWorkbench() {
     } catch (e) {
       if (!abort.signal.aborted)
         setError(
-          e instanceof Error ? e.message : "This review could not finish.",
+          e instanceof Error ? e.message : "The review didn’t finish. Try again.",
         );
     } finally {
       if (!abort.signal.aborted) setBusy(false);
@@ -47,7 +47,7 @@ export default function PromptWorkbench() {
     >
       <div>
         <span className="learning-kicker">A small experiment</span>
-        <h2 id="prompt-workbench-title">Make the question work harder.</h2>
+        <h2 id="prompt-workbench-title">Make your prompt more specific.</h2>
         <p>
           Give the model a clear goal, useful context, constraints, and a
           format. Inspect a revision before trying it.

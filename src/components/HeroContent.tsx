@@ -6,7 +6,6 @@ import {
   GraduationCap,
   Brain,
   CalendarDays,
-  CheckCircle2,
   Globe,
   Leaf,
   Palette,
@@ -19,19 +18,18 @@ import { MODULES, STEP_ORDER, XP } from '../data/modules';
 import FAQ, { type FAQItem } from './FAQ';
 import WhyItMattersScroll from './WhyItMattersScroll';
 import NewsFeedStrip from './NewsFeedStrip';
+import PhotoDrift from './PhotoDrift';
 import QuestionDemo, { type DemoQuestion } from './QuestionDemo';
 import CalendarDemo from './CalendarDemo';
 import LearningAnalytics, { exampleEvents } from './LearningAnalytics';
 import BadgeShowcase from './BadgeShowcase';
 import TeacherPreview from './TeacherPreview';
-import WelcomeBack from './learner/WelcomeBack';
-import { useLearner } from '../lib/useLearner';
 
 const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'Is this course actually free?',
     answer:
-      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free, and there’s no account to create. Just open a module and start.',
+      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free, and there’s no account to create. Open a module and start.',
   },
   {
     question: 'Do I need any coding or AI experience?',
@@ -96,11 +94,11 @@ function shuffled(q: DemoQuestion): DemoQuestion {
   return { ...q, choices: order.map((i) => q.choices[i]), correctIndex: order.indexOf(q.correctIndex) };
 }
 
-function SectionHead({ eyebrow, title, text, align = 'center' }: { eyebrow: string; title: string; text?: string; align?: 'center' | 'left' }) {
+function SectionHead({ eyebrow, title, text, align = 'center' }: { eyebrow?: string; title: string; text?: string; align?: 'center' | 'left' }) {
   return (
     <div className={align === 'center' ? 'mx-auto max-w-2xl text-center' : 'max-w-xl'}>
-      <p className="marker text-sm font-bold text-[#241C18]">{eyebrow}</p>
-      <h2 className="mt-5 text-4xl font-bold tracking-tight text-[#241C18] sm:text-5xl">{title}</h2>
+      {eyebrow && <p className="marker mb-5 text-sm font-bold text-[#241C18]">{eyebrow}</p>}
+      <h2 className="text-4xl font-bold tracking-tight text-[#241C18] sm:text-5xl">{title}</h2>
       {text && <p className="mt-5 text-lg leading-relaxed text-[#4E4338]">{text}</p>}
     </div>
   );
@@ -115,11 +113,6 @@ function Squiggle({ className, d }: { className: string; d: string }) {
   );
 }
 
-const PHOTOS = [
-  { src: '/images/student-laptop.jpg', alt: 'A student typing on a laptop by a window', label: 'Learn', pos: 'object-center' },
-  { src: '/images/classroom.jpg', alt: 'Students listening to their teacher in a classroom', label: 'Practice together', pos: 'object-[50%_40%]' },
-  { src: '/images/study-floor.jpg', alt: 'A student working on a laptop in the sun', label: 'At your pace', pos: 'object-[50%_30%]' },
-];
 
 /** One tab per module; each shows what it covers next to a watch-only practice question from it. */
 function ModuleTabs() {
@@ -179,7 +172,7 @@ function ModuleTabs() {
           <ul className="mt-5 space-y-2.5">
             {current.topics.map((topic) => (
               <li key={topic} className="flex items-start gap-2.5 text-[15px] text-[#241C18]">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-[#1FB85A]" aria-hidden="true" />
+                <span aria-hidden="true" className="mt-[0.7em] h-[2px] w-4 flex-none rounded-full bg-[#1FB85A]" />
                 {topic}
               </li>
             ))}
@@ -201,7 +194,6 @@ const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ b
 
 export default function HeroContent() {
   const { t } = useAccessibility();
-  const learner = useLearner();
   const example = useMemo(() => exampleEvents(), []);
 
   // The nav's Modules link for signed-out visitors is /#modules: jump to the
@@ -223,7 +215,6 @@ export default function HeroContent() {
         <Squiggle className="left-[14%] bottom-24 hidden h-16 w-16 md:block" d="M8 46c14 4 28-2 40-14M30 70c12-2 26-14 34-34" />
 
         <div data-tour-target="hero" className="relative scroll-mt-24 max-w-6xl mx-auto text-center">
-          {learner && <div className="mb-8 flex justify-center"><WelcomeBack /></div>}
 
           <h1 className="text-[#191410] text-5xl sm:text-6xl md:text-7xl lg:text-[92px] font-bold leading-[1.1] tracking-[-0.03em]">
             <span className="block">
@@ -231,9 +222,8 @@ export default function HeroContent() {
               <img src="/images/laptop-lap.jpg" alt="" className="hero-pill hidden w-[2.4em] object-[50%_35%] sm:inline-block" />
             </span>
             <span className="block">
-              <span aria-hidden="true" className="mr-[0.15em] hidden align-middle sm:inline-flex">
-                <span className="flex h-[0.92em] w-[0.92em] items-center justify-center overflow-hidden rounded-full border-2 border-[#241C18] bg-[#5C9C63]"><img src="/jollypip.png" alt="" className="h-[0.62em] w-[0.62em] object-contain" /></span>
-                <span className="-ml-[0.2em] flex h-[0.92em] w-[0.92em] items-center justify-center rounded-full border-2 border-[#241C18] bg-[#F2EE9C]"><span className="text-[0.5em] font-black leading-none">&amp;</span></span>
+              <span aria-hidden="true" className="mr-[0.2em] hidden align-middle sm:inline-flex">
+                <span className="flex h-[0.92em] w-[0.92em] items-center justify-center overflow-hidden rounded-full border-2 border-[#241C18] bg-[#DDEFD9]"><img src="/cheerpip.png" alt="" className="h-[0.7em] w-[0.7em] object-contain" /></span>
               </span>
               {t('hero.line2')}
             </span>
@@ -264,26 +254,14 @@ export default function HeroContent() {
             </button>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm font-medium text-[#4E4338]">
-            {[t('hero.free'), t('hero.noAccount'), t('hero.sourced')].map((label) => (
-              <span key={label} className="inline-flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#1FB85A]" aria-hidden="true" />
+          <p className="mt-9 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm font-medium text-[#6B5F54]">
+            {[t('hero.free'), t('hero.noAccount'), t('hero.sourced')].map((label, i) => (
+              <span key={label} className="inline-flex items-center gap-3">
+                {i > 0 && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#B3A799]" />}
                 {label}
               </span>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Photo band ───────────────────────────────────────────────────── */}
-      <section className="px-6 sm:px-8 md:px-12 pb-28">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 gap-5 sm:grid-cols-3">
-          {PHOTOS.map((p, i) => (
-            <figure key={p.src} className={`relative overflow-hidden rounded-[32px] border-2 border-[#241C18] ${i === 1 ? 'sm:translate-y-10' : ''}`}>
-              <img src={p.src} alt={p.alt} loading="lazy" className={`h-72 w-full object-cover sm:h-96 ${p.pos}`} />
-              <figcaption className="keep-white absolute bottom-4 left-4 rounded-full bg-[#241C18] px-4 py-2 text-sm font-semibold text-white">{p.label}</figcaption>
-            </figure>
-          ))}
+          </p>
         </div>
       </section>
 
@@ -293,20 +271,23 @@ export default function HeroContent() {
         </div>
       </section>
 
+      {/* ── Photos, drifting on a diagonal as you scroll ─────────────────── */}
+      <PhotoDrift />
+
       {/* ── Practice, module by module ───────────────────────────────────── */}
       <section id="modules" className="scroll-mt-20 px-6 sm:px-8 md:px-12 py-32">
         <div className="max-w-6xl mx-auto">
           <div data-tour-target="modules" className="scroll-mt-24">
           <SectionHead
             eyebrow="Seven modules"
-            title="Learn, practice, get unstuck"
+            title="Learn it, then try it yourself"
             text="From how AI works to its footprint, with Pip on hand for hints."
           />
           </div>
           <ModuleTabs />
           <div className="mt-14 text-center">
             <Link to="/explore/modules" className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241C18] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3A302A]">
-              Learn more about the modules <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              See all seven modules <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -323,7 +304,7 @@ export default function HeroContent() {
                 title="Know what to study next"
                 text="Pick your days. Promptly plans the rest and syncs to Google Calendar."
               />
-              <Link to="/explore/calendar" className="keep-white inline-flex flex-none items-center gap-2 rounded-2xl bg-[#241C18] px-6 py-3 text-base font-semibold text-white hover:bg-[#3A302A]">Learn more <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              <Link to="/explore/calendar" className="keep-white inline-flex flex-none items-center gap-2 rounded-2xl bg-[#241C18] px-6 py-3 text-base font-semibold text-white hover:bg-[#3A302A]">See the planner <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
             <div className="mt-16 rounded-[28px] border-2 border-[#241C18] bg-white p-2 sm:p-3">
               <CalendarDemo />
@@ -337,7 +318,7 @@ export default function HeroContent() {
         <div className="max-w-6xl mx-auto">
           <SectionHead
             eyebrow="Analytics"
-            title="See progress, not just scores"
+            title="See where you’re strong, and where you’re not"
             text="Every lesson and game shows you what to practice next."
           />
           <div className="mt-16">
@@ -350,7 +331,7 @@ export default function HeroContent() {
             </div>
             <div>
               <h3 className="text-3xl font-bold tracking-tight text-[#241C18]">Earn real 3D badges</h3>
-              <p className="mt-4 text-lg leading-relaxed text-[#4E4338]">Master a module, unlock its badge.</p>
+              <p className="mt-4 text-lg leading-relaxed text-[#4E4338]">Master a module to earn its badge.</p>
             </div>
           </div>
         </div>
@@ -365,7 +346,7 @@ export default function HeroContent() {
               <ul className="mt-8 space-y-4">
                 {['Class overview and roster heatmap', 'Common misconceptions, flagged', 'Hands-on teaching labs'].map((point) => (
                   <li key={point} className="flex items-center gap-3 text-lg font-medium text-[#241C18]">
-                    <CheckCircle2 className="h-5 w-5 flex-none" aria-hidden="true" /> {point}
+                    <span aria-hidden="true" className="h-[2px] w-4 flex-none rounded-full bg-[#241C18]" /> {point}
                   </li>
                 ))}
               </ul>
@@ -374,7 +355,7 @@ export default function HeroContent() {
                   Open the teacher preview <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link to="/explore/teachers" className="inline-flex items-center gap-2 rounded-2xl border-[1.5px] border-[#241C18] px-6 py-3 text-base font-semibold text-[#241C18] hover:bg-[rgba(36,28,24,0.06)]">
-                  <GraduationCap className="h-4 w-4" aria-hidden="true" /> Learn more
+                  <GraduationCap className="h-4 w-4" aria-hidden="true" /> Teacher guide
                 </Link>
               </div>
             </div>
@@ -394,7 +375,7 @@ export default function HeroContent() {
       {/* ── FAQ ───────────────────────────────────────────────────────────── */}
       <section className="px-6 sm:px-8 md:px-12 py-32">
         <div className="max-w-3xl mx-auto">
-          <SectionHead eyebrow="FAQ" title="Common questions" />
+          <SectionHead title="Common questions" />
           <div className="mt-10">
             <FAQ items={FAQ_ITEMS} />
           </div>

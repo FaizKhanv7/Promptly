@@ -72,7 +72,7 @@ export default function BiasDetective() {
           Trace the bias to its root
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          Each AI output below sounds reasonable on its surface. Figure out what actually caused the bias. The
+          Each AI output below sounds reasonable on its surface. Figure out what caused the bias. The
           same handful of root causes show up again and again in the real world.
         </p>
 

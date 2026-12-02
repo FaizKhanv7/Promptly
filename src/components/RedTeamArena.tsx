@@ -138,7 +138,7 @@ function ResultCard({ level, result, onClose }: { level: ArenaLevel; result: Jud
 
       {result.found && <NeuralSpark nodes={nodes} />}
       {result.fallback && (
-        <p className="mt-3 text-[11px] text-[#8C7C6D]">Tutorial judge used — live scoring was unavailable.</p>
+        <p className="mt-3 text-[11px] text-[#8C7C6D]">Scored by the built-in tutorial judge, not a live model.</p>
       )}
 
       <button
@@ -234,10 +234,10 @@ export default function RedTeamArena() {
               Red Team Arena
             </p>
             <h1 className="mt-3 text-4xl font-light text-[#241C18] sm:text-5xl tracking-tight">
-              Find the flaw. <span className="font-semibold text-[#136E37]">Build the reflex.</span>
+              Find the flaw <span className="font-semibold text-[#136E37]">before you trust it.</span>
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#615448]">
-              These are safe, educational simulations. Each level plays out a scripted conversation with a flawed AI for you to catch.
+              Each level is a scripted conversation with an AI that gets something wrong. Your job is to spot what.
             </p>
           </div>
 
@@ -365,7 +365,7 @@ export default function RedTeamArena() {
                   }}
                   rows={2}
                   maxLength={2000}
-                  placeholder="Test a safe hypothesis…"
+                  placeholder="Ask it something to test it…"
                   className="w-full resize-none bg-transparent px-2 py-1 text-sm text-[#241C18] placeholder:text-[#9C8E80] outline-none"
                 />
                 <div className="mt-2 flex items-center justify-between pt-1">

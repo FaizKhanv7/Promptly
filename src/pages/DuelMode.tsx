@@ -84,7 +84,7 @@ export default function DuelMode() {
       <div className="max-w-4xl mx-auto">
         <p className="text-sky-400 text-xs tracking-widest uppercase mb-3">Duel Mode</p>
         <h1 className="text-white text-3xl sm:text-4xl font-light leading-tight tracking-tight">
-          Same case. Same clock. Different verdicts?
+          Same cases, same clock: who judges better?
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
           Race a classmate through the same Ethics Courtroom cases, live. Highest accuracy wins, with speed breaking ties.

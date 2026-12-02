@@ -112,7 +112,7 @@ export default function BlastGame({ module: mod, complete, onComplete, onExit }:
         <div className="relative z-10">
           <div>
             <p className="blast-eyebrow mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em]"><Crosshair className="h-3.5 w-3.5" /> Blast</p>
-            <h2 className="max-w-xl text-3xl font-semibold leading-tight sm:text-4xl">Find the answer. Pop the target.</h2>
+            <h2 className="max-w-xl text-3xl font-semibold leading-tight sm:text-4xl">Spot the answer and pop it.</h2>
             <p className="blast-muted mt-3 max-w-lg text-sm leading-relaxed">A prompt appears above moving answer targets. Hit the right one to score. A wrong shot costs one point and shows the answer.</p>
             <div className="mt-6 flex flex-wrap gap-2 text-xs">
               <span className="blast-chip rounded-full px-3 py-2">{BLAST_SECONDS}s on the clock</span>

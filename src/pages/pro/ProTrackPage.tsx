@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Clock, CheckCircle2, Circle, ArrowLeft, ArrowRight, BookOpen, Sparkles } from 'lucide-react';
+import { Clock, CheckCircle2, Circle, ArrowLeft, ArrowRight, BookOpen, Award } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { loadProProgress, getMastery, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
 import { useProOutlet } from './ProLayout';
@@ -40,15 +40,15 @@ export default function ProTrackPage() {
   if (!track) {
     return (
       <div className="py-12 text-center space-y-4">
-        <h2 className="text-xl font-normal text-[var(--pro-text)]">Track Not Found</h2>
+        <h2 className="text-xl font-normal text-[var(--pro-text)]">Track not found</h2>
         <p className="text-sm text-[var(--pro-text-muted)]">
-          The requested track does not exist.
+          There’s no track at this address.
         </p>
         <Link
           to="/pro"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--pro-bg-secondary)] border border-[var(--pro-border)] text-xs text-[var(--pro-text)] hover:bg-[var(--pro-bg-tertiary)]"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Tracks
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to all tracks
         </Link>
       </div>
     );
@@ -66,12 +66,12 @@ export default function ProTrackPage() {
           to="/pro"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Tracks Overview
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to all tracks
         </Link>
 
         <div className="space-y-2">
           <span className="text-xs uppercase tracking-wider text-[var(--pro-accent)] font-semibold">
-            Track Curriculum
+            Track {PRO_TRACKS.indexOf(track) + 1} of {PRO_TRACKS.length}
           </span>
           <h1 className="text-3xl font-light tracking-tight text-[var(--pro-text)]">
             {track.title}
@@ -85,15 +85,15 @@ export default function ProTrackPage() {
         <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-[var(--pro-text-muted)]">
           <span className="flex items-center gap-1.5">
             <BookOpen className="w-4 h-4 text-[var(--pro-text-subtle)]" />
-            {track.lessons.length} Modules
+            {track.lessons.length} lessons
           </span>
           <span className="flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-[var(--pro-text-subtle)]" />
-            {totalMinutes} min runtime
+            {totalMinutes} min
           </span>
           <span className="flex items-center gap-1.5 text-[var(--pro-accent)]">
-            <Sparkles className="w-4 h-4" />
-            {totalXp} Total XP
+            <Award className="w-4 h-4" />
+            {totalXp} XP
           </span>
           <span className={`flex items-center gap-1.5 ${completedCount > 0 ? 'text-[var(--pro-success)]' : 'text-[var(--pro-text-muted)]'}`}>
             <CheckCircle2 className="w-4 h-4" />
@@ -105,7 +105,7 @@ export default function ProTrackPage() {
       {/* Lesson Table / List */}
       <div className="space-y-3">
         <h2 className="text-sm font-semibold tracking-wide uppercase text-[var(--pro-text-muted)]">
-          Course Modules & Mastery Syllabus
+          Lessons in this track
         </h2>
 
         <div className="border border-[var(--pro-border)] rounded-lg overflow-hidden bg-[var(--pro-bg-secondary)]">
@@ -114,11 +114,11 @@ export default function ProTrackPage() {
               <thead className="bg-[var(--pro-bg-tertiary)] border-b border-[var(--pro-border)] text-[var(--pro-text-subtle)] uppercase">
                 <tr>
                   <th scope="col" className="px-4 py-3 w-16 text-center">#</th>
-                  <th scope="col" className="px-4 py-3">Lesson Title</th>
-                  <th scope="col" className="px-4 py-3 w-28">Est. Time</th>
+                  <th scope="col" className="px-4 py-3">Lesson</th>
+                  <th scope="col" className="px-4 py-3 w-28">Time</th>
                   <th scope="col" className="px-4 py-3 w-32">Status</th>
-                  <th scope="col" className="px-4 py-3 w-32">Mastery Tag</th>
-                  <th scope="col" className="px-4 py-3 w-24 text-right">Action</th>
+                  <th scope="col" className="px-4 py-3 w-32">Mastery</th>
+                  <th scope="col" className="px-4 py-3 w-24 text-right">Open</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--pro-border-subtle)]">

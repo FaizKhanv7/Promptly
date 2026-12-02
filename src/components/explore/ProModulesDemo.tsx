@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock, Copy, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock, Copy } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { PRO_DEMO_QUESTIONS } from '../../data/proDemoQuestions';
 import { Cursor, DemoWindow, aimAt, useBeats, useOnScreen, useTargets, type Beat } from './demoKit';
@@ -13,7 +13,7 @@ const LESSON = TRACK.lessons[0];
 const SECTIONS = LESSON.sections.slice(0, 2);
 const CODE = SECTIONS.find((s) => s.codeSnippet)?.codeSnippet;
 const Q = PRO_DEMO_QUESTIONS[TRACK.id][0];
-const OUTLINE = [...LESSON.sections.map((s) => s.heading), 'Knowledge Checkpoint'];
+const OUTLINE = [...LESSON.sections.map((s) => s.heading), 'Checkpoint quiz'];
 
 type B = 'read' | 'toCode' | 'toCheck' | 'aimChoice' | 'picked' | 'aimSubmit' | 'submitted' | 'toFinish' | 'aimDone' | 'done';
 const BEATS: Beat<B>[] = [
@@ -62,7 +62,7 @@ export default function ProModulesDemo() {
         {/* Left sidebar, as in ProLayout */}
         <aside className="hidden w-[220px] shrink-0 flex-col border-r border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-4 text-sm md:flex">
           <div className="mb-3 border-b border-[var(--pro-border)] pb-3">
-            <span className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--pro-text-muted)]"><BookOpen className="h-3.5 w-3.5" /> All Tracks Overview</span>
+            <span className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--pro-text-muted)]"><BookOpen className="h-3.5 w-3.5" /> All tracks</span>
           </div>
           <div className="space-y-4">
             {PRO_TRACKS.map((track, t) => (
@@ -111,8 +111,8 @@ export default function ProModulesDemo() {
                 <p className="text-3xl font-light tracking-tight">{LESSON.title}</p>
                 <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[var(--pro-text-muted)]">
                   <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-[var(--pro-text-subtle)]" /> {LESSON.estimatedMinutes} min read</span>
-                  <span className="flex items-center gap-1.5 text-[var(--pro-accent)]"><Sparkles className="h-3.5 w-3.5" /> +{LESSON.xpReward} XP Reward</span>
-                  {done && <span className="qb-msg flex items-center gap-1 text-[var(--pro-success)]"><CheckCircle2 className="h-3.5 w-3.5" /> Lesson Completed</span>}
+                  <span className="flex items-center gap-1.5 text-[var(--pro-accent)]"><Award className="h-3.5 w-3.5" /> +{LESSON.xpReward} XP</span>
+                  {done && <span className="qb-msg flex items-center gap-1 text-[var(--pro-success)]"><CheckCircle2 className="h-3.5 w-3.5" /> Completed</span>}
                 </div>
               </div>
             </header>
@@ -140,14 +140,14 @@ export default function ProModulesDemo() {
               ))}
             </article>
 
-            {/* Knowledge Checkpoint */}
+            {/* Checkpoint quiz */}
             <section ref={set('check')} className="mt-12 space-y-6 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-6">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--pro-border-subtle)] pb-4">
                 <div>
-                  <div className="flex items-center gap-2"><Award className="h-4 w-4 text-[var(--pro-accent)]" /><p className="text-lg font-normal">Knowledge Checkpoint</p></div>
-                  <p className="mt-1 text-xs text-[var(--pro-text-muted)]">Verify your comprehension of the core mechanisms covered in this module.</p>
+                  <div className="flex items-center gap-2"><Award className="h-4 w-4 text-[var(--pro-accent)]" /><p className="text-lg font-normal">Checkpoint quiz</p></div>
+                  <p className="mt-1 text-xs text-[var(--pro-text-muted)]">Answer these to check you followed the lesson.</p>
                 </div>
-                {submitted && <span className="qb-msg inline-flex items-center gap-1 self-start rounded border border-[var(--pro-success)]/40 bg-[var(--pro-success-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--pro-success)]"><CheckCircle2 className="h-3.5 w-3.5" /> Checkpoint Passed</span>}
+                {submitted && <span className="qb-msg inline-flex items-center gap-1 self-start rounded border border-[var(--pro-success)]/40 bg-[var(--pro-success-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--pro-success)]"><CheckCircle2 className="h-3.5 w-3.5" /> Checkpoint passed</span>}
               </div>
               <div className="space-y-3">
                 <div className="flex items-start gap-2">
@@ -179,8 +179,8 @@ export default function ProModulesDemo() {
                 )}
               </div>
               <div className="flex items-center justify-between border-t border-[var(--pro-border-subtle)] pt-4">
-                <span className="text-xs text-[var(--pro-text-muted)]">{submitted ? 'Score: 1 / 1' : `${picked ? 1 : 0} of 1 answered`}</span>
-                {!submitted && <span ref={set('submit')} className={`rounded-md bg-[var(--pro-accent)] px-4 py-1.5 text-xs font-semibold text-black ${picked ? '' : 'opacity-50'}`}>Submit Checkpoint</span>}
+                <span className="text-xs text-[var(--pro-text-muted)]">{submitted ? 'Score: 1 / 1. Passed!' : 'Select an answer for each question'}</span>
+                {!submitted && <span ref={set('submit')} className={`rounded-md bg-[var(--pro-accent)] px-4 py-1.5 text-xs font-semibold text-black ${picked ? '' : 'opacity-50'}`}>Check answers</span>}
               </div>
             </section>
 
@@ -188,11 +188,11 @@ export default function ProModulesDemo() {
             <div ref={set('finish')} className="mt-12 space-y-6 border-t border-[var(--pro-border)] pt-6">
               <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-5">
                 <div className="space-y-1">
-                  <p className="text-sm font-medium">{done ? 'Module Completed' : 'Finish & Claim Experience'}</p>
-                  <p className="text-xs text-[var(--pro-text-muted)]">{done ? `You have earned ${LESSON.xpReward} XP for mastering this engineering specification.` : `Mark this module as complete to earn ${LESSON.xpReward} XP and update your mastery profile.`}</p>
+                  <p className="text-sm font-medium">{done ? 'Lesson complete' : 'Done with this lesson?'}</p>
+                  <p className="text-xs text-[var(--pro-text-muted)]">{done ? `You earned ${LESSON.xpReward} XP for this lesson.` : `Mark it complete to earn ${LESSON.xpReward} XP and update your track mastery.`}</p>
                 </div>
                 <span ref={set('done')} className={`inline-flex shrink-0 items-center gap-2 rounded-md px-5 py-2 text-xs font-semibold ${done ? 'border border-[var(--pro-success)]/40 bg-[var(--pro-success-bg)] text-[var(--pro-success)]' : 'bg-[var(--pro-accent)] text-black'}`}>
-                  <CheckCircle2 className="h-4 w-4" /> {done ? 'Completed' : 'Mark Complete'}
+                  <CheckCircle2 className="h-4 w-4" /> {done ? 'Completed' : 'Mark complete'}
                 </span>
               </div>
               <div className="flex justify-end">

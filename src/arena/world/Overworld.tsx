@@ -1124,6 +1124,7 @@ export default function Overworld() {
     >
       {/* World. The ground is one CSS background: a checker plus a faint grid. */}
       <div
+        data-arena-world
         className="absolute left-0 top-0"
         style={{
           width: MAP_W * T,

@@ -163,7 +163,7 @@ export default function HallucinationHunt() {
                   onClick={submit}
                   className="inline-flex items-center gap-2 bg-white text-black text-sm font-medium rounded-full px-5 py-2.5 hover:bg-white/90 transition-colors"
                 >
-                  Catch it yourself
+                  Check answers
                 </button>
               ) : (
                 <button
