@@ -13,10 +13,15 @@ const LOCKED: [prefix: string, info: string][] = [
   ['/challenges', '/explore/challenges'],
 ];
 
-/** The info page to show instead of `pathname` to someone without a profile, or null if it isn't locked. */
+/** Pages with no info page of their own: they go straight to "Make it yours", then back. */
+const PERSONAL = ['/dashboard', '/pro/dashboard', '/playground', '/tools', '/leaderboard', '/companion/sandbox', '/report', '/certificate'];
+
+/** Where to send someone without a profile instead of `pathname` (its info page, or Make it yours), or null if it's open. */
 export function lockedInfoPage(pathname: string) {
   const path = pathname.replace(/\/+$/, '') || '/';
-  for (const [prefix, info] of LOCKED) if (path === prefix || path.startsWith(`${prefix}/`)) return info;
+  const under = (prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+  for (const [prefix, info] of LOCKED) if (under(prefix)) return info;
+  if (PERSONAL.some(under)) return `/welcome?next=${encodeURIComponent(path)}`;
   return null;
 }
 

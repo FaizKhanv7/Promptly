@@ -4,7 +4,7 @@ import { Check, Download, HardDrive, Trash2, Upload } from 'lucide-react';
 import { cleanLearner, emptyLearner, type Learner } from '../lib/learner';
 import { loadLearner, saveLearner } from '../lib/useLearner';
 import { downloadBackup, eraseDeviceData, restoreBackup } from '../lib/deviceData';
-import { Avatar, ExperienceField, GoalField, GradeField, InterestsField, NameField, StyleField, WeeklyGoalField } from '../components/learner/LearnerFields';
+import { Avatar, ExperienceField, GoalField, GradeField, GradesTaughtField, InterestsField, NameField, RoleField, StyleField, SubjectField, TeacherGoalField, WeeklyGoalField } from '../components/learner/LearnerFields';
 
 const OUTLINE = 'inline-flex items-center gap-2 rounded-full border border-[#DFE5DF] bg-white px-4 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#136E37]';
 
@@ -50,13 +50,26 @@ export default function MyProfile() {
         </p>
 
         <form onSubmit={save} className="mt-10 space-y-9 rounded-3xl border border-[#E3E8E4] p-6 sm:p-8">
+          <RoleField learner={draft} onChange={change} />
           <NameField learner={draft} onChange={change} />
-          <GradeField learner={draft} onChange={change} />
-          <InterestsField learner={draft} onChange={change} />
-          <GoalField learner={draft} onChange={change} />
-          <ExperienceField learner={draft} onChange={change} />
-          <StyleField learner={draft} onChange={change} />
-          <WeeklyGoalField learner={draft} onChange={change} />
+          {draft.role === 'teacher' ? (
+            <>
+              <SubjectField learner={draft} onChange={change} />
+              <GradesTaughtField learner={draft} onChange={change} />
+              <TeacherGoalField learner={draft} onChange={change} />
+              <ExperienceField learner={draft} onChange={change} />
+              <StyleField learner={draft} onChange={change} />
+            </>
+          ) : (
+            <>
+              <GradeField learner={draft} onChange={change} />
+              <InterestsField learner={draft} onChange={change} />
+              <GoalField learner={draft} onChange={change} />
+              <ExperienceField learner={draft} onChange={change} />
+              <StyleField learner={draft} onChange={change} />
+              <WeeklyGoalField learner={draft} onChange={change} />
+            </>
+          )}
           <div className="flex flex-wrap items-center gap-3 border-t border-[#EEF1EF] pt-6">
             <button type="submit" disabled={!draft.name.trim()} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] disabled:opacity-40">
               Save changes

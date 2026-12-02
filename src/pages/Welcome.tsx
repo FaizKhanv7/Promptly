@@ -5,13 +5,20 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Lock } from 'lucide-react';
 import { cleanLearner, emptyLearner, type Learner } from '../lib/learner';
 import { loadLearner, saveLearner } from '../lib/useLearner';
-import { ExperienceField, GoalField, GradeField, InterestsField, NameField, StyleField, WeeklyGoalField } from '../components/learner/LearnerFields';
+import { ExperienceField, GoalField, GradeField, GradesTaughtField, InterestsField, NameField, RoleField, StyleField, SubjectField, TeacherGoalField, WeeklyGoalField } from '../components/learner/LearnerFields';
 import PathCard from '../components/learner/PathCard';
 
 type Field = (props: { learner: Learner; onChange: (patch: Partial<Learner>) => void }) => React.ReactElement;
 
-const STEPS: { title: string; Field: Field }[] = [
-  { title: 'What should we call you?', Field: (props) => <NameField {...props} autoFocus /> },
+type Step = { title: string; Field: Field; /** Whether Next can be pressed yet. */ ready?: (learner: Learner, picked: boolean) => boolean };
+
+/** First: student or teacher. Everything after depends on the answer. */
+const ROLE_STEP: Step = { title: 'First, are you a student or a teacher?', Field: RoleField, ready: (_, picked) => picked };
+const named = (learner: Learner) => Boolean(learner.name.trim());
+
+const STUDENT_STEPS: Step[] = [
+  ROLE_STEP,
+  { title: 'What should we call you?', Field: (props) => <NameField {...props} autoFocus />, ready: named },
   { title: 'Which grade are you in?', Field: GradeField },
   { title: 'Pick what you’re into', Field: InterestsField },
   { title: 'What’s your goal?', Field: GoalField },
@@ -19,7 +26,16 @@ const STEPS: { title: string; Field: Field }[] = [
   { title: 'Last one: set a weekly goal', Field: WeeklyGoalField },
 ];
 
-/** Six quick questions that personalize Promptly. No account involved. */
+const TEACHER_STEPS: Step[] = [
+  ROLE_STEP,
+  { title: 'What should we call you?', Field: (props) => <NameField {...props} autoFocus />, ready: named },
+  { title: 'What do you teach?', Field: SubjectField },
+  { title: 'Which grades do you teach?', Field: GradesTaughtField },
+  { title: 'What do you want from Promptly?', Field: TeacherGoalField },
+  { title: 'Last one: how much have you used AI?', Field: (props) => <div className="space-y-8"><ExperienceField {...props} /><StyleField {...props} /></div> },
+];
+
+/** A few quick questions that personalize Promptly, for students and for teachers. No account involved. */
 export default function Welcome() {
   const navigate = useNavigate();
   // The feature they were trying to open: the finish screen sends them on to it.
@@ -27,9 +43,17 @@ export default function Welcome() {
   const next_ = safeNext(params.get('next'));
   const reduceMotion = useReducedMotion();
   const [draft, setDraft] = useState<Learner>(() => loadLearner() ?? emptyLearner());
+  // Someone editing an existing profile has already answered student or teacher.
+  const [picked, setPicked] = useState(() => loadLearner() !== null);
   const [step, setStep] = useState(0);
+  const teacher = draft.role === 'teacher';
+  const STEPS = teacher ? TEACHER_STEPS : STUDENT_STEPS;
   const done = step === STEPS.length;
-  const change = (patch: Partial<Learner>) => setDraft((d) => ({ ...d, ...patch }));
+  const change = (patch: Partial<Learner>) => {
+    if (patch.role) setPicked(true);
+    setDraft((d) => ({ ...d, ...patch }));
+  };
+  const goTo = next_ ?? (teacher ? '/teacher/preview' : '/modules');
 
   const next = () => {
     if (step === STEPS.length - 1) saveLearner(cleanLearner(draft));
@@ -60,13 +84,23 @@ export default function Welcome() {
             {done ? (
               <>
                 <h1 className="text-3xl font-light tracking-tight text-[#241C18] sm:text-4xl">You’re all set, {draft.name.trim()}.</h1>
-                <p className="mt-3 text-[#5B4F45]">Every part of Promptly is open to you now, and your dashboard, your module order and Pip’s examples fit you. Change any answer from your profile.</p>
-                <div className="mt-8"><PathCard /></div>
+                {teacher ? (
+                  <p className="mt-3 text-[#5B4F45]">Every part of Promptly is open to you now. Your sample class is ready to explore: assign lessons, follow progress and run the teaching labs, and Pip will help you plan how to teach each idea. Change any answer from your profile.</p>
+                ) : (
+                  <>
+                    <p className="mt-3 text-[#5B4F45]">Every part of Promptly is open to you now, and your dashboard, your module order and Pip’s examples fit you. Change any answer from your profile.</p>
+                    <div className="mt-8"><PathCard /></div>
+                  </>
+                )}
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <button type="button" onClick={() => navigate(next_ ?? '/modules')} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24]">
-                    {next_ ? 'Continue' : 'See all modules'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <button type="button" onClick={() => navigate(goTo)} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24]">
+                    {next_ ? 'Continue' : teacher ? 'Open my sample class' : 'See all modules'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
-                  <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-full border border-[#DFE5DF] px-5 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#136E37]">Open my dashboard</Link>
+                  {teacher ? (
+                    <Link to="/modules" className="inline-flex items-center gap-2 rounded-full border border-[#DFE5DF] px-5 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#136E37]">See the modules</Link>
+                  ) : (
+                    <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-full border border-[#DFE5DF] px-5 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#136E37]">Open my dashboard</Link>
+                  )}
                 </div>
               </>
             ) : (
@@ -81,10 +115,10 @@ export default function Welcome() {
                       <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
                     </button>
                   )}
-                  <button type="button" onClick={next} disabled={!draft.name.trim()} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] disabled:opacity-40">
-                    {step === STEPS.length - 1 ? 'Build my path' : 'Next'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <button type="button" onClick={next} disabled={!(current.ready?.(draft, picked) ?? true)} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] disabled:opacity-40">
+                    {step === STEPS.length - 1 ? (teacher ? 'Finish' : 'Build my path') : 'Next'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
-                  {step > 0 && step < STEPS.length - 1 && (
+                  {step > 1 && step < STEPS.length - 1 && (
                     <button type="button" onClick={next} className="text-sm font-medium text-[#5B4F45] underline underline-offset-2 hover:text-[#241C18]">Skip this one</button>
                   )}
                 </div>
@@ -95,7 +129,7 @@ export default function Welcome() {
 
         <p className="mt-16 flex items-center gap-2 text-xs text-[#6F635B]">
           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-          No account and no password. Your answers are saved in this browser. When you ask Pip something or use a lesson’s “Explain simply”, “Show an example” or “Go deeper”, your nickname, grade, interests, goal and preferred style go with it so the answer fits you.
+          No account and no password. Your answers are saved in this browser. When you ask Pip something or use a lesson’s “Explain simply”, “Show an example” or “Go deeper”, your nickname, grade (or, for teachers, the grades and subject you teach), interests, goal and preferred style go with it so the answer fits you.
         </p>
       </div>
         <figure className="relative hidden lg:block">

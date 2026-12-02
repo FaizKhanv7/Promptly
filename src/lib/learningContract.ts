@@ -10,7 +10,7 @@ export type LearningTask =
   | "help";
 export type HelpTurn = { role: "user" | "pip"; text: string };
 /** Help and lesson explanations: what the learner chose to tell Promptly about themselves. Untrusted, length-limited. */
-export type LearnerContext = { name?: string; grade?: string; interests?: string[]; goal?: string; style?: string };
+export type LearnerContext = { name?: string; role?: "student" | "teacher"; grade?: string; subject?: string; interests?: string[]; goal?: string; style?: string };
 export type LearningRequest = {
   task: LearningTask;
   prompt?: string;
@@ -54,9 +54,11 @@ const shortText = (value: unknown, max: number) => typeof value === "string" && 
 function validLearner(value: unknown): value is LearnerContext {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;
-  if (Object.keys(v).some((key) => !["name", "grade", "interests", "goal", "style"].includes(key))) return false;
+  if (Object.keys(v).some((key) => !["name", "role", "grade", "subject", "interests", "goal", "style"].includes(key))) return false;
   return (
     (v.name === undefined || shortText(v.name, 24)) &&
+    (v.role === undefined || v.role === "student" || v.role === "teacher") &&
+    (v.subject === undefined || shortText(v.subject, 40)) &&
     (v.grade === undefined || shortText(v.grade, 12)) &&
     (v.goal === undefined || shortText(v.goal, 60)) &&
     (v.style === undefined || shortText(v.style, 60)) &&

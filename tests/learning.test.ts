@@ -532,6 +532,16 @@ test("Pip gets only the profile fields the learner filled in", () => {
   assert.ok(validLearningRequest({ task: "help", prompt: "What is a token?", learner: full }));
 });
 
+test("a teacher's profile tells Pip they teach, and passes the server's check", () => {
+  const teacher = cleanLearner({ role: "teacher", name: "Ms. Rivera", subject: "science", gradesTaught: ["11", "9", "10"], teacherGoal: "rules", grade: "10", interests: ["music"] });
+  assert.equal(teacher?.role, "teacher");
+  assert.deepEqual(teacher?.gradesTaught, ["9", "10", "11"]);
+  const sent = learnerForPip(teacher);
+  assert.deepEqual(sent, { name: "Ms. Rivera", role: "teacher", grade: "Grades 9–11", subject: "Science", goal: "set fair rules for AI in class" });
+  assert.ok(validLearningRequest({ task: "help", prompt: "How do I teach tokens?", learner: sent }));
+  assert.equal(cleanLearner({ name: "Old profile" })?.role, "student", "profiles from before teachers count as students");
+});
+
 test("the learner field is only accepted, bounded, on help requests", () => {
   const learner = { name: "Ana", interests: ["Music"] };
   assert.equal(validLearningRequest({ task: "help", prompt: "hi", learner }), true);

@@ -9,6 +9,9 @@ import {
   MAX_INTERESTS,
   STYLES,
   MAX_NAME,
+  ROLES,
+  SUBJECTS,
+  TEACHER_GOALS,
   type Learner,
 } from '../../lib/learner';
 
@@ -55,11 +58,11 @@ export function NameField({ learner, onChange, autoFocus }: FieldProps & { autoF
           autoComplete="nickname"
           autoFocus={autoFocus}
           onChange={(e) => onChange({ name: e.target.value })}
-          placeholder="e.g. Sam"
+          placeholder={learner.role === 'teacher' ? 'e.g. Ms. Rivera' : 'e.g. Sam'}
           className="w-full max-w-xs rounded-xl border border-[#E3E8E4] bg-white px-4 py-2.5 text-base text-[#241C18] outline-none focus:border-[#1FB85A] focus:ring-2 focus:ring-[#1FB85A]/20"
         />
       </div>
-      <p className="mt-2 text-xs text-[#6F635B]">A first name or nickname is plenty.</p>
+      <p className="mt-2 text-xs text-[#6F635B]">{learner.role === 'teacher' ? 'The name your students know you by is plenty.' : 'A first name or nickname is plenty.'}</p>
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold text-[#241C18]">Avatar color</legend>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -194,6 +197,76 @@ export function WeeklyGoalField({ learner, onChange }: FieldProps) {
         {[1, 2, 3, 4, 5, 6, 7].map((days) => (
           <button key={days} type="button" aria-pressed={learner.weeklyGoal === days} onClick={() => onChange({ weeklyGoal: days })} className={chip(learner.weeklyGoal === days)}>
             {days} {days === 1 ? 'day' : 'days'}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function RoleField({ learner, onChange }: FieldProps) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold text-[#241C18]">You are</legend>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {ROLES.map(({ id, label, detail }) => (
+          <button key={id} type="button" aria-pressed={learner.role === id} onClick={() => onChange({ role: id })} className={card(learner.role === id)}>
+            <span className="text-sm font-semibold text-[#241C18]">{label}</span>
+            <span className="mt-0.5 text-xs text-[#5B4F45]">{detail}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function SubjectField({ learner, onChange }: FieldProps) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold text-[#241C18]">Subject you teach</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {SUBJECTS.map(({ id, label }) => (
+          <button key={id} type="button" aria-pressed={learner.subject === id} onClick={() => onChange({ subject: id })} className={chip(learner.subject === id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function GradesTaughtField({ learner, onChange }: FieldProps) {
+  const toggle = (grade: Learner['gradesTaught'][number]) => {
+    const has = learner.gradesTaught.includes(grade);
+    const next = has ? learner.gradesTaught.filter((g) => g !== grade) : [...learner.gradesTaught, grade];
+    onChange({ gradesTaught: GRADES.filter((g) => next.includes(g)) });
+  };
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold text-[#241C18]">Grades you teach</legend>
+      <p className="mt-1 text-xs text-[#6F635B]">Pick all that apply.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {GRADES.map((grade) => {
+          const on = learner.gradesTaught.includes(grade);
+          return (
+            <button key={grade} type="button" aria-pressed={on} onClick={() => toggle(grade)} className={chip(on)}>
+              {on && <Check className="h-3.5 w-3.5" aria-hidden="true" />} {grade === 'Other' ? 'Something else' : `Grade ${grade}`}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+export function TeacherGoalField({ learner, onChange }: FieldProps) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold text-[#241C18]">What you want from Promptly</legend>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {TEACHER_GOALS.map(({ id, label }) => (
+          <button key={id} type="button" aria-pressed={learner.teacherGoal === id} onClick={() => onChange({ teacherGoal: id })} className={card(learner.teacherGoal === id)}>
+            <span className="text-sm font-semibold text-[#241C18]">{label}</span>
           </button>
         ))}
       </div>
