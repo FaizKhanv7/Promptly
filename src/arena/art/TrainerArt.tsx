@@ -57,6 +57,21 @@ function Headgear({ id, color }: { id: string; color: string }) {
           <circle cx="54" cy="32" r="1.4" fill="#9DF4BE" />
         </g>
       );
+    case 'hat-rift':
+      return (
+        <g>
+          <Hair />
+          <path d="M33 36 H71 V31 H33 Z" fill="#3E3546" stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />
+          {[
+            [38, 22],
+            [52, 14],
+            [66, 22],
+          ].map(([x, top]) => (
+            <path key={x} d={`M${x - 5} 31 L${x} ${top} L${x + 5} 31 Z`} fill={color} stroke={OUT} strokeWidth="2" strokeLinejoin="round" />
+          ))}
+          <circle cx="52" cy="33.5" r="1.8" fill="#30E1B9" />
+        </g>
+      );
     case 'hat-jester':
       return (
         <g>

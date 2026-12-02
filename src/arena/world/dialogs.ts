@@ -2,11 +2,11 @@
 // Built fresh on every interaction from the current save, so what an NPC
 // says always reflects real progress.
 
-import { ENEMY_BY_ID } from '../data/enemies';
+import { ELITE, ENEMY_BY_ID } from '../data/enemies';
 import { QUESTS } from '../data/quests';
 import { SPECIES_BY_ID } from '../data/pets';
 import type { ArenaSave } from '../types';
-import { unlockHint } from '../lib/unlock';
+import { canElite, unlockHint } from '../lib/unlock';
 import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import { TIPS } from '../data/tips';
 import type { WorldEntity } from './map';
@@ -26,8 +26,8 @@ export type DialogNode = {
 type DialogCtx = {
   save: ArenaSave;
   go: (path: string) => void;
-  /** Stores the player's spot and heads into a fight. */
-  fight: (enemyId: string) => void;
+  /** Stores the player's spot and heads into a fight (an Elite rematch if asked). */
+  fight: (enemyId: string, elite?: boolean) => void;
   claimQuests: (ids: string[]) => { credits: number; xp: number };
   openChest: (id: string, credits: number) => void;
   markGuideMet: () => void;
@@ -76,13 +76,18 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
           : rescue && !owned
             ? ` Weaken it, then Calm it to rescue ${rescue.name}.`
             : '';
+    const elite = canElite(enemy, save.cleared);
+    const eliteNote = elite
+      ? ` Since the Warden fell, it can come back as an Elite: tougher, harder questions, ×${ELITE.credits} credits.${save.elitesCleared.includes(enemy.id) ? ' (Elite beaten.)' : ''}`
+      : '';
     return {
       speaker: enemy.name,
       portrait: 'enemy',
       enemyId: enemy.id,
-      text: `${enemy.tagline}${extra}${cleared ? ' (You’ve beaten it before.)' : ''}`,
+      text: `${enemy.tagline}${extra}${cleared ? ' (You’ve beaten it before.)' : ''}${eliteNote}`,
       choices: [
         { label: cleared ? 'Fight again' : 'Battle!', run: () => ctx.fight(enemy.id) },
+        ...(elite ? [{ label: 'Fight the Elite', run: () => ctx.fight(enemy.id, true) }] : []),
         { label: 'Not yet', run: () => null },
       ],
     };

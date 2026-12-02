@@ -75,6 +75,14 @@ import {
 } from './map';
 import type { Equipped } from '../types';
 
+type Daylight = 'day' | 'dusk' | 'night';
+/** Dusk from 5 pm, night from 8 pm until 6 am. */
+function daylightNow(): Daylight {
+  const h = new Date().getHours();
+  return h >= 20 || h < 6 ? 'night' : h >= 17 ? 'dusk' : 'day';
+}
+
+
 const POS_KEY = 'promptly-arena-pos-v1';
 const LEVEL_KEY = 'promptly-arena-lastlevel-v1';
 // Time per tile. Slower than a jog so the world feels walkable, not rushed.
@@ -576,6 +584,12 @@ function DockButton({ label, hint, onClick, hot = false, children }: { label: st
 export default function Overworld() {
   const navigate = useNavigate();
   const reduce = !!useReducedMotion();
+  // Real time of day, rechecked every few minutes so a long session drifts into dusk.
+  const [daylight, setDaylight] = useState(daylightNow);
+  useEffect(() => {
+    const id = window.setInterval(() => setDaylight(daylightNow()), 5 * 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   const { save, trainer, activePet, claimQuests, openChest, markGuideMet, activatePad, claimDaily, dailyReady, missionDoneToday } = useArena();
 
   const gates = useMemo<Gates>(
@@ -719,13 +733,13 @@ export default function Overworld() {
     setDialog(node);
   };
 
-  const startEncounter = (enemyId: string) => {
+  const startEncounter = (enemyId: string, elite = false) => {
     savePos();
     leavingRef.current = true;
     playSfx('encounter', save.sound);
     setDialog(null);
     setEncounter(enemyId);
-    navTimer.current = window.setTimeout(() => navigate(`/arena/battle/${enemyId}`), reduce ? 150 : 1350);
+    navTimer.current = window.setTimeout(() => navigate(`/arena/battle/${enemyId}${elite ? '?elite=1' : ''}`), reduce ? 150 : 1350);
   };
 
   const coinBurst = (p: { x: number; y: number }, n = 30) => {
@@ -1198,7 +1212,19 @@ export default function Overworld() {
       </div>
 
       {/* Ambient data bits (light: a dozen particles, no glow) */}
-      <FxCanvas ref={fxRef} reduce={reduce} ambient className="pointer-events-none absolute inset-0 z-[47] h-full w-full" />
+      <FxCanvas ref={fxRef} reduce={reduce} ambient fireflies={daylight !== 'day'} className="pointer-events-none absolute inset-0 z-[47] h-full w-full" />
+
+      {/* The Reach follows your clock: warm at dusk, cool and dim at night (never too dark to read). */}
+      {daylight !== 'day' && (
+        <div
+          className="pointer-events-none absolute inset-0 z-[45] transition-opacity duration-1000"
+          aria-hidden="true"
+          style={{
+            mixBlendMode: 'multiply',
+            background: daylight === 'dusk' ? 'linear-gradient(180deg, rgba(232,150,92,0.32), rgba(160,96,140,0.22))' : 'linear-gradient(180deg, rgba(46,58,120,0.42), rgba(30,40,90,0.34))',
+          }}
+        />
+      )}
 
       {/* Soft vignette: one static gradient */}
       <div className="pointer-events-none absolute inset-0 z-[46]" aria-hidden="true" style={{ background: 'radial-gradient(ellipse at 50% 46%, transparent 62%, rgba(10,40,28,0.26) 100%)' }} />

@@ -11,7 +11,7 @@ import { UI_FONT } from '../../lib/typography';
 
 export type Pt = { x: number; y: number };
 
-type Shape = 'dot' | 'star' | 'confetti' | 'smoke' | 'leaf' | 'glyph';
+type Shape = 'dot' | 'star' | 'confetti' | 'smoke' | 'leaf' | 'glyph' | 'firefly';
 type Particle = {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number; size: number; color: string; shape: Shape;
@@ -48,6 +48,8 @@ export type FxApi = {
   confetti: () => void;
   rise: (p: Pt, color: string, count?: number) => void;
   clear: () => void;
+  /** Hit-stop: hold every particle still for a few frames on a big impact. */
+  freeze: (ms: number) => void;
 };
 
 const CONFETTI = ['#E0A93B', '#42AF6C', '#D1693B', '#47BF75', '#8A5BB8', '#E27A9A', '#F2C94C'];
@@ -55,9 +57,10 @@ const LEAVES = ['#65E997', '#B2F6CD', '#50EC8B', '#FFFFFF'];
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 
-type Props = { reduce: boolean; ambient?: boolean; className?: string };
+/** fireflies: at dusk and at night the ambient layer adds slow, blinking lights. */
+type Props = { reduce: boolean; ambient?: boolean; fireflies?: boolean; className?: string };
 
-const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = false, className }, ref) {
+const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = false, fireflies = false, className }, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const parts = useRef<Particle[]>([]);
   const rings = useRef<Ring[]>([]);
@@ -68,7 +71,11 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
   const size = useRef({ w: 0, h: 0, dpr: 1 });
   const reduceRef = useRef(reduce);
   const ambientRef = useRef(ambient);
+  const firefliesRef = useRef(fireflies);
+  firefliesRef.current = fireflies;
+  const flyClock = useRef(0);
   const spawnClock = useRef(0);
+  const frozenUntil = useRef(0);
   reduceRef.current = reduce;
   ambientRef.current = ambient;
 
@@ -100,7 +107,8 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
       raf.current = requestAnimationFrame((t) => tick.current(t));
       return;
     }
-    const dt = Math.min(0.05, (now - last.current) / 1000);
+    // During hit-stop time stands still, but the frame is still drawn.
+    const dt = now < frozenUntil.current ? 0 : Math.min(0.05, (now - last.current) / 1000);
     last.current = now;
     const { w, h, dpr } = size.current;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -120,6 +128,19 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
           color: leaf ? pick(LEAVES) : '#CEFADF', shape: leaf ? 'leaf' : 'dot',
           rot: rnd(0, 6.28), vr: rnd(-1.4, 1.4), ambient: true,
         });
+      }
+      if (firefliesRef.current) {
+        flyClock.current += dt;
+        const flies = parts.current.filter((p) => p.shape === 'firefly').length;
+        if (flyClock.current > 0.5 && flies < 16) {
+          flyClock.current = 0;
+          add({
+            x: rnd(w * 0.04, w * 0.96), y: rnd(h * 0.15, h * 0.95),
+            life: rnd(6, 10), max: 10, size: rnd(1.8, 2.8),
+            color: pick(['#F6F2A0', '#D8F7A4', '#FFE9A8']), shape: 'firefly',
+            rot: rnd(0, 6.28), vr: rnd(0.4, 1.1), ambient: true,
+          });
+        }
       }
     }
 
@@ -215,6 +236,11 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
       p.vy += p.g * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (p.shape === 'firefly') {
+        // Lazy figure-eights rather than straight lines.
+        p.x += Math.cos(p.rot) * 14 * dt;
+        p.y += Math.sin(p.rot * 1.7) * 9 * dt;
+      }
       p.rot += p.vr * dt;
       p.size += p.grow * dt;
       const a = Math.max(0, Math.min(1, p.life / p.max, (p.max - p.life) * 6 + (p.ambient ? 0 : 1)));
@@ -223,7 +249,20 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       ctx.fillStyle = p.color;
-      if (p.shape === 'dot') {
+      if (p.shape === 'firefly') {
+        // Blinks on and off; the halo is a second, faint circle.
+        const blink = 0.25 + 0.75 * Math.max(0, Math.sin(p.life * 2.6 + p.vr * 5));
+        ctx.globalAlpha *= blink;
+        const ga = ctx.globalAlpha;
+        ctx.globalAlpha = ga * 0.22;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 4, 0, 6.283);
+        ctx.fill();
+        ctx.globalAlpha = ga;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, 6.283);
+        ctx.fill();
+      } else if (p.shape === 'dot') {
         // A soft halo drawn as a second, fainter circle: much cheaper than shadowBlur.
         const ga = ctx.globalAlpha;
         ctx.globalAlpha = ga * 0.28;
@@ -302,6 +341,10 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
   }, [ambient, reduce]);
 
   useImperativeHandle(ref, () => ({
+    freeze(ms) {
+      if (reduceRef.current) return;
+      frozenUntil.current = Math.max(frozenUntil.current, performance.now() + ms);
+    },
     burst(p, o) {
       if (reduceRef.current) return;
       const n = o.count ?? 18;

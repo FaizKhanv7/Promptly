@@ -7,11 +7,16 @@ export const SPELLS: Spell[] = [
 ];
 
 export const MAX_TOKENS = 6;
+
+/** Elite drifters, open once the Breach Warden falls: tougher, harder questions, bigger rewards. */
+export const ELITE = { hp: 1.5, attack: 1.35, credits: 2, xp: 1.5, crownAt: 5 } as const;
+export const ELITE_UNLOCK_ID = 'jargon-jester';
 export const RECHARGE_AMOUNT = 3;
 
 export const ENEMIES: Enemy[] = [
   {
     id: 'buzzword-blob',
+    signature: 'drain',
     zone: 'basics',
     kind: 'regular',
     name: 'Murk Blob',
@@ -26,6 +31,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'data-gremlin',
+    signature: 'guard',
     zone: 'basics',
     kind: 'regular',
     name: 'Scrap Crab',
@@ -40,6 +46,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'static-sprite',
+    signature: 'heavy',
     zone: 'basics',
     kind: 'regular',
     name: 'Static Wisp',
@@ -54,6 +61,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'jargon-jelly',
+    signature: 'heavy',
     zone: 'basics',
     kind: 'regular',
     name: 'Mire Jelly',
@@ -68,6 +76,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'cache-gremlin',
+    signature: 'guard',
     zone: 'basics',
     kind: 'regular',
     name: 'Rust Gremlin',
@@ -82,6 +91,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'noise-sprite',
+    signature: 'heavy',
     zone: 'basics',
     kind: 'regular',
     name: 'Hiss Serpent',
@@ -96,6 +106,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'bit-blob',
+    signature: 'guard',
     zone: 'basics',
     kind: 'regular',
     name: 'Shard Hopper',
@@ -109,6 +120,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'overflow-gremlin',
+    signature: 'heavy',
     zone: 'basics',
     kind: 'regular',
     name: 'Surge Bot',
@@ -122,6 +134,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'echo-sprite',
+    signature: 'drain',
     zone: 'basics',
     kind: 'regular',
     name: 'Echo Bat',
@@ -135,6 +148,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'token-thief',
+    pattern: ['strike', 'heavy', 'guard'],
     zone: 'basics',
     kind: 'miniboss',
     name: 'Charge Thief',
@@ -149,6 +163,7 @@ export const ENEMIES: Enemy[] = [
   },
   {
     id: 'jargon-jester',
+    pattern: ['strike', 'guard', 'heavy', 'strike', 'drain', 'heavy'],
     zone: 'basics',
     kind: 'boss',
     name: 'Breach Warden',

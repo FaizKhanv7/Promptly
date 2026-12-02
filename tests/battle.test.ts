@@ -131,3 +131,60 @@ test('a tank pet raises a shield that blocks the next hit', () => {
   assert.equal(state.playerHp, hp);
   assert.equal(state.shield, false);
 });
+
+// ── Enemy moves: every turn the enemy shows what it is about to do ──
+
+const withMoves = (over: Partial<Enemy>): BattleConfig => config({ enemy: { ...enemy, ...over } });
+
+test('a plain enemy only strikes; a signature comes every other turn; a pattern cycles', async () => {
+  const { moveFor } = await import('../src/arena/lib/battle.ts');
+  assert.equal(moveFor(initBattle(config())), 'strike');
+  const sig = initBattle(withMoves({ signature: 'drain' }));
+  assert.deepEqual([0, 1, 2, 3].map((n) => moveFor({ ...sig, turnCount: n })), ['strike', 'drain', 'strike', 'drain']);
+  const boss = initBattle(withMoves({ pattern: ['strike', 'heavy', 'guard'] }));
+  assert.deepEqual([0, 1, 2, 3].map((n) => moveFor({ ...boss, turnCount: n })), ['strike', 'heavy', 'guard', 'strike']);
+});
+
+test('heavy: a miss hits twice as hard, a right answer staggers for ×1.5', () => {
+  const heavy = initBattle(withMoves({ pattern: ['heavy'] }));
+  const missed = turn(heavy, SPARK, 1);
+  assert.equal(missed.playerHp, missed.playerMaxHp - 24);
+  const hit = battleReducer(battleReducer(heavy, { type: 'ask', intent: SPARK, served }), { type: 'answer', index: 0 });
+  assert.equal(hit.turn?.playerDamage, 18);
+  assert.ok(hit.turn?.bonuses.includes('Stagger ×1.5'));
+});
+
+test('guard: Pulse is halved, Nova breaks it, and a miss only grazes', () => {
+  const guard = initBattle(withMoves({ pattern: ['guard'] }));
+  const pulse = battleReducer(battleReducer(guard, { type: 'ask', intent: SPARK, served }), { type: 'answer', index: 0 });
+  assert.equal(pulse.turn?.playerDamage, 6);
+  assert.equal(pulse.turn?.guarded, true);
+  const nova = battleReducer(battleReducer(guard, { type: 'ask', intent: { kind: 'spell', spell: 'nova' }, served }), { type: 'answer', index: 0 });
+  assert.equal(nova.turn?.playerDamage, 47);
+  assert.equal(nova.turn?.guardBroken, true);
+  const missed = turn(guard, SPARK, 1);
+  assert.equal(missed.playerHp, missed.playerMaxHp - 6);
+});
+
+test('drain: a miss steals a charge and heals the enemy, never past full', () => {
+  const start = initBattle(withMoves({ signature: 'drain' }));
+  const fullMiss = turn({ ...start, turnCount: 1 }, SPARK, 1);
+  assert.equal(fullMiss.enemyHp, 60, 'no healing at full health');
+  assert.equal(fullMiss.tokens, start.tokens - 2, 'the Pulse charge, plus one stolen');
+  const hurt = turn(start, SPARK, 0); // strike turn: 60 -> 48, tokens 5 -> 4
+  const drained = battleReducer(battleReducer(hurt, { type: 'ask', intent: SPARK, served }), { type: 'answer', index: 1 });
+  assert.equal(drained.turn?.move, 'drain');
+  assert.equal(drained.turn?.enemyHeal, 6);
+  assert.equal(drained.enemyHp, 54);
+  assert.equal(drained.tokens, 2);
+});
+
+test('an Elite has more health, hits harder and asks harder questions', async () => {
+  const { difficultyFor } = await import('../src/arena/lib/battle.ts');
+  const elite = initBattle(config({ elite: true }));
+  assert.equal(elite.enemyMaxHp, 90);
+  assert.equal(turn(elite, SPARK, 1).playerHp, elite.playerMaxHp - 16);
+  assert.equal(difficultyFor(SPARK, elite), 'medium');
+  assert.equal(difficultyFor({ kind: 'spell', spell: 'nova' }, elite), 'hard');
+  assert.equal(difficultyFor({ kind: 'recharge' }, elite), 'easy');
+});

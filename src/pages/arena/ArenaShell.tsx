@@ -3,7 +3,8 @@ import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import { ArrowLeft, Coins, KeyRound, Maximize2, Minimize2, Music, Volume2, VolumeX } from 'lucide-react';
 import { ArenaProvider, useArena } from '../../arena/ArenaContext';
 import { isFullscreen, toggleFullscreen } from '../../arena/lib/fullscreen';
-import { setMusicMood, startMusic, stopMusic } from '../../arena/lib/music';
+import { setMusicMood, startMusic, stopMusic, type MusicMood } from '../../arena/lib/music';
+import { ENEMY_BY_ID } from '../../arena/data/enemies';
 
 const TABS = [
   { to: '/arena', label: 'World', end: true },
@@ -17,18 +18,22 @@ const iconBtn = 'px-btn flex h-9 w-9 items-center justify-center text-[#241C18]'
 
 function Frame() {
   const { save, trainer, toggleSound, toggleMusic } = useArena();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const inBattle = pathname.startsWith('/arena/battle');
   const isMap = pathname === '/arena' || pathname === '/arena/';
   const [fs, setFs] = useState(isFullscreen());
 
-  // Soundtrack: follows the Music toggle, calmer on the map and livelier in battle.
+  // Soundtrack: follows the Music toggle, calmer on the map, livelier in battle,
+  // and with drums against a boss, a mini-boss or an Elite.
+  const foe = inBattle ? ENEMY_BY_ID[pathname.split('/')[3] ?? ''] : undefined;
+  const elite = new URLSearchParams(search).get('elite') === '1';
+  const mood: MusicMood = !inBattle ? 'explore' : foe && (foe.kind !== 'regular' || elite) ? 'boss' : 'battle';
   useEffect(() => {
     if (save.music) {
-      startMusic(inBattle ? 'battle' : 'explore');
-      setMusicMood(inBattle ? 'battle' : 'explore');
+      startMusic(mood);
+      setMusicMood(mood);
     } else stopMusic();
-  }, [save.music, inBattle]);
+  }, [save.music, mood]);
   useEffect(() => () => stopMusic(), []);
 
   // A full-screen game shouldn't scroll the page behind it.

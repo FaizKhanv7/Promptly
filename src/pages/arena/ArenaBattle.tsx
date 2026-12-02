@@ -5,11 +5,11 @@
 // impacts, screen shake, floating numbers and the victory / defeat beats.
 
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import { Award, Music, Check, Coins, Flame, Gift, Heart, KeyRound, Lightbulb, LogOut, Maximize2, RotateCcw, Shield, Sparkles, Star, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Award, Music, Check, Coins, Crown, Droplets, Flame, Gift, Hammer, Heart, KeyRound, Lightbulb, LogOut, Maximize2, RotateCcw, Shield, ShieldHalf, Sparkles, Star, Swords, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { useArena, type BattleReward } from '../../arena/ArenaContext';
-import { ENEMY_BY_ID, MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../../arena/data/enemies';
+import { ELITE, ENEMY_BY_ID, MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../../arena/data/enemies';
 import { RARITY_STYLE, ROLE_INFO, SPECIES_BY_ID, stageOf } from '../../arena/data/pets';
 import { TOPICS } from '../../arena/data/topics';
 import { getSource } from '../../data/sources';
@@ -21,6 +21,7 @@ import {
   canCast,
   difficultyFor,
   initBattle,
+  moveFor,
   phaseOf,
   type BattleConfig,
   type BattleState,
@@ -30,7 +31,7 @@ import {
 import { pickQuestion } from '../../arena/lib/pick';
 import { playSfx } from '../../arena/lib/sfx';
 import { toggleFullscreen } from '../../arena/lib/fullscreen';
-import { unlockHint } from '../../arena/lib/unlock';
+import { canElite, unlockHint } from '../../arena/lib/unlock';
 import BattleBackdrop, { type Mood } from '../../arena/art/BattleBackdrop';
 import FxCanvas, { type FxApi, type Pt } from '../../arena/fx/FxCanvas';
 import MonsterArt from '../../arena/art/MonsterArt';
@@ -40,16 +41,19 @@ import { SPRITES_ON } from '../../arena/sprites/flag';
 import { SPRITES } from '../../arena/sprites/manifest';
 import { snapScale } from '../../arena/sprites/scale';
 import { Chip, btnPrimary, btnSecondary } from '../../arena/ui';
-import type { Enemy, SpellId } from '../../arena/types';
+import type { Enemy, EnemyMove, SpellId } from '../../arena/types';
 
 export default function ArenaBattle() {
   const { enemyId } = useParams();
+  const [params] = useSearchParams();
   const { save } = useArena();
   const [attempt, setAttempt] = useState(0);
   const enemy = enemyId ? ENEMY_BY_ID[enemyId] : undefined;
+  const elite = params.get('elite') === '1';
 
   if (!enemy || save.pets.length === 0 || unlockHint(enemy, save.cleared)) return <Navigate to="/arena" replace />;
-  return <Battle key={`${enemy.id}-${attempt}`} enemy={enemy} onRestart={() => setAttempt((a) => a + 1)} />;
+  if (elite && !canElite(enemy, save.cleared)) return <Navigate to="/arena" replace />;
+  return <Battle key={`${enemy.id}-${elite ? 'elite' : 'normal'}-${attempt}`} enemy={enemy} elite={elite} onRestart={() => setAttempt((a) => a + 1)} />;
 }
 
 const DIFF_LABEL = { easy: 'Easy question', medium: 'Medium question', hard: 'Hard question' } as const;
@@ -60,6 +64,15 @@ const SPELL_STYLE: Record<SpellId, { grad: string; glow: string; fx: string; Ico
   nova: { grad: 'linear-gradient(160deg,#84F1AE,#188F46)', glow: '#136E37', fx: '#188F46', Icon: Star },
 };
 
+/** What each enemy move means, shown before the player picks an ability. */
+const MOVE_INFO: Record<EnemyMove, { label: string; verb: string; tip: string; color: string; bg: string; Icon: typeof Zap }> = {
+  strike: { label: 'Strike', verb: 'strike', tip: 'A miss and it hits back.', color: '#4F443D', bg: '#EDE8E4', Icon: Swords },
+  heavy: { label: 'Heavy', verb: 'wind up a heavy blow', tip: 'A miss hits twice as hard. Answer right to stagger it for ×1.5.', color: '#9E3B2F', bg: '#FBE4DF', Icon: Hammer },
+  guard: { label: 'Guard', verb: 'guard', tip: 'Pulse and Arc do half damage; Nova breaks the guard. A miss only grazes you, so it’s a safe time to recharge.', color: '#2F5E8A', bg: '#E1EDF8', Icon: ShieldHalf },
+  drain: { label: 'Drain', verb: 'drain you', tip: 'A miss steals a charge and heals it. Pick a question you’re sure of.', color: '#6B3E96', bg: '#EFE5F8', Icon: Droplets },
+};
+const ELITE_AURA = 'radial-gradient(circle, rgba(138, 91, 184, 0.5), transparent 66%)';
+
 type Floater = { id: number; x: number; y: number; text: string; color: string; big?: boolean };
 
 // Turn timeline: answer -> the question shows right/wrong briefly and closes ->
@@ -69,7 +82,7 @@ const CARD_DELAY_MS = 450;
 
 /** How long the on-stage attack takes, so the explanation can wait for it. */
 function attackDuration(turn: TurnResult): number {
-  if (!turn.correct) return 1900;
+  if (!turn.correct) return turn.enemyHeal > 0 ? 2400 : 1900;
   if (turn.intent.kind === 'spell') {
     const base = turn.intent.spell === 'nova' ? 2300 : 1500;
     return base + (turn.assist?.startsWith('Pet strike') ? 900 : turn.assist ? 600 : 0);
@@ -112,7 +125,7 @@ function HpBar({ value, max, label, tall = false }: { value: number; max: number
   );
 }
 
-function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
+function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onRestart: () => void }) {
   const { save, activePet, trainer, finishBattle, toggleSound, toggleMusic } = useArena();
   const reduce = !!useReducedMotion();
 
@@ -124,7 +137,9 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
       petRole: species?.role ?? null,
       petTopic: species?.topic ?? null,
       trainerLevel: trainer.level,
-      rescueLocked: enemy.kind === 'regular' && !!enemy.rescueSpeciesId && !save.pets.some((p) => p.speciesId === enemy.rescueSpeciesId),
+      // An Elite is a rematch for rewards, never a rescue.
+      rescueLocked: !elite && enemy.kind === 'regular' && !!enemy.rescueSpeciesId && !save.pets.some((p) => p.speciesId === enemy.rescueSpeciesId),
+      elite,
     };
   });
   const [state, dispatch] = useReducer(battleReducer, cfg, initBattle);
@@ -152,6 +167,8 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
   const [showResult, setShowResult] = useState(false);
   const [intro, setIntro] = useState(true);
   const [ribbon, setRibbon] = useState<string | null>(null);
+  // Hit-stop: the struck sprite holds a white impact frame while the particles freeze.
+  const [impactOn, setImpactOn] = useState<'enemy' | 'player' | null>(null);
   // After an answer: reveal the result on the question card, hide the pop-up so the attack
   // is visible on the stage, then show the explanation card.
   const [fbStage, setFbStage] = useState<'reveal' | 'hidden' | 'card'>('card');
@@ -234,6 +251,10 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
   const mood: Mood = boss ? 'boss' : enemy.kind === 'miniboss' ? 'dusk' : 'day';
 
   const phase = phaseOf(state);
+  // The enemy's move for the coming answer: what the player is playing against.
+  const nextMove = moveFor(state);
+  const move = MOVE_INFO[nextMove];
+  const telegraph = !intro && (state.phase === 'menu' || state.phase === 'question');
   const aligning = canAlign(state);
   const species = petSnap ? SPECIES_BY_ID[petSnap.speciesId] : null;
   const rescueSpecies = enemy.rescueSpeciesId ? SPECIES_BY_ID[enemy.rescueSpeciesId] : null;
@@ -254,6 +275,16 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
     });
   };
   const doFlash = (color: string) => setFlash({ id: idRef.current++, color });
+  /** Freeze for a beat on contact, then let the shake go: the hit lands instead of sliding past. */
+  const impact = (target: 'enemy' | 'player', ms: number, shake: number, zoom = 0) => {
+    if (reduce) return;
+    fxRef.current?.freeze(ms);
+    setImpactOn(target);
+    later(ms, () => {
+      setImpactOn(null);
+      doShake(shake, zoom);
+    });
+  };
 
   const runTurnFx = (turn: TurnResult) => {
     const fx = fxRef.current;
@@ -294,6 +325,20 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
             later(160 + k * 170, () => addFloater({ x: enemyCenter.x + (k % 2 ? 1 : -1) * es * 0.32, y: enemyCenter.y - es * 0.55 - k * 26 }, `${b.split(' ')[0].toUpperCase()}!`, '#3EEA80')),
           );
           setShown((sh) => ({ ...sh, enemyHp: hpAfterMain }));
+          const top = { x: enemyCenter.x, y: enemyCenter.y - es * 0.95 };
+          if (turn.guarded) {
+            playSfx('clank', snd);
+            fx?.ring(enemyCenter, MOVE_INFO.guard.color, es * 0.55, 0.5);
+            later(80, () => addFloater(top, 'GUARDED', '#B9D6F2', true));
+          } else if (turn.guardBroken) {
+            playSfx('shatter', snd);
+            fx?.burst(enemyCenter, { color: ['#B9D6F2', '#fff', MOVE_INFO.guard.color], count: 36, speed: 420, size: 5, gravity: 420, life: 0.9, shape: 'confetti' });
+            fx?.ring(enemyCenter, '#B9D6F2', es * 0.7, 0.55);
+            later(80, () => addFloater(top, 'GUARD BREAK!', '#B9D6F2', true));
+          } else if (turn.move === 'heavy') {
+            playSfx('stagger', snd);
+            later(80, () => addFloater(top, 'STAGGERED!', '#F5B7A8', true));
+          }
         };
         let mainEnd = 800;
 
@@ -314,7 +359,8 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                 fx?.ring(aim, st.fx, last ? 140 : 70, 0.45);
                 playSfx('hit', snd);
                 hitEnemy(last ? 1 : 0.5);
-                doShake(last ? 6 : 3);
+                if (last) impact('enemy', 60, 6);
+                else doShake(3);
                 if (last) showDamage();
               });
             }),
@@ -335,7 +381,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
               fx?.bolt({ x: enemyCenter.x, y: -20 }, enemyCenter, '#DDFBE8');
               playSfx('hit', snd);
               hitEnemy(1.4);
-              doShake(10, 0.02);
+              impact('enemy', 80, 10, 0.02);
               doFlash('#F0FDF5');
               showDamage();
             });
@@ -359,7 +405,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
               later(240, () => fx?.ring(enemyCenter, st.fx, 380, 0.8));
               playSfx('boom', snd);
               hitEnemy(2.4);
-              doShake(18, 0.05);
+              impact('enemy', 130, 18, 0.05);
               doFlash('#F1E6FF');
               showDamage();
             });
@@ -433,10 +479,13 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
       fx?.burst(wand, { color: ['#8A8178', '#B9B1A6'], count: 14, speed: 90, size: 9, gravity: -20, life: 0.8, shape: 'smoke' });
       fx?.burst(wand, { color: ['#968A81', '#DCD4CE'], count: 8, speed: 140, size: 3.5, gravity: 120, life: 0.6 });
       later(320, () => setCasting(false));
+      const heavy = turn.move === 'heavy';
+      const graze = turn.move === 'guard';
       later(380, () => {
         setCharging(true);
-        playSfx('cast', snd);
-        fx?.converge(enemyCenter, '#968A81', 24, es * 0.62, 0.5);
+        playSfx(heavy ? 'windup' : 'cast', snd);
+        fx?.converge(enemyCenter, heavy ? MOVE_INFO.heavy.color : '#968A81', heavy ? 40 : 24, es * (heavy ? 0.8 : 0.62), 0.5);
+        if (heavy) fx?.ring(enemyCenter, MOVE_INFO.heavy.color, es * 0.6, 0.5);
       });
       later(900, () => {
         setCharging(false);
@@ -453,19 +502,34 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
           fx?.burst(trainerCenter, { color: ['#BBF7D2', '#fff'], count: 26, speed: 260, size: 4.5, gravity: 0 });
           addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, 'Blocked!', '#BBF7D2', true);
         } else {
-          playSfx('boom', snd);
-          fx?.burst(trainerCenter, { color: ['#968A81', '#DCD4CE', '#fff'], count: 18, speed: 380, size: 3.5, gravity: 200, angle: -0.7, spread: 0.9 });
-          fx?.burst(trainerCenter, { color: ['#968A81', '#fff'], count: 12, speed: 260, size: 3.5, gravity: 120, life: 0.8 });
-          fx?.ring(trainerCenter, '#968A81', 140, 0.5);
-          later(130, () => fx?.ring(trainerCenter, '#DCD4CE', 220, 0.6));
+          const hue = heavy ? MOVE_INFO.heavy.color : '#968A81';
+          playSfx(heavy ? 'slam' : graze ? 'clank' : 'boom', snd);
+          fx?.burst(trainerCenter, { color: [hue, '#DCD4CE', '#fff'], count: heavy ? 34 : graze ? 8 : 18, speed: heavy ? 480 : 380, size: 3.5, gravity: 200, angle: -0.7, spread: 0.9 });
+          fx?.burst(trainerCenter, { color: [hue, '#fff'], count: heavy ? 20 : 12, speed: 260, size: 3.5, gravity: 120, life: 0.8 });
+          fx?.ring(trainerCenter, hue, heavy ? 190 : 140, 0.5);
+          if (!graze) later(130, () => fx?.ring(trainerCenter, '#DCD4CE', heavy ? 300 : 220, 0.6));
           setHurtPlayer(true);
           later(450, () => setHurtPlayer(false));
-          doShake(13, 0.02);
-          doFlash('#968A81');
-          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, `-${turn.enemyDamage}`, '#968A81', true);
+          impact('player', heavy ? 140 : graze ? 40 : 70, heavy ? 22 : graze ? 5 : 13, heavy ? 0.04 : 0.02);
+          doFlash(heavy ? '#E8A595' : '#968A81');
+          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, `-${turn.enemyDamage}`, hue, !graze);
+          if (graze) later(140, () => addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.75 }, 'Graze', '#DCD4CE'));
         }
         setShown((sh) => ({ ...sh, playerHp: state.playerHp }));
       });
+      // Drain: a stream of charge flows from the trainer back into the enemy.
+      if (turn.move === 'drain' && (turn.enemyHeal > 0 || turn.tokenLoss > 0)) {
+        later(1650, () => {
+          playSfx('drain', snd);
+          fx?.beam(trainerCenter, enemyCenter, MOVE_INFO.drain.color, 0.5, 10);
+          fx?.converge(enemyCenter, '#C9A8EA', 26, es * 0.5, 0.5);
+          later(450, () => {
+            fx?.rise(enemyCenter, '#C9A8EA', 18);
+            if (turn.enemyHeal > 0) addFloater({ x: enemyCenter.x, y: enemyCenter.y - es * 0.5 }, `+${turn.enemyHeal}`, '#C9A8EA', true);
+            setShown((sh) => ({ ...sh, enemyHp: state.enemyHp }));
+          });
+        });
+      }
       if (turn.tokenLoss > 0) later(1500, () => addFloater({ x: scene.w * 0.5, y: U * 0.2 }, 'Charge stolen!', '#DCD4CE'));
     }
   };
@@ -494,7 +558,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
 
   // Intro banner
   useEffect(() => {
-    playSfx('encounter', save.sound);
+    playSfx(elite ? 'elite' : 'encounter', save.sound);
     const id = window.setTimeout(() => setIntro(false), reduce ? 600 : 1700);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -506,7 +570,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
       finished.current = true;
       setShown({ enemyHp: state.enemyHp, playerHp: state.playerHp });
       setReward(
-        finishBattle({ enemyId: enemy.id, won: state.phase === 'won', rescued: state.rescued, history: state.history, askedIds: state.asked }),
+        finishBattle({ enemyId: enemy.id, won: state.phase === 'won', rescued: state.rescued, history: state.history, askedIds: state.asked, elite }),
       );
       const fx = fxRef.current;
       if (state.phase === 'won') {
@@ -602,15 +666,45 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
               <motion.div key={`knock-${knock.n}`} className={`h-full w-full ${state.phase === 'lost' || hurtEnemy ? '' : 'arena-breathe'}`} animate={knock.n > 0 && !reduce ? { x: [0, knock.power, knock.power * 0.25, 0], rotate: [0, knock.power * 0.1, -knock.power * 0.03, 0], scale: [1, 1.05, 0.98, 1] } : { x: 0, rotate: 0, scale: 1 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
                 {phase === 3 && !reduce && <div className="arena-aura absolute inset-[-8%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(150, 138, 129,0.55), transparent 65%)' }} />}
                 {boss && !reduce && <div className="arena-aura absolute inset-[-12%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(62, 234, 128,0.45), transparent 66%)' }} />}
+                {elite && !reduce && <div className="arena-aura absolute inset-[-14%] rounded-full" style={{ background: ELITE_AURA }} />}
+                {telegraph && nextMove === 'heavy' && !reduce && <div className="arena-telegraph absolute inset-[-10%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(192, 80, 77, 0.55), transparent 64%)' }} />}
                 {charging && !reduce && <div className="absolute inset-[-16%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(150, 138, 129,0.6), transparent 66%)' }} />}
                 {charging && !reduce && (
                   <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: [0, 1.3, 1], y: 0 }} className="absolute left-1/2 -top-[6%] -translate-x-1/2 rounded-full border border-black/10 bg-[#968A81] px-3 text-2xl font-semibold text-[#FFFFFF]" aria-hidden="true">!</motion.span>
                 )}
-                <MonsterArt enemyId={enemy.id} size={es} hurt={hurtEnemy} attacking={charging || lunging} />
+                <div className="h-full w-full" style={impactOn === 'enemy' ? { filter: 'brightness(0) invert(1)' } : undefined}>
+                  <MonsterArt enemyId={enemy.id} size={es} hurt={hurtEnemy} attacking={charging || lunging} />
+                </div>
+                {telegraph && nextMove === 'guard' && (
+                  <div className="arena-guard pointer-events-none absolute inset-[4%] rounded-[45%] border-[3px]" style={{ borderColor: '#7FB0DE', background: 'radial-gradient(circle, rgba(127,176,222,0.05) 50%, rgba(127,176,222,0.35))', boxShadow: '0 0 24px rgba(127,176,222,0.6)' }} aria-hidden="true" />
+                )}
               </motion.div>
             </motion.div>
           </motion.div>
         </div>
+
+        {/* What the enemy is about to do */}
+        <AnimatePresence>
+          {telegraph && (
+            <motion.div
+              key={`intent-${state.turnCount}`}
+              className="pointer-events-none absolute z-[43]"
+              style={{ left: enemyFeet.x - es * 0.5, top: enemyFeet.y - es * 0.8 }}
+              initial={reduce ? false : { y: 12, opacity: 0, scale: 0.6 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+              aria-hidden="true"
+            >
+              {/* The pulse lives on the inner pill so it can't undo the outer offset. */}
+              <div className="-translate-x-full">
+                <span className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-base font-semibold shadow-[0_6px_18px_-8px_rgba(0,0,0,0.6)] ${nextMove === 'heavy' && !reduce ? 'arena-telegraph' : ''}`} style={{ background: move.bg, borderColor: move.color, color: move.color }}>
+                  <move.Icon className="h-4 w-4" /> {move.label}
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Trainer */}
         <div className="absolute" style={{ left: trainerFeet.x, top: trainerFeet.y, width: tw, height: th, transform: 'translate(-50%, -96%)' }}>
@@ -621,7 +715,9 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
             initial={reduce ? false : { x: -scene.w * 0.3, opacity: 0 }}
           >
             <div className={`${hurtPlayer ? 'brightness-150 saturate-50' : ''} ${state.phase === 'lost' ? 'grayscale' : 'arena-breathe'}`}>
-              <TrainerArt equipped={save.equipped} size={tw} casting={casting} hurt={hurtPlayer} />
+              <div style={impactOn === 'player' ? { filter: 'brightness(0) invert(1)' } : undefined}>
+                <TrainerArt equipped={save.equipped} size={tw} casting={casting} hurt={hurtPlayer} />
+              </div>
             </div>
           </motion.div>
         </div>
@@ -723,15 +819,23 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
               <span className="truncate">{enemy.name}</span>
               {boss && <Chip color="#4F443D" bg="#EDE8E4">Boss</Chip>}
               {enemy.kind === 'miniboss' && <Chip color="#0F5230" bg="#EBDFF7">Mini-boss</Chip>}
+              {elite && <Chip color="#4B2A6B" bg="#EFE5F8">Elite</Chip>}
             </span>
             <span className="text-xs font-bold text-[#615448]">{shown.enemyHp} / {state.enemyMaxHp}</span>
           </div>
           <div className="mt-1.5"><HpBar value={shown.enemyHp} max={state.enemyMaxHp} label={`${enemy.name} health`} tall /></div>
           <p className="mt-1 text-[11px] font-semibold text-[#615448]">Weak to: {TOPICS[enemy.weakness].label}</p>
+          {state.phase !== 'won' && state.phase !== 'lost' && (
+            <p className="mt-1.5 hidden items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold sm:flex" style={{ background: move.bg, color: move.color }}>
+              <move.Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Next move: {move.label}</span>
+              {enemy.pattern && <span className="ml-auto font-medium opacity-80">then {MOVE_INFO[enemy.pattern[(state.turnCount + 1) % enemy.pattern.length]].label}</span>}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="absolute right-3 top-[7.5rem] z-[52] flex gap-2 sm:top-[8.5rem]">
+      <div className="absolute right-3 top-[9.5rem] z-[52] flex gap-2 sm:top-[10.25rem]">
         <button type="button" onClick={toggleSound} aria-pressed={save.sound} aria-label={save.sound ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on'} className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-[#FFFFFF]/95 hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#136E37]">
           {save.sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
         </button>
@@ -763,7 +867,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
         {intro && (
           <motion.div key="intro" initial={{ x: '-110%' }} animate={{ x: 0 }} exit={{ x: '110%' }} transition={{ type: 'spring', stiffness: 160, damping: 20 }} className="pointer-events-none absolute inset-x-0 top-[30%] z-[53] flex justify-center">
             <span className="w-full bg-gradient-to-r from-transparent via-[#241C18]/85 to-transparent py-4 text-center text-3xl font-semibold text-[#FFFFFF] sm:text-5xl" style={{ textShadow: '0 3px 0 #4F443D' }}>
-              A wild {enemy.name} appears!
+              {elite ? `An Elite ${enemy.name} appears!` : `A wild ${enemy.name} appears!`}
             </span>
           </motion.div>
         )}
@@ -788,6 +892,12 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                   <h2 className="text-lg font-semibold text-[#241C18]">Choose an ability</h2>
                   <p className="text-xs font-bold text-[#615448]">Charge: {state.tokens} / {MAX_TOKENS}</p>
                 </div>
+                {nextMove !== 'strike' && (
+                  <p className="mt-2 flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-semibold" style={{ background: move.bg, color: move.color }}>
+                    <move.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{enemy.name} is about to {move.verb}. {move.tip}</span>
+                  </p>
+                )}
                 {save.battlesPlayed === 0 && <p className="mt-1 hidden text-sm text-[#615448] sm:block">Pick one, then answer the question to charge it. A right answer hits; a wrong one fizzles and {enemy.name} hits back.</p>}
                 {cfg.rescueLocked && !aligning && rescueSpecies && (
                   <p className="mt-3 rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-[#136E37]">This drifter can’t be knocked out yet. Weaken it, then Calm it to rescue {rescueSpecies.name}.</p>
@@ -824,6 +934,14 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                         </span>
                         <span className="mt-1 hidden text-xs font-semibold text-[#241C18] sm:block">{spell.blurb}</span>
                         {!ok && <span className="mt-1 block text-xs font-semibold text-[#4F443D]">Not enough charge</span>}
+                        {ok && nextMove === 'guard' && (
+                          <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: MOVE_INFO.guard.bg, color: MOVE_INFO.guard.color }}>
+                            {spell.id === 'nova' ? 'Breaks guard ×1.3' : 'Guarded ×0.5'}
+                          </span>
+                        )}
+                        {ok && nextMove === 'heavy' && (
+                          <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: MOVE_INFO.heavy.bg, color: MOVE_INFO.heavy.color }}>Stagger ×1.5</span>
+                        )}
                       </button>
                     );
                   })}
@@ -831,7 +949,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
 
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button type="button" className={btnSecondary} disabled={state.tokens >= MAX_TOKENS} aria-keyshortcuts="4" data-autofocus={SPELLS.every((sp) => !canCast(state, sp.id)) && !aligning ? '' : undefined} onClick={() => act({ kind: 'recharge' })}>
-                    <Zap className="h-4 w-4" aria-hidden="true" /> 4. Recharge (+{RECHARGE_AMOUNT} charge)
+                    <Zap className="h-4 w-4" aria-hidden="true" /> 4. Recharge (+{RECHARGE_AMOUNT} charge){nextMove === 'guard' ? ' · safe now' : ''}
                   </button>
                   {aligning && rescueSpecies && (
                     <button type="button" className={btnPrimary} aria-keyshortcuts="5" data-autofocus="" onClick={() => act({ kind: 'align' })}>
@@ -925,6 +1043,7 @@ function Battle({ enemy, onRestart }: { enemy: Enemy; onRestart: () => void }) {
                 {state.turn.bonuses.length > 0 && <p className="mt-1 text-sm font-bold text-[#136E37]">{state.turn.bonuses.join(' · ')}</p>}
                 {state.turn.assist && <p className="mt-0.5 text-sm font-bold text-[#0F5230]">{state.turn.assist}</p>}
                 {state.turn.tokenLoss > 0 && <p className="mt-0.5 text-sm font-bold text-[#4F443D]">{enemy.name} stole a charge!</p>}
+                {state.turn.enemyHeal > 0 && <p className="mt-0.5 text-sm font-bold" style={{ color: MOVE_INFO.drain.color }}>It drained {state.turn.enemyHeal} health back.</p>}
                 <div className="mt-3 rounded-2xl border border-black/10 bg-[#F6FCF8] p-3.5">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#615448]">Correct answer</p>
                   <p className="mt-0.5 text-sm font-bold text-[#136E37]">{state.served.q.choices[state.served.q.correctIndex]}</p>
@@ -983,9 +1102,14 @@ function feedbackHeadline(state: BattleState, enemy: Enemy): string {
     if (t.rescued) return `Calmed! ${enemy.name} is corrupted no more.`;
     if (t.alignStep) return `Good. ${t.alignStep} of ${ALIGN_STEPS}: one more to go.`;
     if (t.intent.kind === 'recharge') return `Recharged +${t.tokenGain} charge.`;
+    if (t.guardBroken) return `Guard broken! ${t.playerDamage} damage.`;
+    if (t.guarded) return `Guarded: only ${t.playerDamage} damage. Nova breaks a guard.`;
+    if (t.move === 'heavy') return `Staggered it mid-swing! ${t.playerDamage} damage.`;
     return `Direct hit! ${t.playerDamage} damage.`;
   }
   if (t.blocked) return `Wrong, but your shield blocked ${enemy.name}’s hit.`;
+  if (t.move === 'heavy') return `It was winding up: ${enemy.name} slams you for ${t.enemyDamage}.`;
+  if (t.move === 'guard') return `Your ability fizzled, but ${enemy.name} was guarding: only ${t.enemyDamage} damage.`;
   return `Your ability fizzled. ${enemy.name} hits you for ${t.enemyDamage}.`;
 }
 
@@ -1051,7 +1175,8 @@ function ResultPanel({ state, enemy, reward, onRestart }: { state: BattleState; 
       {reward && (
         <ul className="mt-5 grid gap-2 sm:grid-cols-2">
           {[
-            { show: true, node: <><Coins className="h-4 w-4" aria-hidden="true" /> +{reward.credits} credits{reward.firstClear ? '' : ' (replay)'}</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
+            { show: true, node: <><Coins className="h-4 w-4" aria-hidden="true" /> +{reward.credits} credits{reward.elite ? ` (Elite ×${ELITE.credits})` : reward.firstClear ? '' : ' (replay)'}</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
+            { show: reward.elite, node: <><Crown className="h-4 w-4" aria-hidden="true" /> Elites beaten: {reward.eliteCount}{reward.eliteCount < ELITE.crownAt ? ` / ${ELITE.crownAt} for the Rift Crown` : ''}</>, cls: 'bg-[#EFE5F8] text-[#4B2A6B]' },
             { show: reward.chest > 0, node: <><Gift className="h-4 w-4" aria-hidden="true" /> Chest: +{reward.chest} credits</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
             { show: true, node: <>+{reward.xp} Arena XP</>, cls: 'bg-[#DDFBE8] text-[#136E37]' },
             { show: !!reward.petName, node: <>{reward.petName} +{reward.petXp} XP{reward.petLeveledUp ? ' · Level up!' : ''}</>, cls: 'bg-[#EBDFF7] text-[#0F5230]' },

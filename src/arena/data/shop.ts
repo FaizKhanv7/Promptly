@@ -7,6 +7,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'hat-beanie', slot: 'hat', name: 'Scout Beanie', price: 45, color: '#317F4F' },
   { id: 'hat-hood', slot: 'hat', name: 'Shadow Hood', price: 120, color: '#2A603F' },
   { id: 'hat-jester', slot: 'hat', name: 'Warden’s Crest', price: 0, color: '#C0504D', dropOnly: true },
+  { id: 'hat-rift', slot: 'hat', name: 'Rift Crown', price: 0, color: '#8A5BB8', dropOnly: true },
   // Robes
   { id: 'robe-sage', slot: 'robe', name: 'Green Jacket', price: 0, color: '#42AF6C' },
   { id: 'robe-plum', slot: 'robe', name: 'Plum Jacket', price: 50, color: '#8A5B9E' },
@@ -24,3 +25,6 @@ export const ITEM_BY_ID: Record<string, ShopItem> = Object.fromEntries(SHOP_ITEM
 
 export const DEFAULT_OWNED = ['hat-pointy', 'robe-sage', 'wand-amber'];
 export const DEFAULT_EQUIPPED: Equipped = { hat: 'hat-pointy', robe: 'robe-sage', wand: 'wand-amber' };
+
+/** Earned by beating five different Elite drifters. */
+export const ELITE_CROWN_ID = 'hat-rift';

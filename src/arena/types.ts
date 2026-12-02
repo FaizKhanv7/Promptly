@@ -64,6 +64,15 @@ export type OwnedPet = {
 
 type EnemyKind = 'regular' | 'miniboss' | 'boss';
 
+/**
+ * What an enemy does on a turn, shown to the player before they choose:
+ *   strike  hits back if you answer wrong.
+ *   heavy   winds up: a wrong answer hits twice as hard, a right one staggers it.
+ *   guard   braces: Pulse and Arc do half damage, Nova breaks the guard; a miss only grazes you.
+ *   drain   a wrong answer also steals a charge and heals it.
+ */
+export type EnemyMove = 'strike' | 'heavy' | 'guard' | 'drain';
+
 export type Enemy = {
   id: string;
   zone: ZoneId;
@@ -83,6 +92,10 @@ export type Enemy = {
   /** Cosmetic item id guaranteed on the first clear. */
   dropItemId?: string;
   gimmick?: string;
+  /** A regular enemy's signature move, used every other turn. Without one it only strikes. */
+  signature?: EnemyMove;
+  /** Bosses and mini-bosses: a fixed cycle of moves the player can learn. */
+  pattern?: EnemyMove[];
 };
 
 export type ShopSlot = 'hat' | 'robe' | 'wand';
@@ -128,4 +141,6 @@ export type ArenaSave = {
   /** Terminal id -> day its Signal Mission reward was last paid. */
   missions: Record<string, string>;
   music: boolean;
+  /** Regular drifters beaten as Elites (after the Breach Warden falls). */
+  elitesCleared: string[];
 };

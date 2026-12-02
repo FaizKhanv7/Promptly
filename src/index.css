@@ -607,9 +607,22 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
 }
 .arena-aura { animation: arena-aura 2.4s ease-in-out infinite; }
 
+/* Enemy telegraphs: a heavy wind-up throbs fast; a guard shell shimmers. */
+@keyframes arena-telegraph {
+  0%, 100% { opacity: 0.55; transform: scale(0.97); }
+  50% { opacity: 1; transform: scale(1.07); }
+}
+.arena-telegraph { animation: arena-telegraph 0.7s ease-in-out infinite; }
+@keyframes arena-guard {
+  0%, 100% { opacity: 0.7; filter: brightness(1); }
+  50% { opacity: 1; filter: brightness(1.25); }
+}
+.arena-guard { animation: arena-guard 1.6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .arena-sway, .arena-tuft, .arena-breathe, .arena-walk, .arena-hop, .arena-cloud,
-  .arena-cloudshadow, .arena-rays, .arena-pulse, .arena-twinkle, .arena-smoke, .arena-float, .arena-aura {
+  .arena-cloudshadow, .arena-rays, .arena-pulse, .arena-twinkle, .arena-smoke, .arena-float, .arena-aura,
+  .arena-telegraph, .arena-guard {
     animation: none;
   }
 }

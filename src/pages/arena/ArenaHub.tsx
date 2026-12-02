@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Check, KeyRound, Lock, Swords } from 'lucide-react';
+import { Check, Crown, KeyRound, Lock, Swords } from 'lucide-react';
 import { useArena } from '../../arena/ArenaContext';
 import { ENEMIES } from '../../arena/data/enemies';
 import { ROLE_INFO, SPECIES_BY_ID, STARTER_IDS, petDisplayName, stageOf, xpForLevel, MAX_PET_LEVEL } from '../../arena/data/pets';
 import { TOPICS, ZONES } from '../../arena/data/topics';
-import { unlockHint } from '../../arena/lib/unlock';
+import { canElite, unlockHint } from '../../arena/lib/unlock';
 import PetArt from '../../arena/art/PetArt';
 import MonsterArt from '../../arena/art/MonsterArt';
 import TrainerArt from '../../arena/art/TrainerArt';
@@ -257,10 +257,18 @@ export function ListView() {
                           <Lock className="h-4 w-4" aria-hidden="true" /> {locked}
                         </span>
                       ) : (
-                        <Link to={`/arena/battle/${enemy.id}`} className={cleared ? btnSecondary : btnPrimary}>
-                          <Swords className="h-4 w-4" aria-hidden="true" />
-                          {cleared ? 'Fight again' : 'Battle'}
-                        </Link>
+                        <span className="flex flex-wrap gap-2">
+                          <Link to={`/arena/battle/${enemy.id}`} className={cleared ? btnSecondary : btnPrimary}>
+                            <Swords className="h-4 w-4" aria-hidden="true" />
+                            {cleared ? 'Fight again' : 'Battle'}
+                          </Link>
+                          {canElite(enemy, save.cleared) && (
+                            <Link to={`/arena/battle/${enemy.id}?elite=1`} className={btnPrimary}>
+                              <Crown className="h-4 w-4" aria-hidden="true" />
+                              {save.elitesCleared.includes(enemy.id) ? 'Elite again' : 'Elite'}
+                            </Link>
+                          )}
+                        </span>
                       )}
                     </div>
                   </div>

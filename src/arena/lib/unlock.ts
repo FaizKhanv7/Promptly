@@ -1,4 +1,4 @@
-import { ENEMIES } from '../data/enemies';
+import { ELITE_UNLOCK_ID, ENEMIES } from '../data/enemies';
 import type { Enemy } from '../types';
 
 /** How many regular glitches must be debugged before the mini-boss gate opens. */
@@ -20,4 +20,9 @@ export function unlockHint(enemy: Enemy, cleared: string[]): string | null {
     return mini && !cleared.includes(mini.id) ? `Defeat ${mini.name} first` : null;
   }
   return null;
+}
+
+/** Once the Breach Warden falls, every regular drifter you've beaten can be re-fought as an Elite. */
+export function canElite(enemy: Enemy, cleared: string[]): boolean {
+  return enemy.kind === 'regular' && cleared.includes(ELITE_UNLOCK_ID) && cleared.includes(enemy.id);
 }
