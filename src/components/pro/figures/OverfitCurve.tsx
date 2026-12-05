@@ -83,7 +83,7 @@ export default function OverfitCurve() {
               </div>
             ))}
           </div>
-          <p className="mt-1 flex justify-between text-[10px] text-[var(--pro-text-subtle)]"><span>1</span><span>gray: train · green: test</span><span>9</span></p>
+          <p className="mt-1 flex justify-between text-xs text-[var(--pro-text-subtle)]"><span>1</span><span>gray: train · green: test</span><span>9</span></p>
         </div>
       </div>
     </Figure>

@@ -40,7 +40,7 @@ const STEP_OF = (b: B): StepId =>
 const DONE_AT: Record<StepId, B> = { article: 'done1', flashcards: 'finished', video: 'watched', game: 'quiz', quiz: 'mastered' };
 
 const choiceClass = (right: boolean, show: boolean) =>
-  `flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs leading-snug transition-colors sm:text-sm ${show && right ? 'border-emerald-400/40 bg-emerald-400/10 text-[#136E37]' : 'border-white/10 text-white/70'}`;
+  `flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs leading-snug transition-colors sm:text-sm ${show && right ? 'border-emerald-400/40 bg-emerald-400/10 text-brand-deep' : 'border-white/10 text-white/70'}`;
 
 /**
  * A lesson in AI Fundamentals, played by a cursor through all five steps on
@@ -73,14 +73,14 @@ export default function ModulesDemo() {
 
   return (
     <DemoWindow path="modules / ai-fundamentals">
-      <div ref={root} className="relative h-[440px] overflow-hidden bg-white px-4 pt-4 text-[#241C18] sm:h-[420px] sm:px-7 sm:pt-5">
-        <div className="flex items-center gap-3 border-b border-[#EEF1EF] pb-3">
+      <div ref={root} className="relative h-[440px] overflow-hidden bg-white px-4 pt-4 text-ink sm:h-[420px] sm:px-7 sm:pt-5">
+        <div className="flex items-center gap-3 border-b border-edge pb-3">
           <Brain className="h-4 w-4 shrink-0 text-sky-300" strokeWidth={1.5} />
           <div>
-            <p className="text-lg font-semibold text-[#241C18] sm:text-xl">{MOD.title}</p>
-            <p className="text-xs text-[#5B4F45]">{MOD.tagline}</p>
+            <p className="text-lg font-semibold text-ink sm:text-xl">{MOD.title}</p>
+            <p className="text-xs text-ink-body">{MOD.tagline}</p>
           </div>
-          <span className="ml-auto rounded-full bg-[#F0FDF5] px-2.5 py-1 text-xs font-medium text-[#136E37] md:hidden">{STEP_LABELS[step]}</span>
+          <span className="ml-auto rounded-full bg-[#F0FDF5] px-2.5 py-1 text-xs font-medium text-brand-deep md:hidden">{STEP_LABELS[step]}</span>
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-7">
@@ -100,11 +100,11 @@ export default function ModulesDemo() {
           <div key={step} className="td-scene min-w-0 flex-1">
             {step === 'article' && (
               <div>
-                <h2 className="mb-1.5 text-lg font-semibold text-[#241C18] sm:text-xl">{SECTION.heading}</h2>
-                <p className="line-clamp-1 text-sm text-[#5B4F45] sm:line-clamp-2">{SECTION.paragraphs[0]}</p>
+                <h2 className="mb-1.5 text-lg font-semibold text-ink sm:text-xl">{SECTION.heading}</h2>
+                <p className="line-clamp-1 text-sm text-ink-body sm:line-clamp-2">{SECTION.paragraphs[0]}</p>
                 <div className="my-3 border-l-2 border-[#1FB85A] pl-3 sm:pl-4">
-                  <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-[#136E37]"><HelpCircle className="h-3.5 w-3.5" /> Quick check</div>
-                  <p className="mb-2 text-sm font-normal text-[#241C18]">{CHECK.prompt}</p>
+                  <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-brand-deep"><HelpCircle className="h-3.5 w-3.5" /> Quick check</div>
+                  <p className="mb-2 text-sm font-normal text-ink">{CHECK.prompt}</p>
                   <div className="grid gap-1.5 lg:grid-cols-2">
                     {CHECK.choices.map((c, i) => {
                       const right = i === CHECK.correctIndex;
@@ -117,7 +117,7 @@ export default function ModulesDemo() {
                     })}
                   </div>
                 </div>
-                <span ref={set('done')} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium sm:text-sm ${at('done1') ? 'bg-[#DDFBE8] text-[#136E37]' : 'keep-white bg-[#241814] text-white'}`}>
+                <span ref={set('done')} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium sm:text-sm ${at('done1') ? 'bg-[#DDFBE8] text-brand-deep' : 'keep-white bg-[#241814] text-white'}`}>
                   {at('done1') ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                   {at('done1') ? 'Article complete' : 'Finish and go to Flashcards'}
                   {!at('done1') && <ArrowRight className="h-3.5 w-3.5" />}
@@ -127,7 +127,7 @@ export default function ModulesDemo() {
 
             {step === 'flashcards' && (
               <div className="max-w-xl">
-                <p className="mb-3 text-xs text-[#5B4F45]">Card {CARDS.length} of {CARDS.length}</p>
+                <p className="mb-3 text-xs text-ink-body">Card {CARDS.length} of {CARDS.length}</p>
                 <div ref={set('card')} className={`md-card h-44 w-full ${at('flipped') ? 'is-flipped' : ''}`}>
                   <div className="md-face liquid-glass flex flex-col items-center justify-center rounded-2xl px-8 pb-10 pt-8 text-center">
                     <p className="mb-4 text-xs uppercase tracking-widest text-white/30">Term</p>
@@ -150,8 +150,8 @@ export default function ModulesDemo() {
 
             {step === 'video' && (
               <div className="max-w-3xl">
-                <h2 className="mb-1 text-lg font-semibold text-[#241C18]">{MOD.steps.video.title}</h2>
-                <p className="mb-3 line-clamp-1 text-sm text-[#5B4F45]">{MOD.steps.video.description}</p>
+                <h2 className="mb-1 text-lg font-semibold text-ink">{MOD.steps.video.title}</h2>
+                <p className="mb-3 line-clamp-1 text-sm text-ink-body">{MOD.steps.video.description}</p>
                 <div className="liquid-glass relative h-40 w-full overflow-hidden rounded-2xl sm:h-44">
                   {MOD.steps.video.embedUrl && <img src={MOD.steps.video.embedUrl.replace(/\.mp4$/i, '.jpg')} alt="" className="absolute inset-0 h-full w-full object-cover" />}
                   <span ref={set('play')} className={`keep-white absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition-opacity ${at('playing') ? 'opacity-0' : ''}`}><Play className="ml-0.5 h-6 w-6" fill="currentColor" /></span>
@@ -191,10 +191,10 @@ export default function ModulesDemo() {
 
             {step === 'quiz' && (
               <div className="max-w-3xl">
-                <p className="mb-3 text-sm text-[#136E37]">{at('mastered') ? `Module mastered · +${xp} XP` : `Pass this quiz with at least ${PASS} of ${QUIZ_TOTAL} correct.`}</p>
+                <p className="mb-3 text-sm text-brand-deep">{at('mastered') ? `Module mastered · +${xp} XP` : `Pass this quiz with at least ${PASS} of ${QUIZ_TOTAL} correct.`}</p>
                 <div className="mb-3 flex items-center gap-1.5">{Array.from({ length: QUIZ_TOTAL }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < (at('mastered') ? PASS : 1) ? 'bg-[#1FB85A]' : 'bg-white/10'}`} />)}</div>
-                <p className="mb-2 text-xs text-[#5B4F45]">Question 1 of {QUIZ_TOTAL}</p>
-                <p className="mb-3 text-base font-normal leading-snug text-[#241C18]">{QUIZ_Q.prompt}</p>
+                <p className="mb-2 text-xs text-ink-body">Question 1 of {QUIZ_TOTAL}</p>
+                <p className="mb-3 text-base font-normal leading-snug text-ink">{QUIZ_Q.prompt}</p>
                 <div className="grid gap-1.5 lg:grid-cols-2">
                   {QUIZ_Q.choices.map((c, i) => {
                     const right = i === QUIZ_Q.correctIndex;

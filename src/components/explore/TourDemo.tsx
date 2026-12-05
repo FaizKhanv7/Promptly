@@ -210,7 +210,7 @@ export default function TourDemo() {
                     Go inside <span aria-hidden="true">↵</span>
                   </span>
                 ) : (
-                  <span className="text-[11px]" style={{ color: MUTED, opacity: 0.7 }}>Ask anything. The tour follows your question.</span>
+                  <span className="text-xs" style={{ color: MUTED, opacity: 0.7 }}>Ask anything. The tour follows your question.</span>
                 )}
               </div>
             </div>
@@ -234,7 +234,7 @@ export default function TourDemo() {
             </svg>
             <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,0.75) 100%)' }} />
 
-            <div className="absolute inset-x-0 top-0 flex h-10 items-center px-4 text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: MUTED }}>
+            <div className="absolute inset-x-0 top-0 flex h-10 items-center px-4 text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: MUTED }}>
               Promptly
             </div>
 
@@ -260,7 +260,7 @@ export default function TourDemo() {
                     {run.tokens.map(([t, id], i) => (
                       <span key={i} className="td-token rounded-xl border px-2.5 py-1.5 text-center text-sm font-medium" style={{ animationDelay: `${i * 140}ms`, borderColor: 'rgba(62,234,128,0.6)', background: 'rgba(0,0,0,0.7)', color: INK, boxShadow: '0 0 18px -6px rgba(62,234,128,0.7)' }}>
                         {t}
-                        <span className="block font-mono text-[9px]" style={{ color: MUTED }}>#{id}</span>
+                        <span className="block font-mono text-xs" style={{ color: MUTED }}>#{id}</span>
                       </span>
                     ))}
                   </div>
@@ -285,9 +285,9 @@ export default function TourDemo() {
                     </g>
                     <text x="68" y="14" textAnchor="middle" fontSize="2.6" letterSpacing="0.3" fill={MUTED}>NEXT · 04 MEANING</text>
                   </svg>
-                  <p className="absolute inset-x-0 bottom-1 flex items-center justify-center gap-1 text-[10px]" style={{ color: MUTED }}>
+                  <p className="absolute inset-x-0 bottom-1 flex items-center justify-center gap-1 text-xs" style={{ color: MUTED }}>
                     {['W', 'A', 'S', 'D'].map((k) => (
-                      <kbd key={k} className="rounded border px-1.5 py-0.5 font-mono text-[9px]" style={{ borderColor: 'rgba(127,217,160,0.4)' }}>{k}</kbd>
+                      <kbd key={k} className="rounded border px-1.5 py-0.5 font-mono text-xs" style={{ borderColor: 'rgba(127,217,160,0.4)' }}>{k}</kbd>
                     ))}
                     <span className="ml-1">fly</span>
                   </p>
@@ -330,7 +330,7 @@ export default function TourDemo() {
               <span className="flex h-8 w-8 items-center justify-center rounded-full border" style={{ borderColor: 'rgba(62,234,128,0.4)' }}>
                 <span className="flex gap-0.5"><i className="h-3 w-0.5" style={{ background: INK }} /><i className="h-3 w-0.5" style={{ background: INK }} /></span>
               </span>
-              <span className="font-mono text-[10px]" style={{ color: MUTED }}>{LABELS[beat]}</span>
+              <span className="font-mono text-xs" style={{ color: MUTED }}>{LABELS[beat]}</span>
               <div className="relative h-0.5 flex-1" style={{ background: 'rgba(62,234,128,0.18)' }}>
                 <span className="absolute inset-y-0 left-0 transition-[width] duration-700" style={{ background: GLOW, width: `${((FILM.indexOf(beat) + 1) / FILM.length) * 100}%` }} />
               </div>

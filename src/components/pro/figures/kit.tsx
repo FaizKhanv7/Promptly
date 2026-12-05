@@ -7,7 +7,7 @@ import { MousePointerClick } from 'lucide-react';
 export function Figure({ title, caption, note, children }: { title: string; caption: string; note?: string; children: ReactNode }) {
   return (
     <figure className="not-prose my-2 rounded-2xl border border-[var(--pro-border)] bg-[var(--pro-surface)] p-4 sm:p-5">
-      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
+      <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
         <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" /> Interactive
       </p>
       <p className="mt-1.5 text-base font-semibold text-[var(--pro-text)]">{title}</p>
@@ -79,7 +79,7 @@ export function Btn({ children, onClick, primary = false, disabled = false }: { 
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors disabled:opacity-40 ${
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors disabled:opacity-40 ${
         primary ? 'bg-[#3EEA80] text-[#04140A] hover:bg-[#84F1AE]' : 'border border-[var(--pro-border)] text-[var(--pro-text)] hover:border-[var(--pro-accent-muted)]'
       }`}
     >
@@ -92,7 +92,7 @@ export function Btn({ children, onClick, primary = false, disabled = false }: { 
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'good' | 'bad' }) {
   return (
     <div className="rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)] px-3 py-2">
-      <p className="text-[11px] text-[var(--pro-text-muted)]">{label}</p>
+      <p className="text-xs text-[var(--pro-text-muted)]">{label}</p>
       <p className={`mt-0.5 text-lg font-semibold tabular-nums ${tone === 'bad' ? 'text-red-400' : tone === 'good' ? 'text-[var(--pro-accent)]' : 'text-[var(--pro-text)]'}`}>{value}</p>
     </div>
   );

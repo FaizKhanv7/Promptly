@@ -77,8 +77,11 @@ export function accuracy(net: Net, points: Point[]) {
   return points.filter((p) => (predict(net, p.x, p.y) >= 0.5 ? 1 : 0) === p.label).length / points.length;
 }
 
-// One step of full-batch gradient descent. Mutates the net in place.
-export function trainStep(net: Net, points: Point[], learningRate: number) {
+// One step of full-batch gradient descent. Mutates the net in place and
+// returns the mean size of each layer's weight gradients, so a view can show
+// how strongly the error signal reaches each layer.
+export function trainStep(net: Net, points: Point[], learningRate: number): number[] {
+  if (!points.length) return net.weights.map(() => 0);
   const L = net.weights.length;
   const gw = net.weights.map((layer) => layer.map((row) => row.map(() => 0)));
   const gb = net.biases.map((layer) => layer.map(() => 0));
@@ -104,12 +107,20 @@ export function trainStep(net: Net, points: Point[], learningRate: number) {
   }
 
   const n = points.length;
+  const sizes: number[] = [];
   for (let l = 0; l < L; l++) {
+    let total = 0, count = 0;
     for (let j = 0; j < net.weights[l].length; j++) {
       net.biases[l][j] -= (learningRate * gb[l][j]) / n;
-      for (let i = 0; i < net.weights[l][j].length; i++) net.weights[l][j][i] -= (learningRate * gw[l][j][i]) / n;
+      for (let i = 0; i < net.weights[l][j].length; i++) {
+        net.weights[l][j][i] -= (learningRate * gw[l][j][i]) / n;
+        total += Math.abs(gw[l][j][i]) / n;
+        count++;
+      }
     }
+    sizes.push(count ? total / count : 0);
   }
+  return sizes;
 }
 
 // Toy datasets in the square [-1, 1] x [-1, 1].

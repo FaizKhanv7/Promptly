@@ -84,16 +84,16 @@ export default function Dialogue({ node, instant, onNext, onChoose, onClose }: P
 
   return (
     <div ref={boxRef} className="absolute inset-x-2 bottom-2 z-[60] sm:inset-x-4 sm:bottom-4">
-      <div role="dialog" aria-label={`${node.speaker} says`} className="flex gap-3 rounded-3xl border border-black/10 bg-[#FFFFFF] p-3 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:gap-4 sm:p-4">
-        <div className="hidden h-24 w-20 shrink-0 items-end justify-center rounded-2xl border border-black/10 bg-[#F3F4F6] p-1.5 sm:flex">
+      <div role="dialog" aria-label={`${node.speaker} says`} className="flex gap-3 rounded-3xl border border-black/10 bg-surface p-3 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:gap-4 sm:p-4">
+        <div className="hidden h-24 w-20 shrink-0 items-end justify-center rounded-2xl border border-black/10 bg-surface-inset p-1.5 sm:flex">
           <PortraitArt node={node} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#136E37]">{node.speaker}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-deep">{node.speaker}</p>
           <p className="sr-only" role="status" aria-live="polite">
             {node.speaker} says: {node.text}
           </p>
-          <p className="mt-1 min-h-[3.2rem] text-[15px] leading-relaxed text-[#241C18] sm:text-base" aria-hidden="true" onClick={() => !done && setShown(node.text.length)}>
+          <p className="mt-1 min-h-[3.2rem] text-[15px] leading-relaxed text-ink sm:text-base" aria-hidden="true" onClick={() => !done && setShown(node.text.length)}>
             {node.text.slice(0, shown)}
             {!done && <span className="opacity-40">▌</span>}
           </p>

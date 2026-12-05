@@ -10,7 +10,7 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
       { to: '/modules', label: 'Modules' },
       { to: '/tour', label: 'AI Tour' },
       { to: '/challenges', label: 'Challenges' },
-      { to: '/playground', label: 'Neural network lab' },
+      { to: '/pro/lab/neural-network', label: 'Neural network lab' },
       { to: '/arena', label: 'Arena' },
     ],
   },
@@ -40,18 +40,18 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
 export default function Footer() {
   const featureLink = useFeatureLink();
   return (
-    <footer className="footer-fade relative z-10 px-6 pb-10 pt-24 sm:px-10 md:px-14 lg:px-20">
+    <footer className="footer-fade relative z-10 px-6 pb-24 pt-24 md:pb-10 sm:px-10 md:px-14 lg:px-20">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 md:grid-cols-12">
         <div className="md:col-span-5">
           <Link to="/" className="inline-flex items-center gap-2.5">
             <img src="/edupip.png" alt="" className="h-9 w-9 object-contain" />
-            <span className="text-xl font-extrabold tracking-tight text-[#241C18]">Promptly</span>
+            <span className="text-xl font-extrabold tracking-tight text-ink">Promptly</span>
           </Link>
           <p className="mt-4 max-w-sm text-base leading-relaxed text-[#4E4338]">
             Free, hands-on AI literacy for high schoolers.
           </p>
-          <a href="mailto:info@promptly-ai.org" className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[#241C18] hover:text-[#136E37]">
-            <Mail className="h-4 w-4 text-[#136E37]" strokeWidth={1.75} aria-hidden="true" />
+          <a href="mailto:info@promptly-ai.org" className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-ink hover:text-brand-deep">
+            <Mail className="h-4 w-4 text-brand-deep" strokeWidth={1.75} aria-hidden="true" />
             info@promptly-ai.org
           </a>
         </div>
@@ -59,7 +59,7 @@ export default function Footer() {
         <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <p className="text-sm font-bold text-[#241C18]">{col.title}</p>
+              <p className="text-sm font-bold text-ink">{col.title}</p>
               <ul className="mt-4 space-y-3">
                 {col.links.map((link) => (
                   <li key={link.label}>

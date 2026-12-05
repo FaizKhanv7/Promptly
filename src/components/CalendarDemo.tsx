@@ -79,19 +79,19 @@ export default function CalendarDemo() {
 
   return (
     <div aria-hidden="true" inert className="gcal relative">
-      <div ref={root} className="relative grid grid-cols-1 overflow-hidden rounded-[28px] border border-[#E3E8E4] bg-[#F6F7F6] shadow-[0_24px_60px_-40px_rgba(36,28,24,0.4)] lg:grid-cols-[230px_minmax(0,1fr)]">
+      <div ref={root} className="relative grid grid-cols-1 overflow-hidden rounded-3xl border border-edge bg-surface-inset shadow-[0_24px_60px_-40px_rgba(36,28,24,0.4)] lg:grid-cols-[230px_minmax(0,1fr)]">
         {/* Promptly's side of the planner: the plan, ticking off as sessions are added */}
-        <aside className="border-b border-[#E3E8E4] p-4 lg:border-b-0 lg:border-r">
-          <p className="inline-flex items-center gap-2 text-sm font-semibold text-[#241C18]"><img src="/edupip.png" alt="" className="h-6 w-6 object-contain" /> Promptly planner</p>
-          <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6F635B]">Up next</p>
+        <aside className="border-b border-edge p-4 lg:border-b-0 lg:border-r">
+          <p className="inline-flex items-center gap-2 text-sm font-semibold text-ink"><img src="/edupip.png" alt="" className="h-6 w-6 object-contain" /> Promptly planner</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">Up next</p>
           <ul className="mt-2 space-y-2">
             {SESSIONS.map(([, hour, label], i) => (
-              <li key={label} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors ${i < added ? 'bg-[#E9FCEF] text-[#0F5230]' : 'bg-white text-[#241C18]'}`}>
+              <li key={label} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors ${i < added ? 'bg-[#E9FCEF] text-[#0F5230]' : 'bg-white text-ink'}`}>
                 <span className={`flex h-4 w-4 flex-none items-center justify-center rounded-full border ${i < added ? 'keep-white border-[#1FB85A] bg-[#1FB85A] text-white' : 'border-[#C9D3CB]'}`}>
                   {i < added && <Check className="h-3 w-3" strokeWidth={3} />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{label}</span>
-                <span className="text-[10px] text-[#6F635B]">{hour > 12 ? hour - 12 : hour}{hour >= 12 ? 'pm' : 'am'}</span>
+                <span className="text-xs text-ink-muted">{hour > 12 ? hour - 12 : hour}{hour >= 12 ? 'pm' : 'am'}</span>
               </li>
             ))}
           </ul>
@@ -99,7 +99,7 @@ export default function CalendarDemo() {
 
         <div className="relative min-w-0 bg-white">
         {/* Calendar header */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#EEF1EF] px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center gap-3 border-b border-edge px-4 py-3 sm:px-5">
           <span className="inline-flex items-center gap-2 text-[17px] text-[#3C4043]">
             Google Calendar
           </span>
@@ -109,7 +109,7 @@ export default function CalendarDemo() {
           <div
             ref={addRef}
             data-pressed={phase === 'adding' || undefined}
-            className="gcal-add keep-white ml-auto inline-flex items-center gap-2 rounded-full bg-[#241C18] px-4 py-2 text-sm font-semibold text-white"
+            className="gcal-add keep-white ml-auto inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white"
           >
             <CalendarPlus className="h-4 w-4" /> Add to Google Calendar
           </div>
@@ -118,11 +118,11 @@ export default function CalendarDemo() {
         {/* Week grid */}
         <div>
           <div>
-            <div className="grid grid-cols-[30px_repeat(7,minmax(0,1fr))] border-b border-[#EEF1EF] sm:grid-cols-[52px_repeat(7,minmax(0,1fr))]">
+            <div className="grid grid-cols-[30px_repeat(7,minmax(0,1fr))] border-b border-edge sm:grid-cols-[52px_repeat(7,minmax(0,1fr))]">
               <span />
               {week.map((d) => (
                 <div key={d.name + d.date} className="py-2 text-center">
-                  <p className={`text-[9px] font-medium sm:text-[11px] ${d.today ? 'text-[#1A73E8]' : 'text-[#70757A]'}`}>{d.name}</p>
+                  <p className={`text-xs font-medium sm:text-xs ${d.today ? 'text-[#1A73E8]' : 'text-[#70757A]'}`}>{d.name}</p>
                   <p className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-sm sm:h-9 sm:w-9 sm:text-xl ${d.today ? 'keep-white bg-[#1A73E8] text-white' : 'text-[#3C4043]'}`}>{d.date}</p>
                 </div>
               ))}
@@ -130,13 +130,13 @@ export default function CalendarDemo() {
             <div className="relative grid grid-cols-[30px_repeat(7,minmax(0,1fr))] sm:grid-cols-[52px_repeat(7,minmax(0,1fr))]" style={{ height: HOURS.length * ROW }}>
               <div>
                 {HOURS.map((h) => (
-                  <p key={h} className="pr-1 text-right text-[8px] text-[#70757A] sm:pr-2 sm:text-[10px]" style={{ height: ROW, transform: 'translateY(-6px)' }}>
+                  <p key={h} className="pr-1 text-right text-xs text-[#70757A] sm:pr-2 sm:text-xs" style={{ height: ROW, transform: 'translateY(-6px)' }}>
                     {h > 12 ? h - 12 : h} {h >= 12 ? 'PM' : 'AM'}
                   </p>
                 ))}
               </div>
               {week.map((d, col) => (
-                <div key={d.name + d.date} className="relative border-l border-[#EEF1EF]">
+                <div key={d.name + d.date} className="relative border-l border-edge">
                   {HOURS.map((h) => (
                     <div key={h} className="border-b border-[#F1F3F4]" style={{ height: ROW }} />
                   ))}
@@ -144,7 +144,7 @@ export default function CalendarDemo() {
                     day === col && i < added ? (
                       <div
                         key={label}
-                        className="gcal-event keep-white absolute left-0.5 right-0.5 overflow-hidden rounded-md px-0.5 py-1 text-[8px] font-medium leading-tight text-white sm:left-1 sm:right-1 sm:px-1.5 sm:text-[10.5px]"
+                        className="gcal-event keep-white absolute left-0.5 right-0.5 overflow-hidden rounded-md px-0.5 py-1 text-xs font-medium leading-tight text-white sm:left-1 sm:right-1 sm:px-1.5 sm:text-xs"
                         style={{ top: (hour - HOURS[0]) * ROW + 2, height: ROW - 4, background: color }}
                       >
                         <span className="block truncate">{label}</span>

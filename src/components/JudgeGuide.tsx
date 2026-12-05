@@ -64,7 +64,7 @@ export default function JudgeGuide() {
 
       <div className="relative p-5">
         <div className="flex items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#84F1AE]">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#84F1AE]">
             <Gavel className="h-3.5 w-3.5" aria-hidden="true" /> TSA judge guide
           </p>
           <div className="flex items-center gap-1">
@@ -100,7 +100,7 @@ export default function JudgeGuide() {
               ))}
             </ul>
             {stop.sample && (
-              <button type="button" onClick={toggleSample} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#3EEA80]/40 px-3.5 py-1.5 text-xs font-semibold text-[#84F1AE] hover:bg-[#3EEA80]/10">
+              <button type="button" onClick={toggleSample} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#3EEA80]/40 px-3 py-1.5 text-xs font-semibold text-[#84F1AE] hover:bg-[#3EEA80]/10">
                 {sample ? <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> : <Database className="h-3.5 w-3.5" aria-hidden="true" />}
                 {sample ? 'Remove sample progress' : 'Load sample progress'}
               </button>
@@ -131,7 +131,7 @@ export default function JudgeGuide() {
             {JUDGE_STOPS.map((s, i) => (
               <li key={i}>
                 <button type="button" onClick={() => go(i)} aria-current={i === guide.step ? 'step' : undefined} className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm ${i === guide.step ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}>
-                  <span className={`flex h-5 w-5 flex-none items-center justify-center rounded-full text-[10px] font-bold ${guide.seen.includes(i) ? 'bg-[#3EEA80] text-[#04140A]' : 'bg-white/10'}`}>{guide.seen.includes(i) ? <Check className="h-3 w-3" /> : i + 1}</span>
+                  <span className={`flex h-5 w-5 flex-none items-center justify-center rounded-full text-xs font-bold ${guide.seen.includes(i) ? 'bg-[#3EEA80] text-[#04140A]' : 'bg-white/10'}`}>{guide.seen.includes(i) ? <Check className="h-3 w-3" /> : i + 1}</span>
                   <span className="truncate">{s.title}</span>
                 </button>
               </li>

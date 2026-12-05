@@ -22,7 +22,6 @@ const Explore = lazy(() => import("./pages/Explore"));
 const Companion = lazy(() => import("./pages/Companion"));
 const RedTeamArena = lazy(() => import("./components/RedTeamArena"));
 const NeuralConnections = lazy(() => import("./pages/NeuralConnections"));
-const NeuralPlayground = lazy(() => import("./pages/NeuralPlayground"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Reference = lazy(() => import("./pages/Reference"));
 const Glossary = lazy(() => import("./pages/Glossary"));
@@ -53,6 +52,7 @@ const ProLayout = lazy(() => import("./pages/pro/ProLayout"));
 const ProHub = lazy(() => import("./pages/pro/ProHub"));
 const ProExplore = lazy(() => import("./pages/pro/ProExplore"));
 const ProLabTool = lazy(() => import("./pages/pro/ProLabTool"));
+const ProNeuralLab = lazy(() => import("./pages/pro/ProNeuralLab"));
 const ProModules = lazy(() => import("./pages/pro/ProModules"));
 const ProDashboard = lazy(() => import("./pages/pro/ProDashboard"));
 const ProTrackPage = lazy(() => import("./pages/pro/ProTrackPage"));
@@ -108,8 +108,8 @@ function App() {
           ? "bg-black text-[#D9FFE6]"
           : isProRoute
           ? "bg-[var(--pro-bg)] text-[var(--pro-text)]"
-          : "bg-transparent text-[#241C18]"
-      } selection:bg-[#DDFBE8] selection:text-[#241C18]`}
+          : "bg-transparent text-ink"
+      } selection:bg-[#DDFBE8] selection:text-ink`}
     >
       <ScrollIndicator />
       <ArenaTransition />
@@ -170,6 +170,7 @@ function App() {
               <Route path="dashboard" element={<ProDashboard />} />
               <Route path="lab" element={<Companion />} />
               <Route path="lab/tools/:toolId" element={<ProLabTool />} />
+              <Route path="lab/neural-network" element={<ProNeuralLab />} />
               <Route path="lab/connections" element={<NeuralConnections />} />
               <Route path="track/:trackId" element={<ProTrackPage />} />
               <Route path="track/:trackId/:lessonId" element={<ProLessonPage />} />
@@ -203,13 +204,13 @@ function App() {
             <Route path="/challenges/ethics-story" element={<EthicsStory />} />
             <Route path="/challenges/adaptive" element={<AdaptiveQuiz />} />
             <Route path="/tools" element={<ToolCompare />} />
-            <Route path="/playground" element={<NeuralPlayground />} />
+            <Route path="/playground" element={<Navigate to="/pro/lab/neural-network" replace />} />
             <Route path="/blasts" element={<Navigate to="/modules" replace />} />
             <Route path="/explore/blasts" element={<Navigate to="/explore/modules" replace />} />
             <Route
               path="/tour"
               element={
-                <Suspense fallback={<div className="min-h-screen bg-[#FFFFFF]" />}>
+                <Suspense fallback={<div className="min-h-screen bg-surface" />}>
                   <AiTour />
                 </Suspense>
               }

@@ -44,17 +44,17 @@ export default function TeachersDemo() {
 
   return (
     <DemoWindow path="teacher">
-      <div ref={root} className="relative h-[430px] overflow-hidden bg-[#F6F7F6] p-4">
+      <div ref={root} className="relative h-[430px] overflow-hidden bg-surface-inset p-4">
         <div className="flex items-center justify-between">
-          <p className="font-semibold text-[#241C18]">Teacher workspace</p>
-          <span className="text-[11px] text-[#6F635B]">Example class</span>
+          <p className="font-semibold text-ink">Teacher workspace</p>
+          <span className="text-xs text-ink-muted">Example class</span>
         </div>
         <div className="mt-3 flex gap-1 rounded-xl bg-white p-1 text-[12px]">
           {TABS.map((t) => (
             <span
               key={t}
               ref={t === 'Assignments' ? set('assignTab') : t === 'Insights' ? set('insights') : undefined}
-              className={`flex-1 rounded-lg px-2 py-1.5 text-center font-medium ${tab === t ? 'keep-white bg-[#241C18] text-white' : 'text-[#4A4038]'}`}
+              className={`flex-1 rounded-lg px-2 py-1.5 text-center font-medium ${tab === t ? 'keep-white bg-ink text-white' : 'text-ink-soft'}`}
             >
               {t}
             </span>
@@ -66,36 +66,36 @@ export default function TeachersDemo() {
             (at('created') ? (
               <div className="qb-msg rounded-2xl bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <p className="font-semibold text-[#241C18]">Period 3 · AI Literacy</p>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDF5] px-2 py-0.5 text-[11px] font-semibold text-[#136E37]"><Users className="h-3 w-3" /> 0 students</span>
+                  <p className="font-semibold text-ink">Period 3 · AI Literacy</p>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDF5] px-2.5 py-1 text-xs font-semibold text-brand-deep"><Users className="h-3 w-3" /> 0 students</span>
                 </div>
-                <p className="mt-3 text-[11px] text-[#6F635B]">Share this join code with your students</p>
-                <p className="mt-1 inline-block rounded-xl border-2 border-dashed border-[#1FB85A] px-4 py-2 font-mono text-2xl font-bold tracking-[0.2em] text-[#241C18]">PRM-4K7</p>
+                <p className="mt-3 text-xs text-ink-muted">Share this join code with your students</p>
+                <p className="mt-1 inline-block rounded-xl border-2 border-dashed border-[#1FB85A] px-4 py-2 font-mono text-2xl font-bold tracking-[0.2em] text-ink">PRM-4K7</p>
               </div>
             ) : (
               <div className="flex flex-col items-center rounded-2xl bg-white p-8 text-center">
-                <p className="text-sm text-[#5B4F45]">Create a classroom to generate a join code.</p>
-                <span ref={set('create')} className="keep-white mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#241C18] px-4 py-2 text-xs font-semibold text-white"><Plus className="h-3.5 w-3.5" /> Create class</span>
+                <p className="text-sm text-ink-body">Create a classroom to generate a join code.</p>
+                <span ref={set('create')} className="keep-white mt-4 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white"><Plus className="h-3.5 w-3.5" /> Create class</span>
               </div>
             ))}
 
           {tab === 'Assignments' && (
             <div className="space-y-2">
               <div className="rounded-2xl bg-white p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6F635B]">Assign learning</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Assign learning</p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-[12px]">
-                  <span className="rounded-lg border border-[#E3E8E4] px-2.5 py-2 text-[#241C18]">AI Fundamentals</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E8E4] px-2.5 py-2 text-[#241C18]"><CalendarDays className="h-3.5 w-3.5 text-[#136E37]" /> Due Friday</span>
+                  <span className="rounded-lg border border-edge px-2.5 py-2 text-ink">AI Fundamentals</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-2 text-ink"><CalendarDays className="h-3.5 w-3.5 text-brand-deep" /> Due Friday</span>
                 </div>
-                <span ref={set('assign')} className="keep-white mt-3 inline-flex rounded-full bg-[#241C18] px-4 py-1.5 text-xs font-semibold text-white">Assign work</span>
+                <span ref={set('assign')} className="keep-white mt-3 inline-flex rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-white">Assign work</span>
               </div>
               {at('assigned') && (
                 <div className="qb-msg rounded-2xl bg-white p-4">
                   <div className="flex items-center justify-between text-[12px]">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#241C18]"><Check className="h-3.5 w-3.5 text-[#1FB85A]" strokeWidth={3} /> AI Fundamentals · due Friday</span>
-                    <span className="text-[#6F635B]">19 of 28 done</span>
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-ink"><Check className="h-3.5 w-3.5 text-[#1FB85A]" strokeWidth={3} /> AI Fundamentals · due Friday</span>
+                    <span className="text-ink-muted">19 of 28 done</span>
                   </div>
-                  <div className="mt-2 h-2 rounded-full bg-[#EEF1EF]"><div className="h-full w-[68%] rounded-full bg-[#1FB85A]" /></div>
+                  <div className="mt-2 h-2 rounded-full bg-surface-inset"><div className="h-full w-[68%] rounded-full bg-[#1FB85A]" /></div>
                 </div>
               )}
             </div>
@@ -104,22 +104,22 @@ export default function TeachersDemo() {
           {tab === 'Insights' && (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded-2xl bg-[#FFF7ED] p-3 sm:col-span-2">
-                <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#B45309]"><AlertTriangle className="h-3 w-3" /> Common misconception</p>
-                <p className="mt-1 text-[12px] text-[#241C18]">“An AI that sounds confident is probably correct.” · 11 students</p>
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#B45309]"><AlertTriangle className="h-3 w-3" /> Common misconception</p>
+                <p className="mt-1 text-[12px] text-ink">“An AI that sounds confident is probably correct.” · 11 students</p>
               </div>
               <div className="rounded-2xl bg-white p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6F635B]">Hardest question</p>
-                <p className="mt-1 text-[12px] text-[#241C18]">Narrow vs general AI</p>
-                <p className="text-[11px] text-[#B42318]">42% answered correctly</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Hardest question</p>
+                <p className="mt-1 text-[12px] text-ink">Narrow vs general AI</p>
+                <p className="text-xs text-[#B42318]">42% answered correctly</p>
               </div>
               <div className="rounded-2xl bg-white p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6F635B]">Where students stall</p>
-                <p className="mt-1 text-[12px] text-[#241C18]">Mini-game, step 4</p>
-                <p className="text-[11px] text-[#6F635B]">7 students</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Where students stall</p>
+                <p className="mt-1 text-[12px] text-ink">Mini-game, step 4</p>
+                <p className="text-xs text-ink-muted">7 students</p>
               </div>
               <div className="rounded-2xl bg-[#F0FDF5] p-3 sm:col-span-2">
-                <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#136E37]"><Lightbulb className="h-3 w-3" /> Suggested teaching focus</p>
-                <p className="mt-1 text-[12px] text-[#241C18]">Revisit why fluent answers still need checking before the quiz.</p>
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-brand-deep"><Lightbulb className="h-3 w-3" /> Suggested teaching focus</p>
+                <p className="mt-1 text-[12px] text-ink">Revisit why fluent answers still need checking before the quiz.</p>
               </div>
             </div>
           )}

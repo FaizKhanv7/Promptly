@@ -37,11 +37,11 @@ const at = (b: Beat, from: Beat) => BEATS.findIndex((x) => x.beat === b) >= BEAT
 const TONES = {
   light: {
     card: 'bg-[linear-gradient(160deg,#F0FDF5_0%,#FFFFFF_45%)] ring-[#DDEFE3]',
-    pill: 'bg-white text-[#136E37] ring-[#DDEFE3]',
+    pill: 'bg-white text-brand-deep ring-[#DDEFE3]',
     track: 'bg-[#E3EFE7]',
-    xp: 'bg-[#241C18] text-[#3EEA80]',
-    prompt: 'text-[#241C18]',
-    why: 'bg-[#241C18]',
+    xp: 'bg-ink text-[#3EEA80]',
+    prompt: 'text-ink',
+    why: 'bg-ink',
   },
   pro: {
     card: 'bg-[linear-gradient(160deg,#0D2418_0%,#08160E_55%)] ring-[#234433]',
@@ -155,10 +155,10 @@ export default function QuestionDemo({ questions, label, tone = 'light' }: { que
 
   return (
     <div className={`qd relative isolate ${tone === 'pro' ? 'qd-pro' : ''}`} aria-hidden="true" inert>
-      <div ref={root} className={`qd-card relative overflow-hidden rounded-[32px] p-5 ring-1 sm:p-7 ${c.card}`}>
+      <div ref={root} className={`qd-card relative overflow-hidden rounded-3xl p-5 ring-1 sm:p-7 ${c.card}`}>
         {/* Status bar: progress, streak, XP */}
         <div className="flex items-center gap-3">
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold shadow-sm ring-1 ${c.pill}`}>{label}</span>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm ring-1 ${c.pill}`}>{label}</span>
           <div className="flex flex-1 gap-1.5">
             {Array.from({ length: total }, (_, i) => (
               <span key={i} className={`h-2 flex-1 overflow-hidden rounded-full ${c.track}`}>
@@ -191,7 +191,7 @@ export default function QuestionDemo({ questions, label, tone = 'light' }: { que
                 {state === 'right' && (
                   <span className="qd-spark pointer-events-none absolute -right-1 -top-2 text-[#F59E0B]"><Sparkles className="h-6 w-6" /></span>
                 )}
-                {state === 'wrong' && <span className="absolute right-3 top-3 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-[#B42318]">Not quite</span>}
+                {state === 'wrong' && <span className="absolute right-3 top-3 rounded-full bg-white/80 px-2.5 py-1 text-xs font-semibold text-[#B42318]">Not quite</span>}
               </div>
             );
           })}
@@ -201,32 +201,32 @@ export default function QuestionDemo({ questions, label, tone = 'light' }: { que
 
         {/* Pip's chat pops up after a wrong pick: the learner asks, Pip helps */}
         <div className={`qd-chat absolute bottom-4 right-4 flex w-[min(300px,calc(100%-2rem))] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_50px_-20px_rgba(36,28,24,0.55)] ring-1 ring-[#E3E8E4] ${showPip ? 'is-shown' : ''}`}>
-          <div className="flex items-center justify-between border-b border-[#EEF1EF] px-3 py-2">
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#241C18]"><img src="/jollypip.png" alt="" className="h-6 w-6 object-contain" /> Ask Pip</span>
-            <X className="h-3.5 w-3.5 text-[#8A8076]" />
+          <div className="flex items-center justify-between border-b border-edge px-3 py-2">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><img src="/jollypip.png" alt="" className="h-6 w-6 object-contain" /> Ask Pip</span>
+            <X className="h-3.5 w-3.5 text-ink-muted" />
           </div>
           <div className="min-h-[96px] space-y-2 p-3">
             {sent && <p className="qb-msg ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-[#DDFBE8] px-3 py-2 text-[13px] text-[#0F5230]">{ASK}</p>}
             {beat === 'sent' && (
-              <p className="qb-msg inline-flex items-center gap-1.5 text-[13px] text-[#6F635B]"><img src="/jollypip.png" alt="" className="h-5 w-5 object-contain" /> Pip is thinking <span className="qd-dots"><i /><i /><i /></span></p>
+              <p className="qb-msg inline-flex items-center gap-1.5 text-[13px] text-ink-muted"><img src="/jollypip.png" alt="" className="h-5 w-5 object-contain" /> Pip is thinking <span className="qd-dots"><i /><i /><i /></span></p>
             )}
             {at(beat, 'hint') && (
               <div className="qb-msg flex items-start gap-1.5">
                 <img src="/jollypip.png" alt="" className="h-6 w-6 flex-none object-contain" />
-                <p className="rounded-2xl rounded-tl-md bg-[#F4F5F4] px-3 py-2 text-[13px] leading-relaxed text-[#241C18]">
-                  <span className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#136E37]"><Lightbulb className="h-3 w-3" /> Hint, not the answer</span>
+                <p className="rounded-2xl rounded-tl-md bg-surface-inset px-3 py-2 text-[13px] leading-relaxed text-ink">
+                  <span className="mb-0.5 flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-brand-deep"><Lightbulb className="h-3 w-3" /> Hint, not the answer</span>
                   {hint.slice(0, beat === 'hint' ? typed : hint.length)}
                   {beat === 'hint' && typed < hint.length && <span className="qb-caret" />}
                 </p>
               </div>
             )}
           </div>
-          <div ref={inputRef} className="m-2 mt-0 flex items-center gap-2 rounded-xl bg-[#F4F5F4] py-1.5 pl-3 pr-1.5 text-[13px]">
-            <span className={`min-w-0 flex-1 truncate ${beat === 'typing' ? 'text-[#241C18]' : 'text-[#8A8076]'}`}>
+          <div ref={inputRef} className="m-2 mt-0 flex items-center gap-2 rounded-xl bg-surface-inset py-1.5 pl-3 pr-1.5 text-[13px]">
+            <span className={`min-w-0 flex-1 truncate ${beat === 'typing' ? 'text-ink' : 'text-ink-muted'}`}>
               {beat === 'typing' ? ASK.slice(0, asked) : 'Ask a question…'}
               {beat === 'typing' && <span className="qb-caret" />}
             </span>
-            <span className="keep-white flex h-6 w-6 items-center justify-center rounded-full bg-[#241C18] text-white"><ArrowUp className="h-3.5 w-3.5" /></span>
+            <span className="keep-white flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white"><ArrowUp className="h-3.5 w-3.5" /></span>
           </div>
         </div>
 
@@ -234,7 +234,7 @@ export default function QuestionDemo({ questions, label, tone = 'light' }: { que
         <div className={`qd-why absolute inset-x-3 bottom-3 rounded-3xl p-5 text-[#F1F5F2] ${c.why} ${showRight ? 'is-shown' : ''}`}>
           <div className="flex items-center justify-between">
             <p className="inline-flex items-center gap-2 text-sm font-semibold text-[#3EEA80]"><Check className="h-4 w-4" strokeWidth={3} /> That’s it!</p>
-            <span className="qd-xp rounded-full bg-[#3EEA80] px-2.5 py-0.5 text-xs font-bold text-[#062C18]">+{XP_PER} XP</span>
+            <span className="qd-xp rounded-full bg-[#3EEA80] px-2.5 py-1 text-xs font-bold text-[#062C18]">+{XP_PER} XP</span>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-[#E5E7EB]">{q.explanation}</p>
         </div>

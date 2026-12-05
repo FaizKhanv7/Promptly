@@ -114,7 +114,7 @@ export default function DebugTheAI() {
                       {submitted && isPicked && !isCorrectStage && <XCircle className="w-3.5 h-3.5 text-white/30" />}
                       {submitted && !isPicked && !isCorrectStage && <CheckCircle2 className="w-3.5 h-3.5 text-white/20" />}
                       <span
-                        className={`text-[10px] uppercase tracking-widest ${
+                        className={`text-xs uppercase tracking-widest ${
                           submitted && isCorrectStage ? 'text-sky-300' : 'text-white/40'
                         }`}
                       >

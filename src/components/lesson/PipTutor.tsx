@@ -68,12 +68,12 @@ export default function PipTutor({ moduleId, questionId, question, choiceIndex, 
   ];
 
   const panel = (
-    <section aria-label="Ask Pip for help" className="flex h-full min-h-[420px] flex-col overflow-hidden rounded-3xl border border-[#E3E8E4] bg-white shadow-[0_20px_50px_-30px_rgba(36,28,24,0.45)]">
-      <header className="flex items-center justify-between border-b border-[#EEF1EF] px-4 py-3">
-        <p className="inline-flex items-center gap-2 font-semibold text-[#241C18]">
+    <section aria-label="Ask Pip for help" className="flex h-full min-h-[420px] flex-col overflow-hidden rounded-3xl border border-edge bg-white shadow-[0_20px_50px_-30px_rgba(36,28,24,0.45)]">
+      <header className="flex items-center justify-between border-b border-edge px-4 py-3">
+        <p className="inline-flex items-center gap-2 font-semibold text-ink">
           <img src="/jollypip.png" alt="" className="h-7 w-7 object-contain" /> Ask Pip
         </p>
-        <button type="button" onClick={() => (onClose ? onClose() : setOpen(false))} className={`rounded-full p-1 text-[#6F635B] hover:bg-[#F3F4F6] ${onClose ? '' : 'lg:hidden'}`} aria-label="Close Pip">
+        <button type="button" onClick={() => (onClose ? onClose() : setOpen(false))} className={`rounded-full p-1 text-ink-muted hover:bg-surface-inset ${onClose ? '' : 'lg:hidden'}`} aria-label="Close Pip">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </header>
@@ -82,8 +82,8 @@ export default function PipTutor({ moduleId, questionId, question, choiceIndex, 
         {messages.length === 0 && (
           <div className="flex flex-col items-center py-6 text-center">
             <img src="/jollypip.png" alt="" className="qb-pip-idle h-16 w-16 object-contain" />
-            <p className="mt-3 font-semibold text-[#241C18]">Stuck? I can help.</p>
-            <p className="mt-1 max-w-[16rem] text-sm text-[#6F635B]">I’ll give you hints and explain the idea, but I won’t give you the answer.</p>
+            <p className="mt-3 font-semibold text-ink">Stuck? I can help.</p>
+            <p className="mt-1 max-w-[16rem] text-sm text-ink-muted">I’ll give you hints and explain the idea, but I won’t give you the answer.</p>
           </div>
         )}
         {messages.map((m, i) =>
@@ -92,30 +92,30 @@ export default function PipTutor({ moduleId, questionId, question, choiceIndex, 
           ) : (
             <div key={i} className="flex items-start gap-2">
               <img src="/jollypip.png" alt="" className="h-7 w-7 flex-none object-contain" />
-              <div className="max-w-[85%] rounded-2xl rounded-tl-md bg-[#F4F5F4] px-3.5 py-2.5 text-sm leading-relaxed text-[#241C18]">
+              <div className="max-w-[85%] rounded-2xl rounded-tl-md bg-surface-inset px-3.5 py-2.5 text-sm leading-relaxed text-ink">
                 <p>{m.text}</p>
-                {m.tip && <p className="mt-2 border-t border-[#E3E8E4] pt-2 text-[13px] text-[#136E37]">Think about it: {m.tip}</p>}
+                {m.tip && <p className="mt-2 border-t border-edge pt-2 text-[13px] text-brand-deep">Think about it: {m.tip}</p>}
               </div>
             </div>
           ),
         )}
         {busy && (
-          <p className="inline-flex items-center gap-2 text-sm text-[#6F635B]">
+          <p className="inline-flex items-center gap-2 text-sm text-ink-muted">
             <img src="/jollypip.png" alt="" className="h-6 w-6 object-contain" /> Pip is thinking
             <span className="qb-dots" aria-hidden="true"><i /><i /><i /></span>
           </p>
         )}
       </div>
 
-      <div className="border-t border-[#EEF1EF] p-3">
+      <div className="border-t border-edge p-3">
         <div className="mb-2 flex flex-wrap gap-1.5">
           {suggestions.map((s) => (
-            <button key={s} type="button" disabled={busy} onClick={() => void ask(s)} className="rounded-full border border-[#E3E8E4] px-3 py-1.5 text-xs font-medium text-[#241C18] hover:border-[#1FB85A] disabled:opacity-50">
+            <button key={s} type="button" disabled={busy} onClick={() => void ask(s)} className="rounded-full border border-edge px-3 py-1.5 text-xs font-medium text-ink hover:border-[#1FB85A] disabled:opacity-50">
               {s}
             </button>
           ))}
         </div>
-        <form onSubmit={submit} className="flex items-center gap-2 rounded-2xl bg-[#F4F5F4] py-1.5 pl-4 pr-1.5">
+        <form onSubmit={submit} className="flex items-center gap-2 rounded-2xl bg-surface-inset py-1.5 pl-4 pr-1.5">
           <label htmlFor={`pip-${questionId}`} className="sr-only">Ask Pip a question</label>
           <input
             id={`pip-${questionId}`}
@@ -124,13 +124,13 @@ export default function PipTutor({ moduleId, questionId, question, choiceIndex, 
             maxLength={600}
             placeholder="Ask a question…"
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-sm text-[#241C18] outline-none placeholder:text-[#8A8076]"
+            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
           />
-          <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" className="keep-white flex h-8 w-8 items-center justify-center rounded-full bg-[#241C18] text-white disabled:opacity-40">
+          <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" className="keep-white flex h-8 w-8 items-center justify-center rounded-full bg-ink text-white disabled:opacity-40">
             <ArrowUp className="h-4 w-4" aria-hidden="true" />
           </button>
         </form>
-        <p className="mt-2 text-[11px] text-[#8A8076]">Pip is an AI helper and can make mistakes. Leave personal details out.</p>
+        <p className="mt-2 text-xs text-ink-muted">Pip is an AI helper and can make mistakes. Leave personal details out.</p>
       </div>
     </section>
   );
@@ -139,8 +139,8 @@ export default function PipTutor({ moduleId, questionId, question, choiceIndex, 
     <div className="h-full">
       <div className={`${open ? (onClose ? 'block h-full' : 'mt-6 block h-[480px]') : 'hidden'} lg:mt-0 lg:block lg:h-full`}>{panel}</div>
       {!open && (
-        <button type="button" onClick={() => setOpen(true)} className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#E3E8E4] bg-white px-4 py-2.5 text-sm font-semibold text-[#241C18] shadow-sm lg:hidden">
-          <MessageCircle className="h-4 w-4 text-[#136E37]" aria-hidden="true" /> Ask Pip for help
+        <button type="button" onClick={() => setOpen(true)} className="mt-6 inline-flex items-center gap-2 rounded-full border border-edge bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm lg:hidden">
+          <MessageCircle className="h-4 w-4 text-brand-deep" aria-hidden="true" /> Ask Pip for help
         </button>
       )}
     </div>

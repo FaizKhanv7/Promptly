@@ -45,11 +45,11 @@ export default function XpCelebration() {
                 <Star className="h-5 w-5 fill-current" />
               </motion.span>
             ))}
-            <div className="flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#188F46]">
+            <div className="flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-brand-deep">
               <Sparkles className="h-4 w-4" />
               {xpCelebration.label}
             </div>
-            <p className="mt-1 text-3xl font-black tracking-tight text-[#136E37]">+{xpCelebration.amount} XP</p>
+            <p className="mt-1 text-3xl font-black tracking-tight text-brand-deep">+{xpCelebration.amount} XP</p>
           </div>
         </motion.div>
       )}

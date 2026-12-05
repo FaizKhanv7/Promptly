@@ -47,7 +47,7 @@ export default function DataFunnel() {
           return (
             <li key={i} className={`flex items-start justify-between gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed transition-opacity ${why ? 'border-dashed border-[var(--pro-border)] opacity-45' : 'border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]'}`}>
               <span className={why ? 'line-through' : ''}>{d.text}</span>
-              {why && <span className="shrink-0 rounded bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">{FILTERS.find((f) => f.id === why)?.label.split(' ')[0]}</span>}
+              {why && <span className="shrink-0 rounded bg-red-500/15 px-1.5 py-0.5 text-xs font-semibold text-red-400">{FILTERS.find((f) => f.id === why)?.label.split(' ')[0]}</span>}
             </li>
           );
         })}

@@ -94,9 +94,9 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300, layout: { duration: 0.45, ease: 'easeOut' } }}
             style={showStepContent ? undefined : { aspectRatio: '4 / 3' }}
-            className={`relative rounded-3xl shadow-2xl text-[#241C18] ${
+            className={`relative rounded-3xl shadow-2xl text-ink ${
               showStepContent
-                ? 'w-full max-w-md border border-[#E5E7EB] bg-[#FFFFFF] p-7'
+                ? 'w-full max-w-md border border-edge bg-surface p-7'
                 : 'aspect-[4/3] w-full max-w-md overflow-hidden border border-black/20 bg-black p-0'
             }`}
             role="dialog"
@@ -107,7 +107,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
               type="button"
               onClick={finish}
               aria-label="Close tutorial"
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#E5E7EB]/70 hover:bg-[#D1D5DB] text-[#75685B] hover:text-[#241C18] flex items-center justify-center transition-colors"
+              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#E5E7EB]/70 hover:bg-[#D1D5DB] text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -115,7 +115,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
             <motion.div
               layout
               transition={{ duration: 0.45, ease: 'easeOut' }}
-              className={showStepContent ? 'relative mb-5 overflow-hidden rounded-2xl bg-[#E5E7EB] shadow-inner' : 'h-full w-full'}
+              className={showStepContent ? 'relative mb-5 overflow-hidden rounded-2xl bg-surface-track shadow-inner' : 'h-full w-full'}
             >
               <video
                 ref={videoRef}
@@ -176,7 +176,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                       <step.Icon className="w-3.5 h-3.5" />
                       <span>Step {index + 1} of {STEPS.length}</span>
                     </div>
-                    <h3 className="text-[#241C18] text-xl font-bold mb-2.5 tracking-tight">
+                    <h3 className="text-ink text-xl font-bold mb-2.5 tracking-tight">
                       {step.title}
                     </h3>
                     <p className="text-[#63564A] text-sm font-light leading-relaxed mb-8 max-w-sm mx-auto">
@@ -191,7 +191,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                         <span
                           key={i}
                           className={`h-1.5 rounded-full transition-all duration-300 ${
-                            i === index ? 'w-6 bg-[#136E37]' : 'w-1.5 bg-[#E5E7EB]'
+                            i === index ? 'w-6 bg-brand-deep' : 'w-1.5 bg-surface-track'
                           }`}
                         />
                       ))}
@@ -202,7 +202,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
                         <button
                           type="button"
                           onClick={() => setIndex((i) => i - 1)}
-                          className="inline-flex items-center gap-1 text-[#75685B] hover:text-[#241C18] text-sm font-medium transition-colors px-3 py-1.5"
+                          className="inline-flex items-center gap-1 text-ink-muted hover:text-ink text-sm font-medium transition-colors px-3 py-1.5"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                           Back

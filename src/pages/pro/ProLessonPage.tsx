@@ -276,12 +276,12 @@ export default function ProLessonPage() {
                     {copiedCodeId === section.id ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-[var(--pro-success)]" />
-                        <span className="text-[11px] text-[var(--pro-success)]">Copied</span>
+                        <span className="text-xs text-[var(--pro-success)]">Copied</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" />
-                        <span className="text-[11px]">Copy</span>
+                        <span className="text-xs">Copy</span>
                       </>
                     )}
                   </button>

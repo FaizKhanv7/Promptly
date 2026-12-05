@@ -66,7 +66,7 @@ function TrackTabs() {
 
       <div id="pro-track-panel" role="tabpanel" aria-labelledby={`pro-track-tab-${active}`} className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-10">
         <div className="lg:pt-4">
-          <p className="text-xs uppercase tracking-widest text-white/40">Track {active + 1} of {PRO_TRACKS.length}</p>
+          <p className="text-xs uppercase tracking-widest text-white/60">Track {active + 1} of {PRO_TRACKS.length}</p>
           <h3 className="mt-2 text-2xl font-light tracking-tight text-white">{track.title}</h3>
           <p className="mt-3 text-sm font-light leading-relaxed text-white/60">{track.description}</p>
           <ul className="mt-5 space-y-2.5">
@@ -77,7 +77,7 @@ function TrackTabs() {
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-xs text-white/40">{track.lessons.length} lessons · about {minutes} min · +{xp} XP</p>
+          <p className="mt-6 text-xs text-white/60">{track.lessons.length} lessons · about {minutes} min · +{xp} XP</p>
         </div>
         <div>
           <p className="sr-only">An animated example of a {track.title} practice question: a learner picks a wrong answer, asks Pip for a hint, then chooses the right answer and reads the explanation.</p>
@@ -229,7 +229,7 @@ export default function ProHub() {
                   <button
                     type="button"
                     onClick={() => setRunId((r) => r + 1)}
-                    className="inline-flex items-center gap-2 text-white/40 hover:text-white text-sm px-2 py-3 transition-colors"
+                    className="inline-flex items-center gap-2 text-white/60 hover:text-white text-sm px-2 py-3 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     {playing ? tr('pro.replayIntro') : 'Play intro'}
@@ -300,7 +300,7 @@ export default function ProHub() {
               <button
                 type="button"
                 onClick={finishIntro}
-                className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/40 hover:text-white text-[11px] tracking-[0.25em] uppercase transition-colors"
+                className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/60 hover:text-white text-xs tracking-[0.25em] uppercase transition-colors"
               >
                 Skip intro
               </button>

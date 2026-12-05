@@ -92,7 +92,7 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
   const right = history.filter((h) => h.correct).length;
 
   return (
-    <div className="absolute inset-0 z-[80] flex items-center justify-center bg-[#241C18]/70 p-3 sm:p-6">
+    <div className="absolute inset-0 z-[80] flex items-center justify-center bg-ink/70 p-3 sm:p-6">
       <motion.div
         ref={boxRef}
         role="dialog"
@@ -100,11 +100,11 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
         initial={{ scale: 0.85, y: 24, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 240, damping: 20 }}
-        className="max-h-[92%] w-full max-w-2xl overflow-y-auto rounded-2xl border border-black/10 bg-[#FFFFFF] p-5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-6"
+        className="max-h-[92%] w-full max-w-2xl overflow-y-auto rounded-2xl border border-black/10 bg-surface p-5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-6"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#136E37]">Signal Mission</p>
-          <button type="button" onClick={onClose} aria-label="Close mission" className="flex h-8 w-8 items-center justify-center rounded-full border border-black/10 hover:bg-[#F3F4F6]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-deep">Signal Mission</p>
+          <button type="button" onClick={onClose} aria-label="Close mission" className="flex h-8 w-8 items-center justify-center rounded-full border border-black/10 hover:bg-surface-inset">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -120,13 +120,13 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
               <Chip color="#136E37" bg="#DDFBE8">{TOPICS[q.topic].label}</Chip>
               <Chip>{['Warm-up', 'Core question', 'Challenge'][step]}</Chip>
             </div>
-            <h2 className="mt-2 text-xl font-semibold leading-snug text-[#241C18]">{q.prompt}</h2>
+            <h2 className="mt-2 text-xl font-semibold leading-snug text-ink">{q.prompt}</h2>
             <ul className="mt-3 grid gap-2.5">
               {served.order.map((orig, i) => {
                 const isCorrect = i === served.correctDisplay;
                 const chosen = selected === i;
                 const reveal = selected !== null;
-                const tone = reveal ? (isCorrect ? 'border-[#136E37] bg-[#DDF6E7]' : chosen ? 'border-[#4F443D] bg-[#EDE8E4]' : 'border-[#241C18]/25 opacity-60') : 'border-[#241C18] hover:-translate-y-0.5 hover:bg-[#F6FCF8]';
+                const tone = reveal ? (isCorrect ? 'border-brand-deep bg-[#DDF6E7]' : chosen ? 'border-[#4F443D] bg-[#EDE8E4]' : 'border-ink/25 opacity-60') : 'border-ink hover:-translate-y-0.5 hover:bg-[#F6FCF8]';
                 return (
                   <li key={i}>
                     <button
@@ -134,7 +134,7 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
                       disabled={reveal}
                       data-autofocus={!reveal && i === 0 ? '' : undefined}
                       onClick={() => answer(i)}
-                      className={`flex w-full items-center gap-3 rounded-2xl border-[3px] bg-[#FFFFFF] px-3 py-2.5 text-left text-[15px] font-bold text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-all focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#136E37] ${tone}`}
+                      className={`flex w-full items-center gap-3 rounded-2xl border-[3px] bg-surface px-3 py-2.5 text-left text-[15px] font-bold text-ink shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-all focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand-deep ${tone}`}
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-black/10 text-sm font-semibold text-[#FFFFFF]" style={{ background: reveal && isCorrect ? '#136E37' : reveal && chosen ? '#4F443D' : COLORS[i] }}>
                         {reveal && isCorrect ? <Check className="h-4 w-4" aria-hidden="true" /> : reveal && chosen ? <X className="h-4 w-4" aria-hidden="true" /> : i + 1}
@@ -150,12 +150,12 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
             </ul>
             {selected !== null && (
               <div role="status" className="mt-3 rounded-2xl border border-black/10 bg-[#F6FCF8] p-3.5">
-                <p className="text-base font-semibold text-[#241C18]">{history[history.length - 1]?.correct ? 'Correct!' : 'Not quite.'}</p>
-                <p className="mt-1 text-sm leading-relaxed text-[#241C18]">{q.explanation}</p>
+                <p className="text-base font-semibold text-ink">{history[history.length - 1]?.correct ? 'Correct!' : 'Not quite.'}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink">{q.explanation}</p>
                 {src && (
                   <p className="mt-1.5 text-xs text-[#615448]">
                     Source:{' '}
-                    <a href={src.url} target="_blank" rel="noreferrer" className="font-semibold text-[#136E37] underline underline-offset-2">{src.title}</a>
+                    <a href={src.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-deep underline underline-offset-2">{src.title}</a>
                   </p>
                 )}
                 <button type="button" data-autofocus="" className={`${btnPrimary} mt-3`} onClick={next}>
@@ -166,26 +166,26 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
           </>
         ) : (
           <div role="status" className="text-center">
-            <h2 className="mt-3 text-4xl font-semibold text-[#136E37]" style={{ textShadow: '0 3px 0 #241C18' }}>
+            <h2 className="mt-3 text-4xl font-semibold text-brand-deep" style={{ textShadow: '0 3px 0 #241C18' }}>
               {right === 3 ? 'PERFECT!' : 'MISSION DONE'}
             </h2>
-            <p className="mt-1 text-lg font-bold text-[#241C18]">{right} / 3 correct</p>
+            <p className="mt-1 text-lg font-bold text-ink">{right} / 3 correct</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {result.paid ? (
                 <>
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-[#0F5230]"><Coins className="h-4 w-4" aria-hidden="true" /> +{result.credits} credits</span>
-                  {result.xp > 0 && <span className="rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-[#136E37]">+{result.xp} Arena XP</span>}
+                  {result.xp > 0 && <span className="rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-brand-deep">+{result.xp} Arena XP</span>}
                 </>
               ) : (
-                <span className="rounded-xl bg-[#F3F4F6] px-3 py-2 text-sm font-bold text-[#615448]">Reward already claimed today. Nice practice!</span>
+                <span className="rounded-xl bg-surface-inset px-3 py-2 text-sm font-bold text-[#615448]">Reward already claimed today. Nice practice!</span>
               )}
             </div>
             {history.some((h) => !h.correct) && (
               <ul className="mt-4 space-y-2 text-left">
                 {history.filter((h) => !h.correct).map((h) => (
-                  <li key={h.qid} className="rounded-2xl border border-black/10 bg-[#F9FAFB] p-3 text-sm">
-                    <p className="font-bold text-[#241C18]">{h.prompt}</p>
-                    <p className="text-[#136E37]">Correct: {h.correctText}</p>
+                  <li key={h.qid} className="rounded-2xl border border-black/10 bg-surface-inset p-3 text-sm">
+                    <p className="font-bold text-ink">{h.prompt}</p>
+                    <p className="text-brand-deep">Correct: {h.correctText}</p>
                     <p className="mt-1 text-[#615448]">{h.explanation}</p>
                   </li>
                 ))}

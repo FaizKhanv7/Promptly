@@ -108,7 +108,7 @@ function HallucinationDemo() {
         <CarvisOrb state={orbState} quality={1} />
       </div>
       <div className="flex-1 min-w-0 text-center sm:text-left">
-        <p className="text-white/30 text-[10px] uppercase tracking-widest mb-2">
+        <p className="text-white/30 text-xs uppercase tracking-widest mb-2">
           Example: a fully trained companion
         </p>
         <div className="min-h-[3.5rem] flex items-center justify-center sm:justify-start">
@@ -158,7 +158,7 @@ function PickedForYou() {
   if (!picks.length) return null;
   return (
     <section aria-labelledby="picked-for-you" className="mt-8">
-      <h2 id="picked-for-you" className="text-xs uppercase tracking-widest text-[#136E37]">
+      <h2 id="picked-for-you" className="text-xs uppercase tracking-widest text-brand-deep">
         Picked for you{learner ? `, ${learner.name}` : ''}
       </h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -167,12 +167,12 @@ function PickedForYou() {
           return (
             <li key={pick.to}>
               <Link to={pick.to} className="group flex h-full items-start gap-3 rounded-2xl border border-[#BBF7D2] bg-[#F0FDF5] p-4 hover:border-[#1FB85A]">
-                <c.Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" strokeWidth={1.75} aria-hidden="true" />
+                <c.Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand-deep" strokeWidth={1.75} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-[#241C18]">{c.title}</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-[#4A4038]">{pick.reason}</span>
+                  <span className="block text-sm font-semibold text-ink">{c.title}</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">{pick.reason}</span>
                 </span>
-                <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#136E37] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-deep transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </li>
           );

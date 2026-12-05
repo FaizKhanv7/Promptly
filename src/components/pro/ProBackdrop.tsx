@@ -124,12 +124,12 @@ function LiveMetrics({ reducedMotion }: { reducedMotion: boolean }) {
 
   return (
     <div className="hidden md:block decorative-backdrop" aria-hidden="true">
-      <div className="fixed top-[22%] right-[6%] font-mono text-sky-300/[0.08] text-[11px] leading-relaxed select-none">
+      <div className="fixed top-[22%] right-[6%] font-mono text-sky-300/[0.08] text-xs leading-relaxed select-none">
         epoch {String(epoch).padStart(3, '0')}/100
         <br />
         loss: {loss.toFixed(3)}
       </div>
-      <div className="fixed bottom-[18%] left-[5%] font-mono text-sky-300/[0.07] text-[11px] leading-relaxed select-none">
+      <div className="fixed bottom-[18%] left-[5%] font-mono text-sky-300/[0.07] text-xs leading-relaxed select-none">
         confidence: {(0.7 + ((epoch * 7) % 30) / 100).toFixed(2)}
         <br />
         tokens/s: {480 + ((epoch * 13) % 90)}

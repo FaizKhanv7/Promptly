@@ -2,6 +2,9 @@ import { FileText, Layers, Video as VideoIcon, Gamepad2, ClipboardCheck, CheckCi
 import { STEP_ORDER, STEP_LABELS, type StepId } from '../../data/modules';
 import ProgressBar from '../ProgressBar';
 
+// Short names for the phone stepper, where five steps share one row.
+const SHORT_LABELS: Partial<Record<StepId, string>> = { flashcards: 'Cards', game: 'Game' };
+
 const STEP_ICONS: Record<StepId, typeof FileText> = {
   article: FileText,
   flashcards: Layers,
@@ -82,9 +85,9 @@ export default function StepSidebar({
         </div>
       </nav>
 
-      {/* Mobile: horizontal stepper */}
-      <nav aria-label={`${moduleTitle} unit steps`} className="md:hidden -mx-1 overflow-x-auto pb-1">
-        <ol className="flex gap-2 px-1 min-w-max">
+      {/* Mobile: all five steps in one row, icon over label, nothing hidden off the edge */}
+      <nav aria-label={`${moduleTitle} unit steps`} className="md:hidden">
+        <ol className="grid grid-cols-5 gap-1.5">
           {STEP_ORDER.map((step) => {
             const Icon = STEP_ICONS[step];
             const complete = isStepComplete(step);
@@ -97,20 +100,22 @@ export default function StepSidebar({
                   type="button"
                   disabled={locked}
                   onClick={() => onSelectStep(step)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs whitespace-nowrap border transition-colors ${
+                  aria-current={active ? 'step' : undefined}
+                  className={`relative flex w-full min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs leading-none transition-colors ${
                     active
-                      ? 'border-white/60 text-white'
+                      ? 'border-white/60 bg-white/10 text-white'
                       : locked
                         ? 'border-white/10 text-white/25'
                         : 'border-white/10 text-white/60'
                   }`}
                 >
-                  <Icon className="w-3 h-3" strokeWidth={1.75} />
-                  {STEP_LABELS[step]}
+                  <Icon className="w-4 h-4" strokeWidth={1.75} />
+                  <span className="max-w-full truncate" aria-hidden={SHORT_LABELS[step] ? true : undefined}>{SHORT_LABELS[step] ?? STEP_LABELS[step]}</span>
+                  {SHORT_LABELS[step] && <span className="sr-only">{STEP_LABELS[step]}</span>}
                   {locked ? (
-                    <Lock className="w-3 h-3 text-white/25" />
+                    <Lock className="absolute right-1 top-1 w-3 h-3 text-white/25" aria-label="Locked" />
                   ) : complete ? (
-                    <CheckCircle2 className="w-3 h-3 text-sky-300" />
+                    <CheckCircle2 className="absolute right-1 top-1 w-3 h-3 text-sky-300" aria-label="Done" />
                   ) : null}
                 </button>
               </li>

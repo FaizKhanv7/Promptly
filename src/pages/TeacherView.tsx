@@ -35,11 +35,11 @@ const SHORT: Record<string, string> = {
   future: 'Future',
   sustainability: 'Footprint',
 };
-const AVATAR_COLORS = ['#1FB85A', '#0EA5E9', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'];
+const AVATAR_COLORS = ['#1FB85A', '#0EA5E9', '#F59E0B', '#A78BFA', '#EC4899', '#14B8A6', '#F97316'];
 const STATUS_STYLE: Record<Status, { cell: string; label: string }> = {
   complete: { cell: 'bg-[#1FB85A]', label: 'Mastered' },
   'in-progress': { cell: 'bg-[#FCD34D]', label: 'In progress' },
-  'not-started': { cell: 'bg-[#EEF1EF]', label: 'Not started' },
+  'not-started': { cell: 'bg-surface-inset', label: 'Not started' },
 };
 
 const daysSince = (value: string | null) => (value ? Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / DAY)) : null);
@@ -67,9 +67,9 @@ function exportCsv(rows: string[][], filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function Avatar({ name, index, size = 'h-8 w-8 text-[11px]' }: { name: string; index: number; size?: string }) {
+function Avatar({ name, index, size = 'h-8 w-8 text-xs' }: { name: string; index: number; size?: string }) {
   return (
-    <span aria-hidden="true" className={`keep-white inline-flex flex-none items-center justify-center rounded-full font-bold text-white ring-2 ring-white ${size}`} style={{ background: AVATAR_COLORS[index % AVATAR_COLORS.length] }}>
+    <span aria-hidden="true" className={`keep-white inline-flex flex-none items-center justify-center rounded-full font-bold text-ink ring-2 ring-white ${size}`} style={{ background: AVATAR_COLORS[index % AVATAR_COLORS.length] }}>
       {initials(name)}
     </span>
   );
@@ -88,7 +88,7 @@ function Ring({ value, size = 56, stroke = 7, color = '#1FB85A' }: { value: numb
 
 function Bar({ value, color = '#1FB85A' }: { value: number; color?: string }) {
   return (
-    <span className="mt-2 block h-2 overflow-hidden rounded-full bg-[#EEF1EF]">
+    <span className="mt-2 block h-2 overflow-hidden rounded-full bg-surface-inset">
       <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(value, 100))}%`, background: color }} />
     </span>
   );
@@ -96,13 +96,13 @@ function Bar({ value, color = '#1FB85A' }: { value: number; color?: string }) {
 
 function Card({ title, subtitle, icon: Icon, action, children, className = '' }: { title: string; subtitle?: string; icon?: typeof Users; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-3xl border border-[#E3E8E4] bg-white p-5 shadow-[0_18px_44px_-36px_rgba(6,44,24,0.45)] sm:p-6 ${className}`}>
+    <section className={`rounded-3xl border border-edge bg-white p-5 shadow-[0_18px_44px_-36px_rgba(6,44,24,0.45)] sm:p-6 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          {Icon && <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#F0FDF5] text-[#136E37]"><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>}
+          {Icon && <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#F0FDF5] text-brand-deep"><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>}
           <div>
-            <h2 className="font-semibold text-[#241C18]">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-[#6F635B]">{subtitle}</p>}
+            <h2 className="font-semibold text-ink">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
           </div>
         </div>
         {action}
@@ -166,12 +166,12 @@ export default function TeacherView() {
     <div className="min-h-screen pb-32 pt-28 md:pt-36">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Class banner */}
-        <section className="keep-white relative overflow-hidden rounded-[32px] bg-[#0B3B22] px-6 py-8 text-white shadow-[0_30px_80px_-40px_rgba(6,44,24,0.8)] sm:px-10 sm:py-10">
+        <section className="keep-white relative overflow-hidden rounded-3xl bg-[#0B3B22] px-6 py-8 text-white shadow-[0_30px_80px_-40px_rgba(6,44,24,0.8)] sm:px-10 sm:py-10">
           <img src="/images/classroom.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(11,59,34,0.96)_0%,rgba(11,59,34,0.88)_45%,rgba(11,59,34,0.55)_100%)]" />
           <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/20">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/20">
                 <Users className="h-3.5 w-3.5 text-[#86EFAC]" aria-hidden="true" /> Classroom preview with {students.length} sample learners
               </span>
               <h1 className="mt-5 text-3xl font-light tracking-tight text-white sm:text-5xl">{classroom.name}</h1>
@@ -180,20 +180,20 @@ export default function TeacherView() {
               </p>
               <div className="mt-6 flex items-center gap-3">
                 <div className="flex -space-x-2">
-                  {students.slice(0, 7).map((s, i) => <Avatar key={s.id} name={s.displayName} index={i} size="h-9 w-9 text-[11px] ring-[#0B3B22]" />)}
+                  {students.slice(0, 7).map((s, i) => <Avatar key={s.id} name={s.displayName} index={i} size="h-9 w-9 text-xs ring-[#0B3B22]" />)}
                 </div>
                 <span className="text-sm text-white/80">+{students.length - 7} more · {stats.activeThisWeek} active this week</span>
               </div>
             </div>
-            <div className="w-full max-w-xs rounded-3xl bg-white p-5 text-[#241C18] shadow-xl lg:w-72">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6F635B]">Class join code</p>
+            <div className="w-full max-w-xs rounded-3xl bg-white p-5 text-ink shadow-xl lg:w-72">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">Class join code</p>
               <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-[#BBF7D2] bg-[#F0FDF5] px-4 py-3">
                 <span className="font-mono text-2xl font-bold tracking-[0.18em] text-[#0B3B22]">{classroom.join_code}</span>
-                <button type="button" onClick={copyCode} aria-label="Copy join code" className="rounded-xl p-2 text-[#136E37] hover:bg-white">
+                <button type="button" onClick={copyCode} aria-label="Copy join code" className="rounded-xl p-2 text-brand-deep hover:bg-white">
                   {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-[#5B4F45]">In a live class, students would enter this code to join. This preview uses sample data, so nothing is shared.</p>
+              <p className="mt-3 text-xs leading-relaxed text-ink-body">In a live class, students would enter this code to join. This preview uses sample data, so nothing is shared.</p>
             </div>
           </div>
         </section>
@@ -202,21 +202,21 @@ export default function TeacherView() {
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat icon={Users} label="Learners" value={String(students.length)} detail={`${stats.activeThisWeek} active this week`} />
           <Stat icon={TrendingUp} label="Average XP" value={String(stats.avgXp)} detail="Per learner" />
-          <div className="flex items-center gap-4 rounded-3xl border border-[#E3E8E4] bg-white p-5">
+          <div className="flex items-center gap-4 rounded-3xl border border-edge bg-white p-5 sm:p-6">
             <div className="relative">
               <Ring value={stats.avgCompletion} />
-              <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-[#241C18]">{stats.avgCompletion}%</span>
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-ink">{stats.avgCompletion}%</span>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6F635B]">Completion</p>
-              <p className="mt-1 text-xs text-[#5B4F45]">Average across all seven modules</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">Completion</p>
+              <p className="mt-1 text-xs text-ink-body">Average across all seven modules</p>
             </div>
           </div>
           <Stat icon={BookOpen} label="Modules mastered" value={String(stats.mastered)} detail="Across the whole class" />
         </div>
 
         {/* Views */}
-        <div className="mt-8 flex gap-1 overflow-x-auto rounded-2xl border border-[#E3E8E4] bg-white p-1.5" role="tablist" aria-label="Teacher workspace views">
+        <div className="mt-8 flex gap-1 overflow-x-auto rounded-2xl border border-edge bg-white p-1.5" role="tablist" aria-label="Teacher workspace views">
           {tabs.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -224,7 +224,7 @@ export default function TeacherView() {
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`inline-flex flex-none items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${tab === id ? 'keep-white bg-[#0B3B22] text-white shadow-sm' : 'text-[#5B4F45] hover:bg-[#F6F8F6] hover:text-[#241C18]'}`}
+              className={`inline-flex flex-none items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${tab === id ? 'keep-white bg-[#0B3B22] text-white shadow-sm' : 'text-ink-body hover:bg-surface-inset hover:text-ink'}`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />{label}
             </button>
@@ -239,10 +239,10 @@ export default function TeacherView() {
                   {stats.byModule.map((m) => (
                     <li key={m.id}>
                       <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="font-medium text-[#241C18]">{m.title}</span>
-                        <span className="text-xs text-[#6F635B]">{m.complete} mastered · {m.progress} in progress</span>
+                        <span className="font-medium text-ink">{m.title}</span>
+                        <span className="text-xs text-ink-muted">{m.complete} mastered · {m.progress} in progress</span>
                       </div>
-                      <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-[#EEF1EF]">
+                      <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-surface-inset">
                         <span className="h-full bg-[#1FB85A]" style={{ width: `${(m.complete / students.length) * 100}%` }} />
                         <span className="h-full bg-[#FCD34D]" style={{ width: `${(m.progress / students.length) * 100}%` }} />
                       </div>
@@ -255,7 +255,7 @@ export default function TeacherView() {
               <div className="grid content-start gap-6">
                 <section className="keep-white relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] p-6 text-white shadow-[0_18px_44px_-30px_rgba(234,88,12,0.8)]">
                   <Lightbulb aria-hidden="true" className="absolute -right-4 -top-4 h-28 w-28 text-white/15" />
-                  <p className="relative text-[11px] font-semibold uppercase tracking-[0.16em] text-white/85">Suggested teaching focus</p>
+                  <p className="relative text-xs font-semibold uppercase tracking-[0.16em] text-white/85">Suggested teaching focus</p>
                   <p className="relative mt-2 text-lg font-semibold leading-snug text-white">“{focus.label}”</p>
                   <p className="relative mt-2 text-sm text-white/90">{focus.value}% of the class still believe this. Running the Hallucination Hunt challenge together targets it directly.</p>
                 </section>
@@ -266,8 +266,8 @@ export default function TeacherView() {
                       <li key={s.id} className="flex items-center gap-3">
                         <Avatar name={s.displayName} index={index} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-[#241C18]">{s.displayName}</p>
-                          <p className="text-xs text-[#6F635B]">{s.completion}% complete · last seen {relativeDate(s.lastActive).toLowerCase()}</p>
+                          <p className="truncate text-sm font-medium text-ink">{s.displayName}</p>
+                          <p className="text-xs text-ink-muted">{s.completion}% complete · last seen {relativeDate(s.lastActive).toLowerCase()}</p>
                         </div>
                       </li>
                     ))}
@@ -287,14 +287,14 @@ export default function TeacherView() {
               subtitle="Each square is one module. Only this classroom’s teacher would see per-module status."
               icon={Users}
               action={(
-                <button type="button" onClick={exportRoster} className="inline-flex items-center gap-2 rounded-xl border border-[#E3E8E4] px-3.5 py-2 text-xs font-semibold text-[#241C18] hover:border-[#1FB85A]">
+                <button type="button" onClick={exportRoster} className="inline-flex items-center gap-2 rounded-xl border border-edge px-3.5 py-2 text-xs font-semibold text-ink hover:border-[#1FB85A]">
                   <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
                 </button>
               )}
             >
               <div className="-mx-5 overflow-x-auto sm:-mx-6">
                 <table className="w-full min-w-[860px] text-left text-sm">
-                  <thead className="border-y border-[#EEF1EF] bg-[#FAFBFA] text-[11px] uppercase tracking-[0.12em] text-[#6F635B]">
+                  <thead className="border-y border-edge bg-surface-inset text-xs uppercase tracking-[0.12em] text-ink-muted">
                     <tr>
                       <th className="px-6 py-3 font-semibold">Learner</th>
                       <th className="px-4 py-3 font-semibold">XP</th>
@@ -307,13 +307,13 @@ export default function TeacherView() {
                     {students.map((s, index) => {
                       const idle = daysSince(s.lastActive) ?? 99;
                       return (
-                        <tr key={s.id} className="border-b border-[#F1F3F1] last:border-0 hover:bg-[#FAFBFA]">
+                        <tr key={s.id} className="border-b border-[#F1F3F1] last:border-0 hover:bg-surface-inset">
                           <td className="px-6 py-3">
-                            <span className="flex items-center gap-3"><Avatar name={s.displayName} index={index} /><span className="font-medium text-[#241C18]">{s.displayName}</span></span>
+                            <span className="flex items-center gap-3"><Avatar name={s.displayName} index={index} /><span className="font-medium text-ink">{s.displayName}</span></span>
                           </td>
-                          <td className="px-4 py-3 font-semibold text-[#136E37]">{s.xp}</td>
-                          <td className="w-40 px-4 py-3"><span className="text-xs font-semibold text-[#241C18]">{s.completion}%</span><Bar value={s.completion} /></td>
-                          <td className={`px-4 py-3 text-xs ${idle >= 5 ? 'font-semibold text-[#B45309]' : 'text-[#6F635B]'}`}>{relativeDate(s.lastActive)}</td>
+                          <td className="px-4 py-3 font-semibold text-brand-deep">{s.xp}</td>
+                          <td className="w-40 px-4 py-3"><span className="text-xs font-semibold text-ink">{s.completion}%</span><Bar value={s.completion} /></td>
+                          <td className={`px-4 py-3 text-xs ${idle >= 5 ? 'font-semibold text-[#B45309]' : 'text-ink-muted'}`}>{relativeDate(s.lastActive)}</td>
                           {MODULES.map((m) => {
                             const status = s.moduleStatus[m.id] ?? 'not-started';
                             return (
@@ -343,15 +343,15 @@ export default function TeacherView() {
           {tab === 'labs' && (
             <div className="grid gap-5 md:grid-cols-3">
               {CLASSROOM_LABS.map((lab, i) => (
-                <Link key={lab.id} to={lab.path} className="group relative overflow-hidden rounded-3xl border border-[#E3E8E4] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#1FB85A] hover:shadow-[0_24px_50px_-34px_rgba(6,44,24,0.6)]">
+                <Link key={lab.id} to={lab.path} className="group relative overflow-hidden rounded-3xl border border-edge bg-white p-5 sm:p-6 transition hover:-translate-y-0.5 hover:border-[#1FB85A] hover:shadow-[0_24px_50px_-34px_rgba(6,44,24,0.6)]">
                   <span aria-hidden="true" className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-20" style={{ background: AVATAR_COLORS[i] }} />
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F0FDF5] text-[#136E37]"><FlaskConical className="h-5 w-5" aria-hidden="true" /></span>
-                  <h3 className="mt-4 font-semibold text-[#241C18]">{lab.label}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#5B4F45]">{lab.description}</p>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#136E37]">Open the lab <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F0FDF5] text-brand-deep"><FlaskConical className="h-5 w-5" aria-hidden="true" /></span>
+                  <h3 className="mt-4 font-semibold text-ink">{lab.label}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-body">{lab.description}</p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-deep">Open the lab <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
                 </Link>
               ))}
-              <p className="text-center text-xs text-[#6F635B] md:col-span-3">Each lab is a hands-on demo you can project in class. They open in the Pro track and need no sign-in.</p>
+              <p className="text-center text-xs text-ink-muted md:col-span-3">Each lab is a hands-on demo you can project in class. They open in the Pro track and need no sign-in.</p>
             </div>
           )}
         </div>
@@ -362,20 +362,20 @@ export default function TeacherView() {
 
 function Stat({ icon: Icon, label, value, detail }: { icon: typeof Users; label: string; value: string; detail: string }) {
   return (
-    <div className="rounded-3xl border border-[#E3E8E4] bg-white p-5">
+    <div className="rounded-3xl border border-edge bg-white p-5 sm:p-6">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6F635B]">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">{label}</p>
         <Icon className="h-4 w-4 text-[#1FB85A]" aria-hidden="true" />
       </div>
-      <p className="mt-2 text-3xl font-semibold tracking-tight text-[#241C18]">{value}</p>
-      <p className="mt-1 text-xs text-[#5B4F45]">{detail}</p>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-ink">{value}</p>
+      <p className="mt-1 text-xs text-ink-body">{detail}</p>
     </div>
   );
 }
 
 function Legend() {
   return (
-    <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#5B4F45]">
+    <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-body">
       {(Object.keys(STATUS_STYLE) as Status[]).map((status) => (
         <li key={status} className="inline-flex items-center gap-2"><span className={`h-3 w-3 rounded ${STATUS_STYLE[status].cell}`} />{STATUS_STYLE[status].label}</li>
       ))}
@@ -393,19 +393,19 @@ function AssignmentList({ assignments, students }: { assignments: ClassroomSnaps
         const due = dueLabel(item.due_date);
         const Icon = module ? BookOpen : FlaskConical;
         return (
-          <li key={item.id} className="flex items-center gap-4 rounded-2xl border border-[#EEF1EF] bg-[#FAFBFA] p-4">
+          <li key={item.id} className="flex items-center gap-4 rounded-2xl border border-edge bg-surface-inset p-4">
             {finished !== null ? (
               <div className="relative flex-none">
                 <Ring value={(finished / students.length) * 100} size={52} stroke={6} />
-                <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-[#241C18]">{finished}/{students.length}</span>
+                <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-ink">{finished}/{students.length}</span>
               </div>
             ) : (
-              <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-full bg-[#F0FDF5] text-[#136E37]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-full bg-[#F0FDF5] text-brand-deep"><Icon className="h-5 w-5" aria-hidden="true" /></span>
             )}
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#241C18]">{item.title}</p>
-              <p className="mt-0.5 truncate text-xs text-[#6F635B]">{module?.title ?? lab?.label ?? 'Lab'}</p>
-              <span className={`mt-2 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${due.late ? 'bg-[#F3F4F6] text-[#5B4F45]' : 'bg-[#DDFBE8] text-[#136E37]'}`}>{due.text}</span>
+              <p className="text-sm font-semibold text-ink">{item.title}</p>
+              <p className="mt-0.5 truncate text-xs text-ink-muted">{module?.title ?? lab?.label ?? 'Lab'}</p>
+              <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${due.late ? 'bg-surface-inset text-ink-body' : 'bg-[#DDFBE8] text-brand-deep'}`}>{due.text}</span>
             </div>
           </li>
         );
@@ -428,11 +428,11 @@ function Insights() {
             {card.rows.map((row) => (
               <li key={row.label}>
                 <div className="flex gap-3 text-sm">
-                  <span className="min-w-0 flex-1 leading-snug text-[#241C18]">{row.label}</span>
-                  <span className="shrink-0 font-semibold text-[#241C18]">{row.right}</span>
+                  <span className="min-w-0 flex-1 leading-snug text-ink">{row.label}</span>
+                  <span className="shrink-0 font-semibold text-ink">{row.right}</span>
                 </div>
                 <Bar value={row.value} color={card.color} />
-                {row.note && <p className="mt-1 text-[11px] text-[#6F635B]">{row.note}</p>}
+                {row.note && <p className="mt-1 text-xs text-ink-muted">{row.note}</p>}
               </li>
             ))}
           </ul>

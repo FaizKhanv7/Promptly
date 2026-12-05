@@ -22,8 +22,8 @@ const addDays = (d: Date, n: number) => { const s = new Date(d); s.setDate(s.get
 function Chip({ item }: { item: PlannerItem }) {
   return (
     <span
-      className={`block truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight ${
-        item.kind === 'saved' ? 'keep-white bg-[#1FB85A] text-white' : 'border border-dashed border-[#1FB85A] text-[#136E37]'
+      className={`block truncate rounded-md px-1.5 py-0.5 text-left text-xs font-medium leading-tight ${
+        item.kind === 'saved' ? 'keep-white bg-brand-deep text-white' : 'border border-dashed border-[#1FB85A] text-brand-deep'
       }`}
       title={`${fmtTime.format(item.start)} ${item.title}${item.kind === 'suggested' ? ' (suggested)' : ''}`}
     >
@@ -72,24 +72,24 @@ export default function PlannerCalendar({
   const title = view === 'month' ? fmtMonth.format(first) : `${fmtShort.format(days[0])} – ${fmtShort.format(days[6])}`;
 
   return (
-    <div className="rounded-3xl border border-[#E3E8E4] bg-white p-4 sm:p-5">
+    <div className="rounded-3xl border border-edge bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => onMove(-1)} aria-label={`Previous ${view}`} className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E3E8E4] text-[#241C18] hover:border-[#1FB85A]"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
-          <button type="button" onClick={() => onMove(1)} aria-label={`Next ${view}`} className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E3E8E4] text-[#241C18] hover:border-[#1FB85A]"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
-          <h2 className="ml-1 text-xl font-semibold tracking-tight text-[#241C18] sm:text-2xl" aria-live="polite">{title}</h2>
+          <button type="button" onClick={() => onMove(-1)} aria-label={`Previous ${view}`} className="flex h-9 w-9 items-center justify-center rounded-full border border-edge text-ink hover:border-[#1FB85A]"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" onClick={() => onMove(1)} aria-label={`Next ${view}`} className="flex h-9 w-9 items-center justify-center rounded-full border border-edge text-ink hover:border-[#1FB85A]"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
+          <h2 className="ml-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl" aria-live="polite">{title}</h2>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onToday} className="rounded-full border border-[#E3E8E4] px-3.5 py-1.5 text-sm font-medium text-[#241C18] hover:border-[#1FB85A]">Today</button>
-          <div className="flex rounded-full bg-[#F4F5F4] p-1" role="group" aria-label="Calendar view">
+          <button type="button" onClick={onToday} className="rounded-full border border-edge px-3 py-1.5 text-sm font-medium text-ink hover:border-[#1FB85A]">Today</button>
+          <div className="flex rounded-full bg-surface-inset p-1" role="group" aria-label="Calendar view">
             {(['month', 'week'] as const).map((v) => (
-              <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)} className={`rounded-full px-3.5 py-1 text-sm font-medium capitalize ${view === v ? 'keep-white bg-[#241C18] text-white' : 'text-[#4A4038]'}`}>{v}</button>
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)} className={`rounded-full px-3.5 py-1 text-sm font-medium capitalize ${view === v ? 'keep-white bg-ink text-white' : 'text-ink-soft'}`}>{v}</button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-7 border-b border-[#EEF1EF] pb-2 text-center text-xs font-semibold uppercase tracking-wider text-[#6F635B]" aria-hidden="true">
+      <div className="mt-4 grid grid-cols-7 border-b border-edge pb-2 text-center text-xs font-semibold uppercase tracking-wider text-ink-muted" aria-hidden="true">
         {WEEKDAYS.map((d) => <span key={d}>{d}</span>)}
       </div>
 
@@ -110,25 +110,25 @@ export default function PlannerCalendar({
               aria-pressed={isSel}
               aria-label={label}
               className={`flex flex-col gap-1 rounded-xl border p-1.5 text-left transition-colors sm:p-2 ${view === 'month' ? 'min-h-[92px] sm:min-h-[120px] lg:min-h-[132px]' : 'min-h-[300px] sm:min-h-[380px]'} ${
-                isSel ? 'border-[#1FB85A] bg-[#F0FDF5] ring-1 ring-[#1FB85A]' : 'border-[#EEF1EF] hover:border-[#BBF7D2]'
-              } ${inMonth ? '' : 'opacity-45'}`}
+                isSel ? 'border-[#1FB85A] bg-[#F0FDF5] ring-1 ring-[#1FB85A]' : `border-edge hover:border-[#BBF7D2] ${inMonth ? '' : 'bg-surface-inset'}`
+              }`}
             >
               <span className="flex items-center justify-between">
-                <span className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm font-semibold ${key === today ? 'keep-white bg-[#241C18] text-white' : 'text-[#241C18]'}`}>
+                <span className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm font-semibold ${key === today ? 'keep-white bg-ink text-white' : inMonth ? 'text-ink' : 'text-ink-muted'}`}>
                   {view === 'week' ? fmtWeekDay.format(d) : d.getDate()}
                 </span>
                 {did > 0 && <span className="h-2 w-2 rounded-full bg-[#F59E0B]" title={`${did} study ${did === 1 ? 'activity' : 'activities'}`} />}
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
                 {list.slice(0, shown).map((item) => <Chip key={item.id} item={item} />)}
-                {list.length > shown && <span className="text-[11px] font-medium text-[#6F635B]">+{list.length - shown} more</span>}
+                {list.length > shown && <span className="text-xs font-medium text-ink-muted">+{list.length - shown} more</span>}
               </span>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6F635B]">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-[#1FB85A]" /> In your planner</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded border border-dashed border-[#1FB85A]" /> Suggested by your plan</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#F59E0B]" /> You studied</span>

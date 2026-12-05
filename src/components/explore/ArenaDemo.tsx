@@ -62,7 +62,7 @@ function Explorer({ facing, frame, scale, view = 'world' }: { facing: Dir; frame
 
 function HpBar({ value, max, tall = false }: { value: number; max: number; tall?: boolean }) {
   return (
-    <div className={`relative overflow-hidden rounded-full border border-black/10 bg-[#E5E7EB] ${tall ? 'h-4' : 'h-3'}`}>
+    <div className={`relative overflow-hidden rounded-full border border-black/10 bg-surface-track ${tall ? 'h-4' : 'h-3'}`}>
       <div className="absolute inset-y-0 left-0 bg-[linear-gradient(180deg,#46EA85,#26A75C)] transition-[width] duration-500" style={{ width: `${(value / max) * 100}%` }} />
       <div className="absolute inset-x-1 top-[2px] h-[30%] rounded-full bg-white/35" />
     </div>
@@ -196,7 +196,7 @@ export default function ArenaDemo() {
         <div className="absolute bottom-0 left-1/2 h-2 w-8 -translate-x-1/2 rounded-[50%] bg-black/20" />
         <Sprite src={`/assets/arena/enemy-${e.id}-world.png`} fw={s} fh={s} sw={s * 4} sh={s * 3} frame={tick % 4} scale={PX} style={{ position: 'absolute', bottom: 0, left: (T - s * PX) / 2 }} />
         {e.id === BOSS_ENTITY.id && ['toBoss', 'fight'].includes(beat) && (
-          <span className="absolute left-1/2 whitespace-nowrap rounded-full border border-black/10 bg-white px-2.5 py-1 text-xs font-semibold text-[#241C18] shadow" style={{ top: -s * PX + T - 30, transform: 'translateX(-50%)' }}>{name} · Click to fight</span>
+          <span className="absolute left-1/2 whitespace-nowrap rounded-full border border-black/10 bg-white px-2.5 py-1 text-xs font-semibold text-ink shadow" style={{ top: -s * PX + T - 30, transform: 'translateX(-50%)' }}>{name} · Click to fight</span>
         )}
       </div>,
     );
@@ -245,16 +245,16 @@ export default function ArenaDemo() {
         {/* The game's header */}
         <div className="relative z-[60] flex items-center gap-3 border-b border-[#E5E7EB]/80 bg-white/95 px-4" style={{ height: HEADER }}>
           <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm text-[#615448]"><ArrowLeft className="h-4 w-4" /> Exit</span>
-          <span className="hidden items-center gap-2 md:flex"><img src="/edupip.png" alt="" className="h-7 w-7 object-contain" /><span className="font-semibold tracking-wider text-[#241C18]">DRIFTFALL</span></span>
+          <span className="hidden items-center gap-2 md:flex"><img src="/edupip.png" alt="" className="h-7 w-7 object-contain" /><span className="font-semibold tracking-wider text-ink">DRIFTFALL</span></span>
           <nav className="mx-auto hidden gap-1.5 sm:flex">
             {['World', 'List', 'Pets', 'Shop', 'Stats'].map((t, i) => (
-              <span key={t} className={`rounded-full px-3.5 py-1.5 text-sm ${i === 0 ? 'bg-[#DDFBE8] font-medium text-[#136E37]' : 'text-[#615448]'}`}>{t}</span>
+              <span key={t} className={`rounded-full px-3.5 py-1.5 text-sm ${i === 0 ? 'bg-[#DDFBE8] font-medium text-brand-deep' : 'text-[#615448]'}`}>{t}</span>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1.5 sm:ml-0">
-            <span className="rounded-full bg-[#DDFBE8] px-2.5 py-1 text-sm font-medium text-[#136E37]">Lv 6</span>
-            <span className="hidden items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-sm font-medium text-[#241C18] md:inline-flex"><KeyRound className="h-4 w-4" /> 3/4</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-sm font-medium text-[#241C18]"><Coins className="h-4 w-4 text-[#136E37]" /> 340</span>
+            <span className="rounded-full bg-[#DDFBE8] px-2.5 py-1 text-sm font-medium text-brand-deep">Lv 6</span>
+            <span className="hidden items-center gap-1 rounded-full bg-surface-inset px-2.5 py-1 text-sm font-medium text-ink md:inline-flex"><KeyRound className="h-4 w-4" /> 3/4</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface-inset px-2.5 py-1 text-sm font-medium text-ink"><Coins className="h-4 w-4 text-brand-deep" /> 340</span>
             <span className="hidden h-8 w-8 items-center justify-center rounded-full text-[#615448] lg:flex"><Volume2 className="h-4 w-4" /></span>
             <span className="hidden h-8 w-8 items-center justify-center rounded-full text-[#615448] lg:flex"><Music className="h-4 w-4" /></span>
             <span className="hidden h-8 w-8 items-center justify-center rounded-full text-[#615448] lg:flex"><Maximize2 className="h-4 w-4" /></span>
@@ -278,17 +278,17 @@ export default function ArenaDemo() {
                 <div className="relative h-14 w-14 overflow-hidden rounded-full border border-black/10 bg-gradient-to-b from-[#DEFBE9] to-[#46EA85]">
                   <div className="absolute left-1/2 top-[2px] -translate-x-1/2"><Explorer facing="down" frame={0} scale={3.4} /></div>
                 </div>
-                <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] text-[11px] font-semibold text-[#241C18]">6</span>
+                <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] text-xs font-semibold text-ink">6</span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[#241C18]">Explorer</p>
-                <div className="mt-1 h-3 overflow-hidden rounded-full border border-black/10 bg-[#E5E7EB]"><div className="h-full w-[64%] bg-[linear-gradient(180deg,#46EA85,#26A75C)]" /></div>
-                <p className="mt-0.5 text-[10px] font-bold text-[#615448]">96 / 150 XP</p>
+                <p className="text-sm font-semibold text-ink">Explorer</p>
+                <div className="mt-1 h-3 overflow-hidden rounded-full border border-black/10 bg-surface-track"><div className="h-full w-[64%] bg-[linear-gradient(180deg,#46EA85,#26A75C)]" /></div>
+                <p className="mt-0.5 text-xs font-bold text-[#615448]">96 / 150 XP</p>
               </div>
             </div>
             <div className="hidden rounded-2xl border border-black/10 bg-white p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:block">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#136E37]"><ScrollText className="h-3.5 w-3.5" /> Quest</p>
-              <p className="mt-0.5 text-sm font-semibold text-[#241C18]">Into the Breach</p>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-deep"><ScrollText className="h-3.5 w-3.5" /> Quest</p>
+              <p className="mt-0.5 text-sm font-semibold text-ink">Into the Breach</p>
               <p className="text-xs text-[#615448]">Open the east gate and defeat the Breach Warden.</p>
             </div>
           </div>
@@ -296,14 +296,14 @@ export default function ArenaDemo() {
           {beat === 'clickGround' && (
             <span className="pointer-events-none absolute z-20 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/90 ad-ping" style={{ left: cursor.x, top: cursor.y - HEADER }} />
           )}
-          <div className="keep-white pointer-events-none absolute bottom-3 left-1/2 z-[50] hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-[#241C18]/80 px-4 py-1.5 text-xs text-white md:block">
+          <div className="keep-white pointer-events-none absolute bottom-3 left-1/2 z-[50] hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-ink/80 px-4 py-1.5 text-xs text-white md:block">
             Click a character, drifter or chest to interact · click the ground to walk · WASD to move · M for the map
           </div>
           <div className="absolute bottom-3 right-3 z-[50] flex gap-2">
             {([['Map', MapIcon], ['Daily', Gift], ['Pets', PawPrint], ['Shop', ShoppingBag]] as const).map(([label, Icon]) => (
               <span key={label} className="flex h-12 w-12 flex-col items-center justify-center rounded-2xl border border-black/10 bg-gradient-to-b from-white to-[#DEFBE9] text-[#1B673B] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
                 <Icon className="h-4 w-4" />
-                <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wide">{label}</span>
+                <span className="mt-0.5 text-xs font-semibold uppercase tracking-wide">{label}</span>
               </span>
             ))}
           </div>
@@ -327,20 +327,20 @@ export default function ArenaDemo() {
             {/* HUD plates */}
             <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3">
               <div className="w-[min(320px,44%)] rounded-2xl border border-black/10 bg-white/95 p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
-                <div className="flex items-center justify-between text-sm"><span className="inline-flex items-center gap-1.5 font-semibold text-[#241C18]"><Heart className="h-4 w-4 fill-[#6F635B] text-[#6F635B]" /> You · Lv 6</span><span className="text-xs font-bold text-[#615448]">96 / 110</span></div>
+                <div className="flex items-center justify-between text-sm"><span className="inline-flex items-center gap-1.5 font-semibold text-ink"><Heart className="h-4 w-4 fill-ink-muted text-ink-muted" /> You · Lv 6</span><span className="text-xs font-bold text-[#615448]">96 / 110</span></div>
                 <div className="mt-1.5"><HpBar value={96} max={110} /></div>
-                <div className="mt-1.5 flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-[#1FB85A]" />{Array.from({ length: MAX_TOKENS }, (_, i) => <i key={i} className={`h-2.5 w-2.5 rounded-full ${i < tokens ? 'bg-[#3EEA80]' : 'bg-[#E5E7EB]'}`} />)}</div>
+                <div className="mt-1.5 flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-[#1FB85A]" />{Array.from({ length: MAX_TOKENS }, (_, i) => <i key={i} className={`h-2.5 w-2.5 rounded-full ${i < tokens ? 'bg-[#3EEA80]' : 'bg-surface-track'}`} />)}</div>
               </div>
               <div className="w-[min(340px,46%)] rounded-2xl border border-black/10 bg-white/95 p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
-                <div className="flex items-center justify-between text-sm"><span className="inline-flex items-center gap-1.5 font-semibold text-[#241C18]">{BOSS.name} <span className="rounded-full bg-[#EDE8E4] px-2 py-0.5 text-[10px] font-semibold text-[#4F443D]">Boss</span></span><span className="text-xs font-bold text-[#615448]">{bossHp} / {BOSS.hp}</span></div>
+                <div className="flex items-center justify-between text-sm"><span className="inline-flex items-center gap-1.5 font-semibold text-ink">{BOSS.name} <span className="rounded-full bg-[#EDE8E4] px-2.5 py-1 text-xs font-semibold text-[#4F443D]">Boss</span></span><span className="text-xs font-bold text-[#615448]">{bossHp} / {BOSS.hp}</span></div>
                 <div className="mt-1.5"><HpBar value={bossHp} max={BOSS.hp} tall /></div>
-                <p className="mt-1 text-[11px] font-semibold text-[#615448]">Weak to: {TOPICS[BOSS.weakness].label}</p>
+                <p className="mt-1 text-xs font-semibold text-[#615448]">Weak to: {TOPICS[BOSS.weakness].label}</p>
               </div>
             </div>
-            <span className="absolute right-3 top-[6.6rem] inline-flex h-8 items-center gap-1.5 rounded-xl border border-black/10 bg-white/95 px-3 text-xs font-bold text-[#241C18]"><LogOut className="h-3.5 w-3.5" /> Retreat</span>
+            <span className="absolute right-3 top-[6.6rem] inline-flex h-8 items-center gap-1.5 rounded-xl border border-black/10 bg-white/95 px-3 text-xs font-bold text-ink"><LogOut className="h-3.5 w-3.5" /> Retreat</span>
 
             {beat === 'intro' && (
-              <div className="keep-white absolute inset-x-0 top-[38%] bg-gradient-to-r from-transparent via-[#241C18]/85 to-transparent py-4 text-center text-3xl font-semibold text-white" style={{ textShadow: '0 3px 0 #4F443D' }}>
+              <div className="keep-white absolute inset-x-0 top-[38%] bg-gradient-to-r from-transparent via-ink/85 to-transparent py-4 text-center text-3xl font-semibold text-white" style={{ textShadow: '0 3px 0 #4F443D' }}>
                 A wild {BOSS.name} appears!
               </div>
             )}
@@ -351,13 +351,13 @@ export default function ArenaDemo() {
             {menu && (
               <div className="qb-msg absolute inset-x-0 bottom-0 flex justify-center p-3">
                 <div className="w-full max-w-2xl rounded-2xl border border-black/10 bg-white/95 p-4 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
-                  <div className="flex items-baseline justify-between"><p className="text-base font-semibold text-[#241C18]">Choose an ability</p><p className="text-xs font-bold text-[#615448]">Charge: {tokens} / {MAX_TOKENS}</p></div>
+                  <div className="flex items-baseline justify-between"><p className="text-base font-semibold text-ink">Choose an ability</p><p className="text-xs font-bold text-[#615448]">Charge: {tokens} / {MAX_TOKENS}</p></div>
                   <div className="mt-3 grid grid-cols-3 gap-2.5">
                     {SPELLS.map((sp) => (
-                      <div key={sp.id} ref={sp.id === 'nova' ? novaRef : undefined} className={`rounded-xl border-2 p-2.5 text-left ${(beat === 'toNova1' || beat === 'toNova2') && sp.id === 'nova' ? 'border-[#241C18]' : 'border-black/10'}`} style={{ background: `${sp.color}14` }}>
-                        <p className="text-sm font-semibold text-[#241C18]">{sp.name}</p>
-                        <p className="text-[11px] text-[#615448]">{sp.damage} damage · {sp.cost} charge</p>
-                        <p className="mt-0.5 text-[10px] text-[#6F635B]">{sp.blurb}</p>
+                      <div key={sp.id} ref={sp.id === 'nova' ? novaRef : undefined} className={`rounded-xl border-2 p-2.5 text-left ${(beat === 'toNova1' || beat === 'toNova2') && sp.id === 'nova' ? 'border-ink' : 'border-black/10'}`} style={{ background: `${sp.color}14` }}>
+                        <p className="text-sm font-semibold text-ink">{sp.name}</p>
+                        <p className="text-xs text-[#615448]">{sp.damage} damage · {sp.cost} charge</p>
+                        <p className="mt-0.5 text-xs text-ink-muted">{sp.blurb}</p>
                       </div>
                     ))}
                   </div>
@@ -367,13 +367,13 @@ export default function ArenaDemo() {
             {(asking || hit) && (
               <div className="qb-msg absolute inset-x-0 bottom-0 flex justify-center p-3">
                 <div className="w-full max-w-2xl rounded-2xl border border-black/10 bg-white/95 p-4 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
-                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#136E37]"><Swords className="h-3.5 w-3.5" /> {NOVA.name} · answer to cast</p>
-                  <p className="mt-1 text-sm font-semibold leading-snug text-[#241C18]">{q.prompt}</p>
+                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-brand-deep"><Swords className="h-3.5 w-3.5" /> {NOVA.name} · answer to cast</p>
+                  <p className="mt-1 text-sm font-semibold leading-snug text-ink">{q.prompt}</p>
                   <div className="mt-2.5 grid grid-cols-2 gap-2">
                     {q.choices.slice(0, 4).map((c, i) => {
                       const right = i === q.correctIndex;
                       return (
-                        <div key={c} ref={right ? answerRef : undefined} className={`rounded-xl border px-3 py-2 text-[12px] leading-snug ${hit && right ? 'border-[#1FB85A] bg-[#F0FDF5] text-[#0F5230]' : 'border-black/10 text-[#241C18]'}`}>
+                        <div key={c} ref={right ? answerRef : undefined} className={`rounded-xl border px-3 py-2 text-[12px] leading-snug ${hit && right ? 'border-[#1FB85A] bg-[#F0FDF5] text-[#0F5230]' : 'border-black/10 text-ink'}`}>
                           {hit && right && <Check className="mr-1 inline h-3.5 w-3.5" strokeWidth={3} />}
                           {c}
                         </div>
@@ -383,11 +383,11 @@ export default function ArenaDemo() {
                 </div>
               </div>
             )}
-            {beat === 'skip' && <div className="keep-white qb-msg absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full bg-[#241C18]/85 px-4 py-2 text-sm font-semibold text-white">Two more rounds later…</div>}
+            {beat === 'skip' && <div className="keep-white qb-msg absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full bg-ink/85 px-4 py-2 text-sm font-semibold text-white">Two more rounds later…</div>}
             {beat === 'won' && (
               <div className="qb-msg absolute inset-x-0 top-[34%] flex justify-center">
                 <div className="rounded-2xl border border-black/10 bg-white px-8 py-4 text-center shadow-lg">
-                  <p className="text-2xl font-bold text-[#241C18]">Victory!</p>
+                  <p className="text-2xl font-bold text-ink">Victory!</p>
                   <p className="mt-1 text-sm text-[#615448]">{BOSS.name} defeated</p>
                 </div>
               </div>

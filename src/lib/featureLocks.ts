@@ -14,7 +14,7 @@ const LOCKED: [prefix: string, info: string][] = [
 ];
 
 /** Pages with no info page of their own: they go straight to "Make it yours", then back. */
-const PERSONAL = ['/dashboard', '/pro/dashboard', '/playground', '/tools', '/leaderboard', '/companion/sandbox', '/report', '/certificate'];
+const PERSONAL = ['/dashboard', '/pro/dashboard', '/tools', '/leaderboard', '/companion/sandbox', '/report', '/certificate'];
 
 /** Where to send someone without a profile instead of `pathname` (its info page, or Make it yours), or null if it's open. */
 export function lockedInfoPage(pathname: string) {

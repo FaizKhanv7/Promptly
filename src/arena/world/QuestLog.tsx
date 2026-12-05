@@ -9,8 +9,8 @@ export default function QuestLog() {
 
   return (
     <Card className="p-4">
-      <h2 className="flex items-center gap-2 text-base font-bold text-[#241C18]">
-        <ScrollText className="h-4 w-4 text-[#136E37]" aria-hidden="true" />
+      <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+        <ScrollText className="h-4 w-4 text-brand-deep" aria-hidden="true" />
         Quest log
         <span className="ml-auto text-xs font-semibold text-[#615448]">
           {claimedCount} / {QUESTS.length} done
@@ -25,22 +25,22 @@ export default function QuestLog() {
               <div className="flex items-start gap-2">
                 <span
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                    claimed ? 'border-[#136E37] bg-[#DDFBE8]' : p.done ? 'border-[#136E37] bg-[#DDFBE8]' : 'border-[#241C18]/40 bg-[#FFFFFF]'
+                    claimed ? 'border-brand-deep bg-[#DDFBE8]' : p.done ? 'border-brand-deep bg-[#DDFBE8]' : 'border-ink/40 bg-surface'
                   }`}
                   aria-hidden="true"
                 >
-                  {(claimed || p.done) && <Check className={`h-3 w-3 ${claimed ? 'text-[#136E37]' : 'text-[#136E37]'}`} />}
+                  {(claimed || p.done) && <Check className={`h-3 w-3 ${claimed ? 'text-brand-deep' : 'text-brand-deep'}`} />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className={`text-sm font-bold text-[#241C18] ${claimed ? 'line-through' : ''}`}>{q.title}</p>
+                  <p className={`text-sm font-bold text-ink ${claimed ? 'line-through' : ''}`}>{q.title}</p>
                   <p className="text-xs text-[#615448]">{q.blurb}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-semibold">
-                    <span className="text-[#241C18]">{p.label}</span>
-                    <span className="inline-flex items-center gap-1 text-[#136E37]">
+                    <span className="text-ink">{p.label}</span>
+                    <span className="inline-flex items-center gap-1 text-brand-deep">
                       <Coins className="h-3 w-3" aria-hidden="true" /> {q.reward.credits}
                     </span>
-                    {claimed && <span className="text-[#136E37]">Claimed</span>}
-                    {!claimed && p.done && <span className="text-[#136E37]">Ready: talk to Pip!</span>}
+                    {claimed && <span className="text-brand-deep">Claimed</span>}
+                    {!claimed && p.done && <span className="text-brand-deep">Ready: talk to Pip!</span>}
                   </p>
                 </div>
               </div>

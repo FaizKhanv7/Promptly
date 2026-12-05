@@ -50,6 +50,25 @@ export default function PipTour({ canTour }: { canTour: boolean }) {
   const touring = canTour && panel === 'tour';
   const current = STEPS[step];
 
+  // On phones the button would sit on top of whatever is being read, so it
+  // slides out of the way while scrolling down and comes back on the way up.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 767px)');
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const nearEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
+      if (!phone.matches || y < 120 || nearEnd) setTucked(false);
+      else if (Math.abs(y - last) > 8) setTucked(y > last);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => { setTucked(false); }, [pathname]);
+  const hidden = tucked && panel === 'closed';
+
   useEffect(() => { setPanel('closed'); }, [pathname]);
   useEffect(() => { if (touring) heading.current?.focus({ preventScroll: true }); }, [touring, step]);
 
@@ -83,15 +102,15 @@ export default function PipTour({ canTour }: { canTour: boolean }) {
         className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[49] flex w-[min(22rem,calc(100vw-2rem))] flex-col items-end [&>*]:pointer-events-auto"
       >
         {touring && (
-          <section id="pip-tour" role="region" aria-labelledby="pip-tour-heading" className="mb-3 max-h-[min(24rem,calc(100dvh-6rem))] w-full overflow-y-auto rounded-3xl border border-[#E3E8E4] bg-white p-4 shadow-[0_14px_45px_-16px_rgba(36,28,24,0.35)] sm:p-5">
+          <section id="pip-tour" role="region" aria-labelledby="pip-tour-heading" className="mb-3 max-h-[min(24rem,calc(100dvh-6rem))] w-full overflow-y-auto rounded-3xl border border-edge bg-white p-4 shadow-[0_14px_45px_-16px_rgba(36,28,24,0.35)] sm:p-5">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#136E37]"><img src="/jollypip.png" alt="" className="h-8 w-8 object-contain" /> Step {step + 1} of {STEPS.length}</span>
-              <button type="button" onClick={close} aria-label="End site tour" className="rounded-full p-2 text-[#4A4038] hover:bg-[#F6F7F6]"><X className="h-4 w-4" aria-hidden="true" /></button>
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-brand-deep"><img src="/jollypip.png" alt="" className="h-8 w-8 object-contain" /> Step {step + 1} of {STEPS.length}</span>
+              <button type="button" onClick={close} aria-label="End site tour" className="rounded-full p-2 text-ink-soft hover:bg-surface-inset"><X className="h-4 w-4" aria-hidden="true" /></button>
             </div>
-            <h2 ref={heading} tabIndex={-1} id="pip-tour-heading" className="mt-3 text-lg font-semibold text-[#241C18] outline-none">{current.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#5B4F45]">{current.text}</p>
+            <h2 ref={heading} tabIndex={-1} id="pip-tour-heading" className="mt-3 text-lg font-semibold text-ink outline-none">{current.title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-body">{current.text}</p>
             <div className="mt-4 flex justify-end gap-2">
-              {step > 0 && <button type="button" onClick={() => setStep((n) => n - 1)} className="inline-flex items-center gap-1.5 rounded-full border border-[#E3E8E4] px-3 py-2 text-sm font-medium text-[#4A4038]"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back</button>}
+              {step > 0 && <button type="button" onClick={() => setStep((n) => n - 1)} className="inline-flex items-center gap-1.5 rounded-full border border-edge px-3 py-2 text-sm font-medium text-ink-soft"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back</button>}
               <button type="button" onClick={step === STEPS.length - 1 ? close : () => setStep((n) => n + 1)} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3D2C24]">
                 {step === STEPS.length - 1 ? 'Done' : <>Next <ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
               </button>
@@ -107,9 +126,10 @@ export default function PipTour({ canTour }: { canTour: boolean }) {
           title={`Ask Pip · ${PIP_SHORTCUT}`}
           aria-expanded={panel !== 'closed'}
           aria-controls={touring ? 'pip-tour' : 'pip-chat'}
-          className="keep-white grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#241814] text-white shadow-[0_4px_20px_rgba(36,28,24,0.28)] transition-colors hover:bg-[#3D2C24]"
+          onFocus={() => setTucked(false)}
+          className={`keep-white grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#241814] text-white shadow-[0_4px_20px_rgba(36,28,24,0.28)] transition-[background-color,transform,opacity] duration-300 hover:bg-[#3D2C24] motion-reduce:transition-none md:h-14 md:w-14 ${hidden ? 'translate-y-[calc(100%+1.5rem)] opacity-0' : ''}`}
         >
-          {panel === 'closed' ? <img src="/computerpip.png" alt="" className="h-10 w-10 object-contain" /> : <X className="h-5 w-5" aria-hidden="true" />}
+          {panel === 'closed' ? <img src="/computerpip.png" alt="" className="h-8 w-8 object-contain md:h-10 md:w-10" /> : <X className="h-5 w-5" aria-hidden="true" />}
         </button>
       </div>
     </>

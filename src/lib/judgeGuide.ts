@@ -63,10 +63,10 @@ export const JUDGE_STOPS: JudgeStop[] = [
     look: ['Eight challenge types, from fact-checking to ethics cases', 'Solo, adaptive, or live against a classmate'],
   },
   {
-    path: '/playground',
-    title: 'Train a real neural network',
+    path: '/pro/lab/neural-network',
+    title: 'Train a real neural network, in 3D',
     criterion: 'Technical depth',
-    look: ['Backpropagation written by hand, running in the browser', 'Watch the decision boundary and loss curve as it learns'],
+    look: ['Backpropagation written by hand, running in the browser', 'The terrain bends toward the data as it learns; point at it to see which neurons fire', 'Opens in a VR headset with Enter VR'],
   },
   {
     path: '/modules/fundamentals',

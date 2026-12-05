@@ -117,7 +117,7 @@ export default function ProLayout() {
             <Link to="/pro" aria-label="Promptly Professional" className="group flex shrink-0 items-center gap-2.5 text-lg">
               <img src="/edupip.png" alt="" className="h-8 w-8 rounded-lg object-contain" />
               <span translate="no" className="font-semibold tracking-wider">PROMPTLY</span>
-              <span className="rounded-full border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--pro-accent)]">Pro</span>
+              <span className="rounded-full border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--pro-accent)]">Pro</span>
             </Link>
           </div>
 
@@ -370,7 +370,7 @@ export default function ProLayout() {
         <aside className="sticky top-[var(--pro-nav-height)] hidden max-h-[calc(100dvh-var(--pro-nav-height))] w-[200px] shrink-0 overflow-y-auto p-4 text-xs xl:block">
           {outlineHeadings.length > 0 && (
             <div className="space-y-2">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">
                 On this page
               </span>
               <ul className="space-y-1 border-l border-[var(--pro-border)] pl-2.5">

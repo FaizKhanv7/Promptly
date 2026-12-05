@@ -556,7 +556,9 @@ test("every judge guide stop opens a real page", () => {
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
   const routes = new Set([...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]));
   for (const stop of JUDGE_STOPS) {
-    const known = routes.has(stop.path) || /^\/modules\/[a-z-]+$/.test(stop.path) && MODULES.some((m) => stop.path === `/modules/${m.id}`);
+    // Pro pages are nested under <Route path="/pro">, so their paths are written without the prefix.
+    const nestedPro = stop.path.startsWith("/pro/") && routes.has(stop.path.slice("/pro/".length));
+    const known = routes.has(stop.path) || nestedPro || /^\/modules\/[a-z-]+$/.test(stop.path) && MODULES.some((m) => stop.path === `/modules/${m.id}`);
     assert.ok(known, `${stop.path} is not a route`);
   }
 });

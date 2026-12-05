@@ -15,7 +15,7 @@ export default function AccessibilitySettings() {
           {t('settings.subtitle')}
         </p>
 
-        <div className="mt-8 max-w-xl rounded-2xl border border-[#E7EBE8] bg-white px-5">
+        <div className="mt-8 max-w-xl rounded-3xl border border-edge bg-white px-5">
           <AccessibilityControls />
         </div>
 

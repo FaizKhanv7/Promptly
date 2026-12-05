@@ -37,26 +37,26 @@ export default function PipUnderTheHood({ meta }: { meta: ReplyMeta }) {
 
   return (
     <details
-      className="mt-1 max-w-[92%] text-xs text-[#5B4F45]"
+      className="mt-1 max-w-[92%] text-xs text-ink-body"
       onToggle={(event) => {
         if ((event.currentTarget as HTMLDetailsElement).open) void countTokens();
       }}
     >
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full px-1.5 py-0.5 font-medium text-[#136E37] hover:bg-[#F0FDF5]">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full px-1.5 py-0.5 font-medium text-brand-deep hover:bg-[#F0FDF5]">
         <Cpu className="h-3 w-3" aria-hidden="true" /> How Pip made this
       </summary>
-      <div className="mt-1.5 rounded-2xl border border-[#E3E8E4] p-3">
+      <div className="mt-1.5 rounded-2xl border border-edge p-3">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="font-semibold text-[#241C18]">{k}</dt>
+              <dt className="font-semibold text-ink">{k}</dt>
               <dd>{v}</dd>
             </div>
           ))}
         </dl>
         {meta.mode === 'live' && (
           <>
-            <p className="mt-2.5 font-semibold text-[#241C18]">What the model was sent</p>
+            <p className="mt-2.5 font-semibold text-ink">What the model was sent</p>
             <ol className="mt-1 list-decimal space-y-0.5 pl-4">
               <li>Pip’s rules: stay on AI literacy, no quiz answers, cite only lesson sources</li>
               <li>An outline of Promptly’s seven modules and main features</li>
@@ -67,7 +67,7 @@ export default function PipUnderTheHood({ meta }: { meta: ReplyMeta }) {
             </ol>
             <p className="mt-2">
               The model predicts the reply one token at a time.{' '}
-              <Link to="/pro/track/how-llms-work/tokenization" className="font-medium text-[#136E37] underline">
+              <Link to="/pro/track/how-llms-work/tokenization" className="font-medium text-brand-deep underline">
                 See how tokens work
               </Link>
             </p>

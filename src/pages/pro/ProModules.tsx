@@ -58,7 +58,7 @@ export default function ProModules() {
                 <div className="flex items-center gap-3">
                   <span className="text-white/30 text-xs tracking-widest">TRACK 0{trackIdx + 1}</span>
                   {isFinished && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/30">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/30">
                       <CheckCircle2 className="w-3 h-3" />
                       Complete
                     </span>
@@ -75,11 +75,11 @@ export default function ProModules() {
                     <p className="text-white/50 text-sm font-light mt-2 leading-relaxed">{track.description}</p>
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/50 mt-4">
                       <span className="flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-white/40" />
+                        <BookOpen className="w-3.5 h-3.5 text-white/60" />
                         {track.lessons.length} lessons
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-white/40" />
+                        <Clock className="w-3.5 h-3.5 text-white/60" />
                         {trackMinutes} min
                       </span>
                       <span className="flex items-center gap-1.5">
@@ -115,7 +115,7 @@ export default function ProModules() {
                             <span className="text-white/30 text-xs w-5 shrink-0">{idx + 1}</span>
                             <span className="truncate text-white/80 group-hover:text-sky-300 transition-colors">{lesson.title}</span>
                           </span>
-                          <span className="flex items-center gap-4 shrink-0 text-xs text-white/40">
+                          <span className="flex items-center gap-4 shrink-0 text-xs text-white/60">
                             <span className="hidden sm:inline">{lesson.estimatedMinutes} min</span>
                             <span className="hidden sm:inline-flex items-center gap-1 text-sky-300/80">
                               +{lesson.xpReward} XP

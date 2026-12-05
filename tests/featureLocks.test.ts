@@ -19,7 +19,7 @@ test('every feature, and every page inside one, falls back to its info page', ()
 });
 
 test('pages with no info page of their own go to Make it yours, then back', () => {
-  assert.equal(lockedInfoPage('/playground'), '/welcome?next=%2Fplayground');
+  assert.equal(lockedInfoPage('/pro/lab/neural-network'), '/pro/explore/lab');
   assert.equal(lockedInfoPage('/tools'), '/welcome?next=%2Ftools');
   assert.equal(lockedInfoPage('/leaderboard'), '/welcome?next=%2Fleaderboard');
   assert.equal(lockedInfoPage('/companion/sandbox'), '/welcome?next=%2Fcompanion%2Fsandbox');

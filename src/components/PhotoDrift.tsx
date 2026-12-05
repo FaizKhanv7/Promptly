@@ -46,18 +46,18 @@ const widthOf = (item: Item) =>
     : 'w-[min(340px,80cqw)] sm:w-[min(360px,56cqw)]';
 
 const TONES = {
-  leaf: 'bg-[#5C9C63] text-white keep-white',
-  marker: 'bg-[#F2EE9C] text-[#241C18]',
-  paper: 'bg-[#F4F2EC] text-[#241C18]',
+  leaf: 'bg-[#5C9C63] text-ink keep-white',
+  marker: 'bg-[#F2EE9C] text-ink',
+  paper: 'bg-[#F4F2EC] text-ink',
 } as const;
 
 function Card({ item, fill }: { item: Item; fill: boolean }) {
-  const base = `relative flex overflow-hidden rounded-[28px] border-2 border-[#241C18] ${fill ? 'h-full w-full' : 'min-h-[320px] w-full'}`;
+  const base = `relative flex overflow-hidden rounded-3xl border-2 border-ink ${fill ? 'h-full w-full' : 'min-h-[320px] w-full'}`;
   if (item.kind === 'photo') {
     return (
       <figure className={`${base} bg-white`}>
-        <img src={item.src} alt={item.alt} loading="lazy" draggable={false} style={{ objectPosition: item.focus }} className="h-full w-full select-none object-cover" />
-        <figcaption className="keep-white absolute bottom-4 left-4 rounded-full bg-[#241C18] px-4 py-2 text-sm font-semibold text-white">{item.label}</figcaption>
+        <img src={item.src} alt={item.alt} loading="lazy" decoding="async" draggable={false} style={{ objectPosition: item.focus }} className="h-full w-full select-none object-cover" />
+        <figcaption className="keep-white absolute bottom-4 left-4 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">{item.label}</figcaption>
       </figure>
     );
   }
@@ -65,9 +65,9 @@ function Card({ item, fill }: { item: Item; fill: boolean }) {
     const mod = getModule(item.id);
     return (
       <article className={`${base} flex-col bg-white`}>
-        <img src={item.src} alt="" loading="lazy" draggable={false} className="min-h-0 w-full flex-1 select-none border-b-2 border-[#241C18] object-cover" />
+        <img src={item.src} alt="" loading="lazy" decoding="async" draggable={false} className="min-h-0 w-full flex-1 select-none border-b-2 border-ink object-cover" />
         <div className="p-5">
-          <p className="text-xl font-bold leading-tight text-[#241C18]">{mod?.title}</p>
+          <p className="text-xl font-bold leading-tight text-ink">{mod?.title}</p>
           <p className="mt-1 text-[15px] leading-snug text-[#4E4338]">{mod?.tagline}</p>
         </div>
       </article>
@@ -91,6 +91,8 @@ type Layout = {
   sizes: { w: number; h: number }[];
   starts: number[];
   total: number;
+  /** Past this distance along the ramp a card is off the stage. */
+  cull: number;
 };
 
 function measure(stage: HTMLElement, cards: (HTMLElement | null)[]): Layout {
@@ -112,7 +114,8 @@ function measure(stage: HTMLElement, cards: (HTMLElement | null)[]): Layout {
     const vertical = ((a.h + b.h) / 2 + gap) / -uy;
     starts.push(starts[i - 1] + Math.min(sideways, vertical));
   }
-  return { w, h, ux, uy, reach: Math.max(360, w * 0.55), depth: Math.min(180, w * 0.12), sizes, starts, total: starts[starts.length - 1] };
+  const biggest = Math.max(0, ...sizes.map((s) => Math.hypot(s.w, s.h)));
+  return { w, h, ux, uy, reach: Math.max(360, w * 0.55), depth: Math.min(180, w * 0.12), sizes, starts, total: starts[starts.length - 1], cull: len / 2 + biggest / 2 + gap };
 }
 
 function DriftingCard({ item, index, shift, layout, cardRef }: {
@@ -133,12 +136,17 @@ function DriftingCard({ item, index, shift, layout, cardRef }: {
     return TILT * t * (2 - Math.abs(t));
   });
   const z = useTransform(along, (a) => (layout ? -layout.depth * Math.min(1, Math.abs(a) / layout.reach) : 0));
+  // Cards off the stage are hidden and drop their GPU layer, so a scroll only
+  // composites the three or four cards you can see.
+  const offstage = (a: number) => !layout || Math.abs(a) > layout.cull;
+  const visibility = useTransform(along, (a) => (offstage(a) ? 'hidden' : 'visible'));
+  const willChange = useTransform(along, (a) => (offstage(a) ? 'auto' : 'transform'));
 
   return (
     <motion.div
       ref={cardRef}
-      className={`absolute left-0 top-0 will-change-transform ${CARD_H} ${widthOf(item)}`}
-      style={{ x, y, z, rotateX, opacity: layout ? 1 : 0 }}
+      className={`absolute left-0 top-0 ${CARD_H} ${widthOf(item)}`}
+      style={{ x, y, z, rotateX, visibility, willChange, opacity: layout ? 1 : 0 }}
     >
       <Card item={item} fill />
     </motion.div>
@@ -188,7 +196,7 @@ export default function PhotoDrift() {
   if (reduce) {
     return (
       <section className="px-3 sm:px-5">
-        <div ref={trackRef} className="keep-white rounded-[40px] bg-[#241C18] px-6 py-24 sm:px-10 md:px-14">
+        <div ref={trackRef} className="keep-white rounded-[40px] bg-ink px-6 py-24 sm:px-10 md:px-14">
           {head}
           <div className="mx-auto mt-14 grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {ITEMS.map((item, i) => (
@@ -205,7 +213,7 @@ export default function PhotoDrift() {
   return (
     <section aria-label="Learning on Promptly" className="px-3 sm:px-5">
       {/* overflow-clip, not hidden: hidden makes a scroll container and breaks the sticky stage. */}
-      <div className="keep-white relative overflow-clip rounded-[40px] bg-[#241C18]">
+      <div className="keep-white relative overflow-clip rounded-[40px] bg-ink">
         <div className="px-6 pt-24 sm:pt-28">{head}</div>
         <div ref={trackRef} className="relative" style={{ height: trackHeight ? `${trackHeight}px` : '520svh' }}>
           <div

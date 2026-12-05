@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X, HelpCircle, Accessibility } from 'lucide-react';
+import { Menu, X, HelpCircle, Accessibility, Moon, Sun } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import LearnerChip from './learner/LearnerChip';
 import { useAccessibility } from '../context/AccessibilityContext';
@@ -23,8 +23,33 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   const [atTop, setAtTop] = useState(true);
   const lastScrollY = useRef(0);
   const location = useLocation();
-  const { t, fontScale } = useAccessibility();
-  const compactNavigation = fontScale > 100;
+  const { t, lightMode, setLightMode } = useAccessibility();
+  // The full row of links shows whenever it fits beside the logo, at any
+  // window width or text size; otherwise the menu button takes over. The row
+  // stays laid out (invisible) while collapsed, so it can always be measured.
+  const navRef = useRef<HTMLElement>(null);
+  const logoRef = useRef<HTMLAnchorElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1280);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const logo = logoRef.current;
+    const row = rowRef.current;
+    if (!nav || !logo || !row) return;
+    const check = () => {
+      const style = getComputedStyle(nav);
+      const room = nav.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - logo.offsetWidth - 24;
+      setFits(row.scrollWidth <= room);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(nav);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (fits) setIsOpen(false);
+  }, [fits]);
   // New visitors get each feature's info page first.
   const featureLink = useFeatureLink();
   const links = NAV_LINKS.map((l) => ({ ...l, to: featureLink(l.to) }));
@@ -71,6 +96,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   return (
     <>
       <motion.nav
+        ref={navRef}
         animate={{ y: hidden ? '-100%' : '0%' }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
         onFocusCapture={() => setHidden(false)}
@@ -78,21 +104,25 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           atTop && !isOpen ? 'py-6 bg-transparent' : 'py-4 bg-[#F4F2EC]/90 backdrop-blur-md shadow-[0_1px_0_rgba(36,28,24,0.08)]'
         }`}
       >
-        <Link to="/" className="flex items-center gap-2.5 text-[#241C18] text-xl group">
+        <Link ref={logoRef} to="/" className="flex shrink-0 items-center gap-2.5 text-ink text-xl group">
           <img src="/edupip.png" alt="" className="w-9 h-9 rounded-lg object-contain" />
-          <span translate="no" className="font-extrabold tracking-tight text-[#241C18]">Promptly</span>
+          <span translate="no" className="font-extrabold tracking-tight text-ink">Promptly</span>
         </Link>
 
-        <div className={`hidden items-center gap-1 ${compactNavigation ? '' : 'xl:flex'}`}>
+        <div
+          ref={rowRef}
+          aria-hidden={fits ? undefined : true}
+          className={`flex w-max shrink-0 items-center gap-1 ${fits ? '' : 'invisible pointer-events-none absolute right-0 top-0 -z-10'}`}
+        >
           {links.map((link) => (
             <Link
               key={link.to}
               to={link.to}
               aria-current={isActive(link.to) ? 'page' : undefined}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[15px] font-medium transition-colors duration-200 2xl:px-3.5 ${
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[0.9375rem] font-medium transition-colors duration-200 2xl:px-3.5 ${
                 isActive(link.to)
-                  ? 'bg-[rgba(36,28,24,0.07)] text-[#241C18]'
-                  : 'text-[#241C18]/80 hover:text-[#241C18] hover:bg-[rgba(36,28,24,0.05)]'
+                  ? 'bg-[rgba(36,28,24,0.07)] text-ink'
+                  : 'text-ink/80 hover:text-ink hover:bg-[rgba(36,28,24,0.05)]'
               }`}
             >
               {t(link.key)}
@@ -104,7 +134,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             onClick={onOpenTutorial}
             aria-label="Replay site tutorial"
             title="Site tutorial"
-            className="w-8 h-8 flex items-center justify-center rounded-full text-[#615448] hover:text-[#241C18] hover:bg-[#F3F4F6] transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full text-[#615448] hover:text-ink hover:bg-surface-inset transition-colors"
           >
             <HelpCircle className="w-4 h-4" />
           </button>
@@ -113,14 +143,14 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           </div>
           <Link
             to="/dashboard"
-            className="bg-[#241814] text-white text-[15px] font-semibold px-5 py-2 rounded-xl hover:bg-[#3D2C24] transition-colors ml-2"
+            className="bg-[#241814] text-white text-[0.9375rem] font-semibold px-5 py-2 rounded-xl hover:bg-[#3D2C24] transition-colors ml-2"
           >
             {t('nav.dashboard')}
           </Link>
         </div>
 
         <button
-          className={`relative z-[60] flex h-10 w-10 items-center justify-center text-[#241C18] ${compactNavigation ? '' : 'xl:hidden'}`}
+          className={`relative z-[60] h-10 w-10 items-center justify-center text-ink ${fits ? 'hidden' : 'flex'}`}
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label="Toggle menu"
           aria-expanded={isOpen}
@@ -154,8 +184,8 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
       </motion.nav>
 
       <AnimatePresence>
-        {isOpen && (
-          <div className={`fixed inset-0 z-[55] overflow-y-auto bg-white ${compactNavigation ? '' : 'xl:hidden'}`}>
+        {isOpen && !fits && (
+          <div className="fixed inset-0 z-[55] overflow-y-auto bg-white">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -164,7 +194,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
             />
 
             <button
-              className="absolute top-5 right-6 z-[60] w-10 h-10 flex items-center justify-center text-[#241C18]"
+              className="absolute top-5 right-6 z-[60] w-10 h-10 flex items-center justify-center text-ink"
               onClick={() => setIsOpen(false)}
               aria-label="Close menu"
             >
@@ -183,7 +213,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                   <Link
                     to={link.to}
                     aria-current={isActive(link.to) ? 'page' : undefined}
-                    className="text-[#241C18] text-2xl font-light hover:text-[#136E37] transition-colors"
+                    className="text-ink text-2xl font-light hover:text-brand-deep transition-colors"
                     onClick={() => setIsOpen(false)}
                   >
                     {t(link.key)}
@@ -222,7 +252,7 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
                 transition={{ delay: 0.5 }}
-                className="inline-flex items-center gap-2 text-[#75685B] hover:text-[#241C18] text-sm"
+                className="inline-flex items-center gap-2 text-ink-muted hover:text-ink text-sm"
               >
                 <HelpCircle className="w-4 h-4" />
                 Site tutorial
@@ -236,12 +266,26 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 <Link
                   to="/settings"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-[#75685B] hover:text-[#241C18] text-sm"
+                  className="inline-flex items-center gap-2 text-ink-muted hover:text-ink text-sm"
                 >
                   <Accessibility className="w-4 h-4" />
                   Accessibility settings
                 </Link>
               </motion.div>
+              <motion.button
+                type="button"
+                role="switch"
+                aria-checked={!lightMode}
+                onClick={() => setLightMode(!lightMode)}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 20 }}
+                transition={{ delay: 0.6 }}
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-edge px-4 text-sm font-medium text-ink hover:bg-surface-inset"
+              >
+                {lightMode ? <Moon className="w-4 h-4" aria-hidden="true" /> : <Sun className="w-4 h-4" aria-hidden="true" />}
+                Dark mode: {lightMode ? 'off' : 'on'}
+              </motion.button>
             </div>
           </div>
         )}

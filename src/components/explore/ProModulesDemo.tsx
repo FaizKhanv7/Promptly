@@ -131,7 +131,7 @@ export default function ProModulesDemo() {
                     <div ref={set('code')} className="relative mt-4">
                       <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)] px-3 py-1.5 text-xs text-[var(--pro-text-subtle)]">
                         <span>{CODE.language.toUpperCase()}</span>
-                        <span className="flex items-center gap-1 p-1 text-[var(--pro-text-muted)]"><Copy className="h-3.5 w-3.5" /><span className="text-[11px]">Copy</span></span>
+                        <span className="flex items-center gap-1 p-1 text-[var(--pro-text-muted)]"><Copy className="h-3.5 w-3.5" /><span className="text-xs">Copy</span></span>
                       </div>
                       <pre className="pro-code-block max-h-[220px] overflow-hidden rounded-b-lg border border-[var(--pro-border)] bg-[var(--pro-code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--pro-text)]"><code>{CODE.code}</code></pre>
                     </div>
@@ -200,12 +200,12 @@ export default function ProModulesDemo() {
               </div>
             </div>
           </div>
-          {done && <span className="qd-xp absolute right-6 top-5 rounded-full bg-[var(--pro-accent)] px-3 py-1 text-xs font-bold text-black">+{LESSON.xpReward} XP</span>}
+          {done && <span className="qd-xp absolute right-6 top-5 rounded-full bg-[var(--pro-accent)] px-2.5 py-1 text-xs font-bold text-black">+{LESSON.xpReward} XP</span>}
         </div>
 
         {/* Right "On this page" outline */}
         <aside className="hidden w-[190px] shrink-0 p-4 text-xs xl:block">
-          <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">On this page</span>
+          <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">On this page</span>
           <ul className="mt-2 space-y-1 border-l border-[var(--pro-border)] pl-2.5">
             {OUTLINE.map((heading, i) => (
               <li key={heading} className={`truncate py-1 leading-relaxed transition-colors ${i === outlineActive ? 'text-[var(--pro-accent)]' : 'text-[var(--pro-text-muted)]'}`}>{heading}</li>

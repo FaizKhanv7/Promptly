@@ -23,7 +23,7 @@ export default function RacerTrack({ racers, selfId }: { racers: Racer[]; selfId
               transition={{ duration: 0.35, ease: 'easeOut' }}
             />
             <motion.div
-              className="absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium text-black shadow-md"
+              className="absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium text-black shadow-md"
               style={{ backgroundColor: racer.color }}
               animate={{ left: `calc(${racer.progress}% - ${racer.progress > 92 ? 24 : 12}px)` }}
               transition={{ duration: 0.35, ease: 'easeOut' }}

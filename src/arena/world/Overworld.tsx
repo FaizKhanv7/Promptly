@@ -216,7 +216,7 @@ const Tile = memo(function Tile({ kind, x, y, T, gateOpen, sprite }: { kind: Til
       {kind === 'flowers' && <LedsSvg />}
       {kind === 'bridge' && (
         <div className="absolute inset-0">
-          <div className="absolute inset-x-0 inset-y-[12%] border-y-[3px] border-[#241C18]" style={{ background: 'linear-gradient(180deg,#CBD8D1,#A9BAB1)', backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 11px, rgba(38,50,44,0.35) 11px 13px)' }} />
+          <div className="absolute inset-x-0 inset-y-[12%] border-y-[3px] border-ink" style={{ background: 'linear-gradient(180deg,#CBD8D1,#A9BAB1)', backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 11px, rgba(38,50,44,0.35) 11px 13px)' }} />
           <div className="absolute inset-x-0 top-[7%] h-[5%] bg-[#9DF4BE]" />
           <div className="absolute inset-x-0 bottom-[7%] h-[5%] bg-[#9DF4BE]" />
         </div>
@@ -400,7 +400,7 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
         const dist = nearMap.get(key) ?? 99;
         const adjacent = dist === 1 && !dialogOpen;
         const prompt = adjacent && (
-          <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border border-black/10 bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-semibold text-[#241C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ top: -T * 1.05 }} aria-hidden="true">
+          <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border border-black/10 bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ top: -T * 1.05 }} aria-hidden="true">
             Click to {e.type === 'enemy' ? 'fight' : e.type === 'chest' ? 'open' : e.type === 'pad' ? 'use' : e.type === 'sign' ? 'start a mission' : e.type === 'puzzle' ? 'fix it' : 'talk'}
           </span>
         );
@@ -419,7 +419,7 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
                 <MonsterArt enemyId={e.id} size={s} variant="world" pixelScale={T / TILE} />
               </Anchored>
               {dist <= 4 && (
-                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * (big ? 1.55 : 1.2) - (adjacent ? 22 : 0) }} aria-hidden="true">
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-ink/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * (big ? 1.55 : 1.2) - (adjacent ? 22 : 0) }} aria-hidden="true">
                   {enemy.name}
                 </span>
               )}
@@ -490,7 +490,7 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
                 <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border border-black/10 bg-[#FBEBC0] px-1.5 text-[12px] font-semibold leading-4 text-[#6B4B00]" style={{ top: -T * 0.75 }} aria-hidden="true">!</span>
               )}
               {dist <= 3 && (
-                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 1.15 - (adjacent ? 22 : 0) }} aria-hidden="true">
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-ink/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 1.15 - (adjacent ? 22 : 0) }} aria-hidden="true">
                   {PUZZLES[e.id].name}
                 </span>
               )}
@@ -512,7 +512,7 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
                 </Anchored>
               )}
               {dist <= 3 && (
-                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-[#241C18]/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 0.7 - (adjacent ? 22 : 0) }} aria-hidden="true">
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-ink/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 0.7 - (adjacent ? 22 : 0) }} aria-hidden="true">
                   {e.name}
                 </span>
               )}
@@ -552,12 +552,12 @@ const PlayerPlate = memo(function PlayerPlate({ equipped, level, into, needed }:
             <TrainerArt equipped={equipped} size={64} />
           </div>
         </div>
-        <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] text-xs font-semibold text-[#241C18]" aria-label={`Level ${level}`}>
+        <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] text-xs font-semibold text-ink" aria-label={`Level ${level}`}>
           {level}
         </span>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-[#241C18]">Explorer</p>
+        <p className="text-sm font-semibold text-ink">Explorer</p>
         <Bar value={needed ? into : 1} max={needed || 1} color="linear-gradient(180deg,#46EA85,#26A75C)" label="Explorer experience" height="h-3" />
         <p className="mt-0.5 text-[10px] font-bold text-[#615448]">{needed ? `${into} / ${needed} XP` : 'Max level'}</p>
       </div>
@@ -1239,19 +1239,19 @@ export default function Overworld() {
             type="button"
             onClick={() => setQuestOpen((o) => !o)}
             aria-expanded={questOpen}
-            className={`pointer-events-auto w-full rounded-2xl border border-black/10 bg-[#FFFFFF] p-3 text-left shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] ${claimable ? 'ring-4 ring-[#F2C94C]/70' : ''}`}
+            className={`pointer-events-auto w-full rounded-2xl border border-black/10 bg-surface p-3 text-left shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] ${claimable ? 'ring-4 ring-[#F2C94C]/70' : ''}`}
           >
             <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#1F8549]">
               <ScrollText className="h-3.5 w-3.5" aria-hidden="true" /> Quest {questOpen ? '(close)' : ''}
             </span>
             {activeQuest && activeProgress ? (
               <>
-                <span className="mt-0.5 block text-sm font-bold text-[#241C18]">{activeQuest.title}</span>
+                <span className="mt-0.5 block text-sm font-bold text-ink">{activeQuest.title}</span>
                 <span className="block text-xs text-[#615448]">{activeQuest.blurb}</span>
-                <span className="mt-1 block text-xs font-bold text-[#241C18]">{activeProgress.done ? 'Done! Talk to Pip for your reward.' : activeProgress.label}</span>
+                <span className="mt-1 block text-xs font-bold text-ink">{activeProgress.done ? 'Done! Talk to Pip for your reward.' : activeProgress.label}</span>
               </>
             ) : (
-              <span className="mt-0.5 block text-sm font-bold text-[#241C18]">All quests complete!</span>
+              <span className="mt-0.5 block text-sm font-bold text-ink">All quests complete!</span>
             )}
           </button>
           {questOpen && (
@@ -1281,9 +1281,9 @@ export default function Overworld() {
         {arrow && (
           <div className="absolute z-[56] flex flex-col items-center" style={{ left: arrow.x, top: arrow.y, transform: 'translate(-50%, -50%)' }} aria-hidden="true">
             <span className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ transform: `rotate(${arrow.deg}deg)` }}>
-              <Navigation2 className="h-5 w-5 fill-[#241C18] text-[#241C18]" />
+              <Navigation2 className="h-5 w-5 fill-ink text-ink" />
             </span>
-            <span className="mt-1 whitespace-nowrap rounded-full bg-[#241C18]/85 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]">
+            <span className="mt-1 whitespace-nowrap rounded-full bg-ink/85 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]">
               {arrow.label} · {arrow.tiles}
             </span>
           </div>
@@ -1302,7 +1302,7 @@ export default function Overworld() {
               type="button"
               tabIndex={-1}
               aria-hidden="true"
-              className={`${c} flex h-14 w-14 touch-none items-center justify-center rounded-2xl border border-black/10 bg-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] active:translate-y-0.5`}
+              className={`${c} flex h-14 w-14 touch-none items-center justify-center rounded-2xl border border-black/10 bg-surface shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] active:translate-y-0.5`}
               onPointerDown={() => dpad(d, true)}
               onPointerUp={() => dpad(d, false)}
               onPointerLeave={() => dpad(d, false)}
@@ -1328,7 +1328,7 @@ export default function Overworld() {
 
         <AnimatePresence>
           {showHint && !dialog && !mapOpen && !mission && !puzzle && (
-            <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-4 mx-auto hidden w-fit max-w-[55%] rounded-full sm:block bg-[#241C18]/80 px-4 py-2 text-center text-xs font-semibold text-[#FFFFFF] sm:text-sm [@media(pointer:coarse)]:hidden">
+            <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-4 mx-auto hidden w-fit max-w-[55%] rounded-full sm:block bg-ink/80 px-4 py-2 text-center text-xs font-semibold text-[#FFFFFF] sm:text-sm [@media(pointer:coarse)]:hidden">
               <b>Click</b> a character, drifter or chest to interact · click the ground to walk · <b>WASD</b> to move · <b>M</b> for the map
             </motion.p>
           )}
@@ -1337,11 +1337,11 @@ export default function Overworld() {
         <AnimatePresence>
           {banner && (
             <motion.div key={banner.id} initial={{ opacity: 0, y: -24, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: reduce ? 0.01 : 0.6 }} className="absolute inset-x-0 top-[34%] flex flex-col items-center px-4 sm:top-[16%]">
-              <span className="rounded-full bg-[#241C18]/75 px-4 py-1 text-[11px] font-bold uppercase tracking-[0.3em] text-[#B9F5CF]">Now entering</span>
+              <span className="rounded-full bg-ink/75 px-4 py-1 text-[11px] font-bold uppercase tracking-[0.3em] text-[#B9F5CF]">Now entering</span>
               <span className="mt-2 text-center text-2xl font-semibold tracking-wide text-[#FFFFFF] sm:text-4xl" style={{ textShadow: '0 2px 0 #241C18, 0 0 18px rgba(0,0,0,0.5)' }}>
                 {banner.name}
               </span>
-              <span className="mt-2 hidden rounded-full bg-[#241C18]/70 px-4 py-1 text-sm font-semibold text-[#FFFFFF] sm:inline">{banner.blurb}</span>
+              <span className="mt-2 hidden rounded-full bg-ink/70 px-4 py-1 text-sm font-semibold text-[#FFFFFF] sm:inline">{banner.blurb}</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -1358,7 +1358,7 @@ export default function Overworld() {
               className="pointer-events-auto absolute left-1/2 top-[28%] -translate-x-1/2 rounded-2xl border border-black/10 bg-gradient-to-b from-[#FFE9A8] to-[#F2C94C] px-10 py-5 text-center shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]"
             >
               <span className="block text-xs font-semibold uppercase tracking-[0.3em] text-[#6B4B00]">Level up!</span>
-              <span className="block text-5xl font-semibold text-[#241C18]" style={{ textShadow: '0 3px 0 rgba(255,255,255,0.6)' }}>Engineer Lv {levelUp}</span>
+              <span className="block text-5xl font-semibold text-ink" style={{ textShadow: '0 3px 0 rgba(255,255,255,0.6)' }}>Engineer Lv {levelUp}</span>
               <span className="block text-sm font-bold text-[#6B4B00]">More health for every battle</span>
             </motion.button>
           )}
@@ -1402,7 +1402,7 @@ export default function Overworld() {
                   transition={{ duration: reduce ? 0.01 : 0.35 }}
                 >
                   <span className="rounded-full border border-black/10 bg-[#F2766B] px-4 py-0.5 text-3xl font-semibold leading-tight text-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">!</span>
-                  <span className="mt-1.5 whitespace-nowrap rounded-full border border-black/10 bg-[#FFFFFF] px-3 py-0.5 text-xs font-semibold text-[#8C2F2C]">{ENEMY_BY_ID[alertId].name} spotted you!</span>
+                  <span className="mt-1.5 whitespace-nowrap rounded-full border border-black/10 bg-surface px-3 py-0.5 text-xs font-semibold text-[#8C2F2C]">{ENEMY_BY_ID[alertId].name} spotted you!</span>
                 </motion.div>
               </div>
             );
@@ -1413,7 +1413,7 @@ export default function Overworld() {
       <AnimatePresence>
         {enc && (
           <motion.div className="absolute inset-0 z-[90] flex flex-col items-center justify-center bg-[#0E1A14]" initial={{ clipPath: 'circle(0% at 50% 55%)' }} animate={{ clipPath: 'circle(150% at 50% 55%)' }} transition={{ duration: reduce ? 0.01 : 0.55, ease: 'easeIn' }}>
-            {!reduce && <motion.div className="absolute inset-0 bg-[#FFFFFF]" initial={{ opacity: 0.9 }} animate={{ opacity: 0 }} transition={{ duration: 0.5 }} />}
+            {!reduce && <motion.div className="absolute inset-0 bg-surface" initial={{ opacity: 0.9 }} animate={{ opacity: 0 }} transition={{ duration: 0.5 }} />}
             <motion.div initial={{ scale: 0.2, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: reduce ? 0 : 0.4, type: 'spring', stiffness: 220, damping: 14 }}>
               <MonsterArt enemyId={enc.id} size={Math.min(320, size.h * 0.45)} />
             </motion.div>
@@ -1425,7 +1425,7 @@ export default function Overworld() {
       </AnimatePresence>
 
       {questOpen && (
-        <button type="button" aria-label="Close quest log" onClick={() => setQuestOpen(false)} className="pointer-events-auto absolute left-[min(324px,74vw)] top-3 z-[56] flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-[#FFFFFF]">
+        <button type="button" aria-label="Close quest log" onClick={() => setQuestOpen(false)} className="pointer-events-auto absolute left-[min(324px,74vw)] top-3 z-[56] flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-surface">
           <X className="h-4 w-4" />
         </button>
       )}

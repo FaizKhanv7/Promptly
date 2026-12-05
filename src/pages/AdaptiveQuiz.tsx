@@ -130,7 +130,7 @@ export default function AdaptiveQuiz() {
                     DIFFICULTY_ORDER.indexOf(d) <= DIFFICULTY_ORDER.indexOf(difficulty) ? 'bg-sky-400' : 'bg-white/10'
                   }`}
                 />
-                <p className="text-center text-[10px] text-white/30 mt-1">{DIFFICULTY_LABELS[d]}</p>
+                <p className="text-center text-xs text-white/30 mt-1">{DIFFICULTY_LABELS[d]}</p>
               </div>
             ))}
           </div>

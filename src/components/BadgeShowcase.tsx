@@ -77,8 +77,8 @@ export default function BadgeShowcase() {
       <ul className="mt-2 grid grid-cols-3 gap-3 text-center sm:grid-cols-6">
         {badges.map((b, i) => (
           <li key={b.id}>
-            <p className={`text-sm font-semibold ${i < EARNED ? 'text-[#241C18]' : 'text-[#8A8076]'}`}>{b.title}</p>
-            <p className="text-[11px] text-[#6F635B]">{i < EARNED ? 'Earned' : 'Locked'}</p>
+            <p className={`text-sm font-semibold ${i < EARNED ? 'text-ink' : 'text-ink-muted'}`}>{b.title}</p>
+            <p className="text-xs text-ink-muted">{i < EARNED ? 'Earned' : 'Locked'}</p>
           </li>
         ))}
       </ul>

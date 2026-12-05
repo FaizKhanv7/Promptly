@@ -154,7 +154,7 @@ export default function ProTrackPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] ${
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs ${
                             isCompleted
                               ? 'bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/30'
                               : isStarted
@@ -174,19 +174,19 @@ export default function ProTrackPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         {mastery === 'mastered' ? (
-                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40">
+                          <span className="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-[var(--pro-success-bg)] text-[var(--pro-success)] border border-[var(--pro-success)]/40">
                             Mastered
                           </span>
                         ) : mastery === 'practiced' ? (
-                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
+                          <span className="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] border border-[var(--pro-accent-muted)]/40">
                             Practiced
                           </span>
                         ) : mastery === 'introduced' ? (
-                          <span className="inline-block px-2 py-0.5 rounded text-[11px] bg-[var(--pro-bg-tertiary)] text-[var(--pro-text-muted)] border border-[var(--pro-border)]">
+                          <span className="inline-block px-2 py-0.5 rounded text-xs bg-[var(--pro-bg-tertiary)] text-[var(--pro-text-muted)] border border-[var(--pro-border)]">
                             Introduced
                           </span>
                         ) : (
-                          <span className="text-[var(--pro-text-subtle)] text-[11px]">
+                          <span className="text-[var(--pro-text-subtle)] text-xs">
                             —
                           </span>
                         )}

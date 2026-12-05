@@ -23,7 +23,7 @@ export default function ArenaShop() {
     <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
       <Card className="flex h-fit flex-col items-center p-5 lg:sticky lg:top-28">
         <TrainerArt equipped={shown} size={150} />
-        <p className="mt-2 text-sm font-semibold text-[#241C18]">{Object.keys(preview).length > 0 ? 'Previewing' : 'Your look'}</p>
+        <p className="mt-2 text-sm font-semibold text-ink">{Object.keys(preview).length > 0 ? 'Previewing' : 'Your look'}</p>
         <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#DDFBE8] px-3 py-1 text-sm font-bold text-[#0F5230]">
           <Coins className="h-4 w-4" aria-hidden="true" /> {save.credits} credits
         </p>
@@ -43,7 +43,7 @@ export default function ArenaShop() {
         </p>
         {SLOTS.map(({ slot, title }) => (
           <section key={slot} aria-labelledby={`shop-${slot}`}>
-            <h2 id={`shop-${slot}`} className="mb-3 text-xl font-bold text-[#241C18]">
+            <h2 id={`shop-${slot}`} className="mb-3 text-xl font-bold text-ink">
               {title}
             </h2>
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -57,7 +57,7 @@ export default function ArenaShop() {
                       <div className="flex items-center gap-3">
                         <span className="h-9 w-9 shrink-0 rounded-full border border-black/10" style={{ background: item.color }} aria-hidden="true" />
                         <div>
-                          <h3 className="text-base font-bold text-[#241C18]">{item.name}</h3>
+                          <h3 className="text-base font-bold text-ink">{item.name}</h3>
                           <p className="text-xs font-semibold text-[#615448]">
                             {item.dropOnly ? 'Boss reward' : item.price === 0 ? 'Free' : `${item.price} credits`}
                           </p>
@@ -89,7 +89,7 @@ export default function ArenaShop() {
                             )}
                           </button>
                         ) : item.dropOnly ? (
-                          <span className="text-xs font-semibold text-[#136E37]">Defeat the Breach Warden to unlock.</span>
+                          <span className="text-xs font-semibold text-brand-deep">Defeat the Breach Warden to unlock.</span>
                         ) : (
                           <>
                             <button

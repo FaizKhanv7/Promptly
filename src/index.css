@@ -245,6 +245,12 @@ html.dark-mode {
   filter: invert(1) hue-rotate(180deg);
   background-color: #FFFFFF;
 }
+/* The highlighter yellow inverts to near-black olive, so dark mode picks a
+   marker that the inversion turns into deep green (#1F5A37): light text on it
+   reads at about 6:1. */
+html.dark-mode {
+  --marker: #88C3A0;
+}
 html.dark-mode :is(img, video, canvas, iframe) {
   filter: invert(1) hue-rotate(180deg);
 }
@@ -334,8 +340,9 @@ html:not(.pro-mode) :is([class^='text-white/20'], [class*=' text-white/20'], [cl
 html:not(.pro-mode) :is(
   [class*='bg-[#241814]'],
   [class*='bg-[#241C18]'],
+  [class*='bg-ink'],
   [class*='bg-[#136E37]'],
-  [class*='bg-[#136E37]'],
+  [class*='bg-brand-deep'],
   [class^='bg-black/40'],
   [class*=' bg-black/40'],
   [class^='bg-black/60'],
@@ -1102,7 +1109,7 @@ html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
 .rc-energy-seg { flex: 1; height: 12px; border-radius: 4px; background: rgba(255, 255, 255, .16); overflow: hidden; }
 .rc-energy-seg > span { display: block; height: 100%; background: linear-gradient(180deg, #ffd45e, #ff9d1a); border-radius: 4px; }
 .rc-hand { display: grid; grid-template-columns: .55fr repeat(4, 1fr); gap: 7px; align-items: stretch; }
-.rc-next { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #c9f5da; font-size: 10px; font-weight: 700; text-transform: uppercase; opacity: .85; }
+.rc-next { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #c9f5da; font-size: 12px; font-weight: 700; text-transform: uppercase; opacity: .85; }
 .rc-next-icon { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; color: #fff; border: 2px solid rgba(255, 255, 255, .7); }
 .rc-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 20px 4px 6px; min-height: 92px; border-radius: 12px; border: 3px solid #fff; color: #fff; cursor: pointer; background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--card) 55%, #0b3d22)); box-shadow: 0 4px 0 rgba(0, 0, 0, .35); transition: transform .12s, box-shadow .12s, filter .12s; }
 .rc-card:hover:not(:disabled) { transform: translateY(-3px); }
@@ -1110,13 +1117,13 @@ html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
 .rc-card-selected { transform: translateY(-8px) !important; border-color: #ffe066; box-shadow: 0 0 0 3px rgba(255, 224, 102, .6), 0 8px 0 rgba(0, 0, 0, .3); }
 .rc-card-cost { position: absolute; top: -6px; left: -6px; display: inline-flex; align-items: center; gap: 1px; padding: 2px 6px; border-radius: 999px; background: #ffb020; border: 2px solid #fff; color: #4a2b00; font-weight: 800; font-size: 12px; }
 .rc-card-art { display: inline-flex; width: 38px; height: 38px; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255, 255, 255, .25); }
-.rc-card-name { font-size: 10px; line-height: 1.1; font-weight: 700; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.rc-card-name { font-size: 12px; line-height: 1.1; font-weight: 700; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
 .rc-lanes { display: flex; gap: 8px; margin-top: 10px; }
 .rc-lanes button { flex: 1; padding: 8px 6px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .12); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
 .rc-lanes button:hover { background: rgba(255, 255, 255, .22); }
 .rc-panel { flex: 1; min-width: 0; padding: 18px; border-radius: 20px; background: #f1fcf5; box-shadow: 0 6px 0 rgba(5, 36, 20, .35); }
 .rc-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.rc-panel-head p { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #3c6b4f; }
+.rc-panel-head p { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #3c6b4f; }
 .rc-streak { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: #ff8a3d; color: #fff; font-size: 12px; font-weight: 800; }
 .rc-question { margin-bottom: 14px; font-size: 18px; line-height: 1.3; font-weight: 700; color: #0c2f1b; animation: rc-pop .25s ease-out; }
 @keyframes rc-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -1131,7 +1138,7 @@ html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
 .rc-feedback { min-height: 44px; margin-top: 10px; font-size: 13px; line-height: 1.4; }
 .rc-feedback-good { font-weight: 800; color: #0d7a3d; }
 .rc-feedback-bad { color: #8a1f1f; }
-.rc-tip { margin-top: 6px; font-size: 11px; color: #5f8a70; }
+.rc-tip { margin-top: 6px; font-size: 12px; color: #5f8a70; }
 @media (prefers-reduced-motion: reduce) { .rc-card, .rc-choice, .rc-question { transition: none; animation: none; } }
 
 
@@ -1257,13 +1264,22 @@ html.high-contrast :focus-visible {
 /* Reduce motion: a site-wide switch for visitors whose device setting is off. */
 /* The AI tour has its own motion switch, which follows this setting unless
    the viewer picks "Full motion" there, so the tour is left out here. */
+/* Calm, not frozen: things stop travelling, but state still reads. Animations
+   (floats, slides, pops, loops) jump to their end. Transitions keep only color,
+   fill, outline, shadow and opacity, so hover, focus, selection and fades still
+   show; anything that moved or resized now changes in place. Loading spinners
+   and skeleton pulses keep going, slower, because they say "still working". */
 html.reduce-motion *:not(.cinema, .cinema *),
 html.reduce-motion *:not(.cinema, .cinema *)::before,
 html.reduce-motion *:not(.cinema, .cinema *)::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.001ms !important;
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow !important;
   scroll-behavior: auto !important;
+}
+html.reduce-motion :is(.animate-spin, .animate-pulse):not(.cinema *) {
+  animation-duration: 2s !important;
+  animation-iteration-count: infinite !important;
 }
 
 /* Public overview pages (pages/Explore.tsx): small looping previews. */
@@ -1385,10 +1401,25 @@ html:not(.pro-mode) main p.text-sky-400.uppercase.tracking-widest::before {
 
 /* Primary (ink) buttons: the hero's rounded rectangle instead of a pill.
    Round icon buttons (fixed width and height) keep their circle. */
-html:not(.pro-mode) main :is(a, button):is([class*='bg-[#241814]'], [class*='bg-[#241C18]']).rounded-full:not([class*=' h-']):not([class^='h-']) {
+html:not(.pro-mode) main :is(a, button):is([class*='bg-[#241814]'], [class*='bg-[#241C18]'], [class*='bg-ink']).rounded-full:not([class*=' h-']):not([class^='h-']) {
   border-radius: 1rem;
   font-weight: 600;
 }
+
+/* Every other text button (outlined, green, white) takes the same shape, so a
+   secondary button never sits as a pill beside a rectangular primary. Matched
+   by button-sized padding; smaller chips and tags (py-1, py-1.5) stay pills,
+   and so do fixed-size icon buttons and the games' own pixel styles. */
+html:not(.pro-mode) main :is(a, button).rounded-full:is([class*='py-2'], [class*='py-3']):is([class*='px-4'], [class*='px-5'], [class*='px-6'], [class*='px-7']):not([class*=' h-'], [class^='h-'], [class*=' w-1'], [class*=' w-9'], .arena-pixel *, .cinema *) {
+  border-radius: 1rem;
+}
+
+/* ── Shape scale for the standard site ─────────────────────────────────────
+   Section bands 40px · cards, panels and photo frames rounded-3xl (24px) ·
+   small link cards and tiles rounded-2xl (16px) · text buttons 16px (above) ·
+   choice rows, inputs and list rows rounded-xl (12px) · tags, chips, avatars
+   and icon buttons rounded-full. Small tags are px-2.5 py-1 text-xs; toggle
+   chips are px-3 py-1.5. Text is never set below 12px. */
 
 /* Glass cards read as paper cards: solid white with a soft ink edge. */
 html:not(.pro-mode) main .liquid-glass {
@@ -1617,52 +1648,32 @@ html:not(.pro-mode) {
   --paper-track: #E2DDD1;
   --paper-edge: rgba(36, 28, 24, 0.13);
 }
-:where(html:not(.pro-mode)) .bg-white:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#FFFFFF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
+/* Surface tokens (bg-surface, bg-surface-inset, bg-surface-track and border-edge
+   in tailwind.config.js).
+   Plain white and grey everywhere by default; paper in the standard site. The
+   footer, the AI tour and keep-white pieces set them back to white and grey, so
+   no override has to fight a class. */
+:root,
+html:not(.pro-mode) :is(.keep-white, footer, .cinema) {
+  --surface-card: #FFFFFF;
+  --surface-inset: #F3F4F6;
+  --surface-track: #E5E7EB;
+  --surface-edge: #E3E8E4;
+}
+html:not(.pro-mode) {
+  --surface-card: var(--paper-card);
+  --surface-inset: var(--paper-inset);
+  --surface-track: var(--paper-track);
+  --surface-edge: var(--paper-edge);
+}
+/* bg-white still means white in Tailwind, so the standard site repaints it. */
+:where(html:not(.pro-mode)) .bg-white:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
   background-color: var(--paper-card);
 }
-:where(html:not(.pro-mode)) .bg-\[\#F6F8F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#F6F7F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#FAFBFA\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#F4F5F4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#F3F4F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#EEF1EF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#F9FAFB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
-  background-color: var(--paper-inset);
-}
-:where(html:not(.pro-mode)) .bg-\[\#E5E7EB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#E3E8E4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .bg-\[\#D9DED9\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
-  background-color: var(--paper-track);
-}
-:where(html:not(.pro-mode)) .hover\:bg-white:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#FFFFFF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover {
+:where(html:not(.pro-mode)) .hover\:bg-white:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover {
   background-color: var(--paper-card);
-}
-:where(html:not(.pro-mode)) .hover\:bg-\[\#F6F8F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#F6F7F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#FAFBFA\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#F4F5F4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#F3F4F6\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#EEF1EF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#F9FAFB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover {
-  background-color: var(--paper-inset);
-}
-:where(html:not(.pro-mode)) .hover\:bg-\[\#E5E7EB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#E3E8E4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover,
-:where(html:not(.pro-mode)) .hover\:bg-\[\#D9DED9\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)):hover {
-  background-color: var(--paper-track);
-}
-:where(html:not(.pro-mode)) .border-\[\#E3E8E4\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .border-\[\#EEF1EF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .border-\[\#E5E7EB\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .border-\[\#E7EBE8\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .border-\[\#DFE5DF\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .border-\[\#EEF0EE\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)),
-:where(html:not(.pro-mode)) .border-\[\#D9DED9\]:where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
-  border-color: var(--paper-edge);
 }
 /* A page or band painted white or pale grey shows the paper behind it instead. */
-:where(html:not(.pro-mode) main) :is(.min-h-screen, section):is(.bg-white, .bg-\[\#FFFFFF\], .bg-\[\#F6F8F6\], .bg-\[\#F6F7F6\], .bg-\[\#FAFBFA\], .bg-\[\#F4F5F4\], .bg-\[\#F3F4F6\], .bg-\[\#EEF1EF\], .bg-\[\#F9FAFB\]):where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
+:where(html:not(.pro-mode) main) :is(.min-h-screen, section):is(.bg-white, .bg-surface, .bg-surface-inset):where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
   background-color: transparent;
 }

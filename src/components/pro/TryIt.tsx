@@ -10,7 +10,7 @@ export default function TryIt({ data }: { data: TryItData }) {
 
   return (
     <aside aria-label="Try it" className="rounded-2xl border border-dashed border-[var(--pro-accent-muted)] bg-[var(--pro-accent-bg)] p-4 sm:p-5">
-      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
+      <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
         <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> Try it · predict, then check
       </p>
       <p className="mt-1.5 text-sm font-medium text-[var(--pro-text)]">{data.question}</p>

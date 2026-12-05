@@ -190,7 +190,7 @@ export default function LearningAnalytics({ events, example = false }: { events:
 
   return (
     <div ref={ref} className={`la ${shown ? 'is-shown' : ''}`}>
-      <div className="la-panel rounded-[32px] border border-[#E7EBE8] bg-white p-4 text-[#4A4038] shadow-[0_24px_60px_-44px_rgba(36,28,24,0.35)] sm:p-6">
+      <div className="la-panel rounded-3xl border border-edge bg-white p-5 sm:p-6 text-ink-soft shadow-[0_24px_60px_-44px_rgba(36,28,24,0.35)]">
         {/* Headline numbers */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
@@ -199,19 +199,19 @@ export default function LearningAnalytics({ events, example = false }: { events:
             { label: 'Active days', value: `${activeDays}` },
             { label: 'Modules practiced', value: `${accuracy.filter((a) => a.attempts > 0).length}/${accuracy.length}` },
           ].map((k) => (
-            <div key={k.label} className="rounded-2xl bg-[#F6F7F6] px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6F635B]">{k.label}</p>
-              <p className="mt-1 text-2xl font-semibold text-[#241C18]">{k.value}</p>
+            <div key={k.label} className="rounded-2xl bg-surface-inset px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">{k.label}</p>
+              <p className="mt-1 text-2xl font-semibold text-ink">{k.value}</p>
             </div>
           ))}
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           {/* Weekly activity */}
-          <div className="flex flex-col rounded-3xl bg-[#F6F7F6] p-5">
+          <div className="flex flex-col rounded-3xl bg-surface-inset p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold text-[#241C18]">Weekly activity</p>
-              <div className="flex gap-3 text-xs text-[#5B4F45]">
+              <p className="font-semibold text-ink">Weekly activity</p>
+              <div className="flex gap-3 text-xs text-ink-body">
                 <span className="inline-flex items-center gap-1.5"><i className="h-2 w-4 rounded-full bg-[#3EEA80]" /> Right</span>
                 <span className="inline-flex items-center gap-1.5"><i className="h-2 w-4 rounded-full bg-[#FF6B6B]" /> Missed</span>
               </div>
@@ -242,16 +242,16 @@ export default function LearningAnalytics({ events, example = false }: { events:
 
           {/* Practice mix + daily activity */}
           <div className="flex flex-col gap-3">
-            <div className="rounded-3xl bg-[#F6F7F6] p-5">
-              <p className="font-semibold text-[#241C18]">How you practice</p>
-              <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-[#E3E8E4]">
+            <div className="rounded-3xl bg-surface-inset p-5">
+              <p className="font-semibold text-ink">How you practice</p>
+              <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-surface-track">
                 {mix.map((m) => (
                   <span key={m.source} className="la-seg h-full" style={{ width: shown ? `${(m.to - m.from) * 100}%` : '0%', background: SOURCE_COLOR[m.source] }} />
                 ))}
               </div>
-              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[#5B4F45]">
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-body">
                 {mix.map((m) => (
-                  <li key={m.source} className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: SOURCE_COLOR[m.source] }} />{SOURCE_LABEL[m.source]} <span className="font-semibold text-[#241C18]">{m.n}</span></li>
+                  <li key={m.source} className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: SOURCE_COLOR[m.source] }} />{SOURCE_LABEL[m.source]} <span className="font-semibold text-ink">{m.n}</span></li>
                 ))}
               </ul>
             </div>
@@ -260,8 +260,8 @@ export default function LearningAnalytics({ events, example = false }: { events:
         </div>
 
         {/* Accuracy by module as rings */}
-        <div className="mt-3 rounded-3xl bg-[#F6F7F6] p-5">
-          <p className="font-semibold text-[#241C18]">Accuracy by module</p>
+        <div className="mt-3 rounded-3xl bg-surface-inset p-5">
+          <p className="font-semibold text-ink">Accuracy by module</p>
           <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
             {accuracy.map((a, i) => (
               <li key={a.id} className="flex flex-col items-center text-center">
@@ -282,16 +282,16 @@ export default function LearningAnalytics({ events, example = false }: { events:
                     />
                   )}
                 </svg>
-                <p className="-mt-[42px] mb-[26px] text-sm font-bold text-[#241C18]">{a.pct === null ? '–' : `${a.pct}%`}</p>
-                <p className="line-clamp-2 text-xs font-medium text-[#4A4038]">{a.title}</p>
-                <p className="text-[11px] text-[#6F635B]">{a.attempts} answered</p>
+                <p className="-mt-[42px] mb-[26px] text-sm font-bold text-ink">{a.pct === null ? '–' : `${a.pct}%`}</p>
+                <p className="line-clamp-2 text-xs font-medium text-ink-soft">{a.title}</p>
+                <p className="text-xs text-ink-muted">{a.attempts} answered</p>
               </li>
             ))}
           </ul>
         </div>
-        {totalGraded === 0 && !example && <p className="mt-4 text-center text-sm text-[#5B4F45]">Answer a few questions and your analytics will fill in here.</p>}
+        {totalGraded === 0 && !example && <p className="mt-4 text-center text-sm text-ink-body">Answer a few questions and your analytics will fill in here.</p>}
       </div>
-      {example && <p className="mt-3 text-center text-xs text-[#7D6F62]">Example data. Your own analytics appear on your dashboard as you learn.</p>}
+      {example && <p className="mt-3 text-center text-xs text-ink-muted">Example data. Your own analytics appear on your dashboard as you learn.</p>}
     </div>
   );
 }
@@ -304,25 +304,25 @@ function StrongAndWeak({ accuracy }: { accuracy: ModuleAccuracy[] }) {
   const best = rated[0];
   const review = rated.length > 1 ? rated[rated.length - 1] : null;
   return (
-    <div className="flex-1 rounded-3xl bg-[#F6F7F6] p-5">
-      <p className="font-semibold text-[#241C18]">Strengths and next steps</p>
+    <div className="flex-1 rounded-3xl bg-surface-inset p-5">
+      <p className="font-semibold text-ink">Strengths and next steps</p>
       {best ? (
         <ul className="mt-4 space-y-3">
           <li className="rounded-2xl bg-white p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#136E37]">Strongest</p>
-            <p className="mt-1 text-sm font-semibold text-[#241C18]">{best.title}</p>
-            <p className="text-xs text-[#5B4F45]">{best.pct}% right over {best.attempts} answers</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-deep">Strongest</p>
+            <p className="mt-1 text-sm font-semibold text-ink">{best.title}</p>
+            <p className="text-xs text-ink-body">{best.pct}% right over {best.attempts} answers</p>
           </li>
           {review && (
             <li className="rounded-2xl bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B45309]">Worth reviewing</p>
-              <p className="mt-1 text-sm font-semibold text-[#241C18]">{review.title}</p>
-              <p className="text-xs text-[#5B4F45]">{review.pct}% right over {review.attempts} answers</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B45309]">Worth reviewing</p>
+              <p className="mt-1 text-sm font-semibold text-ink">{review.title}</p>
+              <p className="text-xs text-ink-body">{review.pct}% right over {review.attempts} answers</p>
             </li>
           )}
         </ul>
       ) : (
-        <p className="mt-3 text-sm leading-relaxed text-[#5B4F45]">Answer three or more questions in a module and this shows where you’re strongest and what to review.</p>
+        <p className="mt-3 text-sm leading-relaxed text-ink-body">Answer three or more questions in a module and this shows where you’re strongest and what to review.</p>
       )}
     </div>
   );

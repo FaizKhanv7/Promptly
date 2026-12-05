@@ -82,7 +82,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
   const here = districtAt(pos.x, pos.y);
 
   return (
-    <div className="absolute inset-0 z-[85] flex items-center justify-center bg-[#241C18]/75 p-3 sm:p-6">
+    <div className="absolute inset-0 z-[85] flex items-center justify-center bg-ink/75 p-3 sm:p-6">
       <motion.div
         ref={boxRef}
         role="dialog"
@@ -90,14 +90,14 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 240, damping: 22 }}
-        className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]"
+        className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-surface shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]"
       >
-        <div className="flex items-center justify-between gap-3 border-b-[3px] border-[#241C18] bg-gradient-to-b from-[#DEFBE9] to-[#B8EDCD] px-4 py-2.5">
+        <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-gradient-to-b from-[#DEFBE9] to-[#B8EDCD] px-4 py-2.5">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1F8549]">World map</p>
-            <p className="text-lg font-semibold text-[#241C18]">{here ? `You are in ${here.name}` : 'The Shattered Reach'}</p>
+            <p className="text-lg font-semibold text-ink">{here ? `You are in ${here.name}` : 'The Shattered Reach'}</p>
           </div>
-          <button type="button" data-autofocus="" onClick={onClose} aria-label="Close map" className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-[#FFFFFF] hover:bg-[#F3F4F6]">
+          <button type="button" data-autofocus="" onClick={onClose} aria-label="Close map" className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-surface hover:bg-surface-inset">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -118,7 +118,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
                   className={`absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-transform focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#1F8549] ${on ? 'bg-[#9DF4BE] hover:scale-125' : 'cursor-not-allowed bg-[#D1D5DB]'}`}
                   style={{ left: pct(p.x, MAP_W), top: pct(p.y, MAP_H) }}
                 >
-                  <MapPin className="h-3.5 w-3.5 text-[#241C18]" aria-hidden="true" />
+                  <MapPin className="h-3.5 w-3.5 text-ink" aria-hidden="true" />
                 </button>
               );
             })}
@@ -129,7 +129,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
             )}
             <span className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: pct(pos.x, MAP_W), top: pct(pos.y, MAP_H) }} aria-hidden="true">
               <span className="arena-pulse absolute -inset-2 rounded-full bg-[#FFFFFF]/70" />
-              <Navigation2 className="relative h-6 w-6 fill-[#FFFFFF] text-[#241C18]" />
+              <Navigation2 className="relative h-6 w-6 fill-[#FFFFFF] text-ink" />
             </span>
           </div>
 
@@ -142,7 +142,7 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
                   type="button"
                   disabled={!on}
                   onClick={() => onTravel(p.id)}
-                  className={`${on ? btnPrimary : 'inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-[#F3F4F6] px-4 py-2 text-sm font-bold text-[#8C7A64]'} !justify-start`}
+                  className={`${on ? btnPrimary : 'inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-surface-inset px-4 py-2 text-sm font-bold text-[#8C7A64]'} !justify-start`}
                 >
                   <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {on ? p.name : `${p.name} (not linked)`}

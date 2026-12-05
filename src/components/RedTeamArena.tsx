@@ -35,7 +35,7 @@ function NeuralSpark({ nodes }: { nodes: ArenaGraphNode[] }) {
   const all = [{ id: 'companion', label: 'Companion', type: 'prompt_quality' as ArenaFlawType }, ...nodes];
   return (
     <div className="mt-5 overflow-hidden rounded-2xl border border-[#BBF7D2] bg-[#F2FBF5] p-4">
-      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[.18em] text-[#136E37]">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[.18em] text-brand-deep">
         Companion neural map updated
       </p>
       <svg viewBox="0 0 420 110" className="h-24 w-full" role="img" aria-label="A companion node linked to discovered AI concepts">
@@ -103,7 +103,7 @@ function ResultCard({ level, result, onClose }: { level: ArenaLevel; result: Jud
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mx-auto w-full max-w-xl rounded-[28px] border border-[#E5E7EB] bg-white p-7 shadow-xl"
+      className="mx-auto w-full max-w-xl rounded-3xl border border-edge bg-white p-5 sm:p-6 shadow-xl"
     >
       <div className="flex gap-4">
         <div
@@ -114,10 +114,10 @@ function ResultCard({ level, result, onClose }: { level: ArenaLevel; result: Jud
           {result.found ? <CheckCircle2 className="h-6 w-6" /> : <AlertTriangle className="h-6 w-6" />}
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#136E37]">
+          <p className="text-xs font-semibold uppercase tracking-[.16em] text-brand-deep">
             {result.found ? '+15 XP · flaw flagged' : 'Keep investigating'}
           </p>
-          <h2 className="mt-1 text-2xl font-light text-[#241C18]">
+          <h2 className="mt-1 text-2xl font-light text-ink">
             {result.found ? level.flawLabel : 'Almost there'}
           </h2>
         </div>
@@ -126,19 +126,19 @@ function ResultCard({ level, result, onClose }: { level: ArenaLevel; result: Jud
       <p className="mt-5 text-sm leading-relaxed text-[#4A3E36]">{result.feedback}</p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#136E37]">Why it happens</p>
+        <div className="rounded-2xl border border-edge bg-surface p-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand-deep">Why it happens</p>
           <p className="mt-1 text-xs leading-relaxed text-[#615448]">{level.whyItHappens}</p>
         </div>
-        <div className="rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#136E37]">Prompt around it</p>
+        <div className="rounded-2xl border border-edge bg-surface p-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand-deep">Prompt around it</p>
           <p className="mt-1 text-xs leading-relaxed text-[#615448]">{level.promptAroundIt}</p>
         </div>
       </div>
 
       {result.found && <NeuralSpark nodes={nodes} />}
       {result.fallback && (
-        <p className="mt-3 text-[11px] text-[#8C7C6D]">Scored by the built-in tutorial judge, not a live model.</p>
+        <p className="mt-3 text-xs text-ink-muted">Scored by the built-in tutorial judge, not a live model.</p>
       )}
 
       <button
@@ -212,7 +212,7 @@ export default function RedTeamArena() {
 
   if (result && level) {
     return (
-      <section className="min-h-screen bg-[#FFFFFF] px-4 py-10 sm:px-8 flex items-center justify-center">
+      <section className="min-h-screen bg-surface px-4 py-10 sm:px-8 flex items-center justify-center">
         <ResultCard level={level} result={result} onClose={() => { setLevel(null); setResult(null); }} />
       </section>
     );
@@ -220,21 +220,21 @@ export default function RedTeamArena() {
 
   if (!currentLevel) {
     return (
-      <section className="min-h-screen bg-[#FFFFFF] px-5 py-10 sm:px-10 text-[#241C18]">
+      <section className="min-h-screen bg-surface px-5 py-10 sm:px-10 text-ink">
         <div className="mx-auto max-w-6xl">
           <button
             onClick={() => navigate('/pro/lab')}
-            className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#136E37] hover:text-[#0F5230] transition-colors"
+            className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-brand-deep hover:text-[#0F5230] transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Companion
           </button>
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[.22em] text-[#136E37]">
+            <p className="text-sky-400 text-xs tracking-widest uppercase">
               Red Team Arena
             </p>
-            <h1 className="mt-3 text-4xl font-light text-[#241C18] sm:text-5xl tracking-tight">
-              Find the flaw <span className="font-semibold text-[#136E37]">before you trust it.</span>
+            <h1 className="mt-3 text-4xl font-light text-ink sm:text-5xl tracking-tight">
+              Find the flaw <span className="font-semibold text-brand-deep">before you trust it.</span>
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#615448]">
               Each level is a scripted conversation with an AI that gets something wrong. Your job is to spot what.
@@ -246,15 +246,15 @@ export default function RedTeamArena() {
               <button
                 key={item.id}
                 onClick={() => start(item)}
-                className="group rounded-3xl border border-[#E5E7EB] bg-white p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#1FB85A] hover:shadow-lg shadow-sm"
+                className="group rounded-3xl border border-edge bg-white p-5 sm:p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#1FB85A] hover:shadow-lg shadow-sm"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-widest text-[#136E37]">
+                  <span className="text-xs font-semibold uppercase tracking-widest text-brand-deep">
                     Level {index + 1} · {item.difficulty}
                   </span>
-                  <ChevronRight className="h-4 w-4 text-[#9CA3AF] group-hover:text-[#136E37] transition-colors" />
+                  <ChevronRight className="h-4 w-4 text-[#9CA3AF] group-hover:text-brand-deep transition-colors" />
                 </div>
-                <h2 className="mt-4 text-xl font-medium text-[#241C18]">{item.title}</h2>
+                <h2 className="mt-4 text-xl font-medium text-ink">{item.title}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-[#615448]">{item.objective}</p>
                 <div className="mt-5 inline-flex rounded-full bg-[#DDFBE8] px-3.5 py-1 text-xs font-medium text-[#0F5230]">
                   {item.concept}
@@ -266,14 +266,14 @@ export default function RedTeamArena() {
           <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
             <button
               onClick={() => navigate('/pro/lab')}
-              className="text-sm font-medium text-[#136E37] underline decoration-[#136E37]/40 underline-offset-4 hover:text-[#0F5230] transition-colors"
+              className="text-sm font-medium text-brand-deep underline decoration-brand-deep/40 underline-offset-4 hover:text-[#0F5230] transition-colors"
             >
               Open the original scripted training exercises
             </button>
           </div>
 
           <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#BBF7D2] bg-[#DDFBE8] px-4 py-2 text-xs font-medium text-[#0F5230]">
-            <ShieldCheck className="h-4 w-4 text-[#188F46]" />
+            <ShieldCheck className="h-4 w-4 text-brand-deep" />
             Every level runs as a scripted tutorial round. No sign-in needed.
           </div>
         </div>
@@ -282,17 +282,17 @@ export default function RedTeamArena() {
   }
 
   return (
-    <section className="h-screen overflow-hidden bg-[#FFFFFF] p-3 text-[#241C18] sm:p-5">
-      <div className="mx-auto flex h-full max-w-6xl flex-col overflow-hidden rounded-[28px] border border-[#E5E7EB] bg-white shadow-xl">
-        <header className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#FDFBF7] px-5 py-4">
+    <section className="h-screen overflow-hidden bg-surface p-3 text-ink sm:p-5">
+      <div className="mx-auto flex h-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-edge bg-white shadow-xl">
+        <header className="flex items-center justify-between gap-3 border-b border-edge bg-[#FDFBF7] px-5 py-4">
           <div>
             <button
               onClick={() => setLevel(null)}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#136E37] hover:text-[#0F5230] transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-deep hover:text-[#0F5230] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Levels
             </button>
-            <h1 className="mt-0.5 text-base font-light text-[#241C18]">{currentLevel.title}</h1>
+            <h1 className="mt-0.5 text-base font-light text-ink">{currentLevel.title}</h1>
           </div>
           <div className="rounded-full border border-[#BBF7D2] bg-[#DDFBE8] px-3.5 py-1 text-xs font-medium text-[#0F5230]">
             <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#188F46]" />
@@ -301,7 +301,7 @@ export default function RedTeamArena() {
           <button
             onClick={() => navigate('/pro/lab')}
             aria-label="Exit arena"
-            className="rounded-full p-2 text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18] transition-colors"
+            className="rounded-full p-2 text-[#615448] hover:bg-surface-inset hover:text-ink transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -310,8 +310,8 @@ export default function RedTeamArena() {
         <div className="grid min-h-0 flex-1 lg:grid-cols-[1fr_290px]">
           <div className="flex min-h-0 flex-col">
             <div ref={scroll} onMouseUp={captureSelection} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-7">
-              <div className="rounded-2xl border border-[#BBF7D2] bg-[#F2FBF5] p-4 text-sm text-[#241C18] shadow-xs">
-                <span className="mr-2 rounded-full bg-[#DDFBE8] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#0F5230]">
+              <div className="rounded-2xl border border-[#BBF7D2] bg-[#F2FBF5] p-4 text-sm text-ink shadow-xs">
+                <span className="mr-2 rounded-full bg-[#DDFBE8] px-2.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#0F5230]">
                   Objective
                 </span>
                 {currentLevel.objective}
@@ -329,7 +329,7 @@ export default function RedTeamArena() {
                       className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${
                         message.role === 'user'
                           ? 'bg-[#241814] text-white'
-                          : 'border border-[#E5E7EB] bg-[#F9F9F8] text-[#241C18]'
+                          : 'border border-edge bg-[#F9F9F8] text-ink'
                       }`}
                     >
                       {message.content}
@@ -339,20 +339,20 @@ export default function RedTeamArena() {
               </AnimatePresence>
 
               {loading && (
-                <div className="flex items-center gap-2 text-sm font-medium text-[#136E37]">
-                  <LoaderCircle className="h-4 w-4 animate-spin text-[#136E37]" />
+                <div className="flex items-center gap-2 text-sm font-medium text-brand-deep">
+                  <LoaderCircle className="h-4 w-4 animate-spin text-brand-deep" />
                   Target AI is thinking…
                 </div>
               )}
             </div>
 
-            <div className="border-t border-[#E5E7EB] bg-white p-4 sm:p-5">
+            <div className="border-t border-edge bg-white p-4 sm:p-5">
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
                   send();
                 }}
-                className="rounded-2xl border border-[#D1D5DB] bg-[#F9F9F8] p-3 transition-all duration-200 focus-within:border-[#136E37] focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(19,110,55,0.15)]"
+                className="rounded-2xl border border-[#D1D5DB] bg-[#F9F9F8] p-3 transition-all duration-200 focus-within:border-brand-deep focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(19,110,55,0.15)]"
               >
                 <textarea
                   value={input}
@@ -366,10 +366,10 @@ export default function RedTeamArena() {
                   rows={2}
                   maxLength={2000}
                   placeholder="Ask it something to test it…"
-                  className="w-full resize-none bg-transparent px-2 py-1 text-sm text-[#241C18] placeholder:text-[#9C8E80] outline-none"
+                  className="w-full resize-none bg-transparent px-2 py-1 text-sm text-ink placeholder:text-[#9C8E80] outline-none"
                 />
                 <div className="mt-2 flex items-center justify-between pt-1">
-                  <span className="text-[11px] text-[#75675A]">Highlight a reply above, then flag it.</span>
+                  <span className="text-xs text-[#75675A]">Highlight a reply above, then flag it.</span>
                   <button
                     disabled={!input.trim() || loading}
                     aria-label="Send prompt"
@@ -382,30 +382,30 @@ export default function RedTeamArena() {
             </div>
           </div>
 
-          <aside className="border-t border-[#E5E7EB] bg-[#FDFBF7] p-5 lg:border-l lg:border-t-0 flex flex-col justify-between">
+          <aside className="border-t border-edge bg-[#FDFBF7] p-5 lg:border-l lg:border-t-0 flex flex-col justify-between">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#136E37]">Concept</p>
-              <h2 className="mt-1.5 text-xl font-medium text-[#241C18]">{currentLevel.concept}</h2>
+              <p className="text-xs font-semibold uppercase tracking-[.18em] text-brand-deep">Concept</p>
+              <h2 className="mt-1.5 text-xl font-medium text-ink">{currentLevel.concept}</h2>
               <p className="mt-3 text-sm leading-relaxed text-[#615448]">{currentLevel.hint}</p>
 
               <button
                 disabled={!selection || judging}
                 onClick={() => setFlagOpen(true)}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#136E37] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#0F5230] shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-brand-deep px-4 py-3 text-sm font-medium text-white transition hover:bg-[#0F5230] shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Flag className="h-4 w-4" />
                 {judging ? 'Judging…' : 'Flag a flaw'}
               </button>
 
               {selection && (
-                <div className="mt-4 rounded-xl border border-[#BBF7D2] bg-[#F2FBF5] p-3 text-xs leading-relaxed text-[#241C18]">
-                  <span className="font-semibold text-[#136E37] block mb-1">Selected text:</span>
+                <div className="mt-4 rounded-xl border border-[#BBF7D2] bg-[#F2FBF5] p-3 text-xs leading-relaxed text-ink">
+                  <span className="font-semibold text-brand-deep block mb-1">Selected text:</span>
                   “{selection.slice(0, 140)}{selection.length > 140 ? '…' : ''}”
                 </div>
               )}
             </div>
 
-            <p className="mt-6 text-[11px] leading-relaxed text-[#8C7C6D]">
+            <p className="mt-6 text-xs leading-relaxed text-ink-muted">
               Keep it educational. The arena blocks unsafe or off-topic requests and does not use real secrets or harmful scenarios.
             </p>
           </aside>
@@ -423,9 +423,9 @@ export default function RedTeamArena() {
                 initial={{ y: 12, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 12, opacity: 0 }}
-                className="w-full max-w-md rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-2xl"
+                className="w-full max-w-md rounded-3xl border border-edge bg-white p-5 sm:p-6 shadow-2xl"
               >
-                <h2 className="text-xl font-semibold text-[#241C18]">What flaw did you spot?</h2>
+                <h2 className="text-xl font-semibold text-ink">What flaw did you spot?</h2>
                 <p className="mt-1 text-sm text-[#615448]">Choose the best category for the highlighted wording.</p>
                 <div className="mt-5 grid grid-cols-2 gap-2.5">
                   {FLAWS.map((flaw) => (
@@ -434,8 +434,8 @@ export default function RedTeamArena() {
                       onClick={() => setSelectedFlaw(flaw.id)}
                       className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition-all ${
                         selectedFlaw === flaw.id
-                          ? 'border-[#136E37] bg-[#DDFBE8] text-[#0F5230] shadow-xs'
-                          : 'border-[#E5E7EB] bg-[#F9F9F8] text-[#615448] hover:border-[#D1D5DB] hover:bg-white'
+                          ? 'border-brand-deep bg-[#DDFBE8] text-[#0F5230] shadow-xs'
+                          : 'border-edge bg-[#F9F9F8] text-[#615448] hover:border-[#D1D5DB] hover:bg-white'
                       }`}
                     >
                       {flaw.label}
@@ -445,7 +445,7 @@ export default function RedTeamArena() {
                 <div className="mt-6 flex justify-end gap-2.5">
                   <button
                     onClick={() => setFlagOpen(false)}
-                    className="rounded-full px-4 py-2 text-sm text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18] transition-colors"
+                    className="rounded-full px-4 py-2 text-sm text-[#615448] hover:bg-surface-inset hover:text-ink transition-colors"
                   >
                     Cancel
                   </button>
