@@ -147,8 +147,9 @@ export default function TourDemo() {
   const typed = useTyping(run.q, beat === 'typing', 22);
   const typedOpen = useTyping(run.q, beat === 'open', 16);
   const entry = !FILM.includes(beat);
-  const words = run.a.split(' ');
-  const answerWords = useTyping(run.a, beat === 'answer', 34).split(' ').filter(Boolean).length;
+  // Whole words appear, as the tour streams them (Chinese has no spaces, so it goes by character).
+  const typedAnswer = useTyping(run.a, beat === 'answer', 34);
+  const answer = / /.test(typedAnswer) && !/ $/.test(typedAnswer) ? typedAnswer.slice(0, typedAnswer.lastIndexOf(' ')) : typedAnswer;
   const brain = useMemo(brainPoints, []);
   const cells = useMemo(() => neurons(16), []);
   const galaxy = useMemo(() => Array.from({ length: 110 }, (_, i) => ({ x: 50 + Math.cos(i * 2.399) * (6 + (i % 36) * 1.15), y: 50 + Math.sin(i * 2.399) * (5 + (i % 36) * 0.85), r: 0.5 + (i % 3) * 0.35 })), []);
@@ -311,7 +312,7 @@ export default function TourDemo() {
               )}
               {beat === 'answer' && (
                 <p className="max-w-md text-center text-lg leading-relaxed" style={{ color: INK }}>
-                  {words.slice(0, Math.max(1, answerWords)).join(' ')}
+                  {answer}
                   <span className="qb-caret" style={{ background: GLOW }} />
                 </p>
               )}

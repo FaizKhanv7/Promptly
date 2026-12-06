@@ -65,6 +65,12 @@ ZH_PUNCT = {',': '，', ':': '：', ';': '；', '?': '？', '!': '！', '(': '�
 
 def tidy(en, tr, lang):
     tr = clean(tr)
+    if '?' not in en:
+        # "How many days a week you want to study." reads like a question to the
+        # model; drop the question marks it adds.
+        tr = re.sub(r'[¿]\s*', '', tr)
+        tr = re.sub(r'\s*[?？]+(?=\s*$)', '.' if en.endswith('.') else '', tr)
+        tr = re.sub(r'\s*[?？]+\s*', ' ', tr).strip()
     tr = re.sub(r'\s+([.,;:!?।])', r'\1', tr)
     if not en.startswith('-'):
         tr = re.sub(r'^[-–—]\s*', '', tr)
@@ -86,10 +92,7 @@ def tidy(en, tr, lang):
 
 
 def broken(en, tr):
-    if not tr or '⁇' in tr or len(tr) > 3 * len(en) + 30 or re.search(r'(.{3,}?)\1{3,}', tr):
-        return True
-    # A question that wasn't asked is the model guessing.
-    return '?' not in en and any(q in tr for q in '?？¿')
+    return not tr or '⁇' in tr or '<unk>' in tr or len(tr) > 3 * len(en) + 30 or bool(re.search(r'(.{3,}?)\1{3,}', tr))
 
 
 class Model:
@@ -103,7 +106,9 @@ class Model:
     def run(self, texts, lang, careful=False):
         src = [['eng_Latn'] + self.sp.encode(t, out_type=str) + ['</s>'] for t in texts]
         opts = dict(beam_size=4, repetition_penalty=1.4, no_repeat_ngram_size=4) if careful else dict(beam_size=2, repetition_penalty=1.1)
-        res = self.tr.translate_batch(src, target_prefix=[[NLLB[lang]]] * len(src), max_batch_size=48, max_decoding_length=400, **opts)
+        res = self.tr.translate_batch(src, target_prefix=[[NLLB[lang]]] * len(src), max_batch_size=48, disable_unk=True, max_decoding_length=min(400, 40 + 2 * max(len(x) for x in src)), **opts)
+        # disable_unk: the model's vocabulary lacks some Chinese characters, and
+        # without it would write <unk> in their place.
         return [self.sp.decode(r.hypotheses[0][1:]) for r in res]
 
 
@@ -112,8 +117,13 @@ def translate_all(model, items, lang, label, save):
     done = {}
     items = sorted(set(items), key=len)
     t0 = time.time()
-    for i in range(0, len(items), 48):
-        batch = items[i:i + 48]
+    i = 0
+    last_save = 0
+    while i < len(items):
+        # Long paragraphs in small batches, so the model fits in memory.
+        n = len(items[i])
+        size = 48 if n < 120 else 16 if n < 300 else 4
+        batch = items[i:i + size]
         out = model.run(batch, lang)
         retry = [k for k, (e, t) in enumerate(zip(batch, out)) if broken(e, t)]
         if retry:
@@ -123,32 +133,51 @@ def translate_all(model, items, lang, label, save):
         for e, t in zip(batch, out):
             if not broken(e, t):
                 done[e] = tidy(e, t, lang)
-        if (i // 48) % 10 == 0:
-            rate = (i + len(batch)) / max(1, time.time() - t0)
-            print(f'  {lang} {label}: {i + len(batch)}/{len(items)} ({rate:.1f}/s)', flush=True)
+        i += len(batch)
+        if time.time() - last_save > 60 or i >= len(items):
+            last_save = time.time()
+            print(f'  {lang} {label}: {i}/{len(items)} ({i / max(1, time.time() - t0):.1f}/s)', flush=True)
             save(done)
     return done
 
 
 def translate_templates(model, templates, lang):
-    """Templates keep their {0}, {1}…; the model sometimes drops braces but keeps numbers."""
+    """Templates keep their {0}, {1}…, which the model often drops. Each pass
+    stands the slots in with a different marker (braces, big numbers, [0],
+    small numbers, letters) and keeps a result only if every marker survived."""
     out = {}
     slots = re.compile(r'\{(\d+)\}')
-    todo = list(templates)
-    for attempt in ('braces', 'numbers'):
+    small = [7, 42, 91, 58, 63, 84, 26, 39, 15, 77]
+    letters = 'XYZWVUTSRQ'
+    passes = [
+        ('{%d}', lambda i: '{%d}' % i),
+        ('70%d', lambda i: str(701 + i)),
+        ('[%d]', lambda i: '[%d]' % i),
+        ('small', lambda i: str(small[i])),
+        ('letters', lambda i: letters[i]),
+    ]
+    # Code and CSS that look like templates (shaders, "800 {0}px …") are left out.
+    code = re.compile(r'\dpx|rgba\(|\buniform\b|\battribute\b|;\s|\|---|<\|')
+    todo = [t for t in templates if len(set(slots.findall(t))) <= 10 and len(t) <= 300 and not code.search(t)]
+    for _, mark in passes:
         if not todo:
             break
-        if attempt == 'braces':
-            src = todo
-        else:
-            src = [slots.sub(lambda m: str(701 + int(m.group(1))), t) for t in todo]
-        res = model.run(src, lang)
+        src = [slots.sub(lambda m: mark(int(m.group(1))), t) for t in todo]
+        # Small batches, sorted by length, so one long template doesn't size them all.
+        order = sorted(range(len(src)), key=lambda k: len(src[k]))
+        res = [None] * len(src)
+        for start in range(0, len(order), 8):
+            chunk = order[start:start + 8]
+            for k, r in zip(chunk, model.run([src[k] for k in chunk], lang)):
+                res[k] = r
         left = []
-        for t, r in zip(todo, res):
-            if attempt == 'numbers':
-                r = re.sub(r'\b70([1-9])\b', lambda m: '{%d}' % (int(m.group(1)) - 1), r)
-            want = sorted(slots.findall(t))
-            if sorted(slots.findall(r)) == want and not broken(t, r):
+        for t, en, r in zip(todo, src, res):
+            n = sorted(set(int(x) for x in slots.findall(t)))
+            marks = [mark(i) for i in n]
+            # Each marker exactly once, and none that wasn't in the English.
+            if marks and all(len(re.findall(r'(?<![\w\d])%s(?![\w\d])' % re.escape(m), x)) == 1 for m in marks for x in (r, en)) and not broken(en, r):
+                for i, m in zip(n, marks):
+                    r = re.sub(r'(?<![\w\d])%s(?![\w\d])' % re.escape(m), '{%d}' % i, r)
                 out[t] = tidy(t, r, lang)
             else:
                 left.append(t)
@@ -173,7 +202,9 @@ def main():
     for lang in args.langs.split(','):
         path = os.path.join(ROOT, f'public/i18n/{lang}.json')
         old = json.load(open(path)) if os.path.exists(path) else {'s': {}, 't': []}
-        machine = {k: v for k, v in old.get('m', {}).items() if worth(k) and not broken(k, v)}
+        cache_path = os.path.join(ROOT, f'node_modules/.cache/i18n/machine-{lang}.json')
+        cached = json.load(open(cache_path)) if os.path.exists(cache_path) else old.get('m', {})
+        machine = {k: v for k, v in cached.items() if worth(k) and not broken(k, v)}
         fixed = {**data['dict'].get(lang, {}), **overrides.get(lang, {})}
 
         def write(extra=None, templates=None):
@@ -181,12 +212,14 @@ def main():
             tpl = templates if templates is not None else dict(old.get('t', []))
             catalog = {
                 'v': 1,
-                # Whole strings written by hand, then every sentence the model translated.
+                # Every sentence the model translated, with the hand-written ones on top.
                 's': {**seg, **fixed},
                 't': sorted(tpl.items(), key=lambda kv: -len(kv[0])),
-                'm': seg,
             }
-            json.dump(catalog, open(path, 'w'), ensure_ascii=False, separators=(',', ':'))
+            # Written whole, then moved into place, so a half-written file is never served.
+            for target, data in ((path, catalog), (cache_path, seg)):
+                json.dump(data, open(target + '.tmp', 'w'), ensure_ascii=False, separators=(',', ':'))
+                os.replace(target + '.tmp', target)
 
         wanted = [c for s in data['strings'] for c in cores(s)]
         wanted += [c for t in data['templates'] for c in cores(re.sub(r'\{\d+\}', ' ', t))]

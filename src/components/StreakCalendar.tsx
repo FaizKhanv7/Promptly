@@ -2,13 +2,23 @@ import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Flame, Trophy } from 'lucide-react';
 import { localDay, parseLocalDay } from '../lib/calendarDate';
 import type { LearningEvent } from '../lib/learningEvents';
-import { dateFormat } from '../lib/locale';
+import { dateFormat, uiLocale } from '../lib/locale';
 
 const HEAT = ['#E8ECE9', '#BBF7D2', '#84F1AE', '#3EEA80', '#188F46'];
+// Whole sentences, so each one can be translated.
+const STREAK_LINE: Record<string, string> = {
+  'one-done': 'day in a row, including today',
+  'one-due': 'day in a row. Study today to keep it going',
+  'many-done': 'days in a row, including today',
+  'many-due': 'days in a row. Study today to keep it going',
+};
 const LEVEL_LABEL = ['No activity', '1–2 activities', '3–5', '6–8', '9 or more'];
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const monthLabel = dateFormat({ month: 'long', year: 'numeric' });
 const dayLabel = dateFormat({ dateStyle: 'full' });
+const weekdayLabel = dateFormat({ weekday: 'narrow' });
+// 5 Jan 2026 was a Monday: the header in the chosen language's own letters, or "Mo", "Tu"… in English.
+const weekdayHeader = (i: number) => (uiLocale() ? weekdayLabel.format(new Date(2026, 0, 5 + i)) : WEEKDAYS[i].slice(0, 2));
 
 function previousDay(day: string) {
   const date = parseLocalDay(day);
@@ -82,7 +92,7 @@ export default function StreakCalendar({ events, shown = true, streak, plan }: P
         <div className="rounded-2xl bg-white px-3 py-2.5">
           <p className="inline-flex items-center gap-1.5 text-2xl font-bold tabular-nums text-ink"><Flame className="h-5 w-5 text-[#E8590C]" aria-hidden="true" />{shownCurrent}</p>
           <p className="text-xs leading-snug text-ink-body">
-            {shownCurrent === 0 ? 'Study today to start a streak.' : `day${shownCurrent === 1 ? '' : 's'} in a row${doneToday ? ', including today' : '. Study today to keep it going'}`}
+            {shownCurrent === 0 ? 'Study today to start a streak.' : STREAK_LINE[`${shownCurrent === 1 ? 'one' : 'many'}-${doneToday ? 'done' : 'due'}`]}
           </p>
         </div>
         <div className="rounded-2xl bg-white px-3 py-2.5">
@@ -105,8 +115,8 @@ export default function StreakCalendar({ events, shown = true, streak, plan }: P
       </div>
 
       <div className="mt-3 grid grid-cols-7 gap-1" role="group" aria-label={`Activity calendar for ${monthName}`}>
-        {WEEKDAYS.map((day) => (
-          <span key={day} className="pb-1 text-center text-xs font-semibold text-ink-muted" aria-hidden="true">{day.slice(0, 2)}</span>
+        {WEEKDAYS.map((day, i) => (
+          <span key={day} className="pb-1 text-center text-xs font-semibold text-ink-muted" aria-hidden="true">{weekdayHeader(i)}</span>
         ))}
         {Array.from({ length: lead }, (_, i) => <span key={`pad-${i}`} />)}
         {Array.from({ length: daysInMonth }, (_, i) => {

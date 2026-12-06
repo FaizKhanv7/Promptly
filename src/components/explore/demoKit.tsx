@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { prefersReducedMotion } from '../../lib/motion';
+import { translateText, useTranslationStatus } from '../../lib/pageTranslator';
 
 /** True while the element is at least partly on screen. */
 export function useOnScreen<T extends Element>(ref: RefObject<T | null>, threshold = 0.25) {
@@ -40,7 +41,10 @@ export function useBeats<B extends string>(beats: Beat<B>[], active: boolean, st
 }
 
 /** Reveals `text` a few characters at a time while `on`, from empty. */
-export function useTyping(text: string, on: boolean, cps = 28) {
+export function useTyping(english: string, on: boolean, cps = 28) {
+  // Typed in the reader's language: half a sentence wouldn't match the catalog.
+  useTranslationStatus();
+  const text = translateText(english);
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!on) {

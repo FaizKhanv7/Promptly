@@ -14,7 +14,7 @@
 // the observer sees the new English and translates it again.
 
 import { useSyncExternalStore } from 'react';
-import { dictionaryText, type Language } from './i18n';
+import { dictionaryText, type Language } from './i18n.ts';
 
 type TranslatorInstance = { translate(text: string): Promise<string>; destroy?(): void };
 type TranslatorStatic = {
@@ -29,7 +29,7 @@ const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'] as const;
 const SKIP = 'script, style, noscript, code, pre, textarea, kbd, samp, [translate="no"], .notranslate, [contenteditable="true"]';
 
 // --- Splitting: mirrored in scripts/i18n/translate.py -------------------------
-const SENTENCE = /(?<=[.!?…])\s+(?=["“‘(\[¿¡]?[A-Z0-9])/;
+const SENTENCE = /(?<=[.!?…])\s+(?=["“‘([¿¡]?[A-Z0-9])/;
 const LEAD = /^[\s"“‘«→←•·✓✔×+*#>–—-]+/;
 const TRAIL = /[\s"”»→←•✓✔:…]+$/;
 const ENGLISH = /[A-Za-z]{2}/;
@@ -74,27 +74,44 @@ function loadCatalog(lang: Language): Promise<Catalog> {
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Values joined by punctuation alone ("First Spark: not yet earned"), tried last.
+const JOINS: [string, string][] = [['{0}: {1}', '{0}: {1}'], ['{0} · {1}', '{0} · {1}'], ['{0} ({1})', '{0} ({1})'], ['{0}, {1}', '{0}, {1}'], ['{0} / {1}', '{0} / {1}'], ['{0} – {1}', '{0} – {1}']];
+
 function compileTemplates(list: [string, string][]) {
-  return list.map(([en, tr]) => {
+  const joins = JOINS.map(([en, tr]): [string, string] => [en, language === 'zh' ? tr.replace(': ', '：').replace(', ', '，').replace(' (', '（').replace(')', '）') : tr]);
+  // "{0} of {1}" says too little to be sure of: it would split "The Future of AI".
+  const specific = list.filter(([en]) => {
+    const slots = (en.match(/\{\d+\}/g) ?? []).length;
+    const letters = en.replace(/\{\d+\}/g, '').replace(/[^\p{L}]/gu, '').length;
+    return slots < 2 ? letters >= 2 : letters >= 5;
+  });
+  return [...specific, ...joins].map(([en, tr]) => {
     const statics = en.split(/\{\d+\}/);
-    const pattern = en
-      .split(/(\{\d+\})/)
-      .map((piece) => (/^\{\d+\}$/.test(piece) ? '(.*?)' : escape(piece).replace(/ /g, '\\s*')))
+    const pieces = en.split(/(\{\d+\})/);
+    // A slot right after a word or a full stop ("session{1}", "steps.{4}") is a plural ending or an optional extra, and may be empty.
+    const pattern = pieces
+      .map((piece, i) => (/^\{\d+\}$/.test(piece) ? (/[\p{L}.]$/u.test(pieces[i - 1] ?? '') ? '(.*?)' : '(.+?)') : escape(piece).replace(/ +/g, '\\s+')))
       .join('');
     return { re: new RegExp(`^${pattern}$`), tr, anchor: statics.reduce((a, b) => (clean(b).length > a.length ? clean(b) : a), '') };
   });
 }
 
+// A value that can stay as it is: a number, a name, a code.
+// A short value with a year or day in it, already in the reader's language: "diciembre de 2026".
+const DATED = /^(?=.*\d)[\p{L}\d.,]+( [\p{L}\d.,]+){0,2}$/u;
+const NAME = /^[\p{Lu}\d][\p{L}\d'’.&-]*( [\p{Lu}\d][\p{L}\d'’.&-]*){0,3}$/u;
+
 function fromTemplate(text: string, depth: number): string | null {
+  if (depth > 1) return null;
   for (const t of templates) {
-    if (t.anchor && !text.includes(t.anchor)) continue;
+    if (!t.anchor || !text.includes(t.anchor)) continue;
     const m = t.re.exec(text);
     if (!m) continue;
-    // The values are translated too, when they're words the catalog knows.
-    return t.tr.replace(/\{(\d+)\}/g, (_, i) => {
-      const value = m[Number(i) + 1] ?? '';
-      return depth < 2 && ENGLISH.test(value) ? lookup(value, depth + 1) ?? value : value;
-    });
+    // Every value has to be one the catalog knows, or a name or number;
+    // otherwise "{0} of {1}" would claim any sentence with "of" in it.
+    const values = m.slice(1).map((value) => (ENGLISH.test(value) ? lookup(value, depth + 1) ?? (NAME.test(value.trim()) || DATED.test(value.trim()) ? value : null) : value));
+    if (values.some((v) => v === null)) continue;
+    return t.tr.replace(/\{(\d+)\}/g, (_, i) => values[Number(i)] ?? '');
   }
   return null;
 }
@@ -102,14 +119,26 @@ function fromTemplate(text: string, depth: number): string | null {
 const localTrail = (trail: string) => (language === 'zh' ? trail.replace(/:/g, '：') : trail);
 
 /** One sentence: symbols at either end stay, the words in between are looked up. */
-function sentence(text: string, depth: number): string | null {
+function sentence(text: string, depth: number, templated: boolean): string | null {
   const lead = LEAD.exec(text)?.[0] ?? '';
   const rest = text.slice(lead.length);
   const trail = TRAIL.exec(rest)?.[0] ?? '';
   const core = rest.slice(0, rest.length - trail.length);
   if (!ENGLISH.test(core)) return text;
-  const found = catalog!.s[core] ?? fromTemplate(core, depth);
+  const found = catalog!.s[core] ?? (templated ? fromTemplate(core, depth) : null) ?? numbered(core);
   return found == null ? null : lead + found + localTrail(trail);
+}
+
+/** "7 modules, from what AI is…": a figure in front of a phrase the catalog knows. */
+const COUNT_OF: Record<string, string> = { es: '{0} de {1}', zh: '{0}/{1}', hi: '{1} में से {0}' };
+
+function numbered(core: string): string | null {
+  // "3 of 25": too vague for the templates, but safe between two numbers.
+  const of = /^(\d[\d,]*) of (\d[\d,]*)$/.exec(core);
+  if (of && COUNT_OF[language]) return COUNT_OF[language].replace('{0}', of[1]).replace('{1}', of[2]);
+  const m = /^([$€£]?\d[\d.,–]*[%+]?)\s+(.+)$/.exec(core);
+  const rest = m && catalog!.s[m[2]];
+  return rest ? `${m[1]} ${rest}` : null;
 }
 
 /** The translation of `text`, or null when some of it isn't in the catalog. */
@@ -118,31 +147,51 @@ function lookup(text: string, depth = 0): string | null {
   if (!catalog || !key) return null;
   const known = memo.get(key);
   if (known !== undefined) return known;
-  let out: string | null = catalog.s[key] ?? fromTemplate(key, depth);
-  if (out == null) {
-    const joiner = language === 'zh' ? '' : ' ';
-    let complete = true;
-    const parts = key.split(' · ').map((part) =>
-      part
-        .split(SENTENCE)
-        .map((s) => {
-          const t = sentence(s, depth);
-          if (t == null) complete = false;
-          return t ?? s;
-        })
-        .join(joiner),
-    );
-    out = complete ? parts.join(' · ') : null;
-  }
+  // Whole string, then sentence by sentence, then with templates for values.
+  const out = catalog.s[key] ?? bySentence(key, depth, false) ?? fromTemplate(key, depth) ?? bySentence(key, depth, true) ?? (depth === 0 ? bySentence(key, depth, true, true) : null);
   memo.set(key, out);
   return out;
+}
+
+/** Sentence by sentence. With `partial`, a paragraph that's mostly known is translated even if one sentence isn't. */
+function bySentence(key: string, depth: number, templated: boolean, partial = false): string | null {
+  const joiner = language === 'zh' ? '' : ' ';
+  let complete = true;
+  let known = 0;
+  let total = 0;
+  const parts = key.split(' · ').map((part) =>
+    part
+      .split(SENTENCE)
+      .map((s) => {
+        const t = sentence(s, depth, templated);
+        total += 1;
+        if (t == null) complete = false;
+        else known += 1;
+        return t ?? s;
+      })
+      .join(joiner),
+  );
+  return complete || (partial && total > 1 && known / total >= 0.6) ? parts.join(' · ') : null;
+}
+
+/** Tests only: use a catalog directly, without fetching it or touching the page. */
+export function useCatalogForTests(lang: Language, loaded: Catalog) {
+  language = lang;
+  catalog = loaded;
+  templates = compileTemplates(loaded.t);
+  memo = new Map();
 }
 
 /** For text drawn on a canvas, which the page walk can't reach. */
 export function translateText(text: string): string {
   if (language === 'en' || !catalog || !ENGLISH.test(text)) return text;
-  return lookup(text) ?? text;
+  const out = lookup(text) ?? text;
+  if (out !== text) produced.add(out.trim());
+  return out;
 }
+
+/** Text a component already translated (and may be typing out a letter at a time), which the page walk leaves alone. */
+const produced = new Set<string>();
 
 // --- The browser's translator, for what the catalog doesn't have --------------
 let translator: TranslatorInstance | null = null;
@@ -177,7 +226,9 @@ let run = 0;
 const skipped = (el: Element | null) => !el || Boolean(el.closest(SKIP));
 const wanted = (value: string) => {
   const body = value.trim();
-  return body.length > 0 && ENGLISH.test(body) && !skipText.has(body);
+  if (!body || !ENGLISH.test(body) || skipText.has(body)) return false;
+  for (const done of produced) if (done.startsWith(body)) return false;
+  return true;
 };
 
 /** Puts `translated` into a node, keeping the spaces around the English, which the layout depends on. */
@@ -398,6 +449,7 @@ export async function setPageLanguage(next: Language, fromClick = false) {
     catalog = loaded;
     templates = compileTemplates(loaded.t);
     skipText = dictionaryText(next);
+    produced.clear();
     observe();
     walk(document.head.querySelector('title') ?? document.body, current);
     walk(document.body, current);

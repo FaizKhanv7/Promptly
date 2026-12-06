@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getSource } from '../data/sources';
+import { translateText, useTranslationStatus } from '../lib/pageTranslator';
 
 type WhyItem = { text: string; sourceId: string };
 
@@ -60,7 +61,11 @@ export default function WhyItMattersScroll() {
 
   const item = WHY_ITEMS[activeIndex];
   const source = getSource(item.sourceId);
-  const words = item.text.split(' ');
+  // Translated whole here, since the page translator would see one word per span.
+  useTranslationStatus();
+  const text = translateText(item.text);
+  const spaced = /\s/.test(text);
+  const words = spaced ? text.split(' ') : [...text];
   // The reveal finishes at REVEAL_END of the segment rather than at 100%.
   // Previously the last word needed localProgress to hit exactly 1, which only
   // happens on the very last pixel of the final segment, the moment the
@@ -81,10 +86,10 @@ export default function WhyItMattersScroll() {
             animate={{ opacity: 1, rotateX: 0, y: 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           >
-            <p className="text-2xl sm:text-3xl md:text-4xl font-light leading-snug tracking-tight">
+            <p translate="no" className="text-2xl sm:text-3xl md:text-4xl font-light leading-snug tracking-tight">
               {words.map((word, i) => (
                 <span key={i} className={`transition-colors duration-300 ${i < highlightCount ? 'text-white' : 'text-white/20'}`}>
-                  {word}{' '}
+                  {word}{spaced ? ' ' : ''}
                 </span>
               ))}
             </p>

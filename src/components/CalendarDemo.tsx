@@ -3,6 +3,16 @@ import { CalendarPlus, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { prefersReducedMotion } from '../lib/motion';
 import { uiLocale } from '../lib/locale';
 
+/** "4pm" in English; the chosen language's own way of writing an hour otherwise. */
+/** "4:00 – 4:20pm", or the chosen language's form. */
+const timeRange = (hour: number) => {
+  const locale = uiLocale();
+  if (!locale) return `${hour > 12 ? hour - 12 : hour}:00 – ${hour > 12 ? hour - 12 : hour}:20${hour >= 12 ? 'pm' : 'am'}`;
+  const t = (m: number) => new Date(2026, 0, 1, hour, m).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  return `${t(0)} – ${t(20)}`;
+};
+const hourLabel = (hour: number) => (uiLocale() ? new Date(2026, 0, 1, hour).toLocaleTimeString(uiLocale(), { hour: 'numeric' }) : `${hour > 12 ? hour - 12 : hour}${hour >= 12 ? 'pm' : 'am'}`);
+
 // The week's study sessions: [weekday 0-6 from Monday, start hour, label, color].
 const SESSIONS: [number, number, string, string][] = [
   [0, 16, 'Article · AI Fundamentals', '#0B8043'],
@@ -92,7 +102,7 @@ export default function CalendarDemo() {
                   {i < added && <Check className="h-3 w-3" strokeWidth={3} />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{label}</span>
-                <span className="text-xs text-ink-muted">{hour > 12 ? hour - 12 : hour}{hour >= 12 ? 'pm' : 'am'}</span>
+                <span className="text-xs text-ink-muted">{hourLabel(hour)}</span>
               </li>
             ))}
           </ul>
@@ -149,7 +159,7 @@ export default function CalendarDemo() {
                         style={{ top: (hour - HOURS[0]) * ROW + 2, height: ROW - 4, background: color }}
                       >
                         <span className="block truncate">{label}</span>
-                        <span className="block truncate opacity-85">{hour > 12 ? hour - 12 : hour}:00 – {hour > 12 ? hour - 12 : hour}:20{hour >= 12 ? 'pm' : 'am'}</span>
+                        <span className="block truncate opacity-85">{timeRange(hour)}</span>
                       </div>
                     ) : null,
                   )}

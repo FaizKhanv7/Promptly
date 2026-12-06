@@ -17,7 +17,7 @@ const OUT = process.argv[2] ?? path.join(ROOT, 'node_modules/.cache/i18n/strings
 
 // Attributes and object keys that hold code, not words.
 const CODE_ATTR = new Set(['className', 'style', 'to', 'href', 'src', 'key', 'id', 'type', 'role', 'htmlFor', 'name', 'path', 'element', 'd', 'viewBox', 'fill', 'stroke', 'transform', 'as', 'target', 'rel', 'autoComplete', 'inputMode', 'method', 'lang', 'dir', 'tabIndex', 'variant', 'size', 'icon', 'color', 'xmlns', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'mode', 'initial', 'animate', 'exit', 'layoutId', 'preload', 'loading', 'decoding', 'accept', 'pattern', 'sizes', 'srcSet', 'poster', 'gradientUnits', 'offset', 'stopColor', 'fontFamily', 'textAnchor', 'dominantBaseline', 'aria-keyshortcuts', 'aria-controls', 'aria-labelledby', 'aria-describedby', 'aria-current', 'aria-live', 'aria-haspopup', 'aria-orientation', 'translate', 'spellCheck', 'enterKeyHint']);
-const CODE_KEY = /^(id|ids|key|slug|path|href|to|src|icon|color|colors|bg|fg|tone|grad|glow|fx|className|class|cls|accent|ring|card|kind|type|role|route|image|img|video|videoId|audio|sound|file|url|sourceId|zone|topic|topics|weakness|speciesId|signature|spell|move|rarity|layer|sprite|frame|anchor|target|query|tab|variant|status|state|tier|mode|shape|font|style|width|height|size|lang|code|hex|light|dark|border|shadow|gradient|format|ext|mime|storageKey|event|eventName|selector|concept|activity|module|moduleId|ref|due|at|sentAt|lastActive|easing|ease|pattern|accentColor|textColor|ink|surface|fill|stroke|dataTour|tour)$/i;
+const CODE_KEY = /^(id|ids|key|slug|path|href|to|src|icon|color|colors|bg|fg|tone|grad|glow|fx|className|class|cls|accent|ring|card|kind|type|route|image|img|video|videoId|audio|sound|file|url|sourceId|zone|topic|topics|weakness|speciesId|signature|spell|move|rarity|layer|sprite|frame|anchor|target|query|tab|variant|status|state|tier|mode|shape|font|style|width|height|size|lang|code|hex|light|dark|border|shadow|gradient|format|ext|mime|storageKey|event|eventName|selector|concept|activity|module|moduleId|ref|due|at|sentAt|lastActive|easing|ease|pattern|accentColor|textColor|ink|surface|fill|stroke|dataTour|tour)$/i;
 const CODE_CALL = /^(console\.\w+|require|import|localStorage\.\w+|sessionStorage\.\w+|document\.\w+|.*\.(querySelector|querySelectorAll|closest|matches|getItem|setItem|removeItem|addEventListener|removeEventListener|dispatchEvent|getAttribute|setAttribute|removeAttribute|setProperty|getPropertyValue|removeProperty|toggle|contains|startsWith|endsWith|includes|indexOf|split|replace|replaceAll|join|padStart|padEnd|match|test|search|toLocaleString|toLocaleDateString|toLocaleTimeString|getContext|createElement|has|get|delete|postMessage|scrollIntoView|focus|send)|new \w+|accountStorageKey|lazy|URLSearchParams|fetch|navigate|CustomEvent|Event|cn|clsx|twMerge|useNavigate|track|logEvent|recordEvent|emit|on|off|Symbol|parseInt|parseFloat|Number|matchMedia|setTimeout|cva)$/;
 
 const isWords = (s) => {
@@ -27,16 +27,21 @@ const isWords = (s) => {
   if (/^(\/|\.\/|\.\.\/|https?:|#|data:|mailto:|tel:)/.test(s)) return false;
   if (/^[A-Z0-9_]+$/.test(s) && s.length > 1 && /_/.test(s)) return false; // CONSTANT_NAMES
   if (/^(var\(|rgba?\(|hsla?\(|#[0-9a-f]{3,8}\b|linear-gradient|radial-gradient|conic-gradient|cubic-bezier|translate|scale\(|rotate\(|url\()/i.test(s)) return false;
-  if (/[{};]/.test(s) && /:\s*[^ ]/.test(s) && /;|\{/.test(s)) return false; // css
+  if (/^\S*\s*\{[\s\S]*\}$/.test(s) || /^([a-z-]+\s*:\s*[^;]+;\s*)+$/.test(s)) return false; // css rules and declarations
+  // Tailwind classes: mostly hyphenated or prefixed tokens ("rounded-2xl border-2 hover:bg-ink").
   const words = s.split(' ');
-  if (words.every((w) => /^[!\w:\[\]#/().%,&>*=~+@-]+$/.test(w)) && words.some((w) => /^(!?-?(flex|grid|text|bg|border|rounded|p[xytrbl]?|m[xytrbl]?|w|h|min|max|gap|items|justify|absolute|relative|fixed|sticky|hidden|block|inline|font|shadow|ring|opacity|z|top|left|right|bottom|inset|overflow|transition|duration|ease|tracking|leading|space|divide|outline|cursor|select|pointer|translate|scale|rotate|origin|animate|aspect|object|col|row|order|grow|shrink|basis|self|place|content|sr|whitespace|break|truncate|underline|decoration|uppercase|lowercase|capitalize|italic|backdrop|blur|filter|fill|stroke|stretch|from|via|to|group|peer|dark|motion|focus|hover|active|disabled|sm|md|lg|xl|2xl)(-|:|$))/.test(w))) return false; // Tailwind
+  const utility = (w) => /[-:[\]/]/.test(w) || /^(flex|grid|hidden|block|inline|absolute|relative|fixed|sticky|static|truncate|underline|uppercase|lowercase|capitalize|italic|grow|shrink|border|rounded|shadow|ring|outline|transition|transform|container|contents|isolate|invisible|visible|antialiased|group|peer|sr-only)$/.test(w);
+  if (words.every((w) => /^[!\w:\[\]#/().%,&>*=~+@-]+$/.test(w)) && words.filter(utility).length >= Math.ceil(words.length * 0.6) && !/\b(the|and|your|you|how|what|of|is|are|this|with)\b/i.test(s)) return false;
   if (/^[\w.]+\(.*\)$/.test(s)) return false;
   if (/^\w+(\.\w+)+$/.test(s)) return false; // dotted keys
   if (/^(application|text|image|audio|video)\/[\w.+-]+$/.test(s)) return false;
   if (/^[\w-]+\.(png|jpe?g|svg|webp|gif|mp3|mp4|wav|ogg|json|ts|tsx|js|css|woff2?)$/i.test(s)) return false;
   return true;
 };
-const clean = (s) => s.replace(/\s+/g, ' ').trim();
+// JSX writes some characters as entities ("&amp;"); the page shows the characters.
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…', ndash: '–', mdash: '—', middot: '·', rarr: '→', larr: '←', times: '×', copy: '©' };
+const decode = (s) => s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITIES[e.toLowerCase()] ?? m));
+const clean = (s) => decode(s).replace(/\s+/g, ' ').trim();
 
 const strings = new Map(); // text -> file
 const templates = new Map();
@@ -72,7 +77,8 @@ for (const file of files) {
       const name = n.name.getText();
       if (CODE_ATTR.has(name) || name.startsWith('data-') || /^on[A-Z]/.test(name)) return;
     }
-    if (ts.isPropertyAssignment(n) && CODE_KEY.test(n.name.getText().replace(/['"]/g, ''))) return;
+    // A code-like key holding an object (video: { text: '…' }) still has text inside.
+    if (ts.isPropertyAssignment(n) && CODE_KEY.test(n.name.getText().replace(/['"]/g, '')) && !ts.isObjectLiteralExpression(n.initializer)) return;
     if (ts.isCallExpression(n) && CODE_CALL.test(n.expression.getText())) { n.arguments.forEach((a) => (ts.isArrowFunction(a) || ts.isFunctionExpression(a) ? visit(a) : null)); return; }
     if (ts.isElementAccessExpression(n)) { visit(n.expression); return; }
     if (ts.isBinaryExpression(n) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken, ts.SyntaxKind.InKeyword].includes(n.operatorToken.kind)) return;
