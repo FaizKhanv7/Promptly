@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X, Calendar, Lock } from 'lucide-react';
 import Badge3D from './Badge3D';
 import type { Badge } from '../data/badges';
+import { uiLocale } from '../lib/locale';
 
 type BadgeModalProps = {
   badge: Badge | null;
@@ -50,7 +51,7 @@ export default function BadgeModal({ badge, earned, earnedAt, onClose }: BadgeMo
                 <p className="inline-flex items-center gap-1.5 text-sky-300/80 text-xs">
                   <Calendar className="w-3.5 h-3.5" />
                   {earnedAt
-                    ? `Earned ${new Date(earnedAt).toLocaleDateString(undefined, {
+                    ? `Earned ${new Date(earnedAt).toLocaleDateString(uiLocale(), {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric',

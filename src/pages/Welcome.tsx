@@ -53,7 +53,7 @@ export default function Welcome() {
     if (patch.role) setPicked(true);
     setDraft((d) => ({ ...d, ...patch }));
   };
-  const goTo = next_ ?? (teacher ? '/teacher/preview' : '/modules');
+  const goTo = next_ ?? (teacher ? '/teacher' : '/modules');
 
   const next = () => {
     if (step === STEPS.length - 1) saveLearner(cleanLearner(draft));
@@ -64,7 +64,7 @@ export default function Welcome() {
   return (
     <section className="min-h-screen px-6 pb-24 pt-28 sm:px-8 md:pt-36">
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-14 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="max-w-2xl">
+      <div data-tour="welcome" className="max-w-2xl">
         <p className="marker text-sm font-bold text-ink">Make Promptly yours</p>
         <div className="mt-3 flex gap-1.5" aria-hidden="true">
           {STEPS.map((_, i) => (
@@ -85,7 +85,7 @@ export default function Welcome() {
               <>
                 <h1 className="text-3xl font-light tracking-tight text-ink sm:text-4xl">You’re all set, {draft.name.trim()}.</h1>
                 {teacher ? (
-                  <p className="mt-3 text-ink-body">Every part of Promptly is open to you now. Your sample class is ready to explore: assign lessons, follow progress and run the teaching labs, and Pip will help you plan how to teach each idea. Change any answer from your profile.</p>
+                  <p className="mt-3 text-ink-body">Every part of Promptly is open to you now. Next, create your class and send your students the invite link. A sample class is there to look around first, and Pip will help you plan how to teach each idea. Change any answer from your profile.</p>
                 ) : (
                   <>
                     <p className="mt-3 text-ink-body">Every part of Promptly is open to you now, and your dashboard, your module order and Pip’s examples fit you. Change any answer from your profile.</p>
@@ -94,7 +94,7 @@ export default function Welcome() {
                 )}
                 <div className="mt-6 flex flex-wrap gap-3">
                   <button type="button" onClick={() => navigate(goTo)} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24]">
-                    {next_ ? 'Continue' : teacher ? 'Open my sample class' : 'See all modules'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    {next_ ? 'Continue' : teacher ? 'Set up my class' : 'See all modules'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                   {teacher ? (
                     <Link to="/modules" className="inline-flex items-center gap-2 rounded-full border border-edge px-5 py-2.5 text-sm font-semibold text-ink hover:border-brand-deep">See the modules</Link>

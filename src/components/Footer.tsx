@@ -11,7 +11,7 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
       { to: '/tour', label: 'AI Tour' },
       { to: '/challenges', label: 'Challenges' },
       { to: '/pro/lab/neural-network', label: 'Neural network lab' },
-      { to: '/arena', label: 'Arena' },
+      { to: '/arena', label: 'Driftfall' },
     ],
   },
   {
@@ -21,7 +21,7 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
       { to: '/profile', label: 'Your profile' },
       { to: '/calendar', label: 'Study planner' },
       { to: '/leaderboard', label: 'Leaderboard' },
-      { to: '/teacher/preview', label: 'Teachers' },
+      { to: '/teacher', label: 'Teachers' },
     ],
   },
   {

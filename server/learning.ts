@@ -2,6 +2,7 @@ import { MODULES } from "../src/data/modules.ts";
 import { PRO_TRACKS } from "../src/data/proTracks.ts";
 import { extractionAttempt, homeworkRequest, REFUSAL_EXTRACTION, REFUSAL_HOMEWORK, buildLeakIndex, leaksPrompt } from "./guard.ts";
 import {
+  REPLY_LANGUAGES,
   validLearningRequest,
   validLearningResult,
   type LearningRequest,
@@ -222,7 +223,7 @@ export async function runLearningTask(
   }
   const { instructions, sources, data } = taskData(raw);
   const provider = options.provider ?? "groq";
-  const system = SYSTEM + "\nTask: " + instructions;
+  const system = SYSTEM + "\nTask: " + instructions + (raw.language ? `\nWrite text, detail and focus in ${REPLY_LANGUAGES[raw.language]}. Keep data.prompt's meaning; the learner is reading the site in that language.` : "");
   // Gemini takes its own schema dialect. With no reviewed sources to cite, it
   // is not offered a citations field at all, so it cannot invent one.
   const geminiSchema = {

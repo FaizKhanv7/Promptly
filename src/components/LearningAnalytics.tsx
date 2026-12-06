@@ -3,13 +3,14 @@ import { MODULES } from '../data/modules';
 import type { LearningEvent } from '../lib/learningEvents';
 import { prefersReducedMotion } from '../lib/motion';
 import StreakCalendar from './StreakCalendar';
+import { uiLocale } from '../lib/locale';
 
 const DAY = 86400000;
 const WEEKS = 10;
 const SOURCE_LABEL: Record<LearningEvent['source'], string> = {
   lesson: 'Lessons',
   quiz: 'Quizzes',
-  arena: 'Arena',
+  arena: 'Driftfall',
   tour: 'AI Tour',
   lab: 'Labs',
 };
@@ -67,18 +68,23 @@ function useChartSize() {
   return { ref, ...size };
 }
 
-/** Deterministic example history for the landing page: steady practice that improves over time. */
+/**
+ * Deterministic example history for the landing page: one student over ten
+ * weeks, studying about three days a week for a couple of activities each,
+ * and getting better as they go (about 55% right at the start, 80% by the end).
+ */
 export function exampleEvents(now = Date.now()): LearningEvent[] {
   const out: LearningEvent[] = [];
-  let seed = 11;
+  // Seed picked so the sample reads like a real student: about 60 activities,
+  // roughly 70% right, strongest in Tools and weakest in the last module.
+  let seed = 2819;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const sources: LearningEvent['source'][] = ['lesson', 'lesson', 'lesson', 'quiz', 'quiz', 'arena', 'tour'];
   for (let d = WEEKS * 7 - 1; d >= 0; d--) {
     const day = startOfDay(now - d * DAY);
-    const weekday = new Date(day).getDay();
-    if (rand() < (weekday === 0 || weekday === 6 ? 0.45 : 0.25)) continue;
+    if (rand() < 0.58) continue;
     const progress = 1 - d / (WEEKS * 7);
-    const count = 2 + Math.floor(rand() * (3 + progress * 6));
+    const count = 1 + Math.floor(rand() * (2 + progress * 1.5));
     for (let i = 0; i < count; i++) {
       const concept = MODULES[Math.min(MODULES.length - 1, Math.floor(rand() * (2 + progress * 6)))].id;
       const source = sources[Math.floor(rand() * sources.length)];
@@ -87,7 +93,7 @@ export function exampleEvents(now = Date.now()): LearningEvent[] {
         concept,
         activity: 'example',
         source,
-        correct: source === 'tour' ? null : rand() < 0.5 + progress * 0.35,
+        correct: source === 'tour' ? null : rand() < 0.55 + progress * 0.25,
         at: new Date(day + 15 * 3600000 + i * 600000).toISOString(),
       });
     }
@@ -114,7 +120,7 @@ export default function LearningAnalytics({ events, example = false }: { events:
         return t >= from && t < from + 7 * DAY;
       });
       return {
-        label: new Date(from).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        label: new Date(from).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' }),
         right: inWeek.filter((e) => e.correct === true).length,
         missed: inWeek.filter((e) => e.correct === false).length,
         other: inWeek.filter((e) => e.correct === null).length,
@@ -200,8 +206,8 @@ export default function LearningAnalytics({ events, example = false }: { events:
             { label: 'Modules practiced', value: `${accuracy.filter((a) => a.attempts > 0).length}/${accuracy.length}` },
           ].map((k) => (
             <div key={k.label} className="rounded-2xl bg-surface-inset px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">{k.label}</p>
-              <p className="mt-1 text-2xl font-semibold text-ink">{k.value}</p>
+              <p className="text-xs font-medium text-ink-muted">{k.label}</p>
+              <p className="mt-0.5 text-lg font-semibold tabular-nums text-ink"><CountUp value={k.value} shown={shown} /></p>
             </div>
           ))}
         </div>
@@ -294,6 +300,35 @@ export default function LearningAnalytics({ events, example = false }: { events:
       {example && <p className="mt-3 text-center text-xs text-ink-muted">Example data. Your own analytics appear on your dashboard as you learn.</p>}
     </div>
   );
+}
+
+/**
+ * Counts the number in a label ("64", "71%", "5/7") up from zero once the
+ * panel is on screen, so the headline figures land with the charts.
+ */
+function CountUp({ value, shown }: { value: string; shown: boolean }) {
+  const match = value.match(/^(\d+)(.*)$/);
+  const counts = Boolean(match);
+  const target = match ? Number(match[1]) : 0;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!shown || !counts) return;
+    if (prefersReducedMotion()) {
+      setN(target);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 900);
+      setN(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [shown, target, counts]);
+  if (!match) return <>{value}</>;
+  return <>{n}{match[2]}</>;
 }
 
 type ModuleAccuracy = { id: string; title: string; attempts: number; pct: number | null };

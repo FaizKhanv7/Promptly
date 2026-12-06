@@ -38,6 +38,8 @@ function loadPrefs(): Prefs {
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw);
     const language: Language = ['en', 'es', 'zh', 'hi'].includes(parsed.language) ? parsed.language : 'en';
+    // Set now, before the first render, so dates format in this language from the start.
+    document.documentElement.lang = language;
     const scale = Number(parsed.fontScale);
     return {
       lightMode: parsed.lightMode !== undefined ? Boolean(parsed.lightMode) : true,
@@ -69,7 +71,7 @@ const AccessibilityContext = createContext<AccessibilityContextValue | null>(nul
 export function AccessibilityProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const { pathname } = useLocation();
-  const proSection = isProPath(pathname) || pathname.startsWith('/teacher');
+  const proSection = isProPath(pathname);
   // The Arena is a game with its own painted art, so it never recolours.
   const arena = pathname.startsWith('/arena');
 

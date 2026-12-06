@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import './ParticleText.css';
 import { glowSprite, spriteSize } from '../lib/glowSprite';
+import { translateText } from '../lib/pageTranslator';
 
 // Adapted from React Bits' ParticleText (JS + CSS variant), typed for this
 // project. Renders `text` as a field of canvas particles that scatter and
@@ -284,7 +285,7 @@ export default function ParticleText({
       const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
       if (!offCtx) return;
 
-      const content = String(text || ' ');
+      const content = translateText(String(text || ' '));
       const maxTextWidth = width * 0.92;
       offCtx.font = font;
       let metrics = offCtx.measureText(content);

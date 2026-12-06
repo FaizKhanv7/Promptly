@@ -199,7 +199,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
             return {
               speaker: 'Pip',
               portrait: 'pip',
-              text: `Here you go: +${r.credits} credits and +${r.xp} Arena XP. The Waystation thanks you!`,
+              text: `Here you go: +${r.credits} credits and +${r.xp} Driftfall XP. The Waystation thanks you!`,
             };
           },
         },

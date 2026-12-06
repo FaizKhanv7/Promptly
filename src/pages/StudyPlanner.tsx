@@ -24,6 +24,7 @@ import GoogleCalendarEmbed from '../components/GoogleCalendarEmbed';
 import WeeklyGoal from '../components/learner/WeeklyGoal';
 import { loadLearner } from '../lib/useLearner';
 import { useStudyDays } from '../lib/studyDays';
+import { dateFormat } from '../lib/locale';
 
 const PLAN_KEY = 'promptly-study-plan-v1';
 const SESSIONS_KEY = 'promptly-planner-sessions-v1';
@@ -125,9 +126,9 @@ function longestRun(days: Set<string>) {
   return best;
 }
 
-const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-const fmtDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-const fmtTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const fmtDay = dateFormat({ weekday: 'long', month: 'long', day: 'numeric' });
+const fmtDate = dateFormat({ weekday: 'short', month: 'short', day: 'numeric' });
+const fmtTime = dateFormat({ hour: 'numeric', minute: '2-digit' });
 const BTN = 'inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-40';
 const DARK = `keep-white ${BTN} bg-ink text-white hover:bg-[#3A302A]`;
 const LIGHT = `${BTN} border border-edge bg-white text-ink hover:border-[#1FB85A]`;

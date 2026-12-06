@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUp, Compass, Search } from 'lucide-react';
+import { ArrowUp, Search } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { learningTask } from '../lib/learningAi';
 import type { HelpTurn } from '../lib/learningContract';
@@ -15,10 +15,12 @@ const SUGGESTIONS = ['Where should I start?', 'Why can AI make things up?', 'Wha
  * the bar while it's empty and folds into the send button once there's
  * something to send. Replies stack up underneath.
  */
-export default function PipChat({ open, onClose, onTour }: {
+export default function PipChat({ open, onClose, onJudge, judgeActive = false }: {
   open: boolean;
   onClose: () => void;
-  onTour?: () => void;
+  /** Starts the judge tour, or brings it back if it is already running. */
+  onJudge?: () => void;
+  judgeActive?: boolean;
 }) {
   const { pathname } = useLocation();
   const moduleId = pathname.match(/^\/modules\/([^/]+)$/)?.[1];
@@ -176,14 +178,14 @@ export default function PipChat({ open, onClose, onTour }: {
               ))}
             </div>
           )}
-          <div className="flex items-center justify-between gap-3 border-t border-[#EFEBE3] px-4 py-2.5 text-xs text-ink-muted">
-            <span>Pip can make mistakes. Keep personal details out of the chat.</span>
-            {onTour && (
-              <button type="button" onClick={onTour} className="inline-flex flex-none items-center gap-1.5 rounded-full border border-[#DDE5DF] px-3 py-1.5 font-semibold text-brand-deep hover:bg-[#F0FDF5]">
-                <Compass className="h-3.5 w-3.5" aria-hidden="true" /> Site tour
+          {onJudge && (
+            <div className="border-t border-border px-4 py-3">
+              <button type="button" onClick={onJudge} className="min-h-10 w-full rounded-2xl border-[1.5px] border-ink px-4 text-sm font-semibold text-ink hover:bg-[rgba(36,28,24,0.06)]">
+                {judgeActive ? 'Back to the judge tour' : 'Take the judge tour'}
               </button>
-            )}
-          </div>
+            </div>
+          )}
+          <p className="border-t border-border px-4 py-2.5 text-xs text-ink-muted">Pip can make mistakes. Keep personal details out of the chat.</p>
         </div>
       </div>
     </div>

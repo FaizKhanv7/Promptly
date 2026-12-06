@@ -1178,7 +1178,7 @@ function ResultPanel({ state, enemy, reward, onRestart }: { state: BattleState; 
             { show: true, node: <><Coins className="h-4 w-4" aria-hidden="true" /> +{reward.credits} credits{reward.elite ? ` (Elite ×${ELITE.credits})` : reward.firstClear ? '' : ' (replay)'}</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
             { show: reward.elite, node: <><Crown className="h-4 w-4" aria-hidden="true" /> Elites beaten: {reward.eliteCount}{reward.eliteCount < ELITE.crownAt ? ` / ${ELITE.crownAt} for the Rift Crown` : ''}</>, cls: 'bg-[#EFE5F8] text-[#4B2A6B]' },
             { show: reward.chest > 0, node: <><Gift className="h-4 w-4" aria-hidden="true" /> Chest: +{reward.chest} credits</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
-            { show: true, node: <>+{reward.xp} Arena XP</>, cls: 'bg-[#DDFBE8] text-brand-deep' },
+            { show: true, node: <>+{reward.xp} Driftfall XP</>, cls: 'bg-[#DDFBE8] text-brand-deep' },
             { show: !!reward.petName, node: <>{reward.petName} +{reward.petXp} XP{reward.petLeveledUp ? ' · Level up!' : ''}</>, cls: 'bg-[#EBDFF7] text-[#0F5230]' },
             { show: !!reward.petEvolvedTo, node: <>Evolved into {reward.petEvolvedTo}!</>, cls: 'bg-[#EBDFF7] text-[#0F5230]' },
             { show: !!reward.trainerLevelUp, node: <>Explorer level {reward.trainerLevelUp}!</>, cls: 'bg-[#DDFBE8] text-brand-deep' },

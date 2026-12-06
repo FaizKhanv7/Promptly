@@ -4,6 +4,7 @@ import { snapshotViewport } from '../lib/pixelSnapshot';
 import { playSfx } from '../arena/lib/sfx';
 import { ARENA_SAVE_KEY } from '../arena/lib/saveEvents';
 import { accountStorageKey } from '../lib/accountStorage';
+import { translateText } from '../lib/pageTranslator';
 
 /*
  * The cutscene between the site and the Arena.
@@ -489,7 +490,7 @@ function runCutscene(o: RunOptions) {
           ctx.fillStyle = '#E8E4F2';
           ctx.font = `600 ${Math.max(13, Math.round(px * 1.15))}px Figtree, system-ui, sans-serif`;
           ctx.textAlign = 'center';
-          ctx.fillText('ENTERING THE ARENA', w / 2, titleY + px * 6.5);
+          ctx.fillText(translateText('ENTERING DRIFTFALL'), w / 2, titleY + px * 6.5);
         }
         ctx.globalAlpha = 1;
       }
@@ -523,7 +524,7 @@ function runCutscene(o: RunOptions) {
       ctx.fillStyle = enter ? '#E8E4F2' : INK;
       ctx.font = '500 13px Figtree, system-ui, sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText('Click or press any key to skip', w - 20, h - 18);
+      ctx.fillText(translateText('Click or press any key to skip'), w - 20, h - 18);
       ctx.globalAlpha = 1;
     }
 
@@ -563,7 +564,7 @@ export default function ArenaTransition() {
   const start = (dir: Dir, origin: { x: number; y: number }, fromClick: boolean, to?: string) => {
     if (!host.current || running.current) return;
     running.current = true;
-    if (status.current) status.current.textContent = dir === 'enter' ? 'Entering the Arena' : 'Leaving the Arena';
+    if (status.current) status.current.textContent = dir === 'enter' ? 'Entering Driftfall' : 'Leaving Driftfall';
     const isReady = () =>
       dir === 'enter'
         ? Boolean(document.querySelector('[data-arena-shell]'))

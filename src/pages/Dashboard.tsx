@@ -15,6 +15,7 @@ import Badge3D from '../components/Badge3D';
 import MasteryPill from '../components/MasteryPill';
 import BadgeModal from '../components/BadgeModal';
 import LearningAnalytics from '../components/LearningAnalytics';
+import MyClasses from '../components/learner/MyClasses';
 import { useLearningEvents } from '../lib/useLearningEvents';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
@@ -60,9 +61,11 @@ export default function Dashboard() {
 
         <div className="mt-14 grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0"><PathCard /><WeeklyGoal /></div>
 
+        <MyClasses />
+
         <LearningPlan events={events} />
 
-        <div className="mt-10">
+        <div data-tour="analytics" className="mt-10">
           <p className="text-white/40 text-xs uppercase tracking-widest mb-4">Your analytics</p>
           <LearningAnalytics events={events} />
         </div>
@@ -131,7 +134,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="mt-10 pt-8 border-t border-white/10">
+        <div data-tour="badges" className="mt-10 pt-8 border-t border-white/10">
           <p className="text-white/40 text-xs uppercase tracking-widest mb-5">
             Badges: {earnedBadgeIds.length}/{BADGES.length} earned
           </p>

@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { MapPin, Navigation2, X } from 'lucide-react';
 import { UI_FONT } from '../../lib/typography';
+import { translateText } from '../../lib/pageTranslator';
 import { DISTRICTS, ENTITIES, GRID, MAP_H, MAP_W, PADS, districtAt, type Gates } from './map';
 import { MAP_COLORS } from './palette';
 import { btnPrimary } from '../ui';
@@ -49,9 +50,10 @@ export default function WorldMapOverlay({ pos, gates, linkedPads, cleared, chest
       const cy = ((d.y1 + d.y2 + 1) / 2) * PX;
       c.lineWidth = 5;
       c.strokeStyle = 'rgba(255,255,255,0.92)';
-      c.strokeText(d.name, cx, cy);
+      const name = translateText(d.name);
+      c.strokeText(name, cx, cy);
       c.fillStyle = '#1B673B';
-      c.fillText(d.name, cx, cy);
+      c.fillText(name, cx, cy);
     }
     for (const e of ENTITIES) {
       if (e.type === 'pad' || e.type === 'sign' || e.type === 'puzzle') continue;

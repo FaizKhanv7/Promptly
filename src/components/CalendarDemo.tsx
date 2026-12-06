@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CalendarPlus, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { prefersReducedMotion } from '../lib/motion';
+import { uiLocale } from '../lib/locale';
 
 // The week's study sessions: [weekday 0-6 from Monday, start hour, label, color].
 const SESSIONS: [number, number, string, string][] = [
@@ -36,10 +37,10 @@ export default function CalendarDemo() {
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
-      return { name: d.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase(), date: d.getDate(), today: d.toDateString() === now.toDateString() };
+      return { name: d.toLocaleDateString(uiLocale(), { weekday: 'short' }).toUpperCase(), date: d.getDate(), today: d.toDateString() === now.toDateString() };
     });
   }, []);
-  const month = useMemo(() => new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), []);
+  const month = useMemo(() => new Date().toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' }), []);
 
   useEffect(() => {
     const el = root.current;

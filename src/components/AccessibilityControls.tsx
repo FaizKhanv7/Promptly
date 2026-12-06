@@ -36,22 +36,19 @@ function Row({ icon: Icon, title, hint, children }: { icon: typeof Type; title: 
   );
 }
 
-/** What the on-device translator is doing, under the language buttons. */
+/** Where the page translation is up to, under the language buttons. */
 function TranslationNote({ status, onRetry }: { status: TranslationStatus; onRetry: () => void }) {
   const text: Record<TranslationStatus['state'], string> = {
-    off: 'Lessons, quizzes and the rest of the page are translated on your device, in Chrome.',
-    unsupported: 'This browser can’t translate whole pages, so only the menus change. Chrome 138 or later translates everything, on your device.',
-    'needs-click': 'Your browser needs a click to download the translation model.',
-    downloading: 'Downloading the translation model. This happens once per language.',
-    translating: 'Translating this page on your device…',
-    done: 'Translated on your device by your browser. Machine translation can be imperfect; switch to English to check.',
-    error: 'The page couldn’t be translated just now, so only the menus changed.',
+    off: 'Pick a language and the whole site switches: menus, lessons, quizzes, games and the teacher workspace.',
+    loading: 'Loading the translation…',
+    done: 'The whole site is in this language now. Lessons are machine-translated, so switch to English to check anything that reads oddly.',
+    error: 'The translation couldn’t load just now, so only the menus changed.',
   };
   return (
     <p className="mt-2 text-xs leading-relaxed text-ink-muted" aria-live="polite">
       {text[status.state]}
-      {(status.state === 'needs-click' || status.state === 'error') && (
-        <button type="button" onClick={onRetry} className="ml-1 font-semibold text-brand-deep underline underline-offset-2">Translate this page</button>
+      {status.state === 'error' && (
+        <button type="button" onClick={onRetry} className="ml-1 font-semibold text-brand-deep underline underline-offset-2">Try again</button>
       )}
     </p>
   );
@@ -107,7 +104,7 @@ export function AccessibilityControls() {
         <Row icon={Move} title="Reduce motion" hint="Stops animations and moving effects.">
           <Switch checked={a.reduceMotion} onChange={a.setReduceMotion} label="Reduce motion" />
         </Row>
-        <Row icon={Moon} title="Dark mode" hint={pathname.startsWith('/arena') ? 'The Arena keeps its own colours. This applies everywhere else.' : 'A dark version of the site.'}>
+        <Row icon={Moon} title="Dark mode" hint={pathname.startsWith('/arena') ? 'Driftfall keeps its own colours. This applies everywhere else.' : 'A dark version of the site.'}>
           <Switch checked={dark} onChange={setDark} label="Dark mode" />
         </Row>
       </div>
@@ -124,8 +121,7 @@ export function AccessibilityControls() {
                   lang={lang.code}
                   onClick={() => {
                     a.setLanguage(lang.code);
-                    // Started here, inside the click, so the browser lets it download a language model.
-                    void setPageLanguage(lang.code);
+                    void setPageLanguage(lang.code, true);
                   }}
                   aria-pressed={a.language === lang.code}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
@@ -136,7 +132,7 @@ export function AccessibilityControls() {
                 </button>
               ))}
             </div>
-            <TranslationNote status={translation} onRetry={() => void setPageLanguage(a.language)} />
+            <TranslationNote status={translation} onRetry={() => void setPageLanguage(a.language, true)} />
           </div>
         </div>
       </div>

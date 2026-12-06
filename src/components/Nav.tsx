@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X, HelpCircle, Accessibility, Moon, Sun } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Menu, X, Accessibility, Moon, Sun } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { startGuide, stopHref, updateGuide, useJudgeGuide } from '../lib/judgeGuide';
 import LearnerChip from './learner/LearnerChip';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { AccessibilityPanel } from './AccessibilityControls';
@@ -13,10 +14,10 @@ const NAV_LINKS: { key: TranslationKey; to: string }[] = [
   { key: 'nav.arena', to: '/arena' },
   { key: 'nav.tour', to: '/tour' },
   { key: 'nav.calendar', to: '/calendar' },
-  { key: 'nav.teachers', to: '/teacher/preview' },
+  { key: 'nav.teachers', to: '/teacher' },
 ];
 
-export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) {
+export default function Nav() {
   const [isOpen, setIsOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   // Docked: at the very top of the page the bar has no background, so it reads as part of the hero.
@@ -24,6 +25,13 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
   const lastScrollY = useRef(0);
   const location = useLocation();
   const { t, lightMode, setLightMode } = useAccessibility();
+  const judge = useJudgeGuide();
+  const navigate = useNavigate();
+  const openJudgeTour = () => {
+    if (judge.active) updateGuide({ collapsed: false });
+    else startGuide();
+    navigate(stopHref(judge.active ? judge.step : 0));
+  };
   // The full row of links shows whenever it fits beside the logo, at any
   // window width or text size; otherwise the menu button takes over. The row
   // stays laid out (invisible) while collapsed, so it can always be measured.
@@ -131,12 +139,10 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
           <AccessibilityPanel />
           <button
             type="button"
-            onClick={onOpenTutorial}
-            aria-label="Replay site tutorial"
-            title="Site tutorial"
-            className="w-8 h-8 flex items-center justify-center rounded-full text-[#615448] hover:text-ink hover:bg-surface-inset transition-colors"
+            onClick={openJudgeTour}
+            className="ml-1 inline-flex h-10 items-center whitespace-nowrap rounded-xl border-[1.5px] border-ink px-4 text-[0.9375rem] font-semibold text-ink transition-colors hover:bg-[rgba(36,28,24,0.05)]"
           >
-            <HelpCircle className="w-4 h-4" />
+            Judge tour
           </button>
           <div className="ml-1">
             <LearnerChip />
@@ -246,16 +252,15 @@ export default function Nav({ onOpenTutorial }: { onOpenTutorial: () => void }) 
                 type="button"
                 onClick={() => {
                   setIsOpen(false);
-                  onOpenTutorial();
+                  openJudgeTour();
                 }}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
                 transition={{ delay: 0.5 }}
-                className="inline-flex items-center gap-2 text-ink-muted hover:text-ink text-sm"
+                className="inline-flex min-h-12 items-center rounded-2xl border-[1.5px] border-ink px-6 text-lg font-semibold text-ink hover:bg-[rgba(36,28,24,0.05)]"
               >
-                <HelpCircle className="w-4 h-4" />
-                Site tutorial
+                Judge tour
               </motion.button>
               <motion.div
                 initial={{ opacity: 0, y: 20 }}

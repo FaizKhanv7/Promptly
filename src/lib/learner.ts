@@ -59,7 +59,21 @@ export const STYLES = [
   { id: 'technical', label: 'More technical', detail: 'Real terms and how it works inside.', forPip: 'with real technical terms and how it works inside' },
 ] as const;
 
-export const LEARNER_ICONS = ['letter', 'bot', 'rocket', 'brain', 'sparkles', 'music', 'gamepad', 'palette', 'flask', 'code'] as const;
+// Avatars: your initial, or one of Pip's six moods (the art in public/*pip.png).
+export const LEARNER_ICONS = ['letter', 'pip-jolly', 'pip-cheer', 'pip-reading', 'pip-computer', 'pip-music', 'pip-grad'] as const;
+export const PIP_AVATARS: Record<Exclude<(typeof LEARNER_ICONS)[number], 'letter'>, { src: string; label: string }> = {
+  'pip-jolly': { src: '/jollypip.png', label: 'Happy Pip' },
+  'pip-cheer': { src: '/cheerpip.png', label: 'Cheering Pip' },
+  'pip-reading': { src: '/readingpip.png', label: 'Reading Pip' },
+  'pip-computer': { src: '/computerpip.png', label: 'Laptop Pip' },
+  'pip-music': { src: '/musicpip.png', label: 'Music Pip' },
+  'pip-grad': { src: '/edupip.png', label: 'Graduate Pip' },
+};
+// Profiles saved before the Pip avatars picked a line icon; each maps to the closest Pip.
+const LEGACY_ICONS: Record<string, (typeof LEARNER_ICONS)[number]> = {
+  bot: 'pip-computer', code: 'pip-computer', rocket: 'pip-jolly', sparkles: 'pip-cheer', palette: 'pip-cheer',
+  brain: 'pip-grad', flask: 'pip-reading', music: 'pip-music', gamepad: 'pip-jolly',
+};
 
 export const LEARNER_COLORS = ['#1FB85A', '#0EA5E9', '#8B5CF6', '#EC4899', '#F97316', '#EAB308', '#14B8A6', '#64748B'];
 
@@ -126,7 +140,7 @@ export function cleanLearner(value: unknown): Learner | null {
     goal: oneOf(GOAL_IDS, v.goal),
     experience: oneOf(EXPERIENCE_IDS, v.experience),
     style: oneOf(STYLE_IDS, v.style),
-    icon: oneOf(LEARNER_ICONS, v.icon) ?? 'letter',
+    icon: oneOf(LEARNER_ICONS, typeof v.icon === 'string' && v.icon in LEGACY_ICONS ? LEGACY_ICONS[v.icon] : v.icon) ?? 'letter',
     weeklyGoal: Number.isInteger(v.weeklyGoal) && (v.weeklyGoal as number) >= 1 && (v.weeklyGoal as number) <= 7 ? (v.weeklyGoal as number) : null,
   };
 }

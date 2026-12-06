@@ -1,28 +1,123 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Database, Gavel, ListChecks, RotateCcw, X } from 'lucide-react';
-import { JUDGE_STOPS, stopGuide, updateGuide, useJudgeGuide } from '../lib/judgeGuide';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { JUDGE_STOPS, stopGuide, stopHref, updateGuide, useJudgeGuide } from '../lib/judgeGuide';
 import { hasSampleProgress, loadSampleProgress, restoreOwnProgress } from '../lib/deviceData';
+import { prefersReducedMotion } from '../lib/motion';
 
-/** The floating guide that walks a judge through the site, stop by stop. */
-export default function JudgeGuide() {
+type Box = { top: number; left: number; width: number; height: number };
+const GAP = 14;
+const EDGE = 12;
+
+/** Finds a stop's element once the page has drawn it (pages load lazily). */
+function useTarget(selector: string | undefined, onPage: boolean) {
+  const [el, setEl] = useState<Element | null>(null);
+  useEffect(() => {
+    setEl(null);
+    if (!selector || !onPage) return;
+    let tries = 0;
+    const find = () => {
+      const found = [...document.querySelectorAll(selector)].find((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      if (found) setEl(found);
+      else if (++tries < 40) timer = window.setTimeout(find, 150);
+    };
+    let timer = window.setTimeout(find, 60);
+    return () => window.clearTimeout(timer);
+  }, [selector, onPage]);
+  return el;
+}
+
+/** Tracks an element's box on screen as the page scrolls and resizes. */
+function useBox(el: Element | null) {
+  const [box, setBox] = useState<Box | null>(null);
+  useEffect(() => {
+    if (!el) {
+      setBox(null);
+      return;
+    }
+    const r0 = el.getBoundingClientRect();
+    const tall = r0.height > window.innerHeight * 0.6;
+    // On phones the card docks at the bottom, so the highlight goes to the top of the screen.
+    const offset = window.innerWidth < 640 || tall ? 84 : Math.max(110, (window.innerHeight - r0.height) / 2 - 80);
+    const top = window.scrollY + r0.top - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        setBox({ top: r.top, left: r.left, width: r.width, height: r.height });
+      });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [el]);
+  return box;
+}
+
+/** Puts the card beside the highlighted part: below, above, right or left, whichever fits; docked in the corner otherwise. */
+function place(box: Box | null, card: { w: number; h: number }): CSSProperties {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const docked: CSSProperties = vw < 640 ? { left: EDGE, right: EDGE, bottom: EDGE } : { right: 24, bottom: 24 };
+  if (!box || vw < 640) return docked;
+  const clampX = (x: number) => Math.min(Math.max(EDGE, x), vw - card.w - EDGE);
+  const clampY = (y: number) => Math.min(Math.max(80, y), vh - card.h - EDGE);
+  if (box.top + box.height + GAP + card.h <= vh - EDGE && box.top + box.height > 60) return { top: box.top + box.height + GAP, left: clampX(box.left) };
+  if (box.top - GAP - card.h >= 80 && box.top < vh) return { top: box.top - GAP - card.h, left: clampX(box.left) };
+  if (box.left + box.width + GAP + card.w <= vw - EDGE) return { top: clampY(box.top), left: box.left + box.width + GAP };
+  if (box.left - GAP - card.w >= EDGE) return { top: clampY(box.top), left: box.left - GAP - card.w };
+  return docked;
+}
+
+/**
+ * The judge tour, walked through with Pip: each stop opens its page,
+ * highlights one part of it and explains what it is and which part of the
+ * TSA brief it answers.
+ */
+export function JudgeWalkthrough() {
   const guide = useJudgeGuide();
   const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
-  const [listOpen, setListOpen] = useState(false);
+  const { pathname } = useLocation();
   const [sample, setSample] = useState(hasSampleProgress);
+  const [listOpen, setListOpen] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [size, setSize] = useState({ w: 360, h: 260 });
 
-  useEffect(() => { if (!guide.active) setListOpen(false); }, [guide.active]);
-  if (!guide.active) return null;
-
+  const open = guide.active && !guide.collapsed;
   const stop = JUDGE_STOPS[guide.step];
+  const onPage = open && pathname === stop.path;
+  const el = useTarget(stop.target, onPage);
+  const box = useBox(onPage ? el : null);
+
+  useLayoutEffect(() => {
+    if (!card.current) return;
+    const r = card.current.getBoundingClientRect();
+    if (Math.abs(r.width - size.w) > 1 || Math.abs(r.height - size.h) > 1) setSize({ w: r.width, h: r.height });
+  });
+  useEffect(() => { if (open) heading.current?.focus({ preventScroll: true }); }, [open, guide.step]);
+  useEffect(() => { setListOpen(false); }, [guide.step]);
+
+  if (!open) return null;
+
   const last = guide.step === JUDGE_STOPS.length - 1;
   const go = (step: number) => {
     updateGuide({ step, collapsed: false });
-    setListOpen(false);
-    navigate(JUDGE_STOPS[step].path);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    const next = JUDGE_STOPS[step];
+    if (pathname !== next.path || next.query) navigate(stopHref(step));
+    if (!next.target) window.scrollTo({ top: 0, behavior: 'instant' });
   };
   const exit = () => {
     stopGuide();
@@ -39,99 +134,83 @@ export default function JudgeGuide() {
     window.location.reload();
   };
 
-  if (guide.collapsed) {
-    return (
-      <button
-        type="button"
-        onClick={() => updateGuide({ collapsed: false })}
-        className="judge-guide keep-white fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-[49] inline-flex items-center gap-2 rounded-full bg-[#0B1F14] py-2 pl-2 pr-4 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(6,30,18,0.35)] ring-1 ring-[#3EEA80]/30 hover:ring-[#3EEA80]/70"
-      >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#3EEA80] text-[#04140A]"><Gavel className="h-3.5 w-3.5" aria-hidden="true" /></span>
-        Judge guide · {guide.step + 1}/{JUDGE_STOPS.length}
-      </button>
-    );
-  }
+  const spot = box && {
+    left: Math.max(4, box.left - 8),
+    top: Math.max(4, box.top - 8),
+    width: Math.min(box.width + 16, window.innerWidth - 8),
+    height: Math.min(box.height + 16, window.innerHeight - Math.max(4, box.top - 8) - 4),
+  };
 
   return (
-    <motion.aside
-      aria-label="TSA judge guide"
-      initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      className="judge-guide keep-white fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-[49] w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-3xl bg-[#0B1F14] text-white shadow-[0_24px_60px_rgba(6,30,18,0.45)] ring-1 ring-[#3EEA80]/25"
-    >
-      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#3EEA80]/20 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:22px_22px]" />
-
-      <div className="relative p-5">
+    <>
+      {spot && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-[58] rounded-[22px] border-2 border-ink shadow-[0_0_0_4px_#D4EDCF,0_0_0_200vmax_rgba(25,20,15,0.45)] transition-all duration-300 motion-reduce:transition-none"
+          style={spot}
+        />
+      )}
+      <div
+        ref={card}
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="judge-stop-title"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') updateGuide({ collapsed: true });
+          if (e.key === 'ArrowRight' && !last && !(e.target instanceof HTMLInputElement)) go(guide.step + 1);
+          if (e.key === 'ArrowLeft' && guide.step > 0) go(guide.step - 1);
+        }}
+        className="fixed z-[59] w-auto rounded-3xl border-2 border-ink bg-white p-5 text-ink shadow-[0_18px_50px_-18px_rgba(25,20,15,0.55)] transition-[top,left] duration-300 motion-reduce:transition-none sm:w-[23rem]"
+        style={place(box, size)}
+      >
         <div className="flex items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#84F1AE]">
-            <Gavel className="h-3.5 w-3.5" aria-hidden="true" /> TSA judge guide
-          </p>
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={() => updateGuide({ collapsed: true })} aria-label="Minimize judge guide" className="rounded-full p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><ChevronDown className="h-4 w-4" /></button>
-            <button type="button" onClick={exit} aria-label="Close judge guide" className="rounded-full p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
-          </div>
+          <span className="inline-flex items-center gap-2 text-sm font-semibold">
+            <img src="/jollypip.png" alt="" className="h-8 w-8 object-contain" />
+            Judge tour · {guide.step + 1} of {JUDGE_STOPS.length}
+          </span>
+          <span className="flex items-center gap-1">
+            <button type="button" onClick={() => updateGuide({ collapsed: true })} className="min-h-9 rounded-full px-2.5 text-sm font-semibold text-ink/70 hover:bg-[rgba(36,28,24,0.06)] hover:text-ink">Hide</button>
+            <button type="button" onClick={exit} className="min-h-9 rounded-full px-2.5 text-sm font-semibold text-ink/70 hover:bg-[rgba(36,28,24,0.06)] hover:text-ink">End</button>
+          </span>
         </div>
 
-        <div className="mt-3 flex gap-1" aria-hidden="true">
-          {JUDGE_STOPS.map((_, i) => (
-            <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i === guide.step ? 'bg-[#3EEA80]' : guide.seen.includes(i) ? 'bg-[#3EEA80]/45' : 'bg-white/15'}`} />
-          ))}
+        <div className="mt-3 flex h-1.5 gap-1" aria-hidden="true">
+          {JUDGE_STOPS.map((_, i) => <span key={i} className={`h-full flex-1 rounded-full ${i <= guide.step ? 'bg-ink' : 'bg-[rgba(36,28,24,0.12)]'}`} />)}
         </div>
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={guide.step}
-            initial={reduceMotion ? false : { opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, x: -16 }}
-            transition={{ duration: 0.18 }}
-            aria-live="polite"
-          >
-            <p className="mt-4 text-xs text-white/55">
-              Stop {guide.step + 1} of {JUDGE_STOPS.length} · <span className="text-[#84F1AE]">{stop.criterion}</span>
-            </p>
-            <h2 className="mt-1 text-lg font-semibold leading-snug">{stop.title}</h2>
-            <ul className="mt-3 space-y-1.5">
-              {stop.look.map((item) => (
-                <li key={item} className="flex gap-2 text-sm leading-snug text-white/80">
-                  <span aria-hidden="true" className="mt-[0.6em] h-[2px] w-4 flex-none rounded-full bg-[#3EEA80]" /> {item}
-                </li>
-              ))}
-            </ul>
-            {stop.sample && (
-              <button type="button" onClick={toggleSample} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#3EEA80]/40 px-3 py-1.5 text-xs font-semibold text-[#84F1AE] hover:bg-[#3EEA80]/10">
-                {sample ? <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> : <Database className="h-3.5 w-3.5" aria-hidden="true" />}
-                {sample ? 'Remove sample progress' : 'Load sample progress'}
-              </button>
-            )}
-          </motion.div>
-        </AnimatePresence>
+        <p className="marker mt-4 text-xs font-bold">{stop.criterion}</p>
+        <h2 ref={heading} tabIndex={-1} id="judge-stop-title" className="mt-2 text-lg font-bold leading-snug tracking-tight outline-none">{stop.title}</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#4E4338]" aria-live="polite">
+          {pathname === stop.path ? stop.body : 'You left this stop’s page. Go back to pick up where you were.'}
+        </p>
+
+        {pathname !== stop.path ? (
+          <button type="button" onClick={() => go(guide.step)} className="mt-4 inline-flex min-h-10 items-center rounded-2xl border-[1.5px] border-ink px-4 text-sm font-semibold hover:bg-[rgba(36,28,24,0.06)]">Back to this stop</button>
+        ) : stop.sample && (
+          <button type="button" onClick={toggleSample} className="mt-4 inline-flex min-h-10 items-center rounded-2xl border-[1.5px] border-ink px-4 text-sm font-semibold hover:bg-[rgba(36,28,24,0.06)]">
+            {sample ? 'Remove sample progress' : 'Load sample progress'}
+          </button>
+        )}
 
         <div className="mt-5 flex items-center gap-2">
-          <button type="button" onClick={() => go(guide.step - 1)} disabled={guide.step === 0} aria-label="Previous stop" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/80 hover:bg-white/10 disabled:opacity-30">
-            <ArrowLeft className="h-4 w-4" />
+          <button type="button" onClick={() => go(guide.step - 1)} disabled={guide.step === 0} className="min-h-11 rounded-2xl border-[1.5px] border-ink px-4 text-sm font-semibold hover:bg-[rgba(36,28,24,0.06)] disabled:opacity-30">Back</button>
+          <button type="button" onClick={last ? exit : () => go(guide.step + 1)} className="keep-white min-h-11 flex-1 rounded-2xl bg-ink px-4 text-sm font-semibold text-white hover:bg-[#3A302A]">
+            {last ? 'Finish the tour' : JUDGE_STOPS[guide.step + 1].path === stop.path ? 'Next' : 'Next page'}
           </button>
-          {last ? (
-            <button type="button" onClick={exit} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-[#3EEA80] text-sm font-semibold text-[#04140A] hover:bg-[#84F1AE]">
-              Finish review <Check className="h-4 w-4" aria-hidden="true" />
-            </button>
-          ) : (
-            <button type="button" onClick={() => go(guide.step + 1)} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-[#3EEA80] text-sm font-semibold text-[#04140A] hover:bg-[#84F1AE]">
-              Next stop <ArrowRight className="h-4 w-4 flex-none" aria-hidden="true" />
-            </button>
-          )}
-          <button type="button" onClick={() => setListOpen((open) => !open)} aria-expanded={listOpen} aria-label="All stops" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/80 hover:bg-white/10">
-            <ListChecks className="h-4 w-4" />
-          </button>
+          <button type="button" onClick={() => setListOpen((v) => !v)} aria-expanded={listOpen} className="min-h-11 rounded-2xl border-[1.5px] border-ink px-3 text-sm font-semibold hover:bg-[rgba(36,28,24,0.06)]">All</button>
         </div>
 
         {listOpen && (
-          <ol className="mt-4 max-h-52 space-y-0.5 overflow-y-auto border-t border-white/10 pt-3">
+          <ol className="mt-4 max-h-52 space-y-0.5 overflow-y-auto border-t-2 border-ink/10 pt-3">
             {JUDGE_STOPS.map((s, i) => (
               <li key={i}>
-                <button type="button" onClick={() => go(i)} aria-current={i === guide.step ? 'step' : undefined} className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm ${i === guide.step ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}>
-                  <span className={`flex h-5 w-5 flex-none items-center justify-center rounded-full text-xs font-bold ${guide.seen.includes(i) ? 'bg-[#3EEA80] text-[#04140A]' : 'bg-white/10'}`}>{guide.seen.includes(i) ? <Check className="h-3 w-3" /> : i + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-current={i === guide.step ? 'step' : undefined}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm ${i === guide.step ? 'bg-[#D4EDCF] font-semibold' : 'hover:bg-[rgba(36,28,24,0.06)]'}`}
+                >
+                  <span className={`w-5 flex-none text-right text-xs font-bold ${guide.seen.includes(i) ? 'text-ink' : 'text-ink/40'}`}>{i + 1}</span>
                   <span className="truncate">{s.title}</span>
                 </button>
               </li>
@@ -139,6 +218,22 @@ export default function JudgeGuide() {
           </ol>
         )}
       </div>
-    </motion.aside>
+    </>
+  );
+}
+
+/** The hidden judge tour, as a pill in Pip's corner. */
+export function JudgePanel({ className = '' }: { className?: string }) {
+  const guide = useJudgeGuide();
+  if (!guide.active || !guide.collapsed) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => updateGuide({ collapsed: false })}
+      className={`inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink bg-white pl-1.5 pr-4 text-sm font-semibold text-ink shadow-md ${className}`}
+    >
+      <img src="/jollypip.png" alt="" className="h-8 w-8 object-contain" />
+      Judge tour · {guide.step + 1}/{JUDGE_STOPS.length}
+    </button>
   );
 }

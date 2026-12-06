@@ -8,6 +8,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { UI_FONT } from '../../lib/typography';
+import { translateText } from '../../lib/pageTranslator';
 
 export type Pt = { x: number; y: number };
 
@@ -286,7 +287,7 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
         ctx.font = `800 ${Math.max(9, p.size * 3.2)}px ${UI_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(p.text ?? '0', 0, 0);
+        ctx.fillText(translateText(p.text ?? '0'), 0, 0);
       } else if (p.shape === 'confetti') {
         ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
       } else if (p.shape === 'leaf') {

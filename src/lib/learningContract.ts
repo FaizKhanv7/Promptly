@@ -24,7 +24,11 @@ export type LearningRequest = {
   question?: { prompt: string; choices: string[] };
   history?: HelpTurn[];
   learner?: LearnerContext;
+  /** The language the site is set to; replies come back in it. English when absent. */
+  language?: ReplyLanguage;
 };
+export type ReplyLanguage = "es" | "zh" | "hi";
+export const REPLY_LANGUAGES: Record<ReplyLanguage, string> = { es: "Spanish", zh: "Simplified Chinese", hi: "Hindi" };
 export type LearningResult = {
   text: string;
   detail: string;
@@ -127,6 +131,7 @@ export function validLearningRequest(value: unknown): value is LearningRequest {
   )
     return false;
   if (v.learner !== undefined && (!LEARNER_TASKS.includes(v.task) || !validLearner(v.learner))) return false;
+  if (v.language !== undefined && !Object.hasOwn(REPLY_LANGUAGES, v.language)) return false;
   if (
     v.temperature !== undefined &&
     (!Number.isFinite(v.temperature) ||

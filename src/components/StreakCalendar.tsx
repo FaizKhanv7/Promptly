@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Flame, Trophy } from 'lucide-react';
 import { localDay, parseLocalDay } from '../lib/calendarDate';
 import type { LearningEvent } from '../lib/learningEvents';
+import { dateFormat } from '../lib/locale';
 
 const HEAT = ['#E8ECE9', '#BBF7D2', '#84F1AE', '#3EEA80', '#188F46'];
 const LEVEL_LABEL = ['No activity', '1–2 activities', '3–5', '6–8', '9 or more'];
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const monthLabel = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
-const dayLabel = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
+const monthLabel = dateFormat({ month: 'long', year: 'numeric' });
+const dayLabel = dateFormat({ dateStyle: 'full' });
 
 function previousDay(day: string) {
   const date = parseLocalDay(day);

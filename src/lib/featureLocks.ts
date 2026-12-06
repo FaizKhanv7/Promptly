@@ -2,7 +2,7 @@
 
 /** Features and the pages inside them, longest prefix first, with the info page each one falls back to. */
 const LOCKED: [prefix: string, info: string][] = [
-  ['/teacher/preview', '/explore/teachers'],
+  ['/teacher', '/explore/teachers'],
   ['/pro/modules', '/pro/explore/modules'],
   ['/pro/track', '/pro/explore/modules'],
   ['/pro/lab', '/pro/explore/lab'],

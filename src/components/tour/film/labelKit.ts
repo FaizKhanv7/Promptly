@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { translateText } from '../../../lib/pageTranslator';
 import * as THREE from 'three';
 import { UI_FONT } from '../../../lib/typography';
 import { FILM } from './theme';
@@ -44,7 +45,8 @@ export function useFontEpoch() {
   return epoch;
 }
 
-export function labelTexture(text: string, style: LabelStyle = {}) {
+export function labelTexture(english: string, style: LabelStyle = {}) {
+  const text = translateText(english);
   const key = `${fontEpoch}|${text}|${JSON.stringify(style)}`;
   const hit = cache.get(key);
   if (hit) return hit;

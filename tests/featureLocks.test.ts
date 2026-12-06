@@ -12,6 +12,7 @@ test('every feature, and every page inside one, falls back to its info page', ()
   assert.equal(lockedInfoPage('/tour/'), '/explore/tour');
   assert.equal(lockedInfoPage('/calendar'), '/explore/calendar');
   assert.equal(lockedInfoPage('/challenges/duel'), '/explore/challenges');
+  assert.equal(lockedInfoPage('/teacher'), '/explore/teachers');
   assert.equal(lockedInfoPage('/teacher/preview'), '/explore/teachers');
   assert.equal(lockedInfoPage('/pro/modules'), '/pro/explore/modules');
   assert.equal(lockedInfoPage('/pro/track/llms/tokens'), '/pro/explore/modules');

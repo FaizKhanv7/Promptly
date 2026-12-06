@@ -564,9 +564,11 @@ test("every judge guide stop opens a real page", () => {
 });
 
 test("profile extras are bounded: style, icon and a 1 to 7 day weekly goal", () => {
-  const ok = cleanLearner({ name: "Ana", style: "steps", icon: "rocket", weeklyGoal: 3 });
+  const ok = cleanLearner({ name: "Ana", style: "steps", icon: "pip-music", weeklyGoal: 3 });
   assert.equal(ok?.style, "steps");
-  assert.equal(ok?.icon, "rocket");
+  assert.equal(ok?.icon, "pip-music");
+  // A profile saved with an old line icon gets the closest Pip.
+  assert.equal(cleanLearner({ name: "Ana", icon: "rocket" })?.icon, "pip-jolly");
   assert.equal(ok?.weeklyGoal, 3);
   const bad = cleanLearner({ name: "Ana", style: "shouty", icon: "<svg>", weeklyGoal: 9 });
   assert.equal(bad?.style, null);
@@ -609,4 +611,12 @@ test("the weekly goal counts Monday to Sunday", () => {
   assert.equal(week[0], "2026-11-23");
   assert.equal(week[6], "2026-11-29");
   assert.equal(weekDays(new Date(2026, 10, 23, 0, 30))[0], "2026-11-23");
+});
+
+test('a request may ask for replies in the site language, and only in one it has', () => {
+  const base = { task: 'help' as const, prompt: 'What is a token?' };
+  assert.equal(validLearningRequest({ ...base, language: 'es' }), true);
+  assert.equal(validLearningRequest({ ...base, language: 'hi' }), true);
+  assert.equal(validLearningRequest({ ...base, language: 'fr' }), false);
+  assert.equal(validLearningRequest({ ...base, language: 'toString' }), false);
 });

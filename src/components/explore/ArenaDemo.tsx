@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Coins, Flame, Gift, Heart, KeyRound, LogOut, Map as MapIcon, Maximize2, Music, PawPrint, ScrollText, ShoppingBag, Swords, Volume2, Zap } from 'lucide-react';
+import { ArrowLeft, Check, Coins, Flame, Gift, Hammer, Heart, KeyRound, LogOut, Map as MapIcon, Maximize2, Music, PawPrint, ScrollText, ShieldHalf, ShoppingBag, Sparkles, Star, Swords, Volume2, Zap } from 'lucide-react';
 import { BUILDINGS, DIRS, ENTITIES, GRID, MAP_H, MAP_W, PROPS, START, districtAt, findPath, type Dir } from '../../arena/world/map';
-import { ENEMIES, MAX_TOKENS, SPELLS } from '../../arena/data/enemies';
+import { ENEMIES, MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../../arena/data/enemies';
 import { TOPICS } from '../../arena/data/topics';
 import { TILE, worldTileSize } from '../../arena/sprites/scale';
-import { MODULES } from '../../data/modules';
+import { QUESTIONS } from '../../arena/data/questions';
 import { Cursor, DemoWindow, useBeats, useOnScreen, type Beat } from './demoKit';
 
 // A bit quicker than the game's 230 ms per tile, so the walk to the boss doesn't drag.
@@ -13,8 +13,32 @@ const HEADER = 52;
 const BOSS_ENTITY = ENTITIES.find((e) => e.type === 'enemy' && e.id === 'jargon-jester')!;
 const BOSS = ENEMIES.find((e) => e.id === BOSS_ENTITY.id)!;
 const NOVA = SPELLS.find((s) => s.id === 'nova')!;
-// Questions come from the module the boss is weak to (ungraded quick checks).
-const BOSS_QS = MODULES.find((m) => m.id === BOSS.weakness)!.steps.article.sections.flatMap((s) => (s.checkpoint ? [s.checkpoint] : []));
+// The battle screen's own styles (ArenaBattle.tsx).
+const SPELL_STYLE = {
+  spark: { grad: 'linear-gradient(160deg,#BBF7D2,#3EEA80)', Icon: Sparkles },
+  bolt: { grad: 'linear-gradient(160deg,#BBF7D2,#3EEA80)', Icon: Zap },
+  nova: { grad: 'linear-gradient(160deg,#84F1AE,#188F46)', Icon: Star },
+} as const;
+const MOVE_INFO = {
+  strike: { label: 'Strike', verb: 'strike', tip: 'A miss and it hits back.', color: '#4F443D', bg: '#EDE8E4', Icon: Swords },
+  guard: { label: 'Guard', verb: 'guard', tip: 'Pulse and Arc do half damage; Nova breaks the guard. A miss only grazes you, so it’s a safe time to recharge.', color: '#2F5E8A', bg: '#E1EDF8', Icon: ShieldHalf },
+  heavy: { label: 'Heavy', verb: 'wind up a heavy blow', tip: 'A miss hits twice as hard. Answer right to stagger it for ×1.5.', color: '#9E3B2F', bg: '#FBE4DF', Icon: Hammer },
+} as const;
+const ANSWER_COLORS = ['#6F635B', '#1FB85A', '#188F46', '#136E37'];
+// The Warden's real opening (strike, guard, heavy) and the damage the game
+// works out for a level 6 explorer: Nova ×1.15 level, ×1.25 weakness, then
+// ×1.5 streak and ×1.5 stagger on the heavy turn.
+const ROUNDS = [
+  { move: 'strike', act: 'nova', tokens: 5, damage: Math.round(NOVA.damage * 1.15 * 1.25), floater: '' },
+  { move: 'guard', act: 'recharge', tokens: 5 - NOVA.cost, damage: 0, floater: '' },
+  { move: 'heavy', act: 'nova', tokens: 5 - NOVA.cost + RECHARGE_AMOUNT, damage: Math.round(NOVA.damage * 1.15 * 1.25 * 1.5 * 1.5), floater: 'STAGGERED!' },
+] as const;
+// The game's own question bank, on the topic the boss is weak to: Nova asks a
+// hard question, a recharge an easy one.
+const BOSS_QS = {
+  hard: QUESTIONS.filter((q) => q.topic === BOSS.weakness && q.difficulty === 'hard'),
+  easy: QUESTIONS.filter((q) => q.topic === BOSS.weakness && q.difficulty === 'easy'),
+};
 
 // The game's own tree variety: the same hash and per-district frames as the Overworld.
 function hash(x: number, y: number, s = 0): number {
@@ -70,15 +94,17 @@ function HpBar({ value, max, tall = false }: { value: number; max: number; tall?
 }
 
 type B = 'clickGround' | 'walk' | 'toBoss' | 'fight' | 'intro'
-  | 'menu1' | 'toNova1' | 'q1' | 'toA1' | 'hit1'
-  | 'menu2' | 'toNova2' | 'q2' | 'toA2' | 'hit2'
+  | 'menu1' | 'pick1' | 'q1' | 'toA1' | 'hit1'
+  | 'menu2' | 'pick2' | 'q2' | 'toA2' | 'hit2'
+  | 'menu3' | 'pick3' | 'q3' | 'toA3' | 'hit3'
   | 'skip' | 'won';
 
 /**
  * A miniature of the real Driftfall Arena, played by a cursor: the actual map
  * image, trees, props, sprites and interface, at the game's own tile size.
  * The cursor clicks the ground, the explorer walks the game's shortest path to
- * the Breach Warden, and wins the battle by choosing Nova and answering.
+ * the Breach Warden, and plays its real opening: Nova on a strike, a
+ * recharge while it guards, and a stagger when it winds up a heavy blow.
  */
 export default function ArenaDemo() {
   const root = useRef<HTMLDivElement>(null);
@@ -114,10 +140,11 @@ export default function ArenaDemo() {
       { beat: 'toBoss', ms: 900 },
       { beat: 'fight', ms: 600 },
       { beat: 'intro', ms: 1700 },
-      { beat: 'menu1', ms: 900 }, { beat: 'toNova1', ms: 800 }, { beat: 'q1', ms: 1500 }, { beat: 'toA1', ms: 900 }, { beat: 'hit1', ms: 1500 },
-      { beat: 'menu2', ms: 700 }, { beat: 'toNova2', ms: 800 }, { beat: 'q2', ms: 1300 }, { beat: 'toA2', ms: 900 }, { beat: 'hit2', ms: 1500 },
-      { beat: 'skip', ms: 1600 },
-      { beat: 'won', ms: 3000 },
+      { beat: 'menu1', ms: 1100 }, { beat: 'pick1', ms: 800 }, { beat: 'q1', ms: 1400 }, { beat: 'toA1', ms: 800 }, { beat: 'hit1', ms: 1400 },
+      { beat: 'menu2', ms: 2600 }, { beat: 'pick2', ms: 800 }, { beat: 'q2', ms: 1200 }, { beat: 'toA2', ms: 800 }, { beat: 'hit2', ms: 1200 },
+      { beat: 'menu3', ms: 2200 }, { beat: 'pick3', ms: 800 }, { beat: 'q3', ms: 1200 }, { beat: 'toA3', ms: 800 }, { beat: 'hit3', ms: 1600 },
+      { beat: 'skip', ms: 1400 },
+      { beat: 'won', ms: 3400 },
     ],
     [path.length],
   );
@@ -206,15 +233,26 @@ export default function ArenaDemo() {
   const goal = path[path.length - 1];
 
   // Battle state
-  const battle = ['intro', 'menu1', 'toNova1', 'q1', 'toA1', 'hit1', 'menu2', 'toNova2', 'q2', 'toA2', 'hit2', 'skip', 'won'].includes(beat);
-  const round = ['menu2', 'toNova2', 'q2', 'toA2', 'hit2', 'skip', 'won'].includes(beat) ? 1 : 0;
-  const q = BOSS_QS[(round + loop) % Math.max(1, BOSS_QS.length)];
-  const menu = beat === 'menu1' || beat === 'toNova1' || beat === 'menu2' || beat === 'toNova2';
-  const asking = beat === 'q1' || beat === 'toA1' || beat === 'q2' || beat === 'toA2';
-  const hit = beat === 'hit1' || beat === 'hit2';
-  const hits = beat === 'won' ? 5 : beat === 'skip' ? 4 : beat === 'hit2' ? 2 : ['hit1', 'menu2', 'toNova2', 'q2', 'toA2'].includes(beat) ? 1 : 0;
-  const bossHp = Math.max(0, BOSS.hp - hits * NOVA.damage);
-  const tokens = beat === 'menu1' || beat === 'toNova1' ? MAX_TOKENS : beat === 'menu2' || beat === 'toNova2' ? MAX_TOKENS : MAX_TOKENS - NOVA.cost;
+  const ORDER: B[] = ['intro', 'menu1', 'pick1', 'q1', 'toA1', 'hit1', 'menu2', 'pick2', 'q2', 'toA2', 'hit2', 'menu3', 'pick3', 'q3', 'toA3', 'hit3', 'skip', 'won'];
+  const at = ORDER.indexOf(beat);
+  const battle = at >= 0;
+  const r = Math.max(0, Math.min(2, Math.floor((at - 1) / 5)));
+  const round = ROUNDS[r];
+  const stage = at <= 0 || at >= 16 ? '' : beat.replace(/\d$/, '');
+  const pool = round.act === 'nova' ? BOSS_QS.hard : BOSS_QS.easy;
+  const q = pool[(Math.floor(r / 2) + loop * 2) % pool.length];
+  const menu = stage === 'menu' || stage === 'pick';
+  const asking = stage === 'q' || stage === 'toA';
+  const hit = stage === 'hit';
+  const done = (n: number) => at >= 5 * n + 5; // round n's answer has landed
+  const dealt = ROUNDS.reduce((sum, rd, i) => sum + (done(i) ? rd.damage : 0), 0);
+  const bossHp = beat === 'won' ? 0 : Math.max(0, BOSS.hp - dealt);
+  // Casting spends charge as the question opens; a recharge lands with the right answer.
+  const tokens = at >= 16 ? round.tokens - NOVA.cost : round.act === 'nova' ? round.tokens - (asking || hit ? NOVA.cost : 0) : round.tokens + (hit ? RECHARGE_AMOUNT : 0);
+  const streak = [0, 1, 2].filter((i) => done(i)).length;
+  const move = MOVE_INFO[round.move];
+  const nova = round.act === 'nova';
+  const intent = nova ? `${NOVA.name} · Hard question` : 'Recharge';
 
   const novaRef = useRef<HTMLDivElement>(null);
   const answerRef = useRef<HTMLDivElement>(null);
@@ -232,8 +270,8 @@ export default function ArenaDemo() {
   let cursor = screen(goal.x, goal.y);
   if (beat === 'clickGround') cursor = screen(Math.min(START.x + 6, MAP_W - 1), START.y);
   if (beat === 'toBoss' || beat === 'fight') cursor = screen(BOSS_ENTITY.x, BOSS_ENTITY.y);
-  if (beat === 'toNova1' || beat === 'toNova2') cursor = aims.nova;
-  if (beat === 'toA1' || beat === 'hit1' || beat === 'toA2' || beat === 'hit2') cursor = aims.answer;
+  if (stage === 'pick') cursor = aims.nova;
+  if (stage === 'toA' || stage === 'hit') cursor = aims.answer;
   if (beat === 'won' || beat === 'skip' || beat === 'intro') cursor = { x: W * 0.6, y: H * 0.7 };
 
   const bossSize = 144 * Math.max(1.4, Math.min(2.4, H / 260));
@@ -318,10 +356,17 @@ export default function ArenaDemo() {
               <div className={hit ? 'ad-hurt' : ''} style={{ opacity: beat === 'won' ? 0.2 : 1, transition: 'opacity .6s' }}>
                 <Sprite src={`/assets/arena/enemy-${BOSS.id}-battle.png`} fw={144} fh={144} sw={576} sh={432} frame={hit ? 0 : tick % 4} row={hit ? 2 : 0} scale={bossSize / 144} />
               </div>
-              {hit && <span className="keep-white qb-msg absolute -top-2 left-1/2 -translate-x-1/2 text-3xl font-bold text-white drop-shadow-[0_2px_0_#241C18]">-{NOVA.damage}</span>}
+              {menu && (
+                <span key={r} className={`qb-msg absolute -top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1 text-base font-semibold shadow-[0_6px_18px_-8px_rgba(0,0,0,0.6)] ${round.move === 'heavy' ? 'arena-telegraph' : ''}`} style={{ background: move.bg, borderColor: move.color, color: move.color }}>
+                  <move.Icon className="h-4 w-4" /> {move.label}
+                </span>
+              )}
+              {hit && nova && <span className="keep-white qb-msg absolute -top-2 left-1/2 -translate-x-1/2 text-4xl font-bold drop-shadow-[0_2px_0_#241C18]" style={{ color: '#3EEA80' }}>-{round.damage}</span>}
+              {hit && round.floater && <span className="qb-msg absolute -top-12 left-1/2 -translate-x-1/2 whitespace-nowrap text-2xl font-bold drop-shadow-[0_2px_0_#241C18]" style={{ color: '#F5B7A8' }}>{round.floater}</span>}
             </div>
             <div className="absolute" style={{ left: '12%', bottom: '14%' }}>
               <Explorer facing="right" frame={tick} scale={trainerScale} view="battle" />
+              {hit && !nova && <span className="qb-msg absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-2xl font-bold drop-shadow-[0_2px_0_#241C18]" style={{ color: '#84F1AE' }}>+{RECHARGE_AMOUNT} charge</span>}
             </div>
 
             {/* HUD plates */}
@@ -344,38 +389,69 @@ export default function ArenaDemo() {
                 A wild {BOSS.name} appears!
               </div>
             )}
-            {hits >= 2 && beat !== 'won' && (
-              <div className="absolute left-1/2 top-[6.2rem] -translate-x-1/2"><span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-gradient-to-b from-[#84F1AE] to-[#1FB85A] px-4 py-1 text-sm font-semibold text-[#062C18]"><Flame className="h-4 w-4" /> {hits} in a row</span></div>
+            {streak >= 2 && beat !== 'won' && (
+              <div className="absolute left-1/2 top-[6.2rem] -translate-x-1/2"><span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-gradient-to-b from-[#84F1AE] to-[#1FB85A] px-4 py-1 text-sm font-semibold text-[#062C18]"><Flame className="h-4 w-4" /> {streak} in a row</span></div>
             )}
 
             {menu && (
               <div className="qb-msg absolute inset-x-0 bottom-0 flex justify-center p-3">
-                <div className="w-full max-w-2xl rounded-2xl border border-black/10 bg-white/95 p-4 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
-                  <div className="flex items-baseline justify-between"><p className="text-base font-semibold text-ink">Choose an ability</p><p className="text-xs font-bold text-[#615448]">Charge: {tokens} / {MAX_TOKENS}</p></div>
+                <div className="w-full max-w-3xl rounded-2xl border border-black/10 bg-white/95 p-4 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
+                  <div className="flex items-baseline justify-between gap-2"><p className="text-lg font-semibold text-ink">Choose an ability</p><p className="text-xs font-bold text-[#615448]">Charge: {tokens} / {MAX_TOKENS}</p></div>
+                  {round.move !== 'strike' && (
+                    <p className="mt-2 flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-semibold" style={{ background: move.bg, color: move.color }}>
+                      <move.Icon className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{BOSS.name} is about to {move.verb}. {move.tip}</span>
+                    </p>
+                  )}
                   <div className="mt-3 grid grid-cols-3 gap-2.5">
-                    {SPELLS.map((sp) => (
-                      <div key={sp.id} ref={sp.id === 'nova' ? novaRef : undefined} className={`rounded-xl border-2 p-2.5 text-left ${(beat === 'toNova1' || beat === 'toNova2') && sp.id === 'nova' ? 'border-ink' : 'border-black/10'}`} style={{ background: `${sp.color}14` }}>
-                        <p className="text-sm font-semibold text-ink">{sp.name}</p>
-                        <p className="text-xs text-[#615448]">{sp.damage} damage · {sp.cost} charge</p>
-                        <p className="mt-0.5 text-xs text-ink-muted">{sp.blurb}</p>
-                      </div>
-                    ))}
+                    {SPELLS.map((sp, i) => {
+                      const ok = tokens >= sp.cost;
+                      const st = SPELL_STYLE[sp.id as keyof typeof SPELL_STYLE];
+                      const aimed = stage === 'pick' && nova && sp.id === 'nova';
+                      return (
+                        <div key={sp.id} ref={sp.id === 'nova' && nova ? novaRef : undefined} className={`relative overflow-hidden rounded-2xl border p-3 text-left shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-transform ${aimed ? '-translate-y-1 border-ink' : 'border-black/10'} ${ok ? '' : 'opacity-45'}`} style={{ background: st.grad }}>
+                          <span className="flex items-center justify-between">
+                            <span className="flex items-center gap-2 text-base font-semibold text-ink"><st.Icon className="h-4 w-4" /> {sp.name}</span>
+                            <span className="hidden rounded-md bg-ink/85 px-1.5 py-0.5 text-xs font-bold text-[#FFFFFF] sm:inline">{i + 1}</span>
+                          </span>
+                          <span className="mt-1 flex items-end justify-between">
+                            <span className="text-2xl font-semibold leading-none text-ink">{sp.damage}<span className="ml-1 text-xs font-bold">dmg</span></span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFFFF]/85 px-2 py-0.5 text-xs font-semibold text-[#0F5230]"><Zap className="h-3.5 w-3.5" />{sp.cost}</span>
+                          </span>
+                          {!ok && <span className="mt-1 block text-xs font-semibold text-[#4F443D]">Not enough charge</span>}
+                          {ok && round.move === 'guard' && <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: MOVE_INFO.guard.bg, color: MOVE_INFO.guard.color }}>{sp.id === 'nova' ? 'Breaks guard ×1.3' : 'Guarded ×0.5'}</span>}
+                          {ok && round.move === 'heavy' && <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: MOVE_INFO.heavy.bg, color: MOVE_INFO.heavy.color }}>Stagger ×1.5</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <span ref={!nova ? novaRef : undefined} className={`inline-flex items-center justify-center gap-2 rounded-full border bg-surface px-5 py-2.5 text-sm font-medium text-ink ${stage === 'pick' && !nova ? 'border-ink bg-surface-inset' : 'border-black/10'} ${tokens >= MAX_TOKENS ? 'opacity-50' : ''}`}>
+                      <Zap className="h-4 w-4" /> 4. Recharge (+{RECHARGE_AMOUNT} charge){round.move === 'guard' ? ' · safe now' : ''}
+                    </span>
+                    <span className="hidden text-xs text-[#615448] md:inline">Keys: 1–3 abilities · 4 recharge · H hint</span>
                   </div>
                 </div>
               </div>
             )}
             {(asking || hit) && (
-              <div className="qb-msg absolute inset-x-0 bottom-0 flex justify-center p-3">
-                <div className="w-full max-w-2xl rounded-2xl border border-black/10 bg-white/95 p-4 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-brand-deep"><Swords className="h-3.5 w-3.5" /> {NOVA.name} · answer to cast</p>
-                  <p className="mt-1 text-sm font-semibold leading-snug text-ink">{q.prompt}</p>
-                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <div className="qb-msg absolute inset-0 flex items-center justify-center bg-ink/55 p-3 sm:p-6">
+                <div className="w-full max-w-3xl rounded-2xl border border-black/10 bg-surface p-4 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] sm:p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full bg-[#DDFBE8] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#136E37]">{TOPICS[BOSS.weakness].label}</span>
+                    <span className="inline-flex items-center rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#6B5F54]">{intent}</span>
+                  </div>
+                  <p className="mt-3 text-lg font-semibold leading-snug text-ink sm:text-xl">{q.prompt}</p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {q.choices.slice(0, 4).map((c, i) => {
                       const right = i === q.correctIndex;
+                      const tone = hit ? (right ? 'border-brand-deep bg-[#DDF6E7]' : 'border-ink/25 bg-surface opacity-60') : 'border-ink bg-surface';
                       return (
-                        <div key={c} ref={right ? answerRef : undefined} className={`rounded-xl border px-3 py-2 text-[12px] leading-snug ${hit && right ? 'border-[#1FB85A] bg-[#F0FDF5] text-[#0F5230]' : 'border-black/10 text-ink'}`}>
-                          {hit && right && <Check className="mr-1 inline h-3.5 w-3.5" strokeWidth={3} />}
-                          {c}
+                        <div key={c} ref={right ? answerRef : undefined} className={`flex items-center gap-3 rounded-2xl border-[3px] px-3 py-2 text-[13px] font-bold leading-snug text-ink shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] ${tone}`}>
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-black/10 text-sm font-semibold text-[#FFFFFF]" style={{ background: hit && right ? '#136E37' : ANSWER_COLORS[i] }}>
+                            {hit && right ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
+                          </span>
+                          <span>{c}</span>
                         </div>
                       );
                     })}
@@ -383,19 +459,23 @@ export default function ArenaDemo() {
                 </div>
               </div>
             )}
-            {beat === 'skip' && <div className="keep-white qb-msg absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full bg-ink/85 px-4 py-2 text-sm font-semibold text-white">Two more rounds later…</div>}
+            {beat === 'skip' && <div className="keep-white qb-msg absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full bg-ink/85 px-4 py-2 text-sm font-semibold text-white">One more round later…</div>}
             {beat === 'won' && (
-              <div className="qb-msg absolute inset-x-0 top-[34%] flex justify-center">
-                <div className="rounded-2xl border border-black/10 bg-white px-8 py-4 text-center shadow-lg">
-                  <p className="text-2xl font-bold text-ink">Victory!</p>
-                  <p className="mt-1 text-sm text-[#615448]">{BOSS.name} defeated</p>
+              <div className="qb-msg absolute inset-x-0 top-[30%] flex justify-center px-4">
+                <div className="w-full max-w-md rounded-2xl border border-black/10 bg-surface px-6 py-5 text-center shadow-lg">
+                  <p className="text-4xl font-semibold tracking-wide" style={{ color: '#1FB85A', textShadow: '0 3px 0 #241C18' }}>VICTORY!</p>
+                  <p className="mt-1 text-sm text-[#615448]">{BOSS.name} has been defeated.</p>
+                  <div className="mt-4 grid gap-2 text-left sm:grid-cols-2">
+                    <span className="flex items-center gap-2 rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-[#0F5230]"><Coins className="h-4 w-4" /> +{BOSS.credits} credits</span>
+                    <span className="flex items-center gap-2 rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-brand-deep">+{BOSS.xp} Driftfall XP</span>
+                  </div>
                 </div>
               </div>
             )}
           </div>
         )}
 
-        <Cursor x={cursor.x} y={cursor.y} clicking={['fight', 'hit1', 'hit2', 'q1', 'q2'].includes(beat)} hidden={beat === 'walk' || beat === 'intro' || beat === 'skip' || beat === 'menu1' || beat === 'menu2'} />
+        <Cursor x={cursor.x} y={cursor.y} clicking={beat === 'fight' || stage === 'hit' || stage === 'q'} hidden={beat === 'walk' || beat === 'intro' || beat === 'skip' || stage === 'menu'} />
       </div>
     </DemoWindow>
   );

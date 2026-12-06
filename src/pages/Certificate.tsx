@@ -3,8 +3,9 @@ import { Award, Lock, Printer } from 'lucide-react';
 import { MODULES } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
 import { useLearner } from '../lib/useLearner';
+import { dateFormat } from '../lib/locale';
 
-const fmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+const fmt = dateFormat({ year: 'numeric', month: 'long', day: 'numeric' });
 
 /** A printable certificate with the learner's name and the modules they've mastered. */
 export default function Certificate() {

@@ -174,7 +174,7 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
               {result.paid ? (
                 <>
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-[#0F5230]"><Coins className="h-4 w-4" aria-hidden="true" /> +{result.credits} credits</span>
-                  {result.xp > 0 && <span className="rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-brand-deep">+{result.xp} Arena XP</span>}
+                  {result.xp > 0 && <span className="rounded-xl bg-[#DDFBE8] px-3 py-2 text-sm font-semibold text-brand-deep">+{result.xp} Driftfall XP</span>}
                 </>
               ) : (
                 <span className="rounded-xl bg-surface-inset px-3 py-2 text-sm font-bold text-[#615448]">Reward already claimed today. Nice practice!</span>

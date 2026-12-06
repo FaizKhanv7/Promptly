@@ -4,6 +4,7 @@ import { Grid, Html, OrbitControls, Stars } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import { XR, XROrigin, useXR, type XRStore } from '@react-three/xr';
 import * as THREE from 'three';
+import { translateText } from '../../../lib/pageTranslator';
 import { forward, predict, trainStep } from '../../../lib/tinyNet';
 import { addLoss, HEIGHT, LANDSCAPE, measure, neuronLayout, toWorld, type Lab, type LabStats } from './lab';
 
@@ -379,7 +380,7 @@ function useLabel(text: string, width = 512, height = 128, background = 'rgba(6,
     ctx.font = `600 ${Math.round(height * 0.36)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    text.split('\n').forEach((line, i, all) => ctx.fillText(line, width / 2, height / 2 + (i - (all.length - 1) / 2) * height * 0.4));
+    translateText(text).split('\n').forEach((line, i, all) => ctx.fillText(line, width / 2, height / 2 + (i - (all.length - 1) / 2) * height * 0.4));
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;

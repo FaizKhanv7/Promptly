@@ -6,6 +6,7 @@ import { BRIDGE_HALF, BRIDGE_X, FIELD_H, FIELD_W, RIVER_HALF, RIVER_Y } from '..
 import type { RoyaleCard } from '../data/royaleCards';
 import { mulberry32 } from './gameLogic';
 import { UI_FONT } from './typography';
+import { translateText } from './pageTranslator';
 import { PLAYER_MIN_Y, type Effect, type Engine, type Tower, type Unit } from './royaleEngine';
 
 export type View = {
@@ -380,9 +381,10 @@ function drawEffect(ctx: CanvasRenderingContext2D, fx: Effect) {
     ctx.lineWidth = 0.9;
     ctx.strokeStyle = 'rgba(6, 44, 24, .9)';
     const y = fx.y - p * 6;
-    ctx.strokeText(fx.text, fx.x, y);
+    const label = translateText(fx.text);
+    ctx.strokeText(label, fx.x, y);
     ctx.fillStyle = fx.color;
-    ctx.fillText(fx.text, fx.x, y);
+    ctx.fillText(label, fx.x, y);
     ctx.globalAlpha = 1;
   }
 }

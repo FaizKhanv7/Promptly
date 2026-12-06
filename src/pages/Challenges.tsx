@@ -200,7 +200,7 @@ export default function Challenges() {
           <HallucinationDemo />
         </div>
 
-        <div className="mt-8 border-t border-white/10">
+        <div data-tour="challenges" className="mt-8 border-t border-white/10">
           {CHALLENGES.map((c) => (
             <Link
               key={c.to}

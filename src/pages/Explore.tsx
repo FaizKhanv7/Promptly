@@ -3,30 +3,24 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
-  BarChart3,
   BookOpen,
   CalendarDays,
   CalendarPlus,
   ClipboardCheck,
-  Download,
   FileText,
   Flame,
-  FlaskConical,
   Gamepad2,
   GraduationCap,
   Layers,
-  Lightbulb,
   Lock,
   Play,
   Route,
   Swords,
-  Users,
   Video,
   Zap,
 } from 'lucide-react';
 import { MODULES, STEP_LABELS, STEP_ORDER, XP, type StepId } from '../data/modules';
 import { BADGES } from '../data/badges';
-import { DEMO_ASSIGNMENTS, DEMO_CLASSROOM, DEMO_STUDENTS } from '../data/classroomDemo';
 import ArenaDemo from '../components/explore/ArenaDemo';
 import TourDemo from '../components/explore/TourDemo';
 import ModulesDemo from '../components/explore/ModulesDemo';
@@ -166,86 +160,65 @@ function ModulesDetail() {
   );
 }
 
-const TEACHER_TOOLS = [
-  { icon: Users, tab: 'roster', color: '#1FB85A', title: 'Class roster', text: 'Every student’s progress, XP and last activity in one table, with a square for each module.' },
-  { icon: ClipboardCheck, tab: 'assignments', color: '#0EA5E9', title: 'Assignments with due dates', text: 'Modules and labs assigned to a class, with how many students have finished each one.' },
-  { icon: BarChart3, tab: 'insights', color: '#F43F5E', title: 'Class insights', text: 'Common misconceptions, the hardest questions, quiz performance, and where students stall.' },
-  { icon: Lightbulb, tab: 'overview', color: '#F59E0B', title: 'A suggested teaching focus', text: 'Promptly turns class evidence into what to teach next.' },
-  { icon: FlaskConical, tab: 'labs', color: '#8B5CF6', title: 'Teaching labs', text: 'Hands-on demos for class: a tokenizer visualizer, a next-word predictor, and a train-a-model lab on bias from data.' },
-  { icon: Download, tab: 'roster', color: '#14B8A6', title: 'Export', text: 'Download class data as a spreadsheet for your own records and grading.' },
+const TEACHER_STEPS = [
+  ['Create a class', 'Give it a name and Promptly makes a class code and an invite link. It takes ten seconds and there is no sign-up.'],
+  ['Send one link', 'Post the invite link wherever your class gets links. Students open it and the class shows up on their dashboard.'],
+  ['Paste their progress', 'Students copy a progress code from their dashboard and send it to you. Paste the codes in and the workspace fills in.'],
 ];
-const SAMPLE_AVATAR_COLORS = ['#1FB85A', '#0EA5E9', '#F59E0B', '#A78BFA', '#EC4899', '#14B8A6'];
+const TEACHER_TOOLS: [tab: string, title: string, text: string][] = [
+  ['students', 'Roster', 'Every student’s XP, completion and last activity, with a square for each module.'],
+  ['assignments', 'Assignments', 'Assign modules and labs with due dates, and see how many students have finished each one.'],
+  ['insights', 'Insights', 'Topics by accuracy, the questions most students miss, and where they stall.'],
+  ['overview', 'What to teach next', 'A suggestion built from your class’s weakest topic, with an activity to run.'],
+  ['labs', 'Teaching labs', 'A tokenizer, a next-word predictor and a bias-from-data lab to put on the projector.'],
+  ['students', 'Export', 'Download the class as a spreadsheet for your gradebook.'],
+];
 
+/** Below the hero on the Teachers page: how a class works, then what's in the workspace. */
 function TeachersDetail() {
-  const learners = DEMO_STUDENTS.length;
-  const completion = Math.round(DEMO_STUDENTS.reduce((sum, s) => sum + s.completion, 0) / learners);
   return (
-    <section id="classroom" className="scroll-mt-24 border-t border-edge bg-surface-inset px-6 py-16 sm:px-8 md:px-12">
-      <div className="mx-auto max-w-6xl">
-        <div className="keep-white relative overflow-hidden rounded-3xl bg-[#0B3B22] p-7 text-white shadow-[0_30px_80px_-40px_rgba(6,44,24,0.8)] sm:p-10">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_90%_10%,rgba(62,234,128,0.35),transparent_45%),radial-gradient(circle_at_0%_120%,rgba(31,184,90,0.45),transparent_50%)]" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.08] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" />
-          <div className="relative grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#86EFAC]">Classroom preview</p>
-              <h2 className="mt-3 text-3xl font-light tracking-tight text-white sm:text-4xl">{DEMO_CLASSROOM.name}</h2>
-              <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">Promptly has no accounts, so the teacher workspace runs on a sample class. Open it to explore the roster, assignments, insights and labs.</p>
-              <OpenLink to="/teacher/preview" className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0B3B22] hover:bg-[#F0FDF5]">
-                Open the sample class <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </OpenLink>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { value: String(learners), label: 'Sample learners' },
-                { value: `${completion}%`, label: 'Average completion' },
-                { value: String(DEMO_ASSIGNMENTS.length), label: 'Assignments' },
-              ].map((stat) => (
-                <div key={stat.label} className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur-sm">
-                  <p className="text-2xl font-semibold text-white">{stat.value}</p>
-                  <p className="mt-1 text-xs leading-snug text-white/70">{stat.label}</p>
-                </div>
-              ))}
-              <div className="col-span-3 flex items-center gap-3 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15">
-                <div className="flex -space-x-2">
-                  {DEMO_STUDENTS.slice(0, 6).map((s, i) => (
-                    <span key={s.id} aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-ink ring-2 ring-[#0B3B22]" style={{ background: SAMPLE_AVATAR_COLORS[i] }}>
-                      {s.displayName.split(' ').map((part) => part[0]).join('')}
-                    </span>
-                  ))}
-                </div>
-                <span className="text-xs text-white/80">Join code <span className="font-mono font-semibold tracking-[0.14em] text-white">{DEMO_CLASSROOM.join_code}</span></span>
-              </div>
-            </div>
-          </div>
+    <>
+      <section id="how-it-works" className="scroll-mt-24 px-6 py-24 sm:px-8 md:px-12">
+        <div className="mx-auto max-w-6xl">
+          <p className="marker text-sm font-bold text-ink">How it works</p>
+          <h2 className="mt-5 max-w-2xl text-4xl font-bold tracking-tight text-ink sm:text-5xl">Your class in three steps</h2>
+          <ol className="mt-12 grid gap-5 md:grid-cols-3">
+            {TEACHER_STEPS.map(([title, text], i) => (
+              <li key={title} className="rounded-3xl border-2 border-ink bg-white p-6 sm:p-7">
+                <p className="text-5xl font-bold tracking-tight text-ink">{i + 1}</p>
+                <h3 className="mt-6 text-xl font-bold tracking-tight text-ink">{title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-[#4E4338]">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-8 max-w-3xl text-[15px] leading-relaxed text-[#4E4338]">
+            Promptly has no accounts, so your classes are saved in your browser and nothing goes to a server. Students decide when to send their progress, and a code holds only their name, XP, steps, quiz scores and the questions they missed.
+          </p>
         </div>
+      </section>
 
-        <div className="mt-16 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-deep">Teacher tools</p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink">What’s in the teacher workspace</h2>
+      <section className="px-6 pb-24 sm:px-8 md:px-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <p className="marker text-sm font-bold text-ink">The workspace</p>
+              <h2 className="mt-5 text-4xl font-bold tracking-tight text-ink sm:text-5xl">What you get</h2>
+            </div>
+            <OpenLink to="/teacher?class=sample" className="inline-flex flex-none items-center rounded-2xl border-[1.5px] border-ink px-6 py-3 text-base font-semibold text-ink hover:bg-[rgba(36,28,24,0.06)]">Look around the sample class</OpenLink>
           </div>
-          <p className="max-w-sm text-sm text-ink-body">Each card opens that part of the sample class.</p>
+          <ul className="mt-12 grid border-t-2 border-ink md:grid-cols-2">
+            {TEACHER_TOOLS.map(([tab, title, text], i) => (
+              <li key={title} className={`border-b-2 border-ink/15 ${i % 2 === 0 ? 'md:border-r-2 md:pr-8' : 'md:pl-8'}`}>
+                <OpenLink to={`/teacher?class=sample&tab=${tab}`} className="group block py-6">
+                  <h3 className="text-xl font-bold tracking-tight text-ink underline decoration-transparent underline-offset-[6px] group-hover:decoration-ink">{title}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-[#4E4338]">{text}</p>
+                </OpenLink>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {TEACHER_TOOLS.map(({ icon: ToolIcon, tab, color, title, text }) => (
-            <li key={title}>
-              <OpenLink to={`/teacher/preview?tab=${tab}`} className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-edge bg-white p-5 sm:p-6 transition hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_24px_50px_-30px_rgba(6,44,24,0.55)]">
-                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 opacity-0 transition-opacity group-hover:opacity-100" style={{ background: color }} />
-                <span aria-hidden="true" className="absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-[0.12]" style={{ background: color }} />
-                <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl" style={{ background: `${color}1A`, color }}>
-                  <ToolIcon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h3 className="relative mt-4 font-semibold text-ink">{title}</h3>
-                <p className="relative mt-1.5 flex-1 text-sm leading-relaxed text-ink-body">{text}</p>
-                <span className="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-deep">
-                  See it in the sample class <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                </span>
-              </OpenLink>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -275,7 +248,12 @@ function CalendarDetail() {
 }
 
 function TeacherActions() {
-  return <OpenLink to="/teacher/preview" className={PRIMARY_ACTION}>Preview teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink>;
+  return (
+    <>
+      <OpenLink to="/teacher" className={PRIMARY_ACTION}>Set up a class <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink>
+      <a href="#how-it-works" className={SECONDARY_ACTION}>How it works</a>
+    </>
+  );
 }
 
 const PRIMARY_ACTION = 'keep-white inline-flex items-center justify-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] active:scale-[0.98]';
@@ -323,15 +301,15 @@ const FEATURES: Record<string, Feature> = {
   teachers: {
     eyebrow: 'Teachers',
     title: 'Teach AI literacy to your class',
-    text: 'Assign lessons, follow student progress, and see what to teach next, shown here with a sample class.',
-    points: ['Rosters, assignments and due dates', 'Insights on misconceptions, hard questions and where students stall', 'Hands-on teaching labs to use in class'],
+    text: 'Create a class, send your students one link, and see their progress when they send it back. No accounts for you or them.',
+    points: ['Assign modules and labs with due dates', 'A roster, plus the topics and questions your class finds hardest', 'Hands-on teaching labs to use in class'],
     icon: GraduationCap,
     Preview: TeachersDemo,
     Detail: TeachersDetail,
     Actions: TeacherActions,
   },
   arena: {
-    eyebrow: 'Arena',
+    eyebrow: 'Driftfall',
     title: 'Answer questions, power up your partner',
     text: 'Driftfall is Promptly’s adventure game. Pick a partner creature, explore the world, and win battles by answering AI questions correctly.',
     points: [`Three starting partners: ${PARTNERS.map((p) => `${p.name} (${p.topic})`).join(', ')}`, 'Every right answer charges an attack; streaks unlock bonus moves', 'Rescue creatures, collect partners and complete quests'],
@@ -366,7 +344,7 @@ const REAL_PAGE: Record<string, string> = {
   arena: '/arena',
   tour: '/tour',
   calendar: '/calendar',
-  teachers: '/teacher/preview',
+  teachers: '/teacher',
   challenges: '/challenges',
 };
 

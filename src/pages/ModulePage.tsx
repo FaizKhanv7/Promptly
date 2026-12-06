@@ -121,6 +121,7 @@ export default function ModulePage() {
         )}
 
         <div className="mt-8 flex flex-col md:flex-row gap-6 md:gap-8">
+          <div data-tour="module-steps" className="md:flex-none">
           <StepSidebar
             moduleTitle={mod.title}
             ModuleIcon={Icon}
@@ -131,8 +132,9 @@ export default function ModulePage() {
             completedCount={progress?.completed ?? 0}
             xpEarned={xpEarned}
           />
+          </div>
 
-          <div className="flex-1 min-w-0">
+          <div data-tour="module-content" className="flex-1 min-w-0">
             {/* Keyed by module so moving to the next module remounts these:
                 otherwise the old card index can point past the new deck,
                 and article audio keeps reading the previous module. */}

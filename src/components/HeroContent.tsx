@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowRight,
-  GraduationCap,
   Brain,
   CalendarDays,
   Globe,
@@ -351,16 +350,16 @@ export default function HeroContent() {
                 ))}
               </ul>
               <div className="mt-10 flex flex-wrap gap-3">
-                <Link to="/teacher/preview" className="keep-white inline-flex items-center gap-2 rounded-2xl bg-ink px-6 py-3 text-base font-semibold text-white hover:bg-[#3A302A]">
-                  Open the teacher preview <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <Link to="/teacher" className="keep-white inline-flex items-center gap-2 rounded-2xl bg-ink px-6 py-3 text-base font-semibold text-white hover:bg-[#3A302A]">
+                  Open the teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link to="/explore/teachers" className="inline-flex items-center gap-2 rounded-2xl border-[1.5px] border-ink px-6 py-3 text-base font-semibold text-ink hover:bg-[rgba(36,28,24,0.06)]">
-                  <GraduationCap className="h-4 w-4" aria-hidden="true" /> Teacher guide
+                  Teacher guide
                 </Link>
               </div>
             </div>
             <div className="relative">
-              <img src="/images/teacher-whiteboard.jpg" alt="A smiling teacher at a whiteboard" loading="lazy" className="h-80 w-full rounded-3xl border-2 border-ink object-cover object-[75%_30%] sm:h-[420px]" />
+              <img src="/images/teacher-whiteboard.jpg" alt="A smiling teacher at a whiteboard" loading="lazy" className="h-80 w-full rounded-[32px] border-2 border-ink object-cover object-[75%_30%] sm:h-[420px]" />
             </div>
           </div>
           <div className="max-w-6xl mx-auto mt-16">

@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { localDay } from '../../lib/calendarDate';
+import { dateFormat } from '../../lib/locale';
 
 export type PlannerItem = {
   id: string;
@@ -12,10 +13,10 @@ export type PlannerItem = {
 };
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const fmtTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-const fmtMonth = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
-const fmtWeekDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
-const fmtShort = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const fmtTime = dateFormat({ hour: 'numeric', minute: '2-digit' });
+const fmtMonth = dateFormat({ month: 'long', year: 'numeric' });
+const fmtWeekDay = dateFormat({ weekday: 'short', day: 'numeric' });
+const fmtShort = dateFormat({ month: 'short', day: 'numeric' });
 const startOfWeek = (d: Date) => { const s = new Date(d); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - s.getDay()); return s; };
 const addDays = (d: Date, n: number) => { const s = new Date(d); s.setDate(s.getDate() + n); return s; };
 

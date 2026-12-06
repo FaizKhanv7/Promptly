@@ -36,7 +36,7 @@ const at = (b: Beat, from: Beat) => BEATS.findIndex((x) => x.beat === b) >= BEAT
 // Colors for the light (Standard) and dark (Pro) versions of the card.
 const TONES = {
   light: {
-    card: 'bg-[linear-gradient(160deg,#F0FDF5_0%,#FFFFFF_45%)] ring-[#DDEFE3]',
+    card: 'bg-white ring-[#DDEFE3]',
     pill: 'bg-white text-brand-deep ring-[#DDEFE3]',
     track: 'bg-[#E3EFE7]',
     xp: 'bg-ink text-[#3EEA80]',

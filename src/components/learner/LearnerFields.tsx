@@ -1,4 +1,4 @@
-import { Bot, Brain, Check, Code, FlaskConical, Gamepad2, Music, Palette, Rocket, Sparkles, type LucideIcon } from 'lucide-react';
+import { Check } from 'lucide-react';
 import {
   EXPERIENCE,
   GOALS,
@@ -6,6 +6,7 @@ import {
   INTERESTS,
   LEARNER_COLORS,
   LEARNER_ICONS,
+  PIP_AVATARS,
   MAX_INTERESTS,
   STYLES,
   MAX_NAME,
@@ -30,17 +31,24 @@ const card = (on: boolean) =>
     on ? 'border-[#1FB85A] bg-[#F0FDF5]' : 'border-edge bg-white hover:border-[#1FB85A]/60'
   }`;
 
-const ICONS: Record<Exclude<Learner['icon'], 'letter'>, LucideIcon> = {
-  bot: Bot, rocket: Rocket, brain: Brain, sparkles: Sparkles, music: Music, gamepad: Gamepad2, palette: Palette, flask: FlaskConical, code: Code,
-};
-
-export function Avatar({ learner, size = 'md' }: { learner: Pick<Learner, 'name' | 'color'> & { icon?: Learner['icon'] }; size?: 'sm' | 'md' | 'lg' }) {
-  const box = size === 'sm' ? 'h-7 w-7 text-xs' : size === 'lg' ? 'h-16 w-16 text-2xl' : 'h-10 w-10 text-base';
-  const glyph = size === 'sm' ? 'h-3.5 w-3.5' : size === 'lg' ? 'h-8 w-8' : 'h-5 w-5';
-  const Icon = learner.icon && learner.icon !== 'letter' ? ICONS[learner.icon] : null;
+export function Avatar({ learner, size = 'md' }: { learner: Pick<Learner, 'name' | 'color'> & { icon?: Learner['icon'] }; size?: 'sm' | 'md' | 'lg' | 'pick' }) {
+  const box = size === 'sm' ? 'h-7 w-7 text-xs' : size === 'lg' ? 'h-16 w-16 text-2xl' : size === 'pick' ? 'h-14 w-14 text-xl' : 'h-10 w-10 text-base';
+  const pip = learner.icon && learner.icon !== 'letter' ? PIP_AVATARS[learner.icon] : null;
+  if (pip) {
+    // Pip is pale green, so it sits on a light disc ringed in the learner's colour.
+    return (
+      <span
+        aria-hidden="true"
+        className={`keep-white flex flex-none items-center justify-center overflow-hidden rounded-full bg-[#FFFDF8] ${box}`}
+        style={{ boxShadow: `inset 0 0 0 ${size === 'sm' ? 2 : 2.5}px ${learner.color}` }}
+      >
+        <img src={pip.src} alt="" draggable={false} className="h-[86%] w-[86%] select-none object-contain" />
+      </span>
+    );
+  }
   return (
     <span aria-hidden="true" className={`keep-white flex flex-none items-center justify-center rounded-full font-semibold text-white ${box}`} style={{ backgroundColor: learner.color }}>
-      {Icon ? <Icon className={glyph} strokeWidth={2} /> : learner.name.trim().charAt(0).toUpperCase() || '?'}
+      {learner.name.trim().charAt(0).toUpperCase() || '?'}
     </span>
   );
 }
@@ -83,17 +91,22 @@ export function NameField({ learner, onChange, autoFocus }: FieldProps & { autoF
       </fieldset>
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold text-ink">Avatar icon</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {LEARNER_ICONS.map((icon) => (
+        <div className="mt-3 flex flex-wrap gap-3">
+          {LEARNER_ICONS.map((icon, i) => (
             <button
               key={icon}
               type="button"
               onClick={() => onChange({ icon })}
-              aria-label={icon === 'letter' ? 'Use my first initial' : `Icon: ${icon}`}
+              aria-label={icon === 'letter' ? 'Use my first initial' : PIP_AVATARS[icon].label}
+              title={icon === 'letter' ? 'My initial' : PIP_AVATARS[icon].label}
               aria-pressed={learner.icon === icon}
-              className={`rounded-full ring-offset-2 transition ${learner.icon === icon ? 'ring-2 ring-ink' : 'hover:scale-110'}`}
+              style={{ '--i': i } as React.CSSProperties}
+              className={`av-pick rounded-full ring-offset-2 ring-offset-[#F4F2EC] transition ${learner.icon === icon ? 'ring-2 ring-ink' : 'hover:-translate-y-0.5'}`}
             >
-              <Avatar learner={{ ...learner, icon }} size="sm" />
+              {/* Re-keyed on selection so the "picked" bounce plays each time. */}
+              <span key={learner.icon === icon ? 'on' : 'off'} className={`block ${learner.icon === icon ? 'av-picked' : ''}`}>
+                <Avatar learner={{ ...learner, icon }} size="pick" />
+              </span>
             </button>
           ))}
         </div>

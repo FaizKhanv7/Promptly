@@ -15,7 +15,7 @@ export default function AccessibilitySettings() {
           {t('settings.subtitle')}
         </p>
 
-        <div className="mt-8 max-w-xl rounded-3xl border border-edge bg-white px-5">
+        <div data-tour="settings" className="mt-8 max-w-xl rounded-3xl border border-edge bg-white px-5">
           <AccessibilityControls />
         </div>
 
