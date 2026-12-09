@@ -246,7 +246,7 @@ export function ListView() {
                       )}
                     </p>
                     {rescue && !rescueOwned && (
-                      <p className="mt-1 text-xs font-semibold text-brand-deep">Calm it to rescue a pet.</p>
+                      <p className="mt-1 text-xs font-semibold text-brand-deep">Beat it to rescue a pet.</p>
                     )}
                     {rescue && rescueOwned && <p className="mt-1 text-xs text-brand-deep">You have {rescue.name}.</p>}
                     {enemy.dropItemId && !cleared && <p className="mt-1 text-xs font-semibold text-brand-deep">First win drops a hat you can’t buy and a Power Core.</p>}

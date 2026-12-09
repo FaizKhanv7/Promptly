@@ -1,6 +1,8 @@
 import { ENEMY_BY_ID } from '../data/enemies';
 import { SPRITES_ON } from '../sprites/flag';
-import { hasSprite } from '../sprites/manifest';
+import type { CSSProperties } from 'react';
+import { SPRITES, hasSprite } from '../sprites/manifest';
+import { snapScale } from '../sprites/scale';
 import { SpriteFit } from '../sprites/Sprite';
 
 type Props = { enemyId: string; size?: number; hurt?: boolean; className?: string };
@@ -102,10 +104,9 @@ function Jester() {
   );
 }
 
-// The old SVG art only has five drawings; the others are recolours of them.
+// The old SVG art only has a few drawings; the others are recolours of them. Only used if a sprite is missing.
 const SVG_ART: Record<string, [string, number]> = {
-  'jargon-jelly': ['buzzword-blob', 70],
-  'bit-blob': ['buzzword-blob', 150],
+  'bit-blob': ['blob', 150],
   'cache-gremlin': ['data-gremlin', 140],
   'overflow-gremlin': ['data-gremlin', -70],
   'noise-sprite': ['static-sprite', 90],
@@ -126,7 +127,7 @@ function MonsterSvg({ enemyId, size = 160, hurt = false, className }: Props) {
       style={filters ? { filter: filters } : undefined}
     >
       <ellipse cx="60" cy="108" rx="34" ry="5" fill="#241C18" opacity="0.12" />
-      {art === 'buzzword-blob' && <Blob />}
+      {art === 'blob' && <Blob />}
       {art === 'data-gremlin' && <Gremlin />}
       {art === 'static-sprite' && <Sprite />}
       {art === 'token-thief' && <Thief />}
@@ -135,13 +136,67 @@ function MonsterSvg({ enemyId, size = 160, hurt = false, className }: Props) {
   );
 }
 
-type ArtProps = Props & { variant?: 'world' | 'battle'; pixelScale?: number; attacking?: boolean };
+/**
+ * How each mob moves when idle. Every mob is one picture, so the motion is a small rig built from it: the drawing is
+ * cut into a top and a middle band that move in whole art pixels, out of step with each other, while the body shuffles,
+ * hops, drifts or slithers as one. Whole pixels only, so it stays crisp.
+ */
+type Idle = 'walk' | 'float' | 'hop' | 'scuttle' | 'slither' | 'heavy';
+const IDLE: Record<string, Idle> = {
+  'echo-sprite': 'float', 'static-sprite': 'float', 'fracture-wraith': 'float', 'sentry-drone': 'float', 'void-maw': 'float', 'gloom-moth': 'float', 'mirror-shade': 'float', 'pillar-sentinel': 'float',
+  'bit-blob': 'hop', 'crate-mimic': 'hop', 'facet-beetle': 'scuttle', 'data-gremlin': 'scuttle', 'slag-crawler': 'scuttle', 'noise-sprite': 'slither',
+  'iron-golem': 'heavy', 'mossbound-sloth': 'heavy', 'veil-pangolin': 'heavy', 'mirror-hydra': 'heavy', 'jargon-jester': 'heavy',
+};
 
-export default function MonsterArt({ variant = 'battle', pixelScale, attacking = false, ...props }: ArtProps) {
+/** Drifters that float or fly rather than stand on the ground. */
+export const isFloater = (id: string) => IDLE[id] === 'float' && id !== 'pillar-sentinel';   // the Pillar Sentinel drifts in place but stands on its base
+
+/** A stable per-mob offset so a crowd of mobs never moves in step. */
+const phase = (id: string) => {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 2400;
+  return -h;
+};
+
+type ArtProps = Props & {
+  variant?: 'world' | 'battle';
+  pixelScale?: number;
+  /** The lunge: a short bright flash as it strikes. */
+  attacking?: boolean;
+  /** The wind-up before an attack: pull back and flash. */
+  charging?: boolean;
+};
+
+/**
+ * All of a mob's motion is code (see .rig-* and .mob-* in index.css). Idle is the band rig above; a wind-up pulls it
+ * back with a bright flash, and the lunge itself is the parent's movement.
+ */
+export default function MonsterArt({ variant = 'battle', pixelScale, attacking = false, charging = false, ...props }: ArtProps) {
   const svg = <MonsterSvg {...props} />;
   const { enemyId, size = 160, hurt = false } = props;
   const id = `enemy-${enemyId}-${variant}`;
   if (!SPRITES_ON || !hasSprite(id)) return svg;
-  const anim = variant === 'world' ? 'idle' : hurt ? 'hurt' : attacking ? 'attack' : 'idle';
-  return <SpriteFit id={id} width={size} pixelScale={pixelScale} anim={anim} fallback={svg} label={ENEMY_BY_ID[enemyId]?.name ?? enemyId} className={props.className} />;
+  const def = SPRITES[id];
+  const scale = pixelScale ?? snapScale(Math.min(size / def.frameW, size / def.frameH), 1);
+  const cls = ['mob', variant === 'battle' && charging && 'mob-windup', variant === 'battle' && attacking && 'mob-strike', hurt && 'mob-hurt', props.className]
+    .filter(Boolean)
+    .join(' ');
+  const [top, bottom] = def.ink?.length === 2 ? def.ink : [0.1, 1];
+  const h = bottom - top;
+  const cut = (from: number, to: number) => `inset(${((top + h * from) * 100).toFixed(2)}% 0 ${((1 - top - h * to) * 100).toFixed(2)}% 0)`;
+  const sprite = <SpriteFit id={id} width={size} pixelScale={pixelScale} fallback={svg} label={ENEMY_BY_ID[enemyId]?.name ?? enemyId} />;
+  const band = (name: string, from: number, to: number) => (
+    <div className={`rig-band ${name}`} style={{ clipPath: cut(from, to) }} aria-hidden="true">
+      <SpriteFit id={id} width={size} pixelScale={pixelScale} fallback={null} />
+    </div>
+  );
+  return (
+    <div className={cls} style={{ width: size, height: size, '--mob-u': `${scale}px` } as CSSProperties}>
+      <div className={`rig rig-${IDLE[enemyId] ?? 'walk'}`} style={{ width: size, height: size, '--mob-d': `${phase(enemyId)}ms` } as CSSProperties}>
+        {sprite}
+        {band('rig-mid', 0.4, 0.72)}
+        {band('rig-top', 0, 0.42)}
+      </div>
+    </div>
+  );
 }

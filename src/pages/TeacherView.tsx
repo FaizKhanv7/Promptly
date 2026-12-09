@@ -33,8 +33,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-// The site's own pieces: ink-bordered cards, ink buttons, the highlighter label.
-const CARD = 'rounded-3xl border-2 border-ink bg-white';
+// Paper panels, ink actions and the shared highlighter label.
+const CARD = 'rounded-3xl border border-edge bg-white';
 const BUTTON = 'keep-white inline-flex min-h-11 items-center justify-center rounded-2xl bg-ink px-5 text-sm font-semibold text-white hover:bg-[#3A302A] disabled:cursor-not-allowed disabled:opacity-40';
 const OUTLINE = 'inline-flex min-h-11 items-center justify-center rounded-2xl border-[1.5px] border-ink px-5 text-sm font-semibold text-ink hover:bg-[rgba(36,28,24,0.06)]';
 const QUIET = 'inline-flex min-h-9 items-center text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink';
@@ -182,7 +182,20 @@ export default function TeacherView() {
               role="tab"
               aria-selected={tab === t.id}
               aria-controls="workspace-panel"
+              tabIndex={tab === t.id ? 0 : -1}
               onClick={() => setTab(t.id)}
+              onKeyDown={(event) => {
+                const currentIndex = TABS.findIndex((item) => item.id === tab);
+                const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 :
+                  event.key === 'ArrowRight' ? (currentIndex + 1) % TABS.length :
+                  event.key === 'ArrowLeft' ? (currentIndex + TABS.length - 1) % TABS.length : -1;
+                if (nextIndex < 0) return;
+                event.preventDefault();
+                setTab(TABS[nextIndex].id);
+                const next = document.getElementById(`tab-${TABS[nextIndex].id}`);
+                next?.focus();
+                next?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+              }}
               className={`min-h-10 flex-none rounded-full px-4 text-sm font-semibold transition-colors ${tab === t.id ? 'keep-white bg-ink text-white' : 'text-ink hover:bg-[rgba(36,28,24,0.06)]'}`}
             >
               {t.label}
@@ -190,7 +203,7 @@ export default function TeacherView() {
           ))}
         </div>
 
-        <div id="workspace-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-6">
+        <div id="workspace-panel" role="tabpanel" tabIndex={0} aria-labelledby={`tab-${tab}`} className="mt-6">
           {tab === 'overview' && <Overview cls={current} sample={isSample} onChange={update} onTab={setTab} />}
           {tab === 'students' && <Students cls={current} sample={isSample} onChange={update} />}
           {tab === 'assignments' && <Assignments cls={current} sample={isSample} onChange={update} />}

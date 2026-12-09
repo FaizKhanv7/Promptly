@@ -7,7 +7,7 @@
 //
 // Hand-drawn art replaces generated art by keeping the same file name and
 // sheet layout. To stop the build overwriting a sheet, list it in KEEP.
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUILDINGS, ENTITIES, GRID, MAP_H, MAP_W, PROPS, districtAt, riverX } from '../../src/arena/world/map.ts';
@@ -16,14 +16,21 @@ import { sheetSvg } from './svg.mjs';
 import { pixelate } from './pixelate.mjs';
 import { layerSheets } from './explorer.mjs';
 import { SPECIES_IDS, creatureSheet } from './creatures.mjs';
-import { ENEMY_IDS, enemySheet, isBig } from './enemies.mjs';
 import * as W from './world.mjs';
 import { paintGround } from './ground.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'public', 'assets', 'arena');
 mkdirSync(OUT, { recursive: true });
-const KEEP = new Set([]);
+// The world ground and the island prop sheets come from tilegen/overworld.py
+// (`python generate_overworld.py --export-game`), so this build must not overwrite them.
+const EXTRA = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.extra.json'), 'utf8'));
+// Mobs are cut from supplied art by scripts/mobs/build_mobs.py, so this build neither draws nor deletes them.
+const MOBS = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.mobs.json'), 'utf8'));
+const HERO = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.hero.json'), 'utf8'));
+const ARENAS = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.arenas.json'), 'utf8'));
+const BOOK = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.book.json'), 'utf8'));
+const KEEP = new Set(['ground.png', ...Object.values(EXTRA.sprites).map((s) => s.src.split('/').pop()), ...Object.values(MOBS.sprites).map((s) => s.src.split('/').pop()), ...Object.values(HERO.sprites).map((s) => s.src.split('/').pop()), ...Object.values(ARENAS.sprites).map((s) => s.src.split('/').pop()), ...Object.values(BOOK.sprites).map((s) => s.src.split('/').pop())]);
 for (const f of readdirSync(OUT)) if (!KEEP.has(f)) rmSync(join(OUT, f));
 
 const manifest = { sprites: {}, backdrops: {}, ground: '/assets/arena/ground.png' };
@@ -87,10 +94,6 @@ const sizedSheet = (name, s, wu, b, anims) => {
 for (const id of SPECIES_IDS) {
   for (const stage of [0, 1, 2]) sizedSheet(`pet-${id}-${stage}`, creatureSheet(id, stage), 24, 64, { idle: { row: 0, frames: 4, fps: 4 }, hurt: { row: 1, frames: 1, fps: 0 } });
 }
-for (const id of ENEMY_IDS) {
-  const big = isBig(id);
-  sizedSheet(`enemy-${id}`, enemySheet(id), big ? 40 : 24, big ? 144 : 128, { idle: { row: 0, frames: 4, fps: 4 }, attack: { row: 1, frames: 2, fps: 7 }, hurt: { row: 2, frames: 1, fps: 0 } });
-}
 
 // World objects
 add('tree', W.treeSheet());
@@ -117,7 +120,7 @@ add('puzzle-security-door', W.doorSheet());
 add('puzzle-blackout', W.hatchSheet());
 
 // The map and battle skies
-writeFileSync(join(OUT, 'ground.png'), paintGround({ GRID, MAP_W, MAP_H, districtAt, riverX, ENTITIES, BUILDINGS, PROPS }));
+if (!KEEP.has('ground.png')) writeFileSync(join(OUT, 'ground.png'), paintGround({ GRID, MAP_W, MAP_H, districtAt, riverX, ENTITIES, BUILDINGS, PROPS }));
 for (const mood of ['day', 'dusk', 'boss']) manifest.backdrops[mood] = write(`backdrop-${mood}`, W.backdropSvg(mood), 640, 360, 3);
 
 writeFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.json'), JSON.stringify(manifest));

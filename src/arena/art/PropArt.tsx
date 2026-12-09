@@ -3,7 +3,7 @@
 // (no animation), sized from the tile size so they scale with the camera.
 
 import { SPRITES_ON } from '../sprites/flag';
-import { hasSprite } from '../sprites/manifest';
+import { hasSprite, spriteLeft } from '../sprites/manifest';
 import { TILE } from '../sprites/scale';
 import Sprite from '../sprites/Sprite';
 import type { Prop } from '../world/map';
@@ -195,9 +195,14 @@ export default function PropArt({ prop, T }: { prop: Prop; T: number }) {
   const id = `prop-${prop.kind}`;
   if (!SPRITES_ON || !hasSprite(id)) return svg;
   const k = T / TILE;
+  const lit = prop.kind === 'lamp' || prop.kind === 'relay';
   return (
-    <div className="absolute bottom-0 left-0">
+    <div className="absolute bottom-0" style={{ left: spriteLeft(id, k) }}>
       <Sprite id={id} scale={k} fallback={svg} />
+      {lit && (
+        // The lamp's bulb and the relay's beacon breathe; the sprite is a still, so a glow sits on its top.
+        <span className="prop-pulse absolute rounded-full" style={{ left: '50%', top: prop.kind === 'lamp' ? 2 * k : 1 * k, width: 12 * k, height: 12 * k, marginLeft: -6 * k, animationDelay: `${-((prop.x * 7 + prop.y * 3) % 5) * 400}ms`, background: prop.kind === 'lamp' ? 'radial-gradient(circle, rgba(140,255,190,0.75), rgba(140,255,190,0) 70%)' : 'radial-gradient(circle, rgba(255,120,110,0.7), rgba(255,120,110,0) 70%)' }} aria-hidden="true" />
+      )}
       {prop.kind === 'billboard' && (
         // The tips stay real text: scaled-up pixel lettering would be unreadable at this size.
         <p className="absolute flex items-center justify-center overflow-hidden text-center font-mono font-extrabold uppercase leading-tight text-[#8ff8e2]" style={{ left: 2 * k, right: 2 * k, top: 3 * k, height: 15 * k, fontSize: Math.max(7, 2.7 * k) }}>

@@ -22,6 +22,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { accountStorageKey } from '../../lib/accountStorage';
+import { POS_KEY } from './region';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gift, Hand, Map as MapIcon, Navigation2, PawPrint, ScrollText, ShoppingBag, X } from 'lucide-react';
 import { useArena } from '../ArenaContext';
@@ -39,6 +40,7 @@ import PropArt from '../art/PropArt';
 import { SPRITES_ON } from '../sprites/flag';
 import { TILE, worldTileSize } from '../sprites/scale';
 import Sprite from '../sprites/Sprite';
+import { SPRITES, hasSprite, spriteLeft } from '../sprites/manifest';
 import TerrainCanvas from './TerrainCanvas';
 import { canStep } from './movement';
 import { Bar } from '../ui';
@@ -61,7 +63,10 @@ import {
   PROPS,
   RIVER,
   START,
+  biomeFrameAt,
   districtAt,
+  isFrostAt,
+  treeSheetAt,
   entityAt,
   findPath,
   freeNeighbor,
@@ -83,7 +88,6 @@ function daylightNow(): Daylight {
 }
 
 
-const POS_KEY = 'promptly-arena-pos-v1';
 const LEVEL_KEY = 'promptly-arena-lastlevel-v1';
 // Time per tile. Slower than a jog so the world feels walkable, not rushed.
 const STEP_MS = 230;
@@ -111,16 +115,18 @@ const entKey = (e: WorldEntity) => `${e.type}:${e.id}:${e.x},${e.y}`;
 
 /** How far (in tiles) a boss or mini-boss can spot the player from. */
 const SIGHT_RANGE = 5.5;
+/** Ordinary drifters notice you much closer than bosses do: step inside this many tiles and the fight starts. */
+export const AGGRO_RADIUS = 2.5;
 type EnemyEntity = Extract<WorldEntity, { type: 'enemy' }>;
 
-/** Bosses and mini-bosses with a clear line of sight to the player, whatever their status. */
+/** Drifters with a clear line of sight to the player: bosses and mini-bosses from afar, regulars only up close. */
 function watchers(p: { x: number; y: number }, gates: Gates): EnemyEntity[] {
   const out: EnemyEntity[] = [];
   for (const e of ENTITIES) {
-    if (e.type !== 'enemy' || ENEMY_BY_ID[e.id].kind === 'regular') continue;
+    if (e.type !== 'enemy') continue;
     const dx = p.x - e.x;
     const dy = p.y - e.y;
-    if (Math.hypot(dx, dy) > SIGHT_RANGE) continue;
+    if (Math.hypot(dx, dy) > (ENEMY_BY_ID[e.id].kind === 'regular' ? AGGRO_RADIUS : SIGHT_RANGE)) continue;
     const n = Math.max(Math.abs(dx), Math.abs(dy));
     let clear = true;
     for (let i = 1; i < n && clear; i++) clear = !tileBlocked(Math.round(e.x + (dx * i) / n), Math.round(e.y + (dy * i) / n), gates);
@@ -266,7 +272,7 @@ const BuildingLayer = memo(function BuildingLayer({ T, x0, x1, y0, y1 }: { T: nu
       {BUILDINGS.filter((b) => b.x + b.w >= x0 - 4 && b.x <= x1 + 4 && b.y + b.h >= y0 - 4 && b.y <= y1 + 4).map((b) => (
         <Slot key={b.id} x={b.x} y={b.y} w={b.w} h={b.h} T={T} z={10 + b.y + b.h - 1}>
           <div className="absolute inset-x-[2%] bottom-[-3%] h-[11%] rounded-[50%] bg-black/15" aria-hidden="true" />
-          {SPRITES_ON ? <Sprite id={`building-${b.id}`} scale={T / TILE} className="absolute bottom-0 left-0" fallback={<BuildingSvg id={b.id} />} /> : <BuildingSvg id={b.id} />}
+          {SPRITES_ON ? <Sprite id={`building-${b.id}`} scale={T / TILE} className="absolute bottom-0" style={{ left: spriteLeft(`building-${b.id}`, T / TILE) }} fallback={<BuildingSvg id={b.id} />} /> : <BuildingSvg id={b.id} />}
           {!SPRITES_ON && b.id === 'lab' && (
             <div className="absolute" style={{ left: '80%', top: -T * 0.87 }}>
               <AntennaPulse />
@@ -316,8 +322,45 @@ const RiverFlow = memo(function RiverFlow({ T, sprite }: { T: number; sprite: bo
 });
 
 /** Racks and crates, sorted by row so the player walks behind the ones further south. */
-const BIOME_ORDER = ['plaza', 'farm', 'park', 'den', 'core'];
-const biomeIndex = (x: number, y: number) => Math.max(0, BIOME_ORDER.indexOf(districtAt(x, y)?.id ?? 'plaza'));
+const biomeIndex = (x: number, y: number) => biomeFrameAt(x, y);
+const TUNDRA_ROCKS = SPRITES['boulder-snow']?.anims.idle.frames ?? 1;
+/** Sway, in degrees, per tree sheet: lush trees lean most, frost and dead wood barely move. */
+const SWAY: Record<string, number> = { 'tree-green': 1.7, 'tree-shard': 1.2, 'tree-amber': 1.9, 'tree-ember': 0.7, 'tree-breach': 0.9, 'tree-tundra': 0.8, 'tree-sanctum': 0.6 };
+/** Crystal trees shimmer as well as sway. */
+const SHIMMER = new Set(['tree-shard', 'tree-breach']);
+
+/** How long the coins stay showing after a cache is opened, before it reads as empty. */
+const LOOT_SHOWN_MS = 1400;
+
+/** A supply cache: closed and glinting; open with its coins for a moment; then open and empty. A cache opened earlier loads empty. */
+function CacheArt({ opened, T, seed }: { opened: boolean; T: number; seed: number }) {
+  const was = useRef(opened);
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    if (opened && !was.current) {
+      setFresh(true);
+      const id = window.setTimeout(() => setFresh(false), LOOT_SHOWN_MS);
+      was.current = true;
+      return () => window.clearTimeout(id);
+    }
+    was.current = opened;
+    return undefined;
+  }, [opened]);
+  const three = SPRITES['supply-cache']?.anims.idle.frames === 3;
+  const frame = !opened ? 0 : fresh || !three ? 1 : 2;
+  return (
+    <div className={`absolute bottom-0 left-0 ${opened ? '' : 'cache-bob'}`} style={{ animationDelay: `${-Math.floor(seed * 3000)}ms` }}>
+      {fresh && <div className="cache-glow-open absolute left-1/2 rounded-[50%]" style={{ width: T * 1.4, height: T * 0.7, marginLeft: -T * 0.7, bottom: -T * 0.05, background: 'radial-gradient(ellipse, rgba(255,214,102,0.45), rgba(255,214,102,0) 70%)' }} aria-hidden="true" />}
+      <Sprite id={hasSprite('supply-cache') ? 'supply-cache' : 'chest'} frame={frame} scale={T / TILE} fallback={<CacheSvg open={opened} />} />
+      {!opened && (
+        <>
+          <span className="cache-spark" style={{ left: T * 0.22, top: T * 0.18, animationDelay: `${-Math.floor(seed * 2400)}ms` }} aria-hidden="true" />
+          <span className="cache-spark" style={{ left: T * 0.7, top: T * 0.34, animationDelay: `${-Math.floor(seed * 1900)}ms` }} aria-hidden="true" />
+        </>
+      )}
+    </div>
+  );
+}
 
 const ObjectLayer = memo(function ObjectLayer({ T, sprite, x0, x1, y0, y1 }: { T: number; sprite: boolean } & Range) {
   const out: React.ReactNode[] = [];
@@ -326,19 +369,27 @@ const ObjectLayer = memo(function ObjectLayer({ T, sprite, x0, x1, y0, y1 }: { T
       const kind = GRID[y][x];
       // Sprite cliffs are painted into the ground; the old art shows them as crates.
       if (kind !== 'tree' && kind !== 'rock' && !(kind === 'cliff' && !sprite)) continue;
+      const frost = sprite && isFrostAt(x, y); // snowy boulders on Frostspire
+      const sheet = kind === 'tree' ? treeSheetAt(x, y) : '';
+      const frames = sheet ? SPRITES[sheet]?.anims.idle.frames ?? 0 : 0;
+      const h = hash(x, y, 15);
+      const tree = kind === 'tree' && frames > 0;
       out.push(
         <div key={`${x},${y}`} className="pointer-events-none absolute" style={{ left: x * T, top: y * T, width: T, height: T, zIndex: 10 + y }}>
           {sprite ? (
             <Sprite
-              id={kind === 'tree' ? 'tree' : 'boulder'}
-              frame={kind === 'tree' ? biomeIndex(x, y) * 2 + Math.floor(hash(x, y, 15) * 2) : biomeIndex(x, y)}
+              id={tree ? sheet : kind === 'tree' ? 'tree' : frost ? 'boulder-snow' : 'boulder'}
+              frame={tree ? Math.floor(h * frames) : kind === 'tree' ? biomeIndex(x, y) * 2 + Math.floor(h * 2) : frost ? Math.floor(h * TUNDRA_ROCKS) : biomeIndex(x, y)}
               scale={T / TILE}
-              className="absolute bottom-0"
-              style={{ left: kind === 'tree' ? -T / 4 : 0 }}
+              className={`absolute bottom-0 ${tree ? (SHIMMER.has(sheet) ? 'tree-sway tree-shimmer' : 'tree-sway') : ''}`}
+              style={{
+                left: kind === 'tree' ? -T / 4 : 0,
+                ...(tree ? ({ '--sway': `${SWAY[sheet] ?? 1.2}deg`, animationDelay: `${-Math.floor(hash(x, y, 9) * 6000)}ms, ${-Math.floor(hash(x, y, 4) * 4000)}ms`, animationDuration: `${(3.6 + hash(x, y, 7) * 2.4).toFixed(2)}s, ${(2.6 + hash(x, y, 3) * 1.8).toFixed(2)}s` } as React.CSSProperties) : {}),
+              }}
               fallback={kind === 'tree' ? <RackSvg variant={0} /> : <CrateSvg />}
             />
           ) : kind === 'tree' ? (
-            <RackSvg variant={Math.floor(hash(x, y, 15) * 8)} />
+            <RackSvg variant={Math.floor(h * 8)} />
           ) : (
             <CrateSvg />
           )}
@@ -414,6 +465,9 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} scale={big ? 1.8 : 1.3} />
+              {!done && enemy.kind === 'regular' && dist <= 9 && (
+                <div className="aggro-ring absolute left-1/2 rounded-full" style={{ width: AGGRO_RADIUS * 2 * T, height: AGGRO_RADIUS * 2 * T, marginLeft: -AGGRO_RADIUS * T, top: T / 2 - AGGRO_RADIUS * T }} aria-hidden="true" />
+              )}
               {!done && <div className="absolute left-1/2 rounded-full" style={{ width: s * 1.15, height: s * 1.15, marginLeft: -s * 0.575, bottom: -s * 0.1, background: `radial-gradient(circle, ${aura}66 0%, ${aura}00 68%)` }} aria-hidden="true" />}
               <Anchored w={s} h={s} className={SPRITES_ON ? '' : 'arena-breathe'}>
                 <MonsterArt enemyId={e.id} size={s} variant="world" pixelScale={T / TILE} />
@@ -443,7 +497,7 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
                   <NpcSvg id="pip" />
                 </Anchored>
               ) : SPRITES_ON ? (
-                <Anchored w={T} h={T * 1.5}>
+                <Anchored w={T} h={T * 1.5} className="npc-bob">
                   <Sprite id={`npc-${e.id}`} scale={T / TILE} fallback={<NpcSvg id={e.id} />} />
                 </Anchored>
               ) : (
@@ -523,12 +577,10 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
         const opened = chestsOpened.includes(e.id);
         return (
           <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
-            {!opened && <div className="absolute left-1/2 rounded-[50%]" style={{ width: T * 1.7, height: T * 0.8, marginLeft: -T * 0.85, bottom: -T * 0.2, background: 'radial-gradient(ellipse, rgba(91,224,138,0.5), rgba(91,224,138,0) 70%)' }} aria-hidden="true" />}
+            {!opened && <div className="cache-glow absolute left-1/2 rounded-[50%]" style={{ width: T * 1.7, height: T * 0.8, marginLeft: -T * 0.85, bottom: -T * 0.2, background: 'radial-gradient(ellipse, rgba(80,235,215,0.5), rgba(80,235,215,0) 70%)' }} aria-hidden="true" />}
             <GroundShadow T={T} scale={0.9} />
             {SPRITES_ON ? (
-              <div className="absolute bottom-0 left-0">
-                <Sprite id="chest" frame={opened ? 1 : 0} scale={T / TILE} fallback={<CacheSvg open={opened} />} />
-              </div>
+              <CacheArt opened={opened} T={T} seed={hash(e.x, e.y, 5)} />
             ) : (
               <Anchored w={T * 0.95} h={T * 0.8}>
                 <CacheSvg open={opened} />
@@ -717,6 +769,16 @@ export default function Overworld() {
     y0: Math.max(0, q4(Math.floor(camY / T) - 2, false)),
     y1: Math.min(MAP_H - 1, q4(Math.ceil((camY + size.h) / T) + 2, true)),
   };
+
+  // Remember where you stand after every step, so leaving the map by any route (the top tabs, the browser's back button, a
+  // reload) and coming back puts you in the same spot instead of at wherever you last started a fight.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(accountStorageKey(POS_KEY), JSON.stringify(pos));
+    } catch {
+      // not fatal: you'll just restart at the plaza
+    }
+  }, [pos]);
 
   const savePos = () => {
     try {

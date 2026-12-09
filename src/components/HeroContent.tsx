@@ -22,7 +22,8 @@ import QuestionDemo, { type DemoQuestion } from './QuestionDemo';
 import CalendarDemo from './CalendarDemo';
 import LearningAnalytics, { exampleEvents } from './LearningAnalytics';
 import BadgeShowcase from './BadgeShowcase';
-import TeacherPreview from './TeacherPreview';
+import TeacherSection from './TeacherSection';
+import { prefersReducedMotion } from '../lib/motion';
 
 const FAQ_ITEMS: FAQItem[] = [
   {
@@ -97,7 +98,7 @@ function SectionHead({ eyebrow, title, text, align = 'center' }: { eyebrow?: str
   return (
     <div className={align === 'center' ? 'mx-auto max-w-2xl text-center' : 'max-w-xl'}>
       {eyebrow && <p className="marker mb-5 text-sm font-bold text-ink">{eyebrow}</p>}
-      <h2 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl">{title}</h2>
+      <h2 className="text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl">{title}</h2>
       {text && <p className="mt-5 text-lg leading-relaxed text-[#4E4338]">{text}</p>}
     </div>
   );
@@ -128,9 +129,10 @@ function ModuleTabs() {
   const current = tabs[active];
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();
-    const next = (active + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 :
+      (active + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
     setActive(next);
     document.getElementById(`module-tab-${next}`)?.focus();
   };
@@ -163,9 +165,9 @@ function ModuleTabs() {
         })}
       </div>
 
-      <div id="module-panel" role="tabpanel" aria-labelledby={`module-tab-${active}`} className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-10">
+      <div id="module-panel" role="tabpanel" tabIndex={0} aria-labelledby={`module-tab-${active}`} className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-10">
         <div className="lg:pt-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">Module {active + 1} of {tabs.length}</p>
+          <p className="text-sm font-medium text-ink-muted">Module {active + 1} of {tabs.length}</p>
           <h3 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink">{current.mod.title}</h3>
           <p className="mt-3 line-clamp-2 text-[15px] leading-relaxed text-ink-body">{current.mod.description}</p>
           <ul className="mt-5 space-y-2.5">
@@ -189,7 +191,7 @@ function ModuleTabs() {
   );
 }
 
-const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth', block: 'start' });
 
 export default function HeroContent() {
   const { t } = useAccessibility();
@@ -201,7 +203,7 @@ export default function HeroContent() {
   useEffect(() => {
     if (!hash) return;
     const id = hash.slice(1);
-    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth', block: 'start' }), 60);
     return () => window.clearTimeout(timer);
   }, [hash, key]);
 
@@ -274,7 +276,7 @@ export default function HeroContent() {
       <PhotoDrift />
 
       {/* ── Practice, module by module ───────────────────────────────────── */}
-      <section id="modules" className="scroll-mt-20 px-6 sm:px-8 md:px-12 py-32">
+      <section id="modules" className="scroll-mt-20 px-6 sm:px-8 md:px-12 py-20 sm:py-24 lg:py-28">
         <div className="max-w-6xl mx-auto">
           <div data-tour-target="modules" className="scroll-mt-24">
           <SectionHead
@@ -294,7 +296,7 @@ export default function HeroContent() {
 
       {/* ── Study planner (green band) ─────────────────────────────────────── */}
       <section id="planner" className="scroll-mt-20 px-3 sm:px-5">
-        <div className="leaf-section rounded-[40px] px-6 py-28 sm:px-10 md:px-14">
+        <div className="leaf-section rounded-[40px] px-6 py-16 sm:py-24 sm:px-10 md:px-14">
           <div className="max-w-6xl mx-auto">
             <div data-tour-target="calendar" className="scroll-mt-24 flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
               <SectionHead
@@ -305,7 +307,7 @@ export default function HeroContent() {
               />
               <Link to="/explore/calendar" className="keep-white inline-flex flex-none items-center gap-2 rounded-2xl bg-ink px-6 py-3 text-base font-semibold text-white hover:bg-[#3A302A]">See the planner <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
-            <div className="mt-16 rounded-3xl border-2 border-ink bg-white p-2 sm:p-3">
+            <div className="mt-16 rounded-3xl border border-edge bg-white p-2 sm:p-3">
               <CalendarDemo />
             </div>
           </div>
@@ -313,7 +315,7 @@ export default function HeroContent() {
       </section>
 
       {/* ── Analytics and badges ──────────────────────────────────────────── */}
-      <section className="px-6 sm:px-8 md:px-12 py-32">
+      <section className="px-6 sm:px-8 md:px-12 py-20 sm:py-24 lg:py-28">
         <div className="max-w-6xl mx-auto">
           <SectionHead
             eyebrow="Analytics"
@@ -325,7 +327,7 @@ export default function HeroContent() {
           </div>
 
           <div className="mt-24 grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <div className="rounded-3xl border-2 border-ink bg-white px-4 py-6 sm:px-6">
+            <div className="rounded-3xl border border-edge bg-white px-4 py-6 sm:px-6">
               <BadgeShowcase />
             </div>
             <div>
@@ -336,43 +338,13 @@ export default function HeroContent() {
         </div>
       </section>
 
-      {/* ── For teachers (green band) ─────────────────────────────────────── */}
-      <section className="px-3 sm:px-5">
-        <div className="leaf-section rounded-[40px] px-6 py-28 sm:px-10 md:px-14">
-          <div className="max-w-6xl mx-auto grid grid-cols-1 items-center gap-16 lg:grid-cols-2">
-            <div data-tour-target="teachers" className="scroll-mt-24">
-              <SectionHead align="left" eyebrow="For teachers" title="Run it with your class" text="See who’s stuck and what to teach next." />
-              <ul className="mt-8 space-y-4">
-                {['Class overview and roster heatmap', 'Common misconceptions, flagged', 'Hands-on teaching labs'].map((point) => (
-                  <li key={point} className="flex items-center gap-3 text-lg font-medium text-ink">
-                    <span aria-hidden="true" className="h-[2px] w-4 flex-none rounded-full bg-ink" /> {point}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-10 flex flex-wrap gap-3">
-                <Link to="/teacher" className="keep-white inline-flex items-center gap-2 rounded-2xl bg-ink px-6 py-3 text-base font-semibold text-white hover:bg-[#3A302A]">
-                  Open the teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link to="/explore/teachers" className="inline-flex items-center gap-2 rounded-2xl border-[1.5px] border-ink px-6 py-3 text-base font-semibold text-ink hover:bg-[rgba(36,28,24,0.06)]">
-                  Teacher guide
-                </Link>
-              </div>
-            </div>
-            <div className="relative">
-              <img src="/images/teacher-whiteboard.jpg" alt="A smiling teacher at a whiteboard" loading="lazy" className="h-80 w-full rounded-[32px] border-2 border-ink object-cover object-[75%_30%] sm:h-[420px]" />
-            </div>
-          </div>
-          <div className="max-w-6xl mx-auto mt-16">
-            <TeacherPreview />
-          </div>
-        </div>
-      </section>
+      <TeacherSection />
 
       {/* ── Why it matters (sourced) ──────────────────────────────────────── */}
       <WhyItMattersScroll />
 
       {/* ── FAQ ───────────────────────────────────────────────────────────── */}
-      <section className="px-6 sm:px-8 md:px-12 py-32">
+      <section className="px-6 sm:px-8 md:px-12 py-20 sm:py-24 lg:py-28">
         <div className="max-w-3xl mx-auto">
           <SectionHead title="Common questions" />
           <div className="mt-10">

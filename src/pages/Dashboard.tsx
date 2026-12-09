@@ -59,20 +59,20 @@ export default function Dashboard() {
           <ModeSwitch />
         </div>
 
-        <div className="mt-14 grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0"><PathCard /><WeeklyGoal /></div>
+        <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0"><PathCard /><WeeklyGoal /></div>
 
         <MyClasses />
 
         <LearningPlan events={events} />
 
         <div data-tour="analytics" className="mt-10">
-          <p className="text-white/40 text-xs uppercase tracking-widest mb-4">Your analytics</p>
+          <p className="text-ink-muted text-sm font-medium mb-4">Your analytics</p>
           <LearningAnalytics events={events} />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 mt-10 md:divide-x md:divide-white/10">
           <div className="md:col-span-1 md:pr-8">
-            <p className="text-white/40 text-xs uppercase tracking-widest mb-2">Level</p>
+            <p className="text-ink-muted text-sm font-medium mb-2">Level</p>
             <p className="text-white text-2xl font-light mb-4">{level.name}</p>
             <ProgressBar
               percent={level.xpForNext ? (level.xpIntoLevel / level.xpForNext) * 100 : 100}
@@ -106,7 +106,7 @@ export default function Dashboard() {
           </div>
 
           <div className="md:col-span-2 md:pl-8">
-            <p className="text-white/40 text-xs uppercase tracking-widest mb-4">Module mastery</p>
+            <p className="text-ink-muted text-sm font-medium mb-4">Module mastery</p>
             <div className="flex flex-col gap-5">
               {MODULES.map((mod) => {
                 const Icon = ICONS[mod.icon];
@@ -135,7 +135,7 @@ export default function Dashboard() {
         </div>
 
         <div data-tour="badges" className="mt-10 pt-8 border-t border-white/10">
-          <p className="text-white/40 text-xs uppercase tracking-widest mb-5">
+          <p className="text-ink-muted text-sm font-medium mb-5">
             Badges: {earnedBadgeIds.length}/{BADGES.length} earned
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">

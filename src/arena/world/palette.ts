@@ -13,4 +13,6 @@ export const MAP_COLORS: Record<TileKind, string> = {
   building: '#fbb954',
   gateM: '#ea4f36',
   gateB: '#ea4f36',
+  void: '#14102e',
+  span: '#9babb2',
 };

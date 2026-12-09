@@ -18,7 +18,7 @@ function PortraitArt({ node }: { node: DialogNode }) {
   if (p === 'sign') return portraitSprite('terminal', <TerminalSvg />);
   if (p === 'chest') return portraitSprite('chest', <CacheSvg open />, 1);
   if (p === 'gate') return portraitSprite('gate', <GateSvg open={false} locked />, 0);
-  return <MonsterArt enemyId={node.enemyId ?? 'buzzword-blob'} size={84} />;
+  return <MonsterArt enemyId={node.enemyId ?? 'data-gremlin'} size={84} />;
 }
 
 type Props = {

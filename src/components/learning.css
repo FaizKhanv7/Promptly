@@ -1,18 +1,18 @@
 /* Learning interactions share one quiet, inline visual language. */
 .lesson-assist {
-  margin: 18px 0 12px;
+  margin: 20px 0 12px;
 }
 .lesson-assist-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 8px 16px;
 }
 .lesson-assist-actions button {
   background: transparent;
   border: 0;
   padding: 8px 0;
-  min-height: 38px;
-  font-size: 11px;
+  min-height: 44px;
+  font-size: 12px;
   color: #136e37;
   text-decoration: underline;
   text-decoration-color: #3eea80;
@@ -25,7 +25,7 @@
   margin-top: 12px;
   border-left: 2px solid #26d46b;
   background: #f5f8f0;
-  padding: 18px 22px;
+  padding: 20px 24px;
   border-radius: 0 12px 12px 0;
   color: #0f5230;
 }
@@ -34,7 +34,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  font: 10px var(--font-ui);
+  font: 12px var(--font-ui);
   color: #136e37;
 }
 .lesson-assist-result > div > button {
@@ -52,7 +52,7 @@
 }
 .lesson-assist-result a {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   text-decoration: underline;
   margin-top: 9px;
   line-height: 1.8;
@@ -65,7 +65,7 @@
   margin: 10px 0;
 }
 .lesson-assist-error button {
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: underline;
   min-height: 40px;
   color: #136e37;
@@ -98,7 +98,7 @@
 .learning-plan-intro > span,
 .learning-plan-actions a > span,
 .learning-kicker {
-  font: 10px var(--font-ui);
+  font: 12px var(--font-ui);
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: #136e37;
@@ -144,7 +144,7 @@
   color: #0f5230;
 }
 .learning-plan-actions p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
   color: #718065;
   margin: 6px 0 0;
@@ -206,7 +206,7 @@
 }
 .prompt-workbench small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
   color: #7d8974;
   margin-top: 12px;
@@ -246,7 +246,7 @@
   padding-left: 24px;
 }
 .workbench-result > span {
-  font: 10px var(--font-ui);
+  font: 12px var(--font-ui);
   color: #136e37;
 }
 .workbench-result h3 {
@@ -285,7 +285,7 @@
   transform: translateX(-50%);
   width: 160px;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.6;
   color: #0F5230;
@@ -411,7 +411,7 @@ html.pro-mode .lesson-assist-result a {
   }
   .skill-node-label {
     width: 140px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .modules-intro h1 {
     font-size: 26px;
@@ -433,7 +433,7 @@ html.pro-mode .lesson-assist-result a {
     height: 42px;
   }
   .blast-action-rail span {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

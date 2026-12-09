@@ -1,0 +1,6 @@
+Tool: built-in image_gen (image edit)
+Input: user-supplied closed grimoire cover
+Output: public/assets/arena/grimoire-cover.png
+The open-page artwork is the user's original, copied unchanged to public/assets/arena/grimoire-open.png.
+
+Use case: text-localization. Edit target: the supplied closed brown leather grimoire illustration. Change ONLY the large upper title GRIMOIRE to the exact word DRIFTFALL, in the same dark hand-lettered gothic style, beautifully centered and readable. Remove the two lower subtitle lines OF THE AWAKENED EYE and ANCIENT SPELLS • OCCULT RITUALS, filling those lettering areas with matching brown leather texture. Keep the existing illustrated green eye medallion, leather, spine stitching, metal hardware, skull motifs and border ornaments unchanged; add NO new graphics, badges, text, icons, light effects or decorations. Preserve the exact book silhouette, framing, proportions, colors, and original white background. This will be used as an in-game clickable book cover. The cover should be neat and carry only DRIFTFALL as readable English lettering.

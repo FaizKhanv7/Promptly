@@ -221,7 +221,7 @@ export default function ArenaDemo() {
     objects.push(
       <div key={e.id} className="absolute" style={{ left: e.x * T, top: e.y * T, width: T, height: T, zIndex: 10 + e.y }}>
         <div className="absolute bottom-0 left-1/2 h-2 w-8 -translate-x-1/2 rounded-[50%] bg-black/20" />
-        <Sprite src={`/assets/arena/enemy-${e.id}-world.png`} fw={s} fh={s} sw={s * 4} sh={s * 3} frame={tick % 4} scale={PX} style={{ position: 'absolute', bottom: 0, left: (T - s * PX) / 2 }} />
+        <Sprite src={`/assets/arena/enemy-${e.id}-world.png`} fw={s} fh={s} sw={s} sh={s} frame={0} scale={PX} style={{ position: 'absolute', bottom: 0, left: (T - s * PX) / 2 }} />
         {e.id === BOSS_ENTITY.id && ['toBoss', 'fight'].includes(beat) && (
           <span className="absolute left-1/2 whitespace-nowrap rounded-full border border-black/10 bg-white px-2.5 py-1 text-xs font-semibold text-ink shadow" style={{ top: -s * PX + T - 30, transform: 'translateX(-50%)' }}>{name} · Click to fight</span>
         )}
@@ -354,7 +354,7 @@ export default function ArenaDemo() {
             <div className="absolute" style={{ right: '14%', top: '24%' }}>
               <div className="absolute -bottom-2 left-1/2 h-6 w-[70%] -translate-x-1/2 rounded-[50%] bg-black/15" />
               <div className={hit ? 'ad-hurt' : ''} style={{ opacity: beat === 'won' ? 0.2 : 1, transition: 'opacity .6s' }}>
-                <Sprite src={`/assets/arena/enemy-${BOSS.id}-battle.png`} fw={144} fh={144} sw={576} sh={432} frame={hit ? 0 : tick % 4} row={hit ? 2 : 0} scale={bossSize / 144} />
+                <Sprite src={`/assets/arena/enemy-${BOSS.id}-battle.png`} fw={144} fh={144} sw={144} sh={144} frame={0} row={0} scale={bossSize / 144} />
               </div>
               {menu && (
                 <span key={r} className={`qb-msg absolute -top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1 text-base font-semibold shadow-[0_6px_18px_-8px_rgba(0,0,0,0.6)] ${round.move === 'heavy' ? 'arena-telegraph' : ''}`} style={{ background: move.bg, borderColor: move.color, color: move.color }}>

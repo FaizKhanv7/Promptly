@@ -23,7 +23,7 @@ export const QUESTS: Quest[] = [
   {
     id: 'q-pals',
     title: 'Pet Pals',
-    blurb: 'Rescue a second pet by calming a weakened drifter.',
+    blurb: 'Rescue a second pet by beating a drifter that guards one.',
     progress: (s) => ({ done: s.pets.length >= 2, label: `${Math.min(s.pets.length, 2)} / 2 pets` }),
     reward: { credits: 40, xp: 15 },
   },

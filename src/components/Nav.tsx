@@ -38,6 +38,8 @@ export default function Nav() {
   const navRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [fits, setFits] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1280);
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -60,7 +62,46 @@ export default function Nav() {
   }, [fits]);
   // New visitors get each feature's info page first.
   const featureLink = useFeatureLink();
-  const links = NAV_LINKS.map((l) => ({ ...l, to: featureLink(l.to) }));
+  const links = NAV_LINKS.map((l) => ({ ...l, section: l.to, to: featureLink(l.to) }));
+
+  useEffect(() => setIsOpen(false), [location.pathname, location.hash]);
+
+  useEffect(() => {
+    if (!isOpen || fits) return;
+    const menu = menuRef.current;
+    if (!menu) return;
+    const opener = menuButtonRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const controls = () => Array.from(menu.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]',
+    )).filter((element) => element.getClientRects().length > 0);
+    controls()[0]?.focus();
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsOpen(false);
+      }
+      if (event.key !== 'Tab') return;
+      const elements = controls();
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && (document.activeElement === first || !menu.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !menu.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+      opener?.focus();
+    };
+  }, [isOpen, fits]);
 
   // Auto-hide navbar on tour page
   const isTourPage = location.pathname === '/tour';
@@ -70,7 +111,12 @@ export default function Nav() {
     }
   }, [isTourPage]);
 
-  const isActive = (to: string) => location.pathname === to || location.pathname.startsWith(`${to}/`);
+  const isActive = (to: string, section: string) => {
+    const destination = to.split('#')[0];
+    return location.pathname === section || location.pathname.startsWith(`${section}/`) ||
+      (destination !== '/' && location.pathname === destination) ||
+      (section === '/modules' && location.pathname === '/' && location.hash === '#modules');
+  };
 
   // Hide on scroll-down, reveal on scroll-up. Stays put near the top of the
   // page (and whenever the mobile menu is open) so it doesn't flicker.
@@ -105,6 +151,7 @@ export default function Nav() {
     <>
       <motion.nav
         ref={navRef}
+        aria-label="Main navigation"
         animate={{ y: hidden ? '-100%' : '0%' }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
         onFocusCapture={() => setHidden(false)}
@@ -119,6 +166,7 @@ export default function Nav() {
 
         <div
           ref={rowRef}
+          inert={!fits}
           aria-hidden={fits ? undefined : true}
           className={`flex w-max shrink-0 items-center gap-1 ${fits ? '' : 'invisible pointer-events-none absolute right-0 top-0 -z-10'}`}
         >
@@ -126,9 +174,9 @@ export default function Nav() {
             <Link
               key={link.to}
               to={link.to}
-              aria-current={isActive(link.to) ? 'page' : undefined}
+              aria-current={isActive(link.to, link.section) ? 'page' : undefined}
               className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[0.9375rem] font-medium transition-colors duration-200 2xl:px-3.5 ${
-                isActive(link.to)
+                isActive(link.to, link.section)
                   ? 'bg-[rgba(36,28,24,0.07)] text-ink'
                   : 'text-ink/80 hover:text-ink hover:bg-[rgba(36,28,24,0.05)]'
               }`}
@@ -156,10 +204,13 @@ export default function Nav() {
         </div>
 
         <button
+          ref={menuButtonRef}
+          type="button"
           className={`relative z-[60] h-10 w-10 items-center justify-center text-ink ${fits ? 'hidden' : 'flex'}`}
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label="Toggle menu"
           aria-expanded={isOpen}
+          aria-controls="mobile-navigation"
         >
           <AnimatePresence mode="wait" initial={false}>
             {isOpen ? (
@@ -191,7 +242,7 @@ export default function Nav() {
 
       <AnimatePresence>
         {isOpen && !fits && (
-          <div className="fixed inset-0 z-[55] overflow-y-auto bg-white">
+          <div ref={menuRef} id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigation menu" className="fixed inset-0 z-[55] overflow-y-auto bg-white">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -218,7 +269,7 @@ export default function Nav() {
                 >
                   <Link
                     to={link.to}
-                    aria-current={isActive(link.to) ? 'page' : undefined}
+                    aria-current={isActive(link.to, link.section) ? 'page' : undefined}
                     className="text-ink text-2xl font-light hover:text-brand-deep transition-colors"
                     onClick={() => setIsOpen(false)}
                   >

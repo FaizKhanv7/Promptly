@@ -5,8 +5,11 @@
 // corrupted network for bosses.
 
 import { useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { SPRITES_ON } from '../sprites/flag';
-import { BACKDROPS } from '../sprites/manifest';
+import { BACKDROPS, SPRITES } from '../sprites/manifest';
+import type { ArenaRegion } from '../world/region';
+import ArenaScene, { hasScene } from './ArenaScene';
 
 export type Mood = 'day' | 'dusk' | 'boss';
 
@@ -23,8 +26,51 @@ const PACKETS = [
   { top: '25%', w: 170, dur: 160, delay: -120, o: 0.6 },
 ];
 
-export default function BattleBackdrop({ mood }: { mood: Mood }) {
+/** The region arena, drawn at a whole-number scale so its pixels are all one size, centred and cropped to cover the screen. */
+function RegionArena({ region, scene, mood, onError }: { region: ArenaRegion; scene: { w: number; h: number }; mood: Mood; onError: () => void }) {
+  const def = SPRITES[`arena-${region}`];
+  const s = Math.max(1, Math.ceil(Math.max(scene.w / def.frameW, scene.h / def.frameH)));
+  const w = def.frameW * s;
+  const h = def.frameH * s;
+  return (
+    <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+      <img
+        src={def.src}
+        alt=""
+        draggable={false}
+        onError={onError}
+        className="absolute max-w-none"
+        style={{ imageRendering: 'pixelated', width: w, height: h, left: Math.round((scene.w - w) / 2), top: Math.round((scene.h - h) * 0.6) }}
+      />
+      {mood === 'boss' && <div className="absolute inset-0" style={{ background: 'linear-gradient(rgba(60,8,24,0.4), rgba(30,4,16,0.25))' }} />}
+      {mood === 'dusk' && <div className="absolute inset-0" style={{ background: 'rgba(255,170,90,0.12)' }} />}
+    </div>
+  );
+}
+
+/** The animated, layered arena. Scaled by a whole number to cover the screen, centred and cropped. */
+function SceneArena({ region, scene, mood }: { region: ArenaRegion; scene: { w: number; h: number }; mood: Mood }) {
+  const reduce = !!useReducedMotion();
+  const s = Math.max(1, Math.ceil(Math.max(scene.w / 256, scene.h / 144)));
+  const w = 256 * s;
+  const h = 144 * s;
+  return (
+    <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="absolute" style={{ left: Math.round((scene.w - w) / 2), top: Math.round((scene.h - h) * 0.6), width: w, height: h }}>
+        <ArenaScene region={region} scale={s} reduce={reduce} />
+      </div>
+      {mood === 'boss' && <div className="absolute inset-0" style={{ background: 'linear-gradient(rgba(60,8,24,0.4), rgba(30,4,16,0.25))' }} />}
+      {mood === 'dusk' && <div className="absolute inset-0" style={{ background: 'rgba(255,170,90,0.12)' }} />}
+    </div>
+  );
+}
+
+export default function BattleBackdrop({ mood, region, scene }: { mood: Mood; region?: ArenaRegion; scene?: { w: number; h: number } }) {
   const [broken, setBroken] = useState(false);
+  if (SPRITES_ON && region && scene && hasScene(region)) return <SceneArena region={region} scene={scene} mood={mood} />;
+  if (SPRITES_ON && !broken && region && scene && SPRITES[`arena-${region}`]) {
+    return <RegionArena region={region} scene={scene} mood={mood} onError={() => setBroken(true)} />;
+  }
   if (SPRITES_ON && !broken) {
     return (
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">

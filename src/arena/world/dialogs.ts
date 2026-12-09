@@ -74,7 +74,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
         : enemy.kind === 'miniboss'
           ? ` ${enemy.gimmick ?? ''}`
           : rescue && !owned
-            ? ` Weaken it, then Calm it to rescue ${rescue.name}.`
+            ? ` Beat it and it runs away, and ${rescue.name} joins you.`
             : '';
     const elite = canElite(enemy, save.cleared);
     const eliteNote = elite
@@ -178,7 +178,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
       {
         speaker: 'Pip',
         portrait: 'pip',
-        text: 'Weaken a drifter, then Calm it, and it can become your pet. Try the Murk Blob to the south-east. Three broken systems around the deck need fixing too. Good luck!',
+        text: 'Some drifters guard a pet. Beat one and it runs away, and the pet joins you. Try the Shard Hopper out on the Lumen Flats. Three broken systems around the deck need fixing too. Good luck!',
         onDone: ctx.markGuideMet,
       },
     ]);
