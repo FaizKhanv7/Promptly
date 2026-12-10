@@ -1,17 +1,17 @@
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import JudgeLauncher from './JudgeLauncher';
-import MonsterArt from '../arena/art/MonsterArt';
 import { useFeatureLink } from '../lib/infoPages';
 
 const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
   {
     title: 'Learn',
     links: [
-      { to: '/arena', label: 'Driftfall' },
       { to: '/modules', label: 'Modules' },
+      { to: '/tour', label: 'AI Tour' },
       { to: '/challenges', label: 'Challenges' },
       { to: '/pro/lab/neural-network', label: 'Neural network lab' },
+      { to: '/arena', label: 'Driftfall' },
     ],
   },
   {
@@ -37,62 +37,49 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
   },
 ];
 
-/** Drifters loitering on the grass at the very bottom of every page. */
-const PARADE = ['data-gremlin', 'static-sprite', 'bit-blob', 'gloom-moth', 'facet-beetle', 'crate-mimic', 'mossbound-sloth'];
-
 export default function Footer() {
   const featureLink = useFeatureLink();
   return (
-    <footer className="gfoot keep-white">
-      <div className="gfoot__body">
-        <div className="gfoot__grid">
-          <div>
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <img src="/edupip.png" alt="" className="h-10 w-10 object-contain" />
-              <span className="gfoot__brand">Promptly</span>
-            </Link>
-            <p className="mt-4 max-w-sm text-base leading-relaxed text-[rgba(255,244,220,0.82)]">
-              Free, hands-on AI literacy for high schoolers. Learn it in the modules, prove it in the Arena.
-            </p>
-            <a href="mailto:info@promptly-ai.org" className="gfoot__mail">
-              <Mail className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              info@promptly-ai.org
-            </a>
-          </div>
-
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-            {COLUMNS.map((col) => (
-              <div key={col.title}>
-                <p className="gfoot__title">{col.title}</p>
-                <ul className="mt-4 space-y-2.5">
-                  {col.links.map((link) => (
-                    <li key={link.label}>
-                      <Link to={featureLink(link.to)} className="gfoot__link">{link.label}</Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
+    <footer className="footer-fade relative z-10 px-6 pb-24 pt-24 md:pb-10 sm:px-10 md:px-14 lg:px-20">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <Link to="/" className="inline-flex items-center gap-2.5">
+            <img src="/edupip.png" alt="" className="h-9 w-9 object-contain" />
+            <span className="text-xl font-extrabold tracking-tight text-ink">Promptly</span>
+          </Link>
+          <p className="mt-4 max-w-sm text-base leading-relaxed text-[#4E4338]">
+            Free, hands-on AI literacy for high schoolers.
+          </p>
+          <a href="mailto:info@promptly-ai.org" className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-ink hover:text-brand-deep">
+            <Mail className="h-4 w-4 text-brand-deep" strokeWidth={1.75} aria-hidden="true" />
+            info@promptly-ai.org
+          </a>
         </div>
 
-        <div className="gfoot__judge">
-          <JudgeLauncher />
-        </div>
-      </div>
-
-      <div className="gfoot__ground" aria-hidden="true">
-        <div className="gfoot__parade">
-          {PARADE.map((id, i) => (
-            <span key={id} className="gfoot__drifter px" style={{ animationDelay: `${i * -0.7}s` }}>
-              <MonsterArt enemyId={id} variant="world" size={48} pixelScale={2} />
-            </span>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
+          {COLUMNS.map((col) => (
+            <div key={col.title}>
+              <p className="text-sm font-bold text-ink">{col.title}</p>
+              <ul className="mt-4 space-y-3">
+                {col.links.map((link) => (
+                  <li key={link.label}>
+                    <Link to={featureLink(link.to)} className="text-[15px] text-[#3A302A] hover:text-[#0F5230]">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </div>
+        </nav>
       </div>
-      <div className="gfoot__legal">
+
+      <div className="mx-auto mt-64 max-w-7xl">
+        <JudgeLauncher />
+      </div>
+      <div className="mx-auto mt-16 flex max-w-7xl flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/60">
         <p>© 2026 Promptly AI Learning</p>
-        <p>Every fact is sourced. See the <Link to="/reference" className="underline hover:text-[var(--lp-gold-l)]">Reference page</Link>.</p>
+        <p>Every fact is sourced. See the Reference page.</p>
       </div>
     </footer>
   );

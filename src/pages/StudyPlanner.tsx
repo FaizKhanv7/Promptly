@@ -25,7 +25,6 @@ import { loadLearner } from '../lib/useLearner';
 import { useStudyActivity } from '../lib/studyDays';
 import StudySkyline from '../components/StudySkyline';
 import { dateFormat } from '../lib/locale';
-import TrainerArt from '../arena/art/TrainerArt';
 
 const PLAN_KEY = 'promptly-study-plan-v1';
 const SESSIONS_KEY = 'promptly-planner-sessions-v1';
@@ -103,9 +102,9 @@ function downloadIcs(events: CalendarEventInput[]) {
 const fmtDay = dateFormat({ weekday: 'long', month: 'long', day: 'numeric' });
 const fmtDate = dateFormat({ weekday: 'short', month: 'short', day: 'numeric' });
 const fmtTime = dateFormat({ hour: 'numeric', minute: '2-digit' });
-// Carved-wood buttons from the game theme (landing.css).
-const DARK = 'keep-white lp-btn lp-btn--sm lp-btn--green gp-btn';
-const LIGHT = 'lp-btn lp-btn--sm lp-btn--paper gp-btn';
+const BTN = 'inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-40';
+const DARK = `keep-white ${BTN} bg-ink text-white hover:bg-[#3A302A]`;
+const LIGHT = `${BTN} border border-edge bg-white text-ink hover:border-[#1FB85A]`;
 
 /**
  * The study planner: a full calendar in Promptly. Add sessions on any day, or
@@ -306,28 +305,18 @@ export default function StudyPlanner() {
   const range = (start: Date, end: Date) => `${fmtTime.format(start)} – ${fmtTime.format(end)}`;
 
   return (
-    <section className="gp px-4 pb-24 pt-28 sm:px-8 md:px-12">
+    <section className="px-4 pb-20 pt-28 sm:px-8 md:px-12">
       <div className="mx-auto max-w-[1400px]">
         {/* Header: title and Google connection, then the year of study */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="lp-eyebrow">Study planner</p>
-            <h1 className="lp-display mt-3 text-[clamp(40px,6vw,72px)] text-[var(--lp-forest)]">Pick when you’ll study</h1>
-            <span className="lp-underline" style={{ maxWidth: 300 }} aria-hidden="true" />
+            <p className="marker text-sm font-bold text-ink">Study planner</p>
+            <h1 className="mt-3 text-3xl font-light leading-tight tracking-tight text-ink sm:text-4xl md:text-5xl">Pick when you’ll study</h1>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {nextSteps[0] && (
-              <Link to={stepPath(nextSteps[0])} className="gp-quest lp-plate">
-                <span className="gp-quest__hero px" aria-hidden="true"><TrainerArt variant="world" facing="right" size={54} pixelScale={2} /></span>
-                <span>
-                  <span className="lp-plate__title block text-[13px]">Next quest</span>
-                  <span className="block text-[15px] font-bold">{STEP_LABELS[nextSteps[0].step]} · {nextSteps[0].moduleTitle}</span>
-                </span>
-              </Link>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
             {googleSyncAvailable ? (
               connected ? (
-                <span className="gp-tag inline-flex items-center gap-2 px-3 py-1.5 text-sm font-bold">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#BBF7D2] bg-[#F0FDF5] px-3 py-1.5 text-sm font-medium text-brand-deep">
                   <CalendarCheck2 className="h-4 w-4" aria-hidden="true" /> Google Calendar connected
                   <button type="button" onClick={disconnectGoogle} className="text-xs text-ink-muted underline hover:text-ink">Disconnect</button>
                 </span>
@@ -340,14 +329,14 @@ export default function StudyPlanner() {
           </div>
         </div>
 
-        <StudySkyline data={studyActivity} className="gp-panel mt-8" />
+        <StudySkyline data={studyActivity} className="mt-6" />
 
         {message && (
-          <p role={message.tone === 'error' ? 'alert' : 'status'} className={`gp-msg mt-4 px-4 py-3 text-sm font-semibold ${message.tone === 'error' ? 'bg-[#FFF3F2] text-[#A12721]' : 'bg-[#F0FDF5] text-brand-deep'}`}>{message.text}</p>
+          <p role={message.tone === 'error' ? 'alert' : 'status'} className={`mt-4 rounded-2xl px-4 py-3 text-sm ${message.tone === 'error' ? 'bg-[#FFF3F2] text-[#A12721]' : 'bg-[#F0FDF5] text-brand-deep'}`}>{message.text}</p>
         )}
 
         {/* The calendar, with the selected day beside it */}
-        <div className="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <PlannerCalendar
             view={view}
             anchor={anchor}
@@ -360,13 +349,13 @@ export default function StudyPlanner() {
             onView={setView}
           />
 
-          <aside className="lp-card lp-card--nails p-5 sm:p-6 xl:sticky xl:top-24" aria-labelledby="planner-day">
-            <h2 id="planner-day" className="lp-display text-2xl text-[var(--lp-forest)]">{fmtDay.format(parseLocalDay(selected))}</h2>
+          <aside className="rounded-3xl border border-edge bg-white p-5 sm:p-6 xl:sticky xl:top-24" aria-labelledby="planner-day">
+            <h2 id="planner-day" className="text-lg font-semibold text-ink">{fmtDay.format(parseLocalDay(selected))}</h2>
             <p className="mt-0.5 text-sm text-ink-muted">{dayActivity ? `You completed ${dayActivity} ${dayActivity === 1 ? 'activity' : 'activities'}.` : pastDay ? 'No study recorded.' : selected === today() ? 'Nothing studied yet today.' : 'Coming up.'}</p>
 
             <ul className="mt-4 space-y-2">
               {daySaved.map((s) => (
-                <li key={s.id} className="gp-session p-3.5">
+                <li key={s.id} className="rounded-2xl bg-[#F0FDF5] p-3.5">
                   <p className="text-xs font-medium text-brand-deep">{range(new Date(s.start), savedEnd(s))}</p>
                   <p className="mt-0.5 font-semibold text-ink">{s.title.replace(/^Promptly: /, '')}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
@@ -383,7 +372,7 @@ export default function StudyPlanner() {
                 </li>
               ))}
               {daySuggestion && (
-                <li className="gp-session gp-session--suggested p-3.5">
+                <li className="rounded-2xl border border-dashed border-[#1FB85A] p-3.5">
                   <p className="text-xs font-medium text-brand-deep">Suggested · {range(daySuggestion.start, daySuggestion.end)}</p>
                   <p className="mt-0.5 font-semibold text-ink">{STEP_LABELS[daySuggestion.step]} · {daySuggestion.moduleTitle}</p>
                   <button type="button" disabled={Boolean(busy)} onClick={() => void add(fromSuggestion(daySuggestion))} className={`${DARK} mt-2.5`}>
@@ -391,12 +380,12 @@ export default function StudyPlanner() {
                   </button>
                 </li>
               )}
-              {!daySaved.length && !daySuggestion && <li className="gp-session gp-session--empty p-3.5 text-sm">No sessions on this day.</li>}
+              {!daySaved.length && !daySuggestion && <li className="rounded-2xl bg-surface-inset p-3.5 text-sm text-ink-body">No sessions on this day.</li>}
             </ul>
 
             {!pastDay && (
-              <form onSubmit={submit} className="gp-form mt-5 pt-5">
-                <p className="lp-display text-lg text-[var(--lp-ink)]">Add a study session</p>
+              <form onSubmit={submit} className="mt-5 border-t border-edge pt-5">
+                <p className="text-sm font-semibold text-ink">Add a study session</p>
                 <label className="mt-3 block text-xs font-medium text-ink-body">
                   What
                   <select value={what} onChange={(e) => setWhat(e.target.value)} className="mt-1 block w-full rounded-xl border border-edge bg-white px-3 py-2 text-sm text-ink">
@@ -437,19 +426,18 @@ export default function StudyPlanner() {
         </div>
 
         {/* Automatic plan */}
-        <p className="lp-eyebrow mt-16">Quest log</p>
-        <h2 id="plan" className="lp-display mt-2 scroll-mt-24 text-[clamp(30px,4vw,44px)] text-[var(--lp-forest)]">Automatic plan</h2>
+        <h2 id="plan" className="mt-14 scroll-mt-24 text-2xl font-semibold tracking-tight text-ink">Automatic plan</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-body">
           Choose when you like to study and Promptly suggests your next unfinished steps on those days, shown dashed on the calendar. Add them one at a time, or all at once.
         </p>
-        <div className="lp-card lp-card--nails mt-5 grid gap-5 p-5 sm:p-6 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
+        <div className="mt-5 grid gap-5 rounded-3xl border border-edge bg-white p-5 sm:p-6 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
           <fieldset>
             <legend className="text-sm font-semibold text-ink">Days</legend>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {DAYS.map((label, day) => {
                 const on = settings.days.includes(day);
                 return (
-                  <button key={label} type="button" aria-pressed={on} onClick={() => toggleDay(day)} className={`gp-day lp-chunk px-3 py-1.5 text-sm font-bold ${on ? 'keep-white is-on' : ''}`}>{label}</button>
+                  <button key={label} type="button" aria-pressed={on} onClick={() => toggleDay(day)} className={`rounded-full border px-3 py-1.5 text-sm font-medium ${on ? 'keep-white border-ink bg-ink text-white' : 'border-edge bg-white text-ink-soft hover:border-[#BBF7D2]'}`}>{label}</button>
                 );
               })}
             </div>
@@ -495,7 +483,7 @@ export default function StudyPlanner() {
           <ol className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {suggestions.slice(0, 9).map((s) => (
               <li key={stepPath(s)}>
-                <button type="button" onClick={() => { setSelected(localDay(s.start)); setAnchor(new Date(s.start)); }} className="gp-session gp-session--suggested gp-suggest flex w-full items-start gap-3 p-3.5 text-left">
+                <button type="button" onClick={() => { setSelected(localDay(s.start)); setAnchor(new Date(s.start)); }} className="flex w-full items-start gap-3 rounded-2xl border border-dashed border-[#BBF7D2] bg-white p-3.5 text-left hover:border-[#1FB85A]">
                   <span>
                     <span className="block text-sm font-semibold text-ink">{STEP_LABELS[s.step]} · {s.moduleTitle}</span>
                     <span className="block text-xs text-ink-muted">{fmtDate.format(s.start)}, {range(s.start, s.end)}</span>
@@ -506,7 +494,7 @@ export default function StudyPlanner() {
           </ol>
         )}
 
-        <details className="lp-card mt-12">
+        <details className="mt-12 rounded-2xl border border-edge bg-white">
           <summary className="cursor-pointer p-5 text-sm font-semibold text-ink">See your whole Google Calendar</summary>
           <div className="px-4 pb-4"><GoogleCalendarEmbed compact /></div>
         </details>

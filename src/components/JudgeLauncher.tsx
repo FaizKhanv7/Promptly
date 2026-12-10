@@ -16,17 +16,17 @@ export default function JudgeLauncher() {
   return (
     <section aria-labelledby="judge-launcher" className="keep-white flex flex-col items-start justify-between gap-8 text-white md:flex-row md:items-end">
       <div>
-        <h2 id="judge-launcher" className="lp-display text-4xl text-[var(--lp-gold)] sm:text-5xl">Judging Promptly for TSA?</h2>
-        <p className="mt-3 max-w-lg text-base leading-relaxed text-[rgba(255,244,220,0.8)]">
+        <h2 id="judge-launcher" className="text-3xl font-bold tracking-tight sm:text-4xl">Judging Promptly for TSA?</h2>
+        <p className="mt-3 max-w-lg text-base leading-relaxed text-white/75">
           Pip walks you through every requirement in {JUDGE_STOPS.length} stops. Nothing to sign in to.
         </p>
       </div>
       {guide.active ? (
-        <button type="button" onClick={() => updateGuide({ collapsed: false })} className="lp-btn lp-btn--paper flex-none">
+        <button type="button" onClick={() => updateGuide({ collapsed: false })} className="inline-flex flex-none items-center gap-2 rounded-2xl bg-white/10 px-6 py-3.5 text-base font-semibold ring-1 ring-white/25 hover:bg-white/15">
           Tour is open · stop {guide.step + 1} of {JUDGE_STOPS.length}
         </button>
       ) : (
-        <button type="button" onClick={start} className="lp-btn lp-btn--green flex-none">
+        <button type="button" onClick={start} className="inline-flex flex-none items-center gap-2 rounded-2xl bg-[#3EEA80] px-6 py-3.5 text-base font-semibold text-[#04140A] hover:bg-[#84F1AE]">
           Start the judge tour <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
