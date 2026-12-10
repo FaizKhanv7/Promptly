@@ -9,6 +9,7 @@ import { useArena } from '../ArenaContext';
 import { getSource } from '../../data/sources';
 import { TOPICS } from '../data/topics';
 import { pickQuestion } from '../lib/pick';
+import { useLearned } from '../useLearned';
 import { playSfx } from '../lib/sfx';
 import { PUZZLES, advance, blackoutCorrect, buildClaim, isSolved, litAnswers, type PuzzleId } from '../lib/puzzles';
 import type { HistoryEntry, Served } from '../lib/battle';
@@ -49,11 +50,12 @@ function Machine({ id, progress, steps }: { id: PuzzleId; progress: number; step
 
 export default function PuzzleRoom({ puzzleId, onClose }: { puzzleId: PuzzleId; onClose: () => void }) {
   const { save, finishPuzzle } = useArena();
+  const learned = useLearned();
   const def = PUZZLES[puzzleId];
   const asked = useRef<string[]>([]);
 
   const newRound = (progress: number): Round => {
-    const served = pickQuestion({ enemy: PUZZLE_ENEMY, difficulty: tierFor(progress, def.steps), stats: save.topicStats, avoid: new Set([...asked.current, ...save.recentQuestionIds]) });
+    const served = pickQuestion({ enemy: PUZZLE_ENEMY, difficulty: tierFor(progress, def.steps), stats: save.topicStats, avoid: new Set([...asked.current, ...save.recentQuestionIds]), learned });
     asked.current.push(served.q.id);
     return {
       served,

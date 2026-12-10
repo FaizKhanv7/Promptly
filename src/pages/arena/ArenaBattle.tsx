@@ -30,6 +30,7 @@ import { pickQuestion } from '../../arena/lib/pick';
 import { playSfx } from '../../arena/lib/sfx';
 import { toggleFullscreen } from '../../arena/lib/fullscreen';
 import { canElite, unlockHint } from '../../arena/lib/unlock';
+import { useLearned } from '../../arena/useLearned';
 import BattleBackdrop, { type Mood } from '../../arena/art/BattleBackdrop';
 import { savedRegion } from '../../arena/world/region';
 import { isFloater } from '../../arena/art/MonsterArt';
@@ -50,10 +51,11 @@ export default function ArenaBattle() {
   const [params] = useSearchParams();
   const { save } = useArena();
   const [attempt, setAttempt] = useState(0);
+  const learned = useLearned();
   const enemy = enemyId ? ENEMY_BY_ID[enemyId] : undefined;
   const elite = params.get('elite') === '1';
 
-  if (!enemy || save.pets.length === 0 || unlockHint(enemy, save.cleared)) return <Navigate to="/arena" replace />;
+  if (!enemy || save.pets.length === 0 || unlockHint(enemy, save.cleared, learned)) return <Navigate to="/arena" replace />;
   if (elite && !canElite(enemy, save.cleared)) return <Navigate to="/arena" replace />;
   return <Battle key={`${enemy.id}-${elite ? 'elite' : 'normal'}-${attempt}`} enemy={enemy} elite={elite} onRestart={() => setAttempt((a) => a + 1)} />;
 }
@@ -118,6 +120,7 @@ function HpBar({ value, max, label, kind, tall = false }: { value: number; max: 
 
 function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onRestart: () => void }) {
   const { save, activePet, trainer, finishBattle, toggleSound, toggleMusic } = useArena();
+  const learned = useLearned();
   const reduce = !!useReducedMotion();
 
   const [petSnap] = useState(activePet);
@@ -612,6 +615,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       difficulty: difficultyFor(intent, state),
       stats: save.topicStats,
       avoid: new Set([...state.asked, ...save.recentQuestionIds]),
+      learned,
     });
     playSfx('select', save.sound);
     dispatch({ type: 'ask', intent, served });

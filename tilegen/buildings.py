@@ -393,3 +393,125 @@ def lab():
     grass_fringe(sp, 6, 104, 125, seed=3)
     grass_fringe(sp, 104, 124, 116, seed=4, step=6)
     return sp
+
+
+def _bookshelf_window(sp, x, y, w, h, seed=0):
+    """Tall arched window you can see shelves of books through: dark shelving, rows of coloured
+    spines with lit tops, a glint of glass across the front."""
+    rng = np.random.default_rng(seed)
+    fr = P["wood_dark"]
+    yy, xx = np.mgrid[0:sp.h, 0:sp.w]
+    arch = ell_m(sp.w, sp.h, x + w / 2, y + w / 2, w / 2 + 2, w / 2 + 2) & (yy < y + w / 2)
+    box = rect_m(sp.w, sp.h, x - 2, y + w // 2, x + w + 2, y + h + 2)
+    sp.fill(arch | box, fr[1])
+    inner_arch = ell_m(sp.w, sp.h, x + w / 2, y + w / 2, w / 2, w / 2) & (yy < y + w / 2)
+    inner = inner_arch | rect_m(sp.w, sp.h, x, y + w // 2, x + w, y + h)
+    sp.fill(inner, fr[0])
+    spines = [P["red"], P["gold"], P["teal"], P["plum"], P["crystal_blue"], P["orange"], P["cream"]]
+    shelf_h = 7
+    for sy in range(y + w // 2 - 2, y + h - 2, shelf_h):
+        cx = x
+        while cx < x + w:
+            bw = int(rng.integers(1, 3))
+            bh = int(rng.integers(4, 6))
+            ramp = spines[int(rng.integers(0, len(spines)))]
+            m = inner & rect_m(sp.w, sp.h, cx, sy + shelf_h - 1 - bh, cx + bw, sy + shelf_h - 1)
+            sp.fill(m, ramp[3])
+            sp.fill(m & (yy == sy + shelf_h - 1 - bh), ramp[4])
+            cx += bw + (1 if rng.random() < 0.25 else 0)
+        sp.fill(inner & rect_m(sp.w, sp.h, x, sy + shelf_h - 1, x + w, sy + shelf_h), fr[2])
+    d = (xx - x) + (yy - y)
+    blend(sp, inner & (d >= 6) & (d < 9), (230, 250, 255), 0.35)                    # glass glint
+    blend(sp, inner & (d >= 13) & (d < 14), (230, 250, 255), 0.30)
+    sp.fill(inner & (np.abs(xx - (x + w / 2 - 0.5)) < 0.6), fr[2])                 # mullion
+    sill = rect_m(sp.w, sp.h, x - 3, y + h + 2, x + w + 3, y + h + 4)
+    sp.fill(sill, P["stone"][4])
+    sp.fill(rect_m(sp.w, sp.h, x - 3, y + h + 3, x + w + 3, y + h + 4), P["stone"][2])
+
+
+def library():
+    """The Library on Waystation Deck: grey stone walls, a steep slate-teal roof with a round
+    dormer window, two tall windows full of books, a wooden door under a hanging open-book sign."""
+    from .engine import make_ramp
+    W, H = 140, 150
+    sp = Sprite(W, H)
+    ro = make_ramp("#3f8a80", n=6, dark=0.52)
+    st, wd = P["stone"], P["wood_dark"]
+    yy, xx = np.mgrid[0:H, 0:W]
+    ground_shadow_poly(sp, [(8, 139), (103, 140), (124, 130), (30, 128)], steps=8, dx=1.9, dy=1.0, alpha=128)
+
+    # ---- right wall: stone, one narrow book window
+    u, t, side = quad_uv(sp, (100, 92), (122, 82), (100, 130))
+    v = t * 38
+    stone_quad(sp, (100, 92), (122, 82), (100, 130), st, rows=7, cols=5, dark=1)
+    sp.fill(side & (u > 0.93), st[1])
+    pane = side & (u > 0.32) & (u < 0.68) & (v > 9) & (v < 27)
+    sp.fill(side & (u > 0.26) & (u < 0.74) & (v > 7) & (v < 29), wd[1])
+    sp.paint(pane, np.where((v.astype(int) // 5) % 2 == 0, 2, 1), P["plum"])
+    sp.fill(pane & ((v.astype(int) % 5) == 4), wd[2])
+
+    # ---- front wall: coursed stone with a carved frieze and quoins
+    stone_course(sp, 12, 92, 100, 130, ramp=st, seed=7)
+    frieze = rect_m(W, H, 12, 92, 100, 98)
+    sp.fill(frieze, P["cream"][3]); sp.bevel(frieze, P["cream"][4], P["cream"][1])
+    for k in range(14, 100, 6):
+        sp.fill(rect_m(W, H, k, 96, k + 3, 97), P["cream"][1])                      # dentils
+    for qx in (12, 96):
+        for qy in range(98, 130, 8):
+            q = rect_m(W, H, qx, qy, qx + 4, qy + 4)
+            sp.fill(q, st[4]); sp.bevel(q, st[5], st[2])
+    stone_course(sp, 10, 129, 102, 139, ramp=P["stone_warm"], seed=9)
+
+    # ---- the roof: steep front slope, right hip, ridge, eaves
+    front = poly_m(W, H, [(30, 34), (84, 34), (110, 92), (2, 92)])
+    shingles(sp, front, ro, 34, rowh=4, sw=6, seed=3, lit=(2, 110))
+    sp.fill(rect_m(W, H, 30, 33, 85, 36), ro[5])
+    roof_tri(sp, [(84, 34), (110, 92), (132, 82)], (110, 92), (132, 82), ro, base=1, seed=6)
+    sp.fill(line_m(W, H, [(84, 34), (110, 92)], 1), (200, 245, 230))
+    sp.fill(poly_m(W, H, [(2, 92), (110, 92), (110, 95), (2, 95)]), ro[1])
+    sp.fill(poly_m(W, H, [(110, 92), (132, 82), (132, 85), (110, 95)]), ro[0])
+    gutter(sp, 3, 109, 95)
+    sp.fill(line_m(W, H, [(110, 95), (132, 85)], 1), P["metal"][2])
+
+    # round dormer window on the front slope, with a little gable over it
+    dorm = rect_m(W, H, 46, 52, 68, 74)
+    sp.fill(dorm, st[3]); sp.bevel(dorm, st[5], st[1])
+    gable = poly_m(W, H, [(42, 54), (57, 42), (72, 54)])
+    sp.fill(gable, ro[2]); sp.fill(line_m(W, H, [(42, 54), (57, 42)], 1), ro[5]); sp.fill(line_m(W, H, [(57, 42), (72, 54)], 1), ro[1])
+    ring = ell_m(W, H, 57, 63, 8, 8)
+    sp.fill(ring, wd[1])
+    glass = ell_m(W, H, 57, 63, 6, 6)
+    sp.fill(glass, (255, 214, 130))                                                  # warm lamplight inside
+    sp.fill(glass & (xx < 57) & (yy < 63), (255, 236, 190))
+    sp.fill(glass & (np.abs(xx - 57) < 0.6), wd[2]); sp.fill(glass & (np.abs(yy - 63) < 0.6), wd[2])
+    # a weathervane quill on the ridge
+    sp.fill(line_m(W, H, [(57, 33), (57, 18)], 1), P["metal"][4])
+    sp.fill(poly_m(W, H, [(57, 18), (66, 13), (63, 19)]), P["cream"][4])
+    sp.fill(line_m(W, H, [(57, 19), (65, 14)], 1), P["cream"][2])
+
+    # ---- windows full of books, the door, the sign, lamps
+    _bookshelf_window(sp, 22, 101, 16, 22, seed=11)
+    _bookshelf_window(sp, 74, 101, 16, 22, seed=12)
+    door(sp, 49, 108, 14, 21, ramp=P["wood"])
+    steps(sp, 45, 67, 130, 2)
+    # hanging sign: an open book
+    sp.fill(line_m(W, H, [(50, 98), (50, 101)], 1), P["metal_dark"][3]); sp.fill(line_m(W, H, [(62, 98), (62, 101)], 1), P["metal_dark"][3])
+    board = rect_m(W, H, 46, 100, 67, 107)
+    sp.fill(board, wd[2]); sp.bevel(board, wd[4], wd[0])
+    for px0, tone in ((48, 4), (57, 3)):
+        sp.fill(rect_m(W, H, px0, 101, px0 + 8, 106), P["cream"][tone])
+    sp.fill(rect_m(W, H, 56, 101, 57, 106), P["red"][2])
+    for ly in (102, 104):
+        sp.fill(rect_m(W, H, 49, ly, 55, ly + 1), P["cream"][1]); sp.fill(rect_m(W, H, 58, ly, 64, ly + 1), P["cream"][1])
+    wall_lamp(sp, 42, 112); wall_lamp(sp, 70, 112)
+
+    # ---- shadows, volume, outline, grass at the foot
+    shadow_band(sp, 12, 101, 95, 108, top=0.5)
+    blend(sp, side & (v < 6), SHADOW_RGB, 0.55)
+    blend(sp, side & (u < 0.09), SHADOW_RGB, 0.3)
+    shadow_band(sp, 12, 101, 126, 140, top=0.35)
+    volume_pass(sp, sx=0.18, sy=0.26)
+    sp.outline(0.30)
+    grass_fringe(sp, 6, 104, 139, seed=5)
+    grass_fringe(sp, 104, 124, 130, seed=6, step=6)
+    return sp

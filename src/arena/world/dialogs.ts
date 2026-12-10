@@ -10,6 +10,7 @@ import { canElite, unlockHint } from '../lib/unlock';
 import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import { TIPS } from '../data/tips';
 import type { WorldEntity } from './map';
+import { studiedModules, type Learned } from '../lib/knowledge';
 
 export type Portrait = 'pip' | 'vendor' | 'tipbot' | 'sign' | 'chest' | 'gate' | 'enemy' | 'pad';
 
@@ -37,10 +38,15 @@ type DialogCtx = {
   startMission: (terminalId: string) => void;
   startPuzzle: (id: PuzzleId) => void;
   missionDoneToday: (terminalId: string) => boolean;
+  /** What the player has studied: drifters only ask about that, and need enough INT to fight. */
+  learned: Learned;
+  openLibrary: () => void;
 };
 
 // Each tip bot walks through the tips in order, one per conversation.
 const tipCursor: Record<number, number> = {};
+
+const listOf = (items: string[]) => (items.length <= 2 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
 const chain = (nodes: Omit<DialogNode, 'next'>[]): DialogNode => {
   let head: DialogNode | undefined;
@@ -70,12 +76,33 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
     const owned = rescue ? save.pets.some((p) => p.speciesId === rescue.id) : true;
     const extra =
       enemy.kind === 'boss'
-        ? ' This one is a boss. It gets tougher below half health.'
+        ? ' This one is a boss. It gets even tougher below half health.'
         : enemy.kind === 'miniboss'
           ? ` ${enemy.gimmick ?? ''}`
           : rescue && !owned
             ? ` Beat it and it runs away, and ${rescue.name} joins you.`
             : '';
+    const lock = unlockHint(enemy, save.cleared, ctx.learned);
+    if (lock) {
+      const studyLock = lock.includes('Library');
+      return {
+        speaker: enemy.name,
+        portrait: 'enemy',
+        enemyId: enemy.id,
+        text: `${enemy.tagline} It won’t fight you yet. ${lock}.`,
+        choices: [
+          ...(studyLock ? [{ label: 'Go to the Library', run: () => ctx.openLibrary() }] : []),
+          { label: 'Not yet', run: () => null },
+        ],
+      };
+    }
+    const studied = studiedModules(ctx.learned);
+    const smart =
+      studied.length === 0
+        ? ''
+        : enemy.kind === 'regular'
+          ? ` It only asks about what you’ve studied: ${listOf(studied)}.`
+          : ` It asks the hardest questions from what you’ve studied: ${listOf(studied)}.`;
     const elite = canElite(enemy, save.cleared);
     const eliteNote = elite
       ? ` Since the Warden fell, it can come back as an Elite: tougher, harder questions, ×${ELITE.credits} credits.${save.elitesCleared.includes(enemy.id) ? ' (Elite beaten.)' : ''}`
@@ -84,7 +111,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
       speaker: enemy.name,
       portrait: 'enemy',
       enemyId: enemy.id,
-      text: `${enemy.tagline}${extra}${cleared ? ' (You’ve beaten it before.)' : ''}${eliteNote}`,
+      text: `${enemy.tagline}${extra}${smart}${cleared ? ' (You’ve beaten it before.)' : ''}${eliteNote}`,
       choices: [
         { label: cleared ? 'Fight again' : 'Battle!', run: () => ctx.fight(enemy.id) },
         ...(elite ? [{ label: 'Fight the Elite', run: () => ctx.fight(enemy.id, true) }] : []),
@@ -118,6 +145,18 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
       text: solved ? `${def.solved} You can still run it again for practice.` : def.blurb,
       choices: [
         { label: solved ? 'Practice' : 'Fix it', run: () => ctx.startPuzzle(entity.id) },
+        { label: 'Not now', run: () => null },
+      ],
+    };
+  }
+
+  if (entity.type === 'library') {
+    return {
+      speaker: 'The Library',
+      portrait: 'sign',
+      text: 'Books on the shelves, computers on the desks, and Pip inside to help you study.',
+      choices: [
+        { label: 'Go in', run: () => ctx.openLibrary() },
         { label: 'Not now', run: () => null },
       ],
     };
@@ -175,6 +214,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
       { speaker: 'Pip', portrait: 'pip', text: 'You made it through! I’m Pip, your guide. This is Waystation Deck, the last safe spot in the Shattered Reach. Everything you learn in the course powers your abilities here.' },
       { speaker: 'Pip', portrait: 'pip', text: 'The Fracture tore this dimension apart and scattered the four Power Cores. Corrupted creatures, the drifters, now roam the Reach.' },
       { speaker: 'Pip', portrait: 'pip', text: 'Click a drifter to fight it. Pick an ability and answer to charge it. Right answers hit hard, and wrong ones fizzle out.' },
+      { speaker: 'Pip', portrait: 'pip', text: 'Drifters are smart: they only ask about what you’ve studied. Read a module’s book in the Library, just up the path, and they can ask about it. Its computer has the video and flashcards, which bring harder questions and term rounds. Small drifters go easy on you. Bosses don’t.' },
       {
         speaker: 'Pip',
         portrait: 'pip',
@@ -214,5 +254,9 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
     text: next
       ? `Next up: “${next.title}.” ${next.blurb} Check your quest log any time.`
       : 'You’ve finished every quest in the Reach. More dimensions are on the way. Keep your Power Cores safe!',
+    choices: [
+      { label: 'Study with me in the Library', run: () => ctx.openLibrary() },
+      { label: 'Thanks, Pip', run: () => null },
+    ],
   };
 }
