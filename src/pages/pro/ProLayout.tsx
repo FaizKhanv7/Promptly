@@ -50,6 +50,7 @@ export default function ProLayout() {
     { to: '/pro', label: t('nav.home'), end: true },
     { to: featureLink('/pro/modules'), label: t('nav.modules'), end: true },
     { to: featureLink('/pro/lab'), label: t('nav.lab'), end: false },
+    { to: featureLink('/tour'), label: t('nav.tour'), end: true },
     { to: featureLink('/teacher'), label: t('nav.teachers'), end: true },
   ];
 

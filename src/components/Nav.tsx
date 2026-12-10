@@ -10,9 +10,7 @@ import type { TranslationKey } from '../lib/i18n';
 import { useFeatureLink } from '../lib/infoPages';
 
 const NAV_LINKS: { key: TranslationKey; to: string }[] = [
-  { key: 'nav.modules', to: '/modules' },
   { key: 'nav.arena', to: '/arena' },
-  { key: 'nav.tour', to: '/tour' },
   { key: 'nav.calendar', to: '/calendar' },
   { key: 'nav.teachers', to: '/teacher' },
 ];
@@ -114,8 +112,7 @@ export default function Nav() {
   const isActive = (to: string, section: string) => {
     const destination = to.split('#')[0];
     return location.pathname === section || location.pathname.startsWith(`${section}/`) ||
-      (destination !== '/' && location.pathname === destination) ||
-      (section === '/modules' && location.pathname === '/' && location.hash === '#modules');
+      (destination !== '/' && location.pathname === destination);
   };
 
   // Hide on scroll-down, reveal on scroll-up. Stays put near the top of the
@@ -155,13 +152,13 @@ export default function Nav() {
         animate={{ y: hidden ? '-100%' : '0%' }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
         onFocusCapture={() => setHidden(false)}
-        className={`fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 sm:px-8 md:px-12 transition-[background-color,padding,box-shadow] duration-300 ${
-          atTop && !isOpen ? 'py-6 bg-transparent' : 'py-4 bg-[#F4F2EC]/90 backdrop-blur-md shadow-[0_1px_0_rgba(36,28,24,0.08)]'
+        className={`gnav fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 sm:px-8 xl:px-12 transition-[padding] duration-300 ${
+          atTop && !isOpen ? 'py-5 bg-transparent' : 'gnav--solid py-3'
         }`}
       >
-        <Link ref={logoRef} to="/" className="flex shrink-0 items-center gap-2.5 text-ink text-xl group">
-          <img src="/edupip.png" alt="" className="w-9 h-9 rounded-lg object-contain" />
-          <span translate="no" className="font-extrabold tracking-tight text-ink">Promptly</span>
+        <Link ref={logoRef} to="/" className="flex shrink-0 items-center gap-2.5 group">
+          <img src="/edupip.png" alt="" className="w-10 h-10 object-contain transition-transform group-hover:-translate-y-0.5" />
+          <span translate="no" className="gnav__brand">Promptly</span>
         </Link>
 
         <div
@@ -175,11 +172,7 @@ export default function Nav() {
               key={link.to}
               to={link.to}
               aria-current={isActive(link.to, link.section) ? 'page' : undefined}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[0.9375rem] font-medium transition-colors duration-200 2xl:px-3.5 ${
-                isActive(link.to, link.section)
-                  ? 'bg-[rgba(36,28,24,0.07)] text-ink'
-                  : 'text-ink/80 hover:text-ink hover:bg-[rgba(36,28,24,0.05)]'
-              }`}
+              className="gnav__link"
             >
               {t(link.key)}
             </Link>
@@ -188,7 +181,7 @@ export default function Nav() {
           <button
             type="button"
             onClick={openJudgeTour}
-            className="ml-1 inline-flex h-10 items-center whitespace-nowrap rounded-xl border-[1.5px] border-ink px-4 text-[0.9375rem] font-semibold text-ink transition-colors hover:bg-[rgba(36,28,24,0.05)]"
+            className="lp-btn lp-btn--sm lp-btn--paper ml-2"
           >
             Judge tour
           </button>
@@ -197,7 +190,7 @@ export default function Nav() {
           </div>
           <Link
             to="/dashboard"
-            className="bg-[#241814] text-white text-[0.9375rem] font-semibold px-5 py-2 rounded-xl hover:bg-[#3D2C24] transition-colors ml-2"
+            className="lp-btn lp-btn--sm ml-2"
           >
             {t('nav.dashboard')}
           </Link>
@@ -242,12 +235,12 @@ export default function Nav() {
 
       <AnimatePresence>
         {isOpen && !fits && (
-          <div ref={menuRef} id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigation menu" className="fixed inset-0 z-[55] overflow-y-auto bg-white">
+          <div ref={menuRef} id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigation menu" className="gnav-menu fixed inset-0 z-[55] overflow-y-auto">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-[#FFFFFF]/98 backdrop-blur-2xl"
+              className="gnav-menu absolute inset-0"
             />
 
             <button
@@ -270,7 +263,7 @@ export default function Nav() {
                   <Link
                     to={link.to}
                     aria-current={isActive(link.to, link.section) ? 'page' : undefined}
-                    className="text-ink text-2xl font-light hover:text-brand-deep transition-colors"
+                    className="gnav-menu__link"
                     onClick={() => setIsOpen(false)}
                   >
                     {t(link.key)}
@@ -286,7 +279,7 @@ export default function Nav() {
                 <Link
                   to="/dashboard"
                   onClick={() => setIsOpen(false)}
-                  className="inline-block bg-[#241814] text-[#FFFFFF] text-lg font-semibold px-8 py-3 rounded-2xl mt-4"
+                  className="lp-btn mt-4"
                 >
                   {t('nav.dashboard')}
                 </Link>
@@ -309,7 +302,7 @@ export default function Nav() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
                 transition={{ delay: 0.5 }}
-                className="inline-flex min-h-12 items-center rounded-2xl border-[1.5px] border-ink px-6 text-lg font-semibold text-ink hover:bg-[rgba(36,28,24,0.05)]"
+                className="lp-btn lp-btn--paper"
               >
                 Judge tour
               </motion.button>

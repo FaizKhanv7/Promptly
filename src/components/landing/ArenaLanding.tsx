@@ -3,14 +3,13 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Plus } from 'lucide-react';
 import Sprite from '../../arena/sprites/Sprite';
 import MonsterArt from '../../arena/art/MonsterArt';
-import { SPRITES } from '../../arena/sprites/manifest';
-import type { ArenaRegion } from '../../arena/world/region';
 import { ENEMIES, SPELLS } from '../../arena/data/enemies';
 import { QUESTIONS } from '../../arena/data/questions';
 import { ROLE_INFO, SPECIES_BY_ID, STARTER_IDS } from '../../arena/data/pets';
 import { MODULES } from '../../data/modules';
 import BattleDemo from './BattleDemo';
 import WorldScene from './WorldScene';
+import BestiaryBook from './BestiaryBook';
 import './landing.css';
 
 const SHORT: Record<string, string> = {
@@ -41,48 +40,6 @@ function Head({ eyebrow, title, text, center = false, gold = false }: { eyebrow:
       <span className={`lp-underline ${gold ? 'lp-underline--gold' : ''}`} style={{ maxWidth: center ? 260 : 320 }} aria-hidden="true" />
       {text && <p>{text}</p>}
     </div>
-  );
-}
-
-// A drifter weak to each module, then the Reach's mini-boss and bosses, each on the painted arena it suits.
-const BEASTS: [string, ArenaRegion][] = [
-  ['data-gremlin', 'waystation_deck'], ['static-sprite', 'lumen_flats'], ['facet-beetle', 'shardwood'], ['slag-crawler', 'ember_reach'],
-  ['gloom-moth', 'shardwood'], ['bit-blob', 'frostspire'], ['crate-mimic', 'waystation_deck'], ['mossbound-sloth', 'lumen_flats'],
-  ['token-thief', 'ember_reach'], ['jargon-jester', 'the_breach'], ['iron-golem', 'the_undercity'], ['mirror-hydra', 'the_sanctum'],
-];
-type Foe = (typeof ENEMIES)[number];
-const SHOWN = BEASTS.map(([id, region]) => ({ e: ENEMIES.find((x) => x.id === id), region })).filter((b): b is { e: Foe; region: ArenaRegion } => !!b.e);
-
-function Bestiary() {
-  const [hover, setHover] = useState<string | null>(null);
-  return (
-    <>
-    <div className="lp-beasts">
-      {SHOWN.map(({ e, region }) => (
-        <article
-          key={e.id}
-          className={`lp-beast lp-card lp-card--nails ${e.kind !== 'regular' ? 'lp-beast--boss' : ''}`}
-          onPointerEnter={() => setHover(e.id)}
-          onPointerLeave={() => setHover(null)}
-        >
-          <div className="lp-beast__art px" style={{ backgroundImage: `url(${SPRITES[`arena-${region}-scene`]?.src ?? '/assets/arena/backdrop-day.png'})` }} aria-hidden="true">
-            <MonsterArt enemyId={e.id} size={e.kind === 'regular' ? 128 : 144} pixelScale={1} attacking={hover === e.id} />
-          </div>
-          <div className="lp-beast__body">
-            <h3 className="lp-beast__name">{e.name}</h3>
-            <p className="lp-beast__tag">{e.tagline}</p>
-            <div className="lp-beast__meta">
-              {e.kind === 'boss' && <span className="lp-badge lp-badge--boss">Boss</span>}
-              {e.kind === 'miniboss' && <span className="lp-badge lp-badge--mini">Mini-boss</span>}
-              <span className="lp-badge">HP {e.hp}</span>
-              <span className="lp-badge">{e.id === 'jargon-jester' ? 'Vocabulary duel' : `Weak to ${SHORT[e.weakness] ?? e.weakness}`}</span>
-            </div>
-          </div>
-        </article>
-      ))}
-    </div>
-    <p className="lp-beasts__more">+ {ENEMIES.length - SHOWN.length} more drifters out in the Reach</p>
-    </>
   );
 }
 
@@ -234,7 +191,7 @@ export default function ArenaLanding() {
       <section className="lp-section" style={{ paddingTop: 24 }}>
         <div className="lp-wrap">
           <Head eyebrow="Bestiary" title="Meet the Driftlings" text="Creatures twisted by the Fracture. Each one is weak to a different module, so what you study decides how hard you hit." />
-          <Bestiary />
+          <BestiaryBook />
         </div>
       </section>
 

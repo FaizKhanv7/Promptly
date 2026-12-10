@@ -739,7 +739,7 @@ export default function AiTour() {
           >
             {quietMotion ? "Full motion" : "Gentler motion"}
           </button>
-          <Link to="/modules" className="cinema-exit">
+          <Link to="/pro" className="cinema-exit">
             Exit <span aria-hidden="true">↗</span>
           </Link>
         </div>
