@@ -1,0 +1,24 @@
+Tool: built-in image_gen (image edit)
+Edit base: art-src/hero/wayfarer-bald-walk.png (934 x 1685)
+Outfit reference: art-src/hero/driftfall-outfit-lineup.png
+Output: art-src/hero/frostcloak-bald-walk.png
+Dimensions: 933 x 1685
+Layout: down / up / right, 4 walking frames each
+
+Validation: the generated art visually follows the base sheet, with bald grey heads, corresponding walk poses and the selected outfit. The generator did not preserve exact RGB head pixels or exact dimensions across all outputs. These source sheets require deterministic registration and palette cleanup for pixel-identical drop-in use; they are not validated runtime atlases.
+
+Prompt:
+Use case: precise-object-edit / pixel-art costume replacement.
+Image 1 is the EDIT TARGET: the bald Wayfarer walking sheet. Image 2 is ONLY the outfit-design reference. Produce ONE edited walking sheet, NOT a lineup and NOT a new layout.
+
+LOCK THE BASE SHEET: Keep Image 1's entire canvas and exact 3-row x 4-column layout, all twelve character frame positions, all twelve silhouettes of the BALD LIGHT-GREY HEADS, every face/ear/eye/scalp pixel, hand placement, head scale, limb poses, foot locations, stride phase, facing direction and pixel size UNCHANGED. Treat heads, exposed skin and the background as locked regions. Do not redraw, move, resize, rotate or restyle the heads. Preserve the pixel grid, coarse square pixel clusters, dark-purple outline weight and stepped 16-bit shading. Keep the same source aspect ratio and dimensions (934 x 1685 pixels). Do not widen, crop, add margins or reposition anything. Clothing may change around the fixed anatomy, but do not change frame alignment or walking stance.
+
+Row 1 remains four DOWN/front-facing walk frames, Row 2 remains four UP/back-facing walk frames, Row 3 remains four RIGHT-facing walk frames. Keep the exact existing walk phases for each column. Bald means absolutely no hair, no spikes, no sideburns, no hat, no hood covering the head and no head accessories in any frame. Skin remains clean neutral light-grey with dark-purple facial features/outlines. The back of the head is smooth neutral light-grey, not hair.
+
+Change ONLY the clothing, belt, boots, outfit accessories and staff to the requested outfit below. Staff shape can change to match the theme while keeping the original grip position, held hand, orientation and occupied frame region. Use Image 2's requested outfit faithfully in every frame, including coherent rear and side views. No unrelated embellishments.
+
+Background remains solid flat pure BLACK #000000. No ground shadows, glow halos, platforms, text, labels, numbers, grid lines or floating effects. Crisp pixel edges, no blur, no smooth gradients, no painterly shading, no antialiasing. One source-based edited 3x4 walk sheet.
+
+OUTFIT REPLACEMENT:
+Use the FOURTH outfit from Image 2: FROSTCLOAK. Icy cyan-and-white winter cloak with pale white fur-trimmed collar, cuffs and hem, deep navy-blue underlayers, silver waist fastenings, and dark blue winter boots. Replace the cyan lantern staff with a dark icy shaft and angular cyan/white FROST crystal staff tip. Fur collar stays BELOW the exact unchanged bald head; no fur hood, no hat. Keep fur texture as restrained crisp stepped pixels. No teal-and-brass Wayfarer outfit or wooden lantern.
+

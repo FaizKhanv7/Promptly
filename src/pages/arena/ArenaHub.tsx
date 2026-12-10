@@ -5,6 +5,7 @@ import { ENEMIES } from '../../arena/data/enemies';
 import { ROLE_INFO, SPECIES_BY_ID, STARTER_IDS, petDisplayName, stageOf, xpForLevel, MAX_PET_LEVEL } from '../../arena/data/pets';
 import { TOPICS, ZONES } from '../../arena/data/topics';
 import { canElite, unlockHint } from '../../arena/lib/unlock';
+import { useLearned } from '../../arena/useLearned';
 import PetArt from '../../arena/art/PetArt';
 import MonsterArt from '../../arena/art/MonsterArt';
 import TrainerArt from '../../arena/art/TrainerArt';
@@ -59,6 +60,7 @@ function jumpTo(id: string) {
 /** A numbered table of contents for the List tab: every fight with its status, plus the other sections. */
 function ListIndex({ basics }: { basics: typeof ENEMIES }) {
   const { save } = useArena();
+  const learned = useLearned();
   const clearedCount = basics.filter((e) => save.cleared.includes(e.id)).length;
   const sections: { id: string; label: string }[] = [
     { id: 'zone-basics', label: 'Drifters' },
@@ -86,7 +88,7 @@ function ListIndex({ basics }: { basics: typeof ENEMIES }) {
       </div>
       <ol aria-labelledby="arena-index" className="mt-4 grid gap-x-6 gap-y-1 sm:grid-cols-2">
         {basics.map((enemy, i) => {
-          const locked = unlockHint(enemy, save.cleared);
+          const locked = unlockHint(enemy, save.cleared, learned);
           const cleared = save.cleared.includes(enemy.id);
           return (
             <li key={enemy.id}>
@@ -129,6 +131,7 @@ function ListIndex({ basics }: { basics: typeof ENEMIES }) {
 
 export function ListView() {
   const { save, trainer, activePet } = useArena();
+  const learned = useLearned();
 
   const species = activePet ? SPECIES_BY_ID[activePet.speciesId] : null;
   const basics = ENEMIES.filter((e) => e.zone === 'basics');
@@ -203,7 +206,7 @@ export function ListView() {
 
         <ul className="grid gap-4 sm:grid-cols-2">
           {basics.map((enemy) => {
-            const locked = unlockHint(enemy, save.cleared);
+            const locked = unlockHint(enemy, save.cleared, learned);
             const cleared = save.cleared.includes(enemy.id);
             const rescue = enemy.rescueSpeciesId ? SPECIES_BY_ID[enemy.rescueSpeciesId] : null;
             const rescueOwned = rescue ? save.pets.some((p) => p.speciesId === rescue.id) : false;

@@ -163,15 +163,22 @@ const BRACE = 0.7;
 const PHASE_ATTACK: Record<1 | 2 | 3, number> = { 1: 1, 2: 1.25, 3: 1.5 };
 const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'medium', 'hard'];
 
-/** Bosses ask one tier harder once they pass half health, and Elites always do. */
+/**
+ * Mobs are meant to be easy: a regular drifter never asks a hard question (unless it's an Elite).
+ * Bosses are meant to be hard: they ask one tier harder from the start and two below half health.
+ * The mini-boss asks one tier harder below half health, and Elites always do.
+ */
 export function difficultyFor(intent: Intent, state: BattleState): Difficulty {
   const base: Difficulty =
     intent.kind === 'spell'
       ? (SPELLS.find((s) => s.id === intent.spell)?.difficulty ?? 'easy')
       : 'easy';
   if (intent.kind !== 'spell') return base;
-  const harder = (state.cfg.elite ? 1 : 0) + (state.cfg.enemy.kind === 'boss' && phaseOf(state) >= 2 ? 1 : 0);
-  return DIFFICULTY_ORDER[Math.min(DIFFICULTY_ORDER.indexOf(base) + harder, 2)];
+  const { enemy, elite } = state.cfg;
+  const hurt = phaseOf(state) >= 2;
+  const harder = (elite ? 1 : 0) + (enemy.kind === 'boss' ? (hurt ? 2 : 1) : enemy.kind === 'miniboss' && hurt ? 1 : 0);
+  const cap = enemy.kind === 'regular' && !elite ? 1 : 2;
+  return DIFFICULTY_ORDER[Math.min(DIFFICULTY_ORDER.indexOf(base) + harder, cap)];
 }
 
 export function canCast(state: BattleState, spell: SpellId): boolean {

@@ -1,0 +1,27 @@
+Tool: built-in image_gen
+Reference: art-src/hero/driftfall-outfit-lineup.png
+Output: art-src/hero/driftfall-hairstyle-wigs.png
+Order: Messy, Parted, Spiky, Bob, Ponytail, Braids
+
+Validation: six isolated hair-only silhouettes in one horizontal row; no faces, necks, bodies, hats, text or ground shadows. Neutral-grey shading, dark-purple outlines, visually black background. Pixel-perfect shared anchors, exact reference pixel size, and strict indexed RGB palette have not been validated; generated images may contain small color variations.
+
+Prompt:
+Use case: stylized-concept / game sprite equipment sheet.
+Reference image: the supplied Driftfall four-outfit lineup. Use ONLY its neutral-grey bare-headed wizard's HAIR and head proportions as the reference, especially the first character. Create a clean horizontal equipment sprite lineup of exactly SIX isolated HAIR WIGS, one per hairstyle. These are interchangeable hair overlays for that same wizard, not new characters.
+
+OUTPUT: landscape 2048x768 pixel-art sheet, exactly six equal-width columns, one horizontal row, generous flat PURE BLACK #000000 background. All six wigs should share exactly the SAME imaginary scalp size, forehead attachment point, head rotation and center anchor; align their crown/scalp anchors on one common horizontal guide (guide must not be drawn). Retain the original reference head/hair pixel size: roughly 220-240 output pixels across the common scalp, with coarse square pixel blocks approximately 6-8 output pixels per logical pixel. Keep room for ponytail and braids without shrinking their common scalp. Every wig and its outline must be fully inside its own column. No overlapping wigs, no clipping. Do not enlarge the hair into high-detail portraits.
+
+ABSOLUTE HAIR ONLY RULE: Render only hair strands, bangs, scalp hair and hair lengths. Absolutely NO FACE, NO SKIN, NO HEAD FILL, NO EARS, NO EYES, NO NOSE, NO MOUTH, NO NECK, NO BODY, NO MANNEQUIN, NO BUST, NO HAT. The empty opening where the face/ears/head would be must be BLACK #000000 like the background, making these hollow hair-only overlays. No grey face-shaped filler beneath the bangs. Long bob/ponytail/braids may extend downward but only as hair. No ground shadow, platform, glow, particles, labels, numbers, captions, outlines around cells, colored accessories or palette swatches.
+
+STYLE: exact same 16-bit pixel-art style, chunky pixel clusters, crisp stair-stepped silhouette, same dark-purple outline weight and hue as the reference (#21172F family). Same 3/4 head angle facing SCREEN RIGHT, as in the uploaded grey-haired wizard. All six face RIGHT, NOT front-on or mirrored. Keep hair highlights top-left and shadows underneath. Grey interiors use three flat NEUTRAL LIGHT-GREY shading steps, #E8E8E8 highlights, #BCBCBC midtone, #909090 shadows, all R=G=B; use dark-purple only for separating/boundary outlines. No purple tint in the grey hair, no smooth gradients, no antialiasing, no soft edges, no painterly highlights, no subpixel hair detail.
+
+EXACT LEFT-TO-RIGHT ORDER:
+1. MESSY: tousled medium-short hair, irregular soft chunky tufts, a loose layered fringe sweeping around the empty right-facing forehead opening; clearly different from the very sharp spiky third hairstyle.
+2. PARTED: clean middle-parted curtain hair; a clear central part on the rotated scalp, two tidy curtain sections sweeping to the temples, same scale and three-quarter right-facing orientation.
+3. SPIKY: faithfully reproduce the EXACT SAME spiky hairstyle from the uploaded reference, preserving its distinctive swept pointed clumps, forehead fringe, dark-purple silhouette, scale, shading layout and right-facing orientation. Isolate just the reference hair and remove the face beneath it. This is the anchor style the other five must fit.
+4. BOB: smooth chin-length rounded bob with neat front bangs, crisp pixel outline, side locks reaching the imaginary jawline, hollow black face opening, same underlying scalp and right-facing angle.
+5. PONYTAIL: tied-back HIGH ponytail anchored at the back of the head (screen-left/rear because the head faces screen-right), front bangs preserving the matching hairline, long ponytail hanging behind the empty head opening; tiny neutral-grey tie only.
+6. BRAIDS: clean center part with TWO neat braided pigtails, one on each side of the empty head opening, visible stepped interwoven braid segments, both braid ends fully visible; preserve the reference's three-quarter right-facing perspective, do not make a front-facing symmetrical portrait.
+
+The final image must read as six collectible wig sprites ready to be positioned on the same character, never six heads.
+

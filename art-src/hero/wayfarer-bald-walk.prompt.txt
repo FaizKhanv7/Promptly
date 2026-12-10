@@ -1,0 +1,26 @@
+Tool: built-in image_gen
+Outfit: Wayfarer (selected because the request retained an outfit-name placeholder)
+Output: art-src/hero/wayfarer-bald-walk.png
+Layout: 3 rows x 4 columns; down, up, right; 4 walking frames each
+References: original user-supplied wizard walk sheet; art-src/hero/driftfall-outfit-lineup.png
+Validation: 12 bald, hatless characters, neutral grey skin, emerald-teal Wayfarer outfit, cyan lantern staff; no ground shadows or drawn grid. This is the generated source sheet, not a frame-registered runtime atlas. Exact frame anchors and indexed palette still require validation during game integration.
+
+Prompt:
+Use case: stylized-concept / production RPG walking sprite sheet.
+Create one clean 3-ROW by 4-COLUMN sprite sheet containing exactly TWELVE full-body sprites of the SAME BALD WAYFARER character.
+
+REFERENCE ROLES:
+Image 1 (wizard with hat on green): GRID AND WALK CYCLE REFERENCE ONLY. Match its exact 3 rows x 4 columns layout, coherent four-frame walking cadence and coarse 16-bit pixel density. Do NOT copy its hat, hair, skin colors or green background.
+Image 2 (four outfit lineup on black): OUTFIT AND ART STYLE REFERENCE. Use ONLY its FIRST/LEFTMOST outfit, WAYFARER: emerald-teal traveler coat, brass/gold edge trim and fasteners, brown leather waist belt with small pouch, dark trousers, brown leather boots, wooden crooked staff holding a small CYAN lantern. Faithfully preserve that outfit's silhouette, colors, details, chibi anatomy and dark-purple outlines. Ignore the other three outfits. Do NOT copy the default spiky hair.
+
+CRITICAL BALD BASE HEAD: EVERY frame has a smooth rounded BALD head, no hair whatsoever, no fringe, no spikes, no sideburns, no scalp stubble, NO HAT, NO HOOD, no goggles, no head accessories. Smooth stepped pixel contour. All visible scalp, forehead, face, ears, neck and hands are clean neutral LIGHT GREY with simple 3-step shading (#E8E8E8 highlight, #BCBCBC midtone, #909090 shadow); R=G=B in the grey skin fill. No pink, peach, tan or purple cast in the skin. Keep dark-purple outlines, small dark eyes and the same friendly face proportions as the outfit reference. Back-view heads must also be entirely bald neutral grey. This clean scalp is needed for separate wig overlays and skin-color tinting in game.
+
+GRID: portrait-ish canvas 1728x1848, divided conceptually into exactly FOUR equal 432px-wide columns and THREE equal 616px-high rows; don't draw the dividers. Identical character scale in every cell, body center anchored consistently, feet on a shared baseline within each row, full head/feet/staff inside each cell, generous black margins between sprites and around all outer edges. Never change character size between views/frames. All twelve characters wear the same Wayfarer outfit and carry the same cyan lantern staff in the same hand; back view naturally reverses which screen side the staff appears on.
+
+ROW 1 (TOP): four-frame walking loop facing DOWN, clearly frontal, both eyes visible. Columns 1-4: left foot forward, passing/feet near center, right foot forward, passing/feet near center. Subtle alternating free-arm swing, staff held upright with a small natural bob. Front remains front in all four frames; no turning to side.
+ROW 2 (MIDDLE): four-frame walking loop facing UP, clearly BACK view. Show the back of the bald head, no eyes or face, rear coat panels and belt. Same alternating left/passing/right/passing walk phases and same stance registration. Back remains back in all four frames.
+ROW 3 (BOTTOM): four-frame walking loop facing RIGHT, clear right side/profile view, nose points to screen-right in all four frames. Same alternating walk phases, subtle arm/staff bob and consistent feet registration. NEVER face left.
+
+STYLE: True chunky 16-bit pixel-art sprite graphics, match reference pixel size with each coarse logical pixel approximately 8x8 output pixels, crisp square clusters, uniform dark-purple outline weight (#21172F family), limited solid-color palette, clean stepped 3-tone shading. Small sprite detail density like the original walk sheet, NOT high-resolution detailed pixel illustration. No anti-aliasing, no smooth gradients, no blur, no painterly shading. The lantern light is a small solid cyan pixel highlight contained in the lantern, no halos.
+BACKGROUND: flat solid pure BLACK #000000 everywhere outside sprites. NO ground shadows, NO platforms, NO cast shadows, NO text, NO labels, NO numbers, NO grid lines, NO guides, NO borders, NO floating particles. Exactly 12 sprites in a clean evenly spaced 3x4 walking sheet.
+

@@ -8,7 +8,7 @@ import { SHOP_ITEMS } from '../src/arena/data/shop.ts';
 
 const load = (f: string) => JSON.parse(readFileSync(new URL(`../src/arena/sprites/${f}`, import.meta.url), 'utf8'));
 const manifest = load('manifest.json');
-manifest.sprites = { ...manifest.sprites, ...load('manifest.extra.json').sprites, ...load('manifest.mobs.json').sprites, ...load('manifest.hero.json').sprites, ...load('manifest.arenas.json').sprites, ...load('manifest.book.json').sprites };
+manifest.sprites = { ...manifest.sprites, ...load('manifest.extra.json').sprites, ...load('manifest.mobs.json').sprites, ...load('manifest.hero.json').sprites, ...load('manifest.arenas.json').sprites, ...load('manifest.book.json').sprites, ...load('manifest.pets.json').sprites };
 
 test('snapScale gives the nearest whole scale and never below 1', () => {
   assert.equal(snapScale(150, 64), 2);

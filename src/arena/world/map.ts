@@ -33,7 +33,8 @@ export type WorldEntity =
   | { type: 'sign'; id: string; x: number; y: number }
   | { type: 'chest'; id: string; x: number; y: number; credits: number }
   | { type: 'pad'; id: string; x: number; y: number; name: string }
-  | { type: 'puzzle'; id: PuzzleId; x: number; y: number };
+  | { type: 'puzzle'; id: PuzzleId; x: number; y: number }
+  | { type: 'library'; id: 'library'; x: number; y: number };
 
 export type Building = { id: 'lab' | 'kiosk' | 'dome'; x: number; y: number; w: number; h: number };
 
@@ -58,6 +59,8 @@ export const ENTITIES: WorldEntity[] = [
   { type: 'enemy', id: 'jargon-jester', x: 64, y: 30 },
   // Characters and terminals
   { type: 'npc', id: 'pip', x: 6, y: 32 },
+  // The Library's door. The building itself stands over the tiles around it (see LIBRARY_FOOTPRINT).
+  { type: 'library', id: 'library', x: 13, y: 27 },
   { type: 'npc', id: 'vendor', x: 14, y: 35 },
   { type: 'npc', id: 'tipbot', x: 22, y: 12, tip: 0 },
   { type: 'npc', id: 'tipbot', x: 42, y: 28, tip: 1 },
@@ -402,6 +405,13 @@ export const treeSheetAt = (x: number, y: number): string => TREE_SHEET[Number(W
 /** Frostspire's snowy ground: its trees and boulders use the tundra sprites. */
 export const isFrostAt = (x: number, y: number): boolean => WORLD.biomes[y]?.[x] === '5';
 export const biomeFrameAt = (x: number, y: number): number => BIOME_FRAME[Number(WORLD.biomes[y]?.[x] ?? 0)] ?? 0;
+
+// The Library is three tiles wide and two deep, with its door (the entity) in the middle of the front row.
+// Its tiles are solid, and the boulder just behind its roof is cleared so the two don't overlap.
+export const LIBRARY = ENTITIES.find((e): e is Extract<WorldEntity, { type: 'library' }> => e.type === 'library')!;
+export const LIBRARY_FOOTPRINT = { x: LIBRARY.x - 1, y: LIBRARY.y - 1, w: 3, h: 2 };
+for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0]]) GRID[LIBRARY.y + dy][LIBRARY.x + dx] = 'building';
+for (let dx = -1; dx <= 1; dx++) if (GRID[LIBRARY.y - 2][LIBRARY.x + dx] === 'rock') GRID[LIBRARY.y - 2][LIBRARY.x + dx] = 'grass';
 
 const ENTITY_AT = new Map<string, WorldEntity>(ENTITIES.map((e) => [`${e.x},${e.y}`, e]));
 export const entityAt = (x: number, y: number) => ENTITY_AT.get(`${x},${y}`);

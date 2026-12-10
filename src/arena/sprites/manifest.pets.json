@@ -1,0 +1,688 @@
+{
+ "sprites": {
+  "pet-bitbug-0-battle": {
+   "src": "/assets/arena/pet-bitbug-0-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-bitbug-0-world": {
+   "src": "/assets/arena/pet-bitbug-0-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-bitbug-1-battle": {
+   "src": "/assets/arena/pet-bitbug-1-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-bitbug-1-world": {
+   "src": "/assets/arena/pet-bitbug-1-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-bitbug-2-battle": {
+   "src": "/assets/arena/pet-bitbug-2-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-bitbug-2-world": {
+   "src": "/assets/arena/pet-bitbug-2-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-datapup-0-battle": {
+   "src": "/assets/arena/pet-datapup-0-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-datapup-0-world": {
+   "src": "/assets/arena/pet-datapup-0-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-datapup-1-battle": {
+   "src": "/assets/arena/pet-datapup-1-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-datapup-1-world": {
+   "src": "/assets/arena/pet-datapup-1-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-datapup-2-battle": {
+   "src": "/assets/arena/pet-datapup-2-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-datapup-2-world": {
+   "src": "/assets/arena/pet-datapup-2-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-neuron-newt-0-battle": {
+   "src": "/assets/arena/pet-neuron-newt-0-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-neuron-newt-0-world": {
+   "src": "/assets/arena/pet-neuron-newt-0-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-neuron-newt-1-battle": {
+   "src": "/assets/arena/pet-neuron-newt-1-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-neuron-newt-1-world": {
+   "src": "/assets/arena/pet-neuron-newt-1-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-neuron-newt-2-battle": {
+   "src": "/assets/arena/pet-neuron-newt-2-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-neuron-newt-2-world": {
+   "src": "/assets/arena/pet-neuron-newt-2-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-format-ferret-0-battle": {
+   "src": "/assets/arena/pet-format-ferret-0-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-format-ferret-0-world": {
+   "src": "/assets/arena/pet-format-ferret-0-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-format-ferret-1-battle": {
+   "src": "/assets/arena/pet-format-ferret-1-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-format-ferret-1-world": {
+   "src": "/assets/arena/pet-format-ferret-1-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-format-ferret-2-battle": {
+   "src": "/assets/arena/pet-format-ferret-2-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-format-ferret-2-world": {
+   "src": "/assets/arena/pet-format-ferret-2-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-role-chameleon-0-battle": {
+   "src": "/assets/arena/pet-role-chameleon-0-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-role-chameleon-0-world": {
+   "src": "/assets/arena/pet-role-chameleon-0-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-role-chameleon-1-battle": {
+   "src": "/assets/arena/pet-role-chameleon-1-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-role-chameleon-1-world": {
+   "src": "/assets/arena/pet-role-chameleon-1-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-role-chameleon-2-battle": {
+   "src": "/assets/arena/pet-role-chameleon-2-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-role-chameleon-2-world": {
+   "src": "/assets/arena/pet-role-chameleon-2-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-step-snail-0-battle": {
+   "src": "/assets/arena/pet-step-snail-0-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-step-snail-0-world": {
+   "src": "/assets/arena/pet-step-snail-0-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-step-snail-1-battle": {
+   "src": "/assets/arena/pet-step-snail-1-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-step-snail-1-world": {
+   "src": "/assets/arena/pet-step-snail-1-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-step-snail-2-battle": {
+   "src": "/assets/arena/pet-step-snail-2-battle.png",
+   "frameW": 64,
+   "frameH": 64,
+   "sheetW": 256,
+   "sheetH": 128,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  },
+  "pet-step-snail-2-world": {
+   "src": "/assets/arena/pet-step-snail-2-world.png",
+   "frameW": 24,
+   "frameH": 24,
+   "sheetW": 96,
+   "sheetH": 48,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "fps": 4
+    },
+    "hurt": {
+     "row": 1,
+     "frames": 1,
+     "fps": 0
+    }
+   }
+  }
+ }
+}

@@ -7,10 +7,10 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import { Award, Music, Check, Coins, Crown, Droplets, Flame, Gift, Hammer, Heart, KeyRound, Lightbulb, LogOut, Maximize2, RotateCcw, Shield, ShieldHalf, Sparkles, Star, Swords, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Music, Check, Droplets, Flame, Hammer, Heart, Lightbulb, LogOut, Maximize2, Shield, ShieldHalf, Sparkles, Star, Swords, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { useArena, type BattleReward } from '../../arena/ArenaContext';
-import { ELITE, ENEMY_BY_ID, MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../../arena/data/enemies';
-import { RARITY_STYLE, ROLE_INFO, SPECIES_BY_ID, stageOf } from '../../arena/data/pets';
+import { ENEMY_BY_ID, MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../../arena/data/enemies';
+import { SPECIES_BY_ID, stageOf } from '../../arena/data/pets';
 import { TOPICS } from '../../arena/data/topics';
 import { getSource } from '../../data/sources';
 import {
@@ -30,6 +30,7 @@ import { pickQuestion } from '../../arena/lib/pick';
 import { playSfx } from '../../arena/lib/sfx';
 import { toggleFullscreen } from '../../arena/lib/fullscreen';
 import { canElite, unlockHint } from '../../arena/lib/unlock';
+import { useLearned } from '../../arena/useLearned';
 import BattleBackdrop, { type Mood } from '../../arena/art/BattleBackdrop';
 import { savedRegion } from '../../arena/world/region';
 import { isFloater } from '../../arena/art/MonsterArt';
@@ -40,8 +41,8 @@ import TrainerArt from '../../arena/art/TrainerArt';
 import { SPRITES_ON } from '../../arena/sprites/flag';
 import { SPRITES } from '../../arena/sprites/manifest';
 import { snapScale } from '../../arena/sprites/scale';
-import { Chip, btnPrimary, btnSecondary } from '../../arena/ui';
 import Book, { Page, Sigil, SpellDiagram, type Spread } from './BattleBook';
+import ResultPanel from './BattleSpoils';
 import { hasScene } from '../../arena/art/ArenaScene';
 import type { Enemy, EnemyMove, SpellId } from '../../arena/types';
 
@@ -50,10 +51,11 @@ export default function ArenaBattle() {
   const [params] = useSearchParams();
   const { save } = useArena();
   const [attempt, setAttempt] = useState(0);
+  const learned = useLearned();
   const enemy = enemyId ? ENEMY_BY_ID[enemyId] : undefined;
   const elite = params.get('elite') === '1';
 
-  if (!enemy || save.pets.length === 0 || unlockHint(enemy, save.cleared)) return <Navigate to="/arena" replace />;
+  if (!enemy || save.pets.length === 0 || unlockHint(enemy, save.cleared, learned)) return <Navigate to="/arena" replace />;
   if (elite && !canElite(enemy, save.cleared)) return <Navigate to="/arena" replace />;
   return <Battle key={`${enemy.id}-${elite ? 'elite' : 'normal'}-${attempt}`} enemy={enemy} elite={elite} onRestart={() => setAttempt((a) => a + 1)} />;
 }
@@ -118,6 +120,7 @@ function HpBar({ value, max, label, kind, tall = false }: { value: number; max: 
 
 function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onRestart: () => void }) {
   const { save, activePet, trainer, finishBattle, toggleSound, toggleMusic } = useArena();
+  const learned = useLearned();
   const reduce = !!useReducedMotion();
 
   const [petSnap] = useState(activePet);
@@ -250,7 +253,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   // The ability menu is kept between the two fighters when the screen is wide enough, so it never hides their feet.
   const enemyBottom = SPRITES[`enemy-${enemy.id}-battle`]?.ink?.[1] ?? 0.94;       // where the drawing's feet sit in its frame
   const enemyCenter: Pt = { x: enemyFeet.x, y: enemyFeet.y - es * 0.45 };
-  const hand = SPRITES[hero ? 'hero-battle' : 'player-battle-body'].hand;
+  const hand = save.wizard && hero ? { x: 0.74, y: 0.54 } : SPRITES[hero ? 'hero-battle' : 'player-battle-body'].hand;
   const wand: Pt = SPRITES_ON && hand ? { x: trainerFeet.x + tw * (hand.x - 0.5), y: trainerFeet.y - th * (1 - hand.y) } : { x: trainerFeet.x + tw * 0.41, y: trainerFeet.y - th * 0.53 };
   const trainerCenter: Pt = { x: trainerFeet.x, y: trainerFeet.y - th * 0.5 };
   const petCenter: Pt = { x: petFeet.x, y: petFeet.y - pw * 0.45 };
@@ -612,6 +615,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       difficulty: difficultyFor(intent, state),
       stats: save.topicStats,
       avoid: new Set([...state.asked, ...save.recentQuestionIds]),
+      learned,
     });
     playSfx('select', save.sound);
     dispatch({ type: 'ask', intent, served });
@@ -892,7 +896,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
           >
             <div className={`${hurtPlayer ? 'brightness-150 saturate-50' : ''} ${state.phase === 'lost' ? 'grayscale' : 'arena-breathe'}`}>
               <div style={impactOn === 'player' ? { filter: 'brightness(0) invert(1)' } : undefined}>
-                <TrainerArt equipped={save.equipped} size={tw} casting={casting} hurt={hurtPlayer} />
+                <TrainerArt equipped={save.equipped} wizard={save.wizard} size={tw} casting={casting} hurt={hurtPlayer} />
               </div>
             </div>
           </motion.div>
@@ -984,7 +988,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
         <div className="plate pointer-events-auto flex w-[min(340px,46vw)] flex-col gap-1.5 p-2.5 sm:p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="plate-title flex items-center gap-1.5 text-sm">
-              <Heart className="h-4 w-4 fill-[#8E2A2A] text-[#8E2A2A]" aria-hidden="true" /> You · Lv {trainer.level}
+              <Heart className="h-4 w-4 fill-[#8E2A2A] text-[#8E2A2A]" aria-hidden="true" /> {save.wizard?.name || 'You'} · Lv {trainer.level}
             </span>
             <span className="plate-num text-xs">{shown.playerHp} / {state.playerMaxHp}</span>
           </div>
@@ -1127,119 +1131,5 @@ function SourceLine({ id }: { id?: string }) {
       Source:{' '}
       <a href={src.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-deep underline underline-offset-2">{src.title}</a>
     </p>
-  );
-}
-
-function ResultPanel({ state, enemy, reward, onRestart }: { state: BattleState; enemy: Enemy; reward: BattleReward | null; onRestart: () => void }) {
-  const won = state.phase === 'won';
-  const missed = state.history.filter((h) => !h.correct);
-  const byTopic = Object.entries(
-    state.history.reduce<Record<string, { right: number; total: number }>>((acc, h) => {
-      const cur = acc[h.topic] ?? { right: 0, total: 0 };
-      acc[h.topic] = { right: cur.right + (h.correct ? 1 : 0), total: cur.total + 1 };
-      return acc;
-    }, {}),
-  );
-  const newSpecies = reward?.newPet ? SPECIES_BY_ID[reward.newPet.speciesId] : null;
-
-  return (
-    <div>
-      <div role="status" className="text-center">
-        <h2 className="text-4xl font-semibold tracking-wide sm:text-5xl" style={{ color: won ? '#1FB85A' : '#4F443D', textShadow: '0 3px 0 #241C18' }}>
-          {won ? (state.rescued ? 'PET RESCUED!' : 'VICTORY!') : 'DEFEATED'}
-        </h2>
-        <p className="mt-1 text-sm text-[#615448]">
-          {won ? (state.rescued ? `${enemy.name} ran away! The pet it guarded joins you.` : `${enemy.name} ran away!`) : `${enemy.name} won this round. Review what you missed below, then try again.`}
-        </p>
-      </div>
-
-      {!reward && <p className="mt-4 text-center text-sm text-[#615448]">Counting rewards…</p>}
-
-      {reward && (reward.trainerLevelUp || reward.petEvolvedTo) && (
-        <motion.div initial={{ scale: 0.4, rotate: -6, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: 0.2, type: 'spring', stiffness: 260, damping: 14 }} className="mx-auto mt-4 w-fit rounded-2xl border border-black/10 bg-gradient-to-b from-[#BBF7D2] to-[#3EEA80] px-6 py-2 text-center shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.25em] text-[#0F5230]">{reward.trainerLevelUp ? 'Level up!' : 'Evolution!'}</span>
-          <span className="block text-2xl font-semibold text-ink">{reward.trainerLevelUp ? `Explorer Lv ${reward.trainerLevelUp}` : `Evolved into ${reward.petEvolvedTo}`}</span>
-        </motion.div>
-      )}
-
-      {reward && newSpecies && reward.newPet && (
-        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.25, type: 'spring' }} className="mt-5 flex flex-wrap items-center justify-center gap-5 rounded-3xl border border-black/10 bg-[#F0FDF5] p-4">
-          <div className="arena-float"><PetArt speciesId={newSpecies.id} size={150} shiny={reward.newPet.shiny} /></div>
-          <div className="text-center sm:text-left">
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-deep">New pet unlocked</p>
-            <p className="text-2xl font-semibold text-ink">{newSpecies.name}</p>
-            <div className="mt-1 flex flex-wrap justify-center gap-1.5 sm:justify-start">
-              <Chip color={RARITY_STYLE[newSpecies.rarity].color} bg={RARITY_STYLE[newSpecies.rarity].bg}>{RARITY_STYLE[newSpecies.rarity].label}</Chip>
-              <Chip>{ROLE_INFO[newSpecies.role].label}</Chip>
-              {reward.newPet.shiny && <Chip color="#136E37" bg="#DDFBE8">Shiny!</Chip>}
-            </div>
-            <p className="mt-2 max-w-sm text-sm text-[#615448]">{newSpecies.fact}</p>
-          </div>
-        </motion.div>
-      )}
-
-      {reward && (
-        <ul className="mt-5 grid gap-2 sm:grid-cols-2">
-          {[
-            { show: true, node: <><Coins className="h-4 w-4" aria-hidden="true" /> +{reward.credits} credits{reward.elite ? ` (Elite ×${ELITE.credits})` : reward.firstClear ? '' : ' (replay)'}</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
-            { show: reward.elite, node: <><Crown className="h-4 w-4" aria-hidden="true" /> Elites beaten: {reward.eliteCount}{reward.eliteCount < ELITE.crownAt ? ` / ${ELITE.crownAt} for the Rift Crown` : ''}</>, cls: 'bg-[#EFE5F8] text-[#4B2A6B]' },
-            { show: reward.chest > 0, node: <><Gift className="h-4 w-4" aria-hidden="true" /> Chest: +{reward.chest} credits</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
-            { show: true, node: <>+{reward.xp} Driftfall XP</>, cls: 'bg-[#DDFBE8] text-brand-deep' },
-            { show: !!reward.petName, node: <>{reward.petName} +{reward.petXp} XP{reward.petLeveledUp ? ' · Level up!' : ''}</>, cls: 'bg-[#EBDFF7] text-[#0F5230]' },
-            { show: !!reward.petEvolvedTo, node: <>Evolved into {reward.petEvolvedTo}!</>, cls: 'bg-[#EBDFF7] text-[#0F5230]' },
-            { show: !!reward.trainerLevelUp, node: <>Explorer level {reward.trainerLevelUp}!</>, cls: 'bg-[#DDFBE8] text-brand-deep' },
-            { show: !!reward.dropItem, node: <>Unlocked: {reward.dropItem?.name}</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
-            { show: reward.keyEarned, node: <><KeyRound className="h-4 w-4" aria-hidden="true" /> Power Core earned!</>, cls: 'bg-[#DDFBE8] text-[#0F5230]' },
-            { show: reward.keyEarned, node: <><Award className="h-4 w-4" aria-hidden="true" /> Badge earned: Breach Breaker. Find it on your dashboard.</>, cls: 'bg-[#DDFBE8] text-brand-deep' },
-          ]
-            .filter((r) => r.show)
-            .map((r, i) => (
-              <motion.li key={i} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.12 }} className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${r.cls}`}>
-                {r.node}
-              </motion.li>
-            ))}
-        </ul>
-      )}
-
-      {byTopic.length > 0 && (
-        <div className="mt-5">
-          <h3 className="text-sm font-semibold text-ink">This battle by topic</h3>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {byTopic.map(([topic, s]) => (
-              <li key={topic}>
-                <Chip color={s.right === s.total ? '#136E37' : '#136E37'} bg={s.right === s.total ? '#DDFBE8' : '#DDFBE8'}>
-                  {TOPICS[topic as keyof typeof TOPICS].label}: {s.right}/{s.total}
-                </Chip>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {missed.length > 0 && (
-        <div className="mt-5">
-          <h3 className="text-sm font-semibold text-ink">Review what you missed</h3>
-          <ul className="mt-2 space-y-3">
-            {missed.map((m, i) => (
-              <li key={`${m.qid}-${i}`} className="rounded-2xl border border-black/10 bg-surface-inset p-3 text-sm">
-                <p className="font-bold text-ink">{m.prompt}</p>
-                <p className="mt-1 text-[#4F443D]">You chose: {m.chosenText}</p>
-                <p className="text-brand-deep">Correct: {m.correctText}</p>
-                <p className="mt-1 text-[#615448]">{m.explanation}</p>
-                <SourceLine id={m.sourceId} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link to="/arena" data-autofocus="" className={btnPrimary}>Back to the map</Link>
-        <button type="button" className={btnSecondary} onClick={onRestart}>
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          {won ? 'Fight again' : 'Try again'}
-        </button>
-      </div>
-    </div>
   );
 }

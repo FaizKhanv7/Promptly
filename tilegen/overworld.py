@@ -759,6 +759,15 @@ def _reach_art(lib, orig, root, log=print):
         crop.save(arena / f"prop-{p['kind']}.png")
         out[f"prop-{p['kind']}"] = {"src": f"/assets/arena/prop-{p['kind']}.png", "frameW": crop.width // 2, "frameH": crop.height // 2, "sheetW": crop.width // 2,
                                     "sheetH": crop.height // 2, "anims": still, "dx": dx}
+    # The Library has no entry in the old Reach layout (its door is an entity in map.ts), so it's exported by name.
+    from .buildings import library as _library
+    crop, dx = _trim_to_foot(_library(), "library", 3)
+    crop.save(arena / "building-library.png")
+    out["building-library"] = {"src": "/assets/arena/building-library.png", "frameW": crop.width // 2, "frameH": crop.height // 2, "sheetW": crop.width // 2,
+                               "sheetH": crop.height // 2, "anims": still, "dx": dx}
+    # The Library's interior: the painted room, the pieces the player can walk behind and its animated bits.
+    from . import library_interior as _lib
+    out.update(_lib.export(Path(root)))
     from . import props as _props
     cache = Image.new("RGBA", (96, 32))
     cache.alpha_composite(_props.supply_cache(False).image(), (0, 0))

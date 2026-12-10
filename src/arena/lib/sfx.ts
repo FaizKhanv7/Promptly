@@ -7,6 +7,8 @@ import { audioBus, duck } from './audio';
 type SfxKind =
   | 'hit' | 'miss' | 'win' | 'select' | 'rescue'
   | 'cast' | 'zap' | 'boom' | 'coin' | 'fanfare' | 'step' | 'whoosh' | 'levelup' | 'shield' | 'encounter'
+  // The Library: a page turning, a book's cover opening or closing
+  | 'page' | 'book'
   // Enemy moves and their answers
   | 'windup' | 'slam' | 'guard' | 'clank' | 'shatter' | 'drain' | 'stagger' | 'elite';
 
@@ -72,6 +74,14 @@ export function playSfx(kind: SfxKind, enabled: boolean) {
       case 'encounter':
         [330, 392, 494, 659, 523, 659, 784].forEach((f, i) => sweep({ from: f, to: f * 1.02, start: i * 0.07, dur: 0.12, type: 'square', gain: 0.035 }));
         noise(0, 0.5, 0.04, 2500);
+        break;
+      case 'page':
+        noise(0, 0.09, 0.035, 5200);
+        noise(0.07, 0.12, 0.025, 3400);
+        break;
+      case 'book':
+        thump(0, 0.09, 110);
+        noise(0, 0.08, 0.03, 1400);
         break;
       case 'whoosh':
         noise(0, 0.3, 0.05, 3200);

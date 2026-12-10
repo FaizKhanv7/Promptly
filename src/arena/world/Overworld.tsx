@@ -22,9 +22,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { accountStorageKey } from '../../lib/accountStorage';
-import { POS_KEY } from './region';
+import { POS_KEY, regionAt } from './region';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gift, Hand, Map as MapIcon, Navigation2, PawPrint, ScrollText, ShoppingBag, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gift, Hand, Library as LibraryIcon, Map as MapIcon, Navigation2, PawPrint, ScrollText, ShoppingBag, X } from 'lucide-react';
 import { useArena } from '../ArenaContext';
 import { ENEMY_BY_ID } from '../data/enemies';
 import { QUESTS } from '../data/quests';
@@ -35,6 +35,7 @@ import FxCanvas, { type FxApi } from '../fx/FxCanvas';
 import MonsterArt from '../art/MonsterArt';
 import PetArt from '../art/PetArt';
 import TrainerArt from '../art/TrainerArt';
+import { GrassLife, WaterGlints, WorldParticles } from './WorldAmbience';
 import { AntennaPulse, BuildingSvg, CacheSvg, CircuitBit, CrateSvg, GateSvg, LedsSvg, NpcSvg, PadSvg, RackSvg, TerminalSvg } from '../art/WorldArt';
 import PropArt from '../art/PropArt';
 import { SPRITES_ON } from '../sprites/flag';
@@ -47,6 +48,9 @@ import { Bar } from '../ui';
 import Dialogue from './Dialogue';
 import MissionOverlay from './MissionOverlay';
 import PuzzleRoom from './PuzzleRoom';
+import LibraryInterior from './LibraryInterior';
+import { useLearned } from '../useLearned';
+import { studiedModules } from '../lib/knowledge';
 import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import QuestLog from './QuestLog';
 import WorldMapOverlay from './WorldMapOverlay';
@@ -56,6 +60,7 @@ import {
   DIRS,
   DISTRICTS,
   ENTITIES,
+  LIBRARY,
   GRID,
   MAP_H,
   MAP_W,
@@ -325,7 +330,7 @@ const RiverFlow = memo(function RiverFlow({ T, sprite }: { T: number; sprite: bo
 const biomeIndex = (x: number, y: number) => biomeFrameAt(x, y);
 const TUNDRA_ROCKS = SPRITES['boulder-snow']?.anims.idle.frames ?? 1;
 /** Sway, in degrees, per tree sheet: lush trees lean most, frost and dead wood barely move. */
-const SWAY: Record<string, number> = { 'tree-green': 1.7, 'tree-shard': 1.2, 'tree-amber': 1.9, 'tree-ember': 0.7, 'tree-breach': 0.9, 'tree-tundra': 0.8, 'tree-sanctum': 0.6 };
+const SWAY: Record<string, number> = { 'tree-green': 3.2, 'tree-shard': 2.4, 'tree-amber': 3.6, 'tree-ember': 1.6, 'tree-breach': 1.9, 'tree-tundra': 1.7, 'tree-sanctum': 1.5 };
 /** Crystal trees shimmer as well as sway. */
 const SHIMMER = new Set(['tree-shard', 'tree-breach']);
 
@@ -426,9 +431,12 @@ type EntityLayerProps = {
   missionDone: (id: string) => boolean;
   /** Key of the entity under the mouse, if any. */
   hover: string;
+  /** Comma-joined ids of drifters with nothing to ask yet, because nothing has been studied. */
+  locked: string;
 } & Range;
 
-const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, chestsOpened, puzzlesDone, pads, metGuide, claimable, missionDone, hover, x0, x1, y0, y1 }: EntityLayerProps) {
+const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, chestsOpened, puzzlesDone, pads, metGuide, claimable, missionDone, hover, locked, x0, x1, y0, y1 }: EntityLayerProps) {
+  const lockedSet = new Set(locked.split(','));
   const nearMap = new Map<string, number>();
   if (near) for (const part of near.split('|')) {
     const i = part.lastIndexOf('=');
@@ -452,7 +460,7 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
         const adjacent = dist === 1 && !dialogOpen;
         const prompt = adjacent && (
           <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border border-black/10 bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ top: -T * 1.05 }} aria-hidden="true">
-            Click to {e.type === 'enemy' ? 'fight' : e.type === 'chest' ? 'open' : e.type === 'pad' ? 'use' : e.type === 'sign' ? 'start a mission' : e.type === 'puzzle' ? 'fix it' : 'talk'}
+            Click to {e.type === 'enemy' ? (lockedSet.has(e.id) ? 'look' : 'fight') : e.type === 'chest' ? 'open' : e.type === 'pad' ? 'use' : e.type === 'sign' ? 'start a mission' : e.type === 'puzzle' ? 'fix it' : e.type === 'library' ? 'go in' : 'talk'}
           </span>
         );
 
@@ -462,10 +470,11 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
           const big = enemy.kind === 'boss';
           const s = SPRITES_ON ? (enemy.kind === 'regular' ? 24 : 40) * (T / TILE) : T * (big ? 2.3 : 1.8);
           const aura = enemy.kind === 'boss' ? '#F2C94C' : enemy.kind === 'miniboss' ? '#B07AE6' : '#F2766B';
+          const isLocked = !done && lockedSet.has(e.id);
           return (
             <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
               <GroundShadow T={T} scale={big ? 1.8 : 1.3} />
-              {!done && enemy.kind === 'regular' && dist <= 9 && (
+              {!done && !isLocked && enemy.kind === 'regular' && dist <= 9 && (
                 <div className="aggro-ring absolute left-1/2 rounded-full" style={{ width: AGGRO_RADIUS * 2 * T, height: AGGRO_RADIUS * 2 * T, marginLeft: -AGGRO_RADIUS * T, top: T / 2 - AGGRO_RADIUS * T }} aria-hidden="true" />
               )}
               {!done && <div className="absolute left-1/2 rounded-full" style={{ width: s * 1.15, height: s * 1.15, marginLeft: -s * 0.575, bottom: -s * 0.1, background: `radial-gradient(circle, ${aura}66 0%, ${aura}00 68%)` }} aria-hidden="true" />}
@@ -477,12 +486,40 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
                   {enemy.name}
                 </span>
               )}
-              {!done ? (
+              {isLocked ? (
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border border-black/10 bg-[#EDE3F7] px-1.5 text-[11px] font-bold leading-4 text-[#4E2F73]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">Study first</span>
+              ) : !done ? (
                 <span className="arena-float absolute inset-x-0 mx-auto w-fit rounded-full border border-black/10 bg-[#F8D9D6] px-1.5 text-[12px] font-semibold leading-4 text-[#8C2F2C]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">!</span>
               ) : (
                 <span className="absolute inset-x-0 mx-auto w-fit rounded-full border border-black/10 bg-[#DEFBE9] px-1.5 text-[12px] font-semibold leading-4 text-[#1F8549]" style={{ top: -T * (big ? 0.9 : 0.55) }} aria-hidden="true">✓</span>
               )}
               {prompt}
+            </Slot>
+          );
+        }
+        if (e.type === 'library') {
+          const fx = e.x - 1;
+          const fy = e.y - 1;
+          return (
+            <Slot key={key} x={fx} y={fy} w={3} h={2} T={T} z={10 + e.y}>
+              {SPRITES_ON && hasSprite('building-library') ? (
+                <Sprite id="building-library" scale={T / TILE} className="absolute bottom-0" style={{ left: spriteLeft('building-library', T / TILE) }} />
+              ) : (
+                <div className="absolute inset-x-[6%] bottom-0 top-[-60%] border-2 border-[#241C18] bg-[#8D95A3]">
+                  <div className="h-[45%] border-b-2 border-[#241C18] bg-[#3F8A80]" />
+                  <div className="mx-auto mt-[6%] h-[40%] w-[22%] border-2 border-[#241C18] bg-[#A06F3F]" />
+                </div>
+              )}
+              {dist <= 4 && (
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full bg-ink/80 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]" style={{ top: -T * 1.9 - (adjacent ? 22 : 0) }} aria-hidden="true">
+                  The Library
+                </span>
+              )}
+              {adjacent && (
+                <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border border-black/10 bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ top: -T * 1.9 + 4 }} aria-hidden="true">
+                  Click to go in
+                </span>
+              )}
             </Slot>
           );
         }
@@ -644,10 +681,15 @@ export default function Overworld() {
   }, []);
   const { save, trainer, activePet, claimQuests, openChest, markGuideMet, activatePad, claimDaily, dailyReady, missionDoneToday } = useArena();
 
+  const learned = useLearned();
+  const studiedAny = studiedModules(learned).length > 0;
+  // The barriers open with the fights behind them, not with studying.
   const gates = useMemo<Gates>(
     () => ({ m: !unlockHint(ENEMY_BY_ID['token-thief'], save.cleared), b: !unlockHint(ENEMY_BY_ID['jargon-jester'], save.cleared) }),
     [save.cleared],
   );
+  /** Before any book is read, drifters have nothing to ask: they get a "Study first" tag. A string, so the entity layer's memo holds. */
+  const lockedIds = useMemo(() => (studiedAny ? '' : ENTITIES.filter((e) => e.type === 'enemy').map((e) => e.id).join(',')), [studiedAny]);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<FxApi>(null);
@@ -671,6 +713,7 @@ export default function Overworld() {
   const [mapOpen, setMapOpen] = useState(false);
   const [mission, setMission] = useState<string | null>(null);
   const [puzzle, setPuzzle] = useState<PuzzleId | null>(null);
+  const [library, setLibrary] = useState(false);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [hover, setHover] = useState('');
   /** The boss that just spotted the player (shows the alert before the fight starts). */
@@ -700,7 +743,7 @@ export default function Overworld() {
   const bannerTimer = useRef<number | null>(null);
   const lastDistrict = useRef<string | null>(banner?.id ?? null);
   dialogRef.current = dialog;
-  overlayRef.current = mapOpen || mission !== null || puzzle !== null;
+  overlayRef.current = mapOpen || mission !== null || puzzle !== null || library;
   gatesRef.current = gates;
 
   useEffect(() => {
@@ -825,6 +868,32 @@ export default function Overworld() {
     queueRef.current = [];
   };
 
+  /** Out of the Library: you're standing at its door on Waystation Deck, whichever way you came in. */
+  const leaveLibrary = () => {
+    const spot = { x: LIBRARY.x, y: LIBRARY.y + 1 };
+    heldRef.current = [];
+    queueRef.current = [];
+    pendingRef.current = null;
+    setPrev(spot);
+    posRef.current = spot;
+    setPos(spot);
+    facingRef.current = 'down';
+    setFacing('down');
+    setLibrary(false);
+    savePos();
+    arrivedRef.current = true;
+  };
+  // The sparkle where you step out, once the camera has caught up with you.
+  const arrivedRef = useRef(false);
+  useEffect(() => {
+    if (!arrivedRef.current || library) return;
+    arrivedRef.current = false;
+    const p = screenOf(pos.x, pos.y, 0.5, 0.6);
+    fxRef.current?.ring(p, '#F2C94C', 110, 0.6);
+    fxRef.current?.burst(p, { color: ['#F2C94C', '#FFE9A8', '#fff'], count: 18, speed: 200, size: 4, gravity: -60, life: 0.6 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [library, pos]);
+
   const openDaily = () => {
     if (!dailyReady) {
       open({
@@ -890,9 +959,26 @@ export default function Overworld() {
     startMission: (terminalId: string) => setMission(terminalId),
     startPuzzle: (id: PuzzleId) => setPuzzle(id),
     missionDoneToday,
+    learned,
+    openLibrary: () => {
+      heldRef.current = [];
+      queueRef.current = [];
+      pendingRef.current = null;
+      savePos();
+      fxRef.current?.burst(screenOf(posRef.current.x, posRef.current.y, 0.5, 0.6), { color: ['#F2C94C', '#FFE9A8', '#fff'], count: 22, speed: 240, size: 4, gravity: -60, life: 0.6 });
+      playSfx('whoosh', save.sound);
+      setDialog(null);
+      setLibrary(true);
+    },
   };
 
-  const interact = (entity: WorldEntity) => open(dialogFor(entity, ctx));
+  const interact = (entity: WorldEntity) => {
+    if (entity.type === 'library') {
+      ctx.openLibrary();
+      return;
+    }
+    open(dialogFor(entity, ctx));
+  };
 
   const faceToward = (e: WorldEntity) => {
     const dx = e.x - posRef.current.x;
@@ -916,8 +1002,8 @@ export default function Overworld() {
     const seenIds = new Set(seen.map((e) => e.id));
     const asked = aggroRef.current!;
     for (const id of [...asked]) if (!seenIds.has(id)) asked.delete(id);
-    if (dialog || mapOpen || mission !== null || puzzle !== null) return;
-    const hunter = seen.find((e) => !asked.has(e.id) && !save.cleared.includes(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared));
+    if (dialog || mapOpen || mission !== null || puzzle !== null || library) return;
+    const hunter = seen.find((e) => !asked.has(e.id) && !save.cleared.includes(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared, learned));
     if (!hunter) return;
     asked.add(hunter.id);
     leavingRef.current = true;
@@ -939,12 +1025,14 @@ export default function Overworld() {
       reduce ? 150 : 900,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, dialog, mapOpen, mission, puzzle]);
+  }, [pos, dialog, mapOpen, mission, puzzle, library]);
 
   /** The entity at a clicked tile. Sprites rise above their tile, so a click on a head counts too. */
   const pickEntity = (tx: number, ty: number): WorldEntity | undefined => {
     const direct = entityAt(tx, ty);
     if (direct) return direct;
+    // Anywhere on the Library building (its walls and roof) means its door.
+    if (Math.abs(tx - LIBRARY.x) <= 1 && ty >= LIBRARY.y - 3 && ty <= LIBRARY.y) return LIBRARY;
     const below = entityAt(tx, ty + 1);
     if (below && (below.type === 'enemy' || below.type === 'npc' || below.type === 'sign')) return below;
     const below2 = entityAt(tx, ty + 2);
@@ -1080,7 +1168,7 @@ export default function Overworld() {
         ? ENEMY_BY_ID[e.id].name
         : e.type === 'npc'
           ? e.id === 'pip' ? 'Pip' : e.id === 'tipbot' ? 'a Tip Bot' : 'Vendor Bot'
-          : e.type === 'sign' ? 'a Study Terminal' : e.type === 'pad' ? `the ${e.name} teleport pad` : e.type === 'puzzle' ? PUZZLES[e.id].name : 'a supply cache';
+          : e.type === 'sign' ? 'a Study Terminal' : e.type === 'pad' ? `the ${e.name} teleport pad` : e.type === 'puzzle' ? PUZZLES[e.id].name : e.type === 'library' ? 'the Library door' : 'a supply cache';
     setAnnounce(nearby.length > 0 ? `Next to ${nearby.map(name).join(' and ')}. Press Enter to interact.` : '');
   }, [nearby]);
 
@@ -1138,7 +1226,8 @@ export default function Overworld() {
     const pipE = ENTITIES.find((e) => e.type === 'npc' && e.id === 'pip')!;
     if (claimable || !save.metGuide) return { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
     const nearest = (list: WorldEntity[]) => list.slice().sort((a, b) => Math.abs(a.x - pos.x) + Math.abs(a.y - pos.y) - (Math.abs(b.x - pos.x) + Math.abs(b.y - pos.y)))[0];
-    const glitches = ENTITIES.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].kind === 'regular' && !save.cleared.includes(e.id));
+    const locked = new Set(lockedIds.split(','));
+    const glitches = ENTITIES.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].kind === 'regular' && !save.cleared.includes(e.id) && !locked.has(e.id));
     if (activeQuest.id === 'q-pals') {
       const wanted = glitches.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].rescueSpeciesId && !save.pets.some((p) => p.speciesId === ENEMY_BY_ID[e.id].rescueSpeciesId));
       const n = nearest(wanted.length ? wanted : glitches);
@@ -1156,12 +1245,15 @@ export default function Overworld() {
       return { x: at('jargon-jester').x, y: at('jargon-jester').y, label: 'Breach Warden' };
     }
     const n = nearest(glitches);
-    return n ? { x: n.x, y: n.y, label: 'Nearest drifter' } : { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
-  }, [activeQuest, claimable, save.cleared, save.metGuide, save.pets, gates, pos]);
+    if (n) return { x: n.x, y: n.y, label: 'Nearest drifter' };
+    // Nothing studied yet, so no drifter has anything to ask: the Library first.
+    if (!studiedAny) return { x: LIBRARY.x, y: LIBRARY.y, label: 'Study in the Library' };
+    return { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
+  }, [activeQuest, claimable, save.cleared, save.metGuide, save.pets, gates, pos, lockedIds, studiedAny]);
 
   // Edge-of-screen arrow pointing at the quest target when it's off-screen.
   const arrow = (() => {
-    if (!target || dialog || mapOpen || mission || puzzle) return null;
+    if (!target || dialog || mapOpen || mission || puzzle || library) return null;
     const m = 64;
     const tx = (target.x + 0.5) * T - camX;
     const ty = (target.y + 0.5) * T - camY;
@@ -1198,6 +1290,8 @@ export default function Overworld() {
       aria-label="The Shattered Reach map. Use the arrow keys or W A S D to walk. Click a drifter, character, terminal, chest or pad to interact with it, or face it and press Enter. Press M for the world map. The List tab offers the same fights without walking."
       className="relative h-full w-full select-none overflow-hidden bg-[#E3F5E9]"
     >
+      {!reduce && SPRITES_ON && spriteGround && <WorldParticles region={regionAt(pos.x, pos.y)} T={T} />}
+
       {/* World. The ground is one CSS background: a checker plus a faint grid. */}
       <div
         data-arena-world
@@ -1226,6 +1320,12 @@ export default function Overworld() {
         {!spriteGround && <RiverFlow T={T} sprite={false} />}
         <ObjectLayer T={T} sprite={SPRITES_ON} {...range} />
         <PropLayer T={T} {...range} />
+        {!reduce && SPRITES_ON && spriteGround && (
+          <>
+            <WaterGlints T={T} {...range} />
+            <GrassLife T={T} {...range} />
+          </>
+        )}
         <BuildingLayer T={T} {...range} />
         <EntityLayer
           T={T}
@@ -1239,6 +1339,7 @@ export default function Overworld() {
           claimable={claimable}
           missionDone={missionDoneToday}
           hover={hover}
+          locked={lockedIds}
           {...range}
         />
 
@@ -1261,7 +1362,7 @@ export default function Overworld() {
           <GroundShadow T={T} scale={0.9} />
           {SPRITES_ON ? (
             <Anchored w={T} h={T * 1.5}>
-              <TrainerArt equipped={save.equipped} size={T} variant="world" facing={facing} moving={moving} pixelScale={T / TILE} />
+              <TrainerArt equipped={save.equipped} wizard={save.wizard} size={T} variant="world" facing={facing} moving={moving} pixelScale={T / TILE} />
             </Anchored>
           ) : (
             <Anchored w={T * 1.15} h={T * 1.37} className={moving ? 'arena-walk' : 'arena-breathe'}>
@@ -1328,6 +1429,9 @@ export default function Overworld() {
           <DockButton label="Map" hint="M" onClick={() => setMapOpen(true)}>
             <MapIcon className="h-6 w-6" aria-hidden="true" />
           </DockButton>
+          <DockButton label="Library" onClick={ctx.openLibrary} hot={!studiedAny && save.metGuide}>
+            <LibraryIcon className="h-6 w-6" aria-hidden="true" />
+          </DockButton>
           <DockButton label="Daily" onClick={openDaily} hot={dailyReady && save.metGuide}>
             <Gift className="h-6 w-6" aria-hidden="true" />
           </DockButton>
@@ -1389,7 +1493,7 @@ export default function Overworld() {
         </button>
 
         <AnimatePresence>
-          {showHint && !dialog && !mapOpen && !mission && !puzzle && (
+          {showHint && !dialog && !mapOpen && !mission && !puzzle && !library && (
             <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-4 mx-auto hidden w-fit max-w-[55%] rounded-full sm:block bg-ink/80 px-4 py-2 text-center text-xs font-semibold text-[#FFFFFF] sm:text-sm [@media(pointer:coarse)]:hidden">
               <b>Click</b> a character, drifter or chest to interact · click the ground to walk · <b>WASD</b> to move · <b>M</b> for the map
             </motion.p>
@@ -1445,6 +1549,7 @@ export default function Overworld() {
       )}
       {mission && <MissionOverlay terminalId={mission} onClose={() => setMission(null)} />}
       {puzzle && <PuzzleRoom puzzleId={puzzle} onClose={() => setPuzzle(null)} />}
+      {library && <LibraryInterior onExit={leaveLibrary} />}
 
       {/* A boss spotted you */}
       <AnimatePresence>

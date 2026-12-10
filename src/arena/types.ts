@@ -113,6 +113,8 @@ export type ShopItem = {
 export type TopicStat = { right: number; total: number };
 export type Equipped = { hat: string; robe: string; wand: string };
 
+import type { WizardLook } from './wizard/look';
+
 export type ArenaSave = {
   version: 1;
   credits: number;
@@ -143,4 +145,6 @@ export type ArenaSave = {
   music: boolean;
   /** Regular drifters beaten as Elites (after the Breach Warden falls). */
   elitesCleared: string[];
+  /** The wizard the player designed (hair, colours, outfit, name); undefined until they have made one. */
+  wizard?: WizardLook;
 };

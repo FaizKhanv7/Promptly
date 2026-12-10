@@ -12,6 +12,7 @@ import type { ArenaSave, Equipped, OwnedPet, ShopItem, TopicId, TopicStat } from
 import type { HistoryEntry } from './lib/battle';
 import { ARENA_SAVE_KEY, ARENA_UPDATED_EVENT } from './lib/saveEvents';
 import { accountStorageKey } from '../lib/accountStorage';
+import { normalizeLook, type WizardLook } from './wizard/look';
 
 const STORAGE_KEY = ARENA_SAVE_KEY;
 
@@ -54,6 +55,7 @@ function load(): ArenaSave {
       owned: Array.from(new Set([...DEFAULT_OWNED, ...(Array.isArray(p.owned) ? p.owned : [])])),
       equipped: { ...DEFAULT_EQUIPPED, ...(p.equipped ?? {}) },
       pets: Array.isArray(p.pets) ? p.pets.filter((x: OwnedPet) => SPECIES_BY_ID[x?.speciesId]) : [],
+      wizard: normalizeLook(p.wizard),
       elitesCleared: Array.isArray(p.elitesCleared) ? p.elitesCleared.filter((id: unknown) => typeof id === 'string' && ENEMY_BY_ID[id]) : [],
     };
   } catch {
@@ -90,6 +92,8 @@ type ArenaContextValue = {
   setActivePet: (uid: string) => void;
   buy: (itemId: string) => boolean;
   equip: (itemId: string) => void;
+  /** Save the wizard the player designed. */
+  setWizard: (look: WizardLook) => void;
   toggleSound: () => void;
   finishBattle: (args: FinishArgs) => BattleReward;
   claimQuests: (ids: string[]) => { credits: number; xp: number };
@@ -156,6 +160,11 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       if (!item || !s.owned.includes(itemId)) return s;
       return { ...s, equipped: { ...s.equipped, [item.slot]: itemId } as Equipped };
     });
+  }, []);
+
+  const setWizard = useCallback((look: WizardLook) => {
+    const clean = normalizeLook(look);
+    if (clean) setSave((s) => ({ ...s, wizard: clean }));
   }, []);
 
   const toggleSound = useCallback(() => setSave((s) => ({ ...s, sound: !s.sound })), []);
@@ -352,6 +361,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     setActivePet,
     buy,
     equip,
+    setWizard,
     toggleSound,
     finishBattle,
     claimQuests,
