@@ -1,0 +1,57 @@
+/* The end-of-battle card, on the grimoire page. Parchment and espresso ink, gold only where the spoils are; green only for what you got right.
+   Everything sits on a 4px grid. */
+.sp { position: relative; color: var(--g-ink, #2a1e14); --sp-gold: #8a5f0e; --sp-right: #2f6b4a; }
+.sp-head { text-align: center; }
+.arena-pixel .sp .sp-title { margin: 0; font-size: clamp(28px, 6vw, 44px); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--g-ink-2, #5b4a36); text-shadow: 0 3px 0 rgba(42, 30, 20, 0.85); }
+.arena-pixel .sp .sp-title.is-won { color: #1fb85a; }
+.sp-sub { margin: 8px 0 0; font-size: 14px; color: var(--g-ink-2, #5b4a36); }
+.sp-wait { text-align: center; }
+
+.arena-pixel .sp .sp-h { margin: 0 0 8px; font-family: var(--font-ui, system-ui), sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--g-ink-3, #7a6a52); }
+
+/* a pile of spoils: icon, name, amount */
+.sp-ledger-wrap { margin-top: 24px; }
+.sp-ledger { margin: 0; padding: 0; list-style: none; border-block: 1px solid var(--g-line, rgba(42, 30, 20, 0.14)); }
+.sp-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: 44px; padding: 4px 8px; }
+.sp-row + .sp-row { border-top: 1px solid var(--g-line, rgba(42, 30, 20, 0.14)); }
+.sp-row.is-up { background: rgba(184, 137, 58, 0.14); box-shadow: inset 3px 0 0 var(--g-brass, #b8893a); }
+.sp-ico { display: grid; place-items: center; width: 28px; height: 28px; }
+.sp-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-family: var(--font-ui, system-ui), sans-serif; font-size: 15px; font-weight: 600; color: var(--g-ink, #2a1e14); }
+.sp-label small { font-size: 12px; font-weight: 500; color: var(--g-ink-3, #7a6a52); }
+.sp-num { font-family: var(--px-display, inherit); font-size: 18px; font-variant-numeric: tabular-nums; text-align: right; color: var(--g-ink, #2a1e14); }
+.sp-text { font-family: var(--font-ui, system-ui), sans-serif; font-size: 14px; font-weight: 600; }
+.sp-row:first-child .sp-num { color: var(--sp-gold); }
+
+/* coins: they fall over the whole card, bounce once on the credits line and vanish into it */
+.sp-coins { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: visible; }
+.sp-coin { position: absolute; top: 0; display: block; will-change: transform, opacity; opacity: 0; }
+
+.sp-pet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; margin-top: 24px; padding: 16px 20px; border: 1px solid var(--g-line, rgba(42, 30, 20, 0.14)); background: rgba(255, 255, 255, 0.28); }
+.sp-pet-name { margin: 0; font-size: 22px; font-weight: 600; font-family: var(--font-ui, system-ui), sans-serif; }
+.sp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sp-fact { margin: 8px 0 0; max-width: 360px; font-size: 14px; color: var(--g-ink-2, #5b4a36); }
+
+.sp-topics { margin-top: 24px; }
+.sp-topics ul { margin: 0; padding: 0; list-style: none; }
+.sp-topics li { display: grid; grid-template-columns: 1fr auto 40px; align-items: center; gap: 12px; min-height: 32px; font-family: var(--font-ui, system-ui), sans-serif; font-size: 14px; }
+.sp-topics b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sp-pips { display: inline-flex; gap: 4px; }
+.sp-pips i { width: 12px; height: 8px; background: rgba(42, 30, 20, 0.14); }
+.sp-pips i.on { background: var(--sp-right); }
+
+.sp-review { margin-top: 24px; }
+.sp-review ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.sp-review li { padding: 12px 16px; border-left: 3px solid rgba(42, 30, 20, 0.28); background: rgba(255, 255, 255, 0.28); font-size: 14px; line-height: 1.5; }
+.sp-review li p { margin: 0; }
+.sp-review li p + p { margin-top: 4px; }
+.sp-review .sp-q { font-weight: 700; color: var(--g-ink, #2a1e14); }
+.sp-review span { display: inline-block; min-width: 72px; font-family: var(--font-ui, system-ui), sans-serif; font-size: 12px; font-weight: 600; color: var(--g-ink-3, #7a6a52); }
+.sp-right { color: var(--sp-right); }
+.sp-right span { color: var(--sp-right); }
+.sp-why { color: var(--g-ink-2, #5b4a36); }
+.sp-source { font-size: 12px; color: var(--g-ink-3, #7a6a52); }
+.sp-source a { font-weight: 600; color: var(--sp-right); text-decoration: underline; text-underline-offset: 2px; }
+
+.sp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+
+@media (prefers-reduced-motion: reduce) { .sp-coin { display: none; } }

@@ -6,6 +6,7 @@ import mobs from './manifest.mobs.json';
 import hero from './manifest.hero.json';
 import arenas from './manifest.arenas.json';
 import book from './manifest.book.json';
+import pets from './manifest.pets.json';
 
 type SpriteAnim = { row: number; frames: number; fps: number };
 type SpriteDef = {
@@ -23,7 +24,7 @@ type SpriteDef = {
   anims: Record<string, SpriteAnim>;
 };
 
-export const SPRITES = { ...raw.sprites, ...extra.sprites, ...mobs.sprites, ...hero.sprites, ...arenas.sprites, ...book.sprites } as Record<string, SpriteDef>;
+export const SPRITES = { ...raw.sprites, ...extra.sprites, ...mobs.sprites, ...hero.sprites, ...arenas.sprites, ...book.sprites, ...pets.sprites } as Record<string, SpriteDef>;
 export const BACKDROPS = raw.backdrops as Record<string, string>;
 export const GROUND = raw.ground;
 

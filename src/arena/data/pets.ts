@@ -1,8 +1,7 @@
 import type { OwnedPet, PetRole, PetSpecies, Rarity } from '../types';
 
-// Twelve species across the four planned zones. Six are obtainable right now
-// (`available`); the rest show up in the Petdex as silhouettes so players can
-// see what's coming. Ids stay stable because saves store them.
+// Six pets, each with three evolution stages (the art lives in art-src/pets and is cut by scripts/pets/build_pets.py). A pet is its first form
+// at levels 1-2, its second at 3-5 and its final form from level 6. Ids stay stable because saves store them.
 
 export const SPECIES: PetSpecies[] = [
   // Basics
@@ -49,14 +48,6 @@ export const SPECIES: PetSpecies[] = [
   { id: 'format-ferret', name: 'Prismferret', stages: ['Prismferret', 'Shardferret', 'Geodeferret'], zone: 'basics', rarity: 'common', role: 'damage', topic: 'tools', fact: 'Asking for a format gets you a tidier answer.', color: '#B88A5E', accent: '#317F4F', available: true },
   { id: 'role-chameleon', name: 'Shiftling', stages: ['Shiftling', 'Phasecrawler', 'Mirageclaw'], zone: 'basics', rarity: 'uncommon', role: 'hint', topic: 'tools', fact: 'Giving a model a role can shape its answer.', color: '#57BD7E', accent: '#8A5BB8', available: true },
   { id: 'step-snail', name: 'Orbsnail', stages: ['Orbsnail', 'Moonsnail', 'Starshell'], zone: 'basics', rarity: 'rare', role: 'hint', topic: 'tools', fact: 'Asking a model to work step by step can help on multi-step problems.', color: '#C9A66B', accent: '#317F4F', available: true },
-  // Under the Hood
-  { id: 'embed-moth', name: 'Dusk Moth', stages: ['Dusk Moth', 'Veil Moth', 'Eclipse Moth'], zone: 'hood', rarity: 'uncommon', role: 'damage', topic: 'fundamentals', fact: 'Embeddings place similar meanings near each other.', color: '#9B8AC4', accent: '#E0A93B', available: false },
-  { id: 'rag-raccoon', name: 'Scav Raccoon', stages: ['Scav Raccoon', 'Salvage Raccoon', 'Relic Raccoon'], zone: 'hood', rarity: 'rare', role: 'hint', topic: 'fundamentals', fact: 'Retrieval lets a model look things up before it answers.', color: '#8C8C94', accent: '#317F4F', available: false },
-  { id: 'attention-axolotl', name: 'Tide Axolotl', stages: ['Tide Axolotl', 'Deep Axolotl', 'Abyss Axolotl'], zone: 'hood', rarity: 'epic', role: 'tank', topic: 'fundamentals', fact: 'Attention helps a model weigh which words matter most.', color: '#E6A0B8', accent: '#F2C94C', available: false },
-  // Safety
-  { id: 'privacy-pangolin', name: 'Plate Pangolin', stages: ['Plate Pangolin', 'Shield Pangolin', 'Vault Pangolin'], zone: 'safety', rarity: 'uncommon', role: 'tank', topic: 'ethics', fact: 'Think twice before sharing personal data with any tool.', color: '#A89078', accent: '#317F4F', available: false },
-  { id: 'source-sloth', name: 'Moss Sloth', stages: ['Moss Sloth', 'Fern Sloth', 'Grove Sloth'], zone: 'safety', rarity: 'epic', role: 'healer', topic: 'ethics', fact: 'Always ask where a claim came from.', color: '#68C08A', accent: '#C7925B', available: false },
-  { id: 'guardrail-griffin', name: 'Star Griffin', stages: ['Star Griffin', 'Comet Griffin', 'Aegis Griffin'], zone: 'safety', rarity: 'legendary', role: 'tank', topic: 'ethics', fact: 'Guardrails limit what an AI system will do.', color: '#D9B86A', accent: '#8A5BB8', available: false },
 ];
 
 export const SPECIES_BY_ID: Record<string, PetSpecies> = Object.fromEntries(SPECIES.map((s) => [s.id, s]));

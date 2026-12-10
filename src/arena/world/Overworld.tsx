@@ -22,7 +22,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { accountStorageKey } from '../../lib/accountStorage';
-import { POS_KEY } from './region';
+import { POS_KEY, regionAt } from './region';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gift, Hand, Map as MapIcon, Navigation2, PawPrint, ScrollText, ShoppingBag, X } from 'lucide-react';
 import { useArena } from '../ArenaContext';
@@ -35,6 +35,7 @@ import FxCanvas, { type FxApi } from '../fx/FxCanvas';
 import MonsterArt from '../art/MonsterArt';
 import PetArt from '../art/PetArt';
 import TrainerArt from '../art/TrainerArt';
+import { GrassLife, WaterGlints, WorldParticles } from './WorldAmbience';
 import { AntennaPulse, BuildingSvg, CacheSvg, CircuitBit, CrateSvg, GateSvg, LedsSvg, NpcSvg, PadSvg, RackSvg, TerminalSvg } from '../art/WorldArt';
 import PropArt from '../art/PropArt';
 import { SPRITES_ON } from '../sprites/flag';
@@ -325,7 +326,7 @@ const RiverFlow = memo(function RiverFlow({ T, sprite }: { T: number; sprite: bo
 const biomeIndex = (x: number, y: number) => biomeFrameAt(x, y);
 const TUNDRA_ROCKS = SPRITES['boulder-snow']?.anims.idle.frames ?? 1;
 /** Sway, in degrees, per tree sheet: lush trees lean most, frost and dead wood barely move. */
-const SWAY: Record<string, number> = { 'tree-green': 1.7, 'tree-shard': 1.2, 'tree-amber': 1.9, 'tree-ember': 0.7, 'tree-breach': 0.9, 'tree-tundra': 0.8, 'tree-sanctum': 0.6 };
+const SWAY: Record<string, number> = { 'tree-green': 3.2, 'tree-shard': 2.4, 'tree-amber': 3.6, 'tree-ember': 1.6, 'tree-breach': 1.9, 'tree-tundra': 1.7, 'tree-sanctum': 1.5 };
 /** Crystal trees shimmer as well as sway. */
 const SHIMMER = new Set(['tree-shard', 'tree-breach']);
 
@@ -1198,6 +1199,8 @@ export default function Overworld() {
       aria-label="The Shattered Reach map. Use the arrow keys or W A S D to walk. Click a drifter, character, terminal, chest or pad to interact with it, or face it and press Enter. Press M for the world map. The List tab offers the same fights without walking."
       className="relative h-full w-full select-none overflow-hidden bg-[#E3F5E9]"
     >
+      {!reduce && SPRITES_ON && spriteGround && <WorldParticles region={regionAt(pos.x, pos.y)} T={T} />}
+
       {/* World. The ground is one CSS background: a checker plus a faint grid. */}
       <div
         data-arena-world
@@ -1226,6 +1229,12 @@ export default function Overworld() {
         {!spriteGround && <RiverFlow T={T} sprite={false} />}
         <ObjectLayer T={T} sprite={SPRITES_ON} {...range} />
         <PropLayer T={T} {...range} />
+        {!reduce && SPRITES_ON && spriteGround && (
+          <>
+            <WaterGlints T={T} {...range} />
+            <GrassLife T={T} {...range} />
+          </>
+        )}
         <BuildingLayer T={T} {...range} />
         <EntityLayer
           T={T}
@@ -1261,7 +1270,7 @@ export default function Overworld() {
           <GroundShadow T={T} scale={0.9} />
           {SPRITES_ON ? (
             <Anchored w={T} h={T * 1.5}>
-              <TrainerArt equipped={save.equipped} size={T} variant="world" facing={facing} moving={moving} pixelScale={T / TILE} />
+              <TrainerArt equipped={save.equipped} wizard={save.wizard} size={T} variant="world" facing={facing} moving={moving} pixelScale={T / TILE} />
             </Anchored>
           ) : (
             <Anchored w={T * 1.15} h={T * 1.37} className={moving ? 'arena-walk' : 'arena-breathe'}>

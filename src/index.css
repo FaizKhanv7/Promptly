@@ -2096,3 +2096,38 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 @keyframes arena-isl-bob { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, calc(var(--u, 4px) * -2), 0); } }
 .arena-bob-isl { animation-name: arena-isl-bob; animation-timing-function: ease-in-out; animation-iteration-count: infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .arena-drift, .arena-bob-isl { animation: none; } }
+
+/* the player's own wizard walking: four frames of the walk sheet, stepped (no tweening between pixels) */
+@keyframes wiz-walk { to { background-position-x: var(--wiz-sheet); } }
+.wiz-walk { background-repeat: no-repeat; animation: wiz-walk 0.5s steps(4) infinite; }
+@media (prefers-reduced-motion: reduce) { .wiz-walk { animation: none; } }
+
+/* ── World ambience (WorldAmbience.tsx, PropArt.tsx): water glints, grass and flowers in the wind, lantern flames, steam ───────────── */
+@keyframes wx-glint { 0%, 55%, 100% { opacity: 0; transform: scale(0.5); } 62% { opacity: 1; transform: scale(1); } 74% { opacity: 0.9; transform: scale(1.6); } 86% { opacity: 0; transform: scale(0.8); } }
+.wx-glint { background: #ffffff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); animation: wx-glint 3s steps(6, end) infinite; opacity: 0; }
+
+@keyframes wx-lean { 0%, 100% { transform: skewX(-9deg); } 50% { transform: skewX(9deg); } }
+.wx-tuft, .wx-flower { width: calc(var(--u, 2px) * 5); height: calc(var(--u, 2px) * 6); transform-origin: 50% 100%; animation: wx-lean 3s ease-in-out infinite; }
+/* a tuft: three blades; a flower: a stem and a four-petal head. Drawn with box-shadows, one art pixel each. */
+.wx-tuft::before { content: ''; position: absolute; left: calc(var(--u, 2px) * 2); bottom: 0; width: var(--u, 2px); height: var(--u, 2px); background: #4f9a46;
+  box-shadow: calc(var(--u, 2px) * -2) 0 #3f8a3c, calc(var(--u, 2px) * 2) 0 #5aa850, 0 calc(var(--u, 2px) * -1) #5aa850, 0 calc(var(--u, 2px) * -2) #7bc468, calc(var(--u, 2px) * -2) calc(var(--u, 2px) * -1) #4f9a46, calc(var(--u, 2px) * 2) calc(var(--u, 2px) * -1) #7bc468, calc(var(--u, 2px) * 2) calc(var(--u, 2px) * -2) #9bdc82; }
+.wx-flower::before { content: ''; position: absolute; left: calc(var(--u, 2px) * 2); bottom: 0; width: var(--u, 2px); height: calc(var(--u, 2px) * 3); background: #3f8a3c; }
+.wx-flower::after { content: ''; position: absolute; left: calc(var(--u, 2px) * 2); top: calc(var(--u, 2px) * 1); width: var(--u, 2px); height: var(--u, 2px); background: var(--petal-core, #ffe27a);
+  box-shadow: calc(var(--u, 2px) * -1) 0 var(--petal, #ff8fc0), calc(var(--u, 2px) * 1) 0 var(--petal, #ff8fc0), 0 calc(var(--u, 2px) * -1) var(--petal, #ff8fc0), 0 calc(var(--u, 2px) * 1) var(--petal, #ff8fc0); }
+.wx-flower-0 { --petal: #ff8fc0; } .wx-flower-1 { --petal: #ffffff; } .wx-flower-2 { --petal: #ffd45c; --petal-core: #e2832f; } .wx-flower-3 { --petal: #a98cff; }
+
+/* lantern flames and glows: irregular, never a smooth loop */
+@keyframes wx-flame { 0% { transform: scale(1, 1) translateX(0); } 18% { transform: scale(0.85, 1.2) translateX(calc(var(--u, 2px) * 0.5)); } 37% { transform: scale(1.1, 0.9) translateX(calc(var(--u, 2px) * -0.5)); } 61% { transform: scale(0.9, 1.25) translateX(0); } 80% { transform: scale(1.05, 1) translateX(calc(var(--u, 2px) * 0.5)); } 100% { transform: scale(1, 1) translateX(0); } }
+@keyframes wx-flicker { 0%, 100% { opacity: 0.55; } 13% { opacity: 0.9; } 31% { opacity: 0.45; } 52% { opacity: 1; } 70% { opacity: 0.6; } 86% { opacity: 0.85; } }
+.wx-flame { position: absolute; transform-origin: 50% 100%; animation: wx-flame 0.9s steps(5, end) infinite; image-rendering: pixelated; pointer-events: none; }
+.wx-glow { position: absolute; border-radius: 50%; animation: wx-flicker 1.7s linear infinite; pointer-events: none; mix-blend-mode: screen; }
+
+/* steam and smoke: a few puffs rising and thinning out */
+@keyframes wx-puff { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 20% { opacity: 0.55; } 100% { opacity: 0; transform: translate(var(--drift, 4px), calc(var(--rise, 20px) * -1)) scale(1.6); } }
+.wx-puff { position: absolute; border-radius: 50%; background: var(--puff, rgba(230, 236, 245, 0.8)); animation: wx-puff 3.2s ease-out infinite; pointer-events: none; }
+
+/* crystals, beacons and gates: a slow shimmer */
+@keyframes wx-shine { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+.wx-shine { position: absolute; border-radius: 50%; animation: wx-shine 2.6s ease-in-out infinite; pointer-events: none; mix-blend-mode: screen; }
+
+@media (prefers-reduced-motion: reduce) { .wx-glint, .wx-tuft, .wx-flower, .wx-flame, .wx-glow, .wx-puff, .wx-shine { animation: none; } .wx-glint { opacity: 0; } }

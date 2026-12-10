@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ArrowLeft, Coins, KeyRound, Maximize2, Minimize2, Music, Volume2, VolumeX } from 'lucide-react';
 import { ArenaProvider, useArena } from '../../arena/ArenaContext';
 import { isFullscreen, toggleFullscreen } from '../../arena/lib/fullscreen';
@@ -11,6 +11,7 @@ const TABS = [
   { to: '/arena/list', label: 'List', end: false },
   { to: '/arena/pets', label: 'Pets', end: false },
   { to: '/arena/shop', label: 'Shop', end: false },
+  { to: '/arena/wizard', label: 'Wizard', end: false },
   { to: '/arena/stats', label: 'Stats', end: false },
 ];
 
@@ -22,6 +23,7 @@ function Frame() {
   const inBattle = pathname.startsWith('/arena/battle');
   const isMap = pathname === '/arena' || pathname === '/arena/';
   const [fs, setFs] = useState(isFullscreen());
+  const needsWizard = !save.wizard && isMap;   // first visit: design your wizard before entering the world
 
   // Soundtrack: follows the Music toggle, calmer on the map, livelier in battle,
   // and with drums against a boss, a mini-boss or an Elite.
@@ -47,6 +49,8 @@ function Frame() {
       document.removeEventListener('fullscreenchange', onFs);
     };
   }, []);
+
+  if (needsWizard) return <Navigate to="/arena/wizard" replace />;
 
   return (
     <div data-arena-shell className="arena-pixel fixed inset-0 z-40 flex flex-col bg-surface text-ink">
@@ -112,7 +116,7 @@ function Frame() {
       )}
 
       <div className="relative min-h-0 flex-1">
-        {isMap || inBattle ? (
+        {isMap || inBattle || pathname === '/arena/wizard' ? (
           <Outlet />
         ) : (
           <div className="h-full overflow-y-auto bg-surface px-4 pb-16 pt-6 sm:px-8">

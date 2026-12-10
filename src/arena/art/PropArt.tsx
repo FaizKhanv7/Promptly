@@ -190,6 +190,44 @@ function PropSvg({ prop, T }: { prop: Prop; T: number }) {
   }
 }
 
+/** Living details on top of the still prop art, placed as fractions of the sprite so they follow its size: a flickering lantern flame, drifting
+ *  steam and smoke, and a slow shine on crystals, towers and gates. Each starts on its own beat so a row of lamps never flickers together. */
+type Fx = { type: 'flame' | 'puff' | 'shine'; x: number; y: number; w: number; h: number; color?: string };
+const FX: Record<string, Fx[]> = {
+  lamp: [
+    { type: 'shine', x: 0.68, y: 0.38, w: 0.9, h: 0.5, color: 'rgba(255,170,70,0.5)' },        // warm light thrown by the lantern
+    { type: 'flame', x: 0.7, y: 0.37, w: 0.07, h: 0.1, color: 'rgba(255,236,160,0.9)' },          // tongues of flame dancing over the painted one
+    { type: 'flame', x: 0.64, y: 0.43, w: 0.05, h: 0.06, color: 'rgba(255,200,90,0.9)' },
+  ],
+  vent: [{ type: 'puff', x: 0.5, y: 0.1, w: 0.22, h: 0.18 }, { type: 'puff', x: 0.42, y: 0.1, w: 0.18, h: 0.14 }, { type: 'puff', x: 0.58, y: 0.1, w: 0.2, h: 0.16 }],
+  pumphouse: [{ type: 'puff', x: 0.78, y: 0.08, w: 0.1, h: 0.16 }, { type: 'puff', x: 0.82, y: 0.08, w: 0.08, h: 0.14 }],
+  foundry: [{ type: 'puff', x: 0.72, y: 0.04, w: 0.1, h: 0.14, color: 'rgba(90,80,86,0.8)' }, { type: 'puff', x: 0.76, y: 0.04, w: 0.08, h: 0.12, color: 'rgba(90,80,86,0.8)' }, { type: 'shine', x: 0.5, y: 0.7, w: 0.5, h: 0.3, color: 'rgba(255,120,40,0.45)' }],
+  reactor: [{ type: 'shine', x: 0.5, y: 0.5, w: 0.5, h: 0.4, color: 'rgba(110,255,220,0.55)' }],
+  pylonlive: [{ type: 'shine', x: 0.5, y: 0.12, w: 0.9, h: 0.2, color: 'rgba(120,230,255,0.7)' }],
+  icetowera: [{ type: 'shine', x: 0.5, y: 0.18, w: 0.4, h: 0.2, color: 'rgba(170,230,255,0.7)' }],
+  icetowerb: [{ type: 'shine', x: 0.5, y: 0.18, w: 0.4, h: 0.2, color: 'rgba(170,230,255,0.7)' }],
+  icetowerc: [{ type: 'shine', x: 0.5, y: 0.18, w: 0.4, h: 0.2, color: 'rgba(170,230,255,0.7)' }],
+  sanctumgate: [{ type: 'shine', x: 0.5, y: 0.4, w: 0.4, h: 0.4, color: 'rgba(200,150,255,0.5)' }],
+  relay: [{ type: 'shine', x: 0.5, y: 0.08, w: 0.6, h: 0.1, color: 'rgba(255,110,100,0.6)' }],
+};
+
+function PropFx({ kind, seed, k }: { kind: string; seed: number; k: number }) {
+  const list = FX[kind];
+  if (!list) return null;
+  const u = Math.max(1, Math.round(k));
+  return (
+    <>
+      {list.map((f, i) => {
+        const delay = `${-(((seed * 37 + i * 211) % 1700) | 0)}ms`;
+        const box = { left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `${f.w * 100}%`, height: `${f.h * 100}%`, transform: 'translate(-50%, -50%)' } as const;
+        if (f.type === 'flame') return <span key={i} className="wx-flame" aria-hidden="true" style={{ ...box, background: f.color, borderRadius: `${u}px ${u}px 0 0`, animationDelay: delay, ['--u' as string]: `${u}px` }} />;
+        if (f.type === 'puff') return <span key={i} className="wx-puff" aria-hidden="true" style={{ ...box, animationDelay: `${-(((seed * 53 + i * 977) % 3200) | 0)}ms`, ['--rise' as string]: `${24 * k}px`, ['--drift' as string]: `${(i % 2 ? 6 : -4) * k}px`, ...(f.color ? { ['--puff' as string]: f.color } : {}) }} />;
+        return <span key={i} className={kind === 'lamp' ? 'wx-glow' : 'wx-shine'} aria-hidden="true" style={{ ...box, background: `radial-gradient(circle, ${f.color ?? 'rgba(255,255,255,0.6)'}, transparent 70%)`, animationDelay: delay }} />;
+      })}
+    </>
+  );
+}
+
 export default function PropArt({ prop, T }: { prop: Prop; T: number }) {
   const svg = <PropSvg prop={prop} T={T} />;
   const id = `prop-${prop.kind}`;
@@ -199,6 +237,7 @@ export default function PropArt({ prop, T }: { prop: Prop; T: number }) {
   return (
     <div className="absolute bottom-0" style={{ left: spriteLeft(id, k) }}>
       <Sprite id={id} scale={k} fallback={svg} />
+      <PropFx kind={prop.kind} seed={prop.x * 7 + prop.y * 3} k={k} />
       {lit && (
         // The lamp's bulb and the relay's beacon breathe; the sprite is a still, so a glow sits on its top.
         <span className="prop-pulse absolute rounded-full" style={{ left: '50%', top: prop.kind === 'lamp' ? 2 * k : 1 * k, width: 12 * k, height: 12 * k, marginLeft: -6 * k, animationDelay: `${-((prop.x * 7 + prop.y * 3) % 5) * 400}ms`, background: prop.kind === 'lamp' ? 'radial-gradient(circle, rgba(140,255,190,0.75), rgba(140,255,190,0) 70%)' : 'radial-gradient(circle, rgba(255,120,110,0.7), rgba(255,120,110,0) 70%)' }} aria-hidden="true" />

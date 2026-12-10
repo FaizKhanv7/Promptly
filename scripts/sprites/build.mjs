@@ -15,7 +15,6 @@ import { SHOP_ITEMS } from '../../src/arena/data/shop.ts';
 import { sheetSvg } from './svg.mjs';
 import { pixelate } from './pixelate.mjs';
 import { layerSheets } from './explorer.mjs';
-import { SPECIES_IDS, creatureSheet } from './creatures.mjs';
 import * as W from './world.mjs';
 import { paintGround } from './ground.mjs';
 
@@ -29,8 +28,9 @@ const EXTRA = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'man
 const MOBS = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.mobs.json'), 'utf8'));
 const HERO = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.hero.json'), 'utf8'));
 const ARENAS = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.arenas.json'), 'utf8'));
+const PETS = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.pets.json'), 'utf8'));
 const BOOK = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.book.json'), 'utf8'));
-const KEEP = new Set(['ground.png', ...Object.values(EXTRA.sprites).map((s) => s.src.split('/').pop()), ...Object.values(MOBS.sprites).map((s) => s.src.split('/').pop()), ...Object.values(HERO.sprites).map((s) => s.src.split('/').pop()), ...Object.values(ARENAS.sprites).map((s) => s.src.split('/').pop()), ...Object.values(BOOK.sprites).map((s) => s.src.split('/').pop())]);
+const KEEP = new Set(['ground.png', ...Object.values(EXTRA.sprites).map((s) => s.src.split('/').pop()), ...Object.values(MOBS.sprites).map((s) => s.src.split('/').pop()), ...Object.values(HERO.sprites).map((s) => s.src.split('/').pop()), ...Object.values(ARENAS.sprites).map((s) => s.src.split('/').pop()), ...Object.values(BOOK.sprites).map((s) => s.src.split('/').pop()), ...Object.values(PETS.sprites).map((s) => s.src.split('/').pop())]);
 for (const f of readdirSync(OUT)) if (!KEEP.has(f)) rmSync(join(OUT, f));
 
 const manifest = { sprites: {}, backdrops: {}, ground: '/assets/arena/ground.png' };
@@ -91,9 +91,7 @@ const sizedSheet = (name, s, wu, b, anims) => {
   entry(`${name}-world`, write(`${name}-world`, svg, wu * 2 * cols, wu * 2 * rows), wu, wu, s.rows, anims);
   entry(`${name}-battle`, write(`${name}-battle`, svg, b * cols, b * rows), b, b, s.rows, anims);
 };
-for (const id of SPECIES_IDS) {
-  for (const stage of [0, 1, 2]) sizedSheet(`pet-${id}-${stage}`, creatureSheet(id, stage), 24, 64, { idle: { row: 0, frames: 4, fps: 4 }, hurt: { row: 1, frames: 1, fps: 0 } });
-}
+// Pets are cut from supplied art by scripts/pets/build_pets.py (three evolution stages each), so this build neither draws nor deletes them.
 
 // World objects
 add('tree', W.treeSheet());

@@ -6,8 +6,10 @@ import { snapScale } from '../sprites/scale';
 import Sprite from '../sprites/Sprite';
 import type { Dir } from '../world/map';
 import type { Equipped } from '../types';
+import type { WizardLook } from '../wizard/look';
+import WizardSprite from '../wizard/WizardSprite';
 
-type Props = { equipped?: Equipped; size?: number; className?: string; casting?: boolean };
+type Props = { equipped?: Equipped; size?: number; className?: string; casting?: boolean; /** The wizard the player designed; when set it replaces the stock explorer. */ wizard?: WizardLook };
 type ArtProps = Props & {
   /** 'world' is the small walking sprite, 'battle' the large one. */
   variant?: 'world' | 'battle';
@@ -188,11 +190,29 @@ function Hero({ view, anim, frame, flip, scale, width, height, svg, className, i
   );
 }
 
+/** The player's own wizard: the same customised image in battle and on the map (a quarter-size version of it). */
+function CustomHero({ look, view, facing, moving, idle, scale, width, height, className }: { look: WizardLook; view: 'world' | 'battle'; facing: Dir; moving: boolean; idle: boolean; scale: number; width: number; height: number; className?: string }) {
+  return (
+    <div role="img" aria-label={look.name ? `${look.name}, your wizard` : 'Your wizard'} className={className} style={{ position: 'relative', width, height }}>
+      {/* centred with flex, not a transform: hero-idle animates transform and would throw the sprite half a body to the right */}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', justifyContent: 'center' }}>
+      <div className={idle ? 'hero-idle' : undefined} style={{ ['--hero-u' as string]: `${scale * (view === 'battle' ? 2 : 1)}px` }}>
+        <WizardSprite look={look} view={view} scale={scale} flip={view === 'world' && facing === 'left'} facing={facing === 'up' ? 'up' : facing === 'down' ? 'down' : 'side'} walking={view === 'world' && moving} />
+      </div>
+      </div>
+    </div>
+  );
+}
+
 export default function TrainerArt({ variant = 'battle', facing = 'down', moving = false, hurt = false, pixelScale, ...props }: ArtProps) {
   const svg = <TrainerSvg {...props} />;
   if (!SPRITES_ON) return svg;
   const { size = 180, casting, equipped = DEFAULT_EQUIPPED, className } = props;
   const height = size * 1.5;
+  if (props.wizard) {
+    if (variant === 'world') return <CustomHero look={props.wizard} view="world" facing={facing} moving={moving} idle={!moving} scale={pixelScale ?? size / 16} width={size} height={height} className={className} />;
+    return <CustomHero look={props.wizard} view="battle" facing="right" moving={false} idle={!casting && !hurt} scale={pixelScale ?? snapScale(size, 108)} width={size} height={size * 1.5} className={className} />;
+  }
   if (hasSprite(`hero-${variant}`)) {
     if (variant === 'world') {
       const side = facing === 'left' || facing === 'right';
