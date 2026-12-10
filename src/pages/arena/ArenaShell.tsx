@@ -10,7 +10,6 @@ const TABS = [
   { to: '/arena', label: 'World', end: true },
   { to: '/arena/list', label: 'List', end: false },
   { to: '/arena/pets', label: 'Pets', end: false },
-  { to: '/arena/shop', label: 'Shop', end: false },
   { to: '/arena/wizard', label: 'Wizard', end: false },
   { to: '/arena/stats', label: 'Stats', end: false },
 ];
@@ -21,6 +20,24 @@ function Frame() {
   const { save, trainer, toggleSound, toggleMusic } = useArena();
   const { pathname, search } = useLocation();
   const inBattle = pathname.startsWith('/arena/battle');
+
+  // Looking at another tab: freeze every CSS animation (lanterns, sway, glints) and let them go again a moment after you're back, so they pick up
+  // where they stopped instead of the browser catching up on everything at once and flickering.
+  useEffect(() => {
+    const root = document.documentElement;
+    let t = 0;
+    const sync = () => {
+      window.clearTimeout(t);
+      if (document.hidden) root.classList.add('tab-away');
+      else t = window.setTimeout(() => root.classList.remove('tab-away'), 250);
+    };
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.clearTimeout(t);
+      root.classList.remove('tab-away');
+    };
+  }, []);
   const isMap = pathname === '/arena' || pathname === '/arena/';
   const [fs, setFs] = useState(isFullscreen());
   const needsWizard = !save.wizard && isMap;   // first visit: design your wizard before entering the world

@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { PUZZLES, type PuzzleId } from './lib/puzzles';
 import { ELITE, ENEMY_BY_ID } from './data/enemies';
 import { QUESTS } from './data/quests';
+import { BUFFS, BUFF_BY_ID, BUFF_MS, LOSS_FLOOR, POTION, baseMaxHp, type BuffId } from './data/trader';
 import { DEFAULT_EQUIPPED, DEFAULT_OWNED, ELITE_CROWN_ID, ITEM_BY_ID } from './data/shop';
 import { SPECIES_BY_ID, addPetXp, petDisplayName, trainerLevel } from './data/pets';
 import type { ArenaSave, Equipped, OwnedPet, ShopItem, TopicId, TopicStat } from './types';
@@ -56,6 +57,10 @@ function load(): ArenaSave {
       equipped: { ...DEFAULT_EQUIPPED, ...(p.equipped ?? {}) },
       pets: Array.isArray(p.pets) ? p.pets.filter((x: OwnedPet) => SPECIES_BY_ID[x?.speciesId]) : [],
       wizard: normalizeLook(p.wizard),
+      hp: typeof p.hp === 'number' && p.hp > 0 ? Math.round(p.hp) : undefined,
+      potions: typeof p.potions === 'number' && p.potions > 0 ? Math.floor(p.potions) : 0,
+      buffs: p.buffs && typeof p.buffs === 'object' ? Object.fromEntries(BUFFS.filter((b) => typeof p.buffs[b.id] === 'number').map((b) => [b.id, p.buffs[b.id]])) : {},
+      defeatedAt: p.defeatedAt && typeof p.defeatedAt === 'object' ? Object.fromEntries(Object.entries(p.defeatedAt).filter(([id, t]) => ENEMY_BY_ID[id] && typeof t === 'number')) : {},
       elitesCleared: Array.isArray(p.elitesCleared) ? p.elitesCleared.filter((id: unknown) => typeof id === 'string' && ENEMY_BY_ID[id]) : [],
     };
   } catch {
@@ -82,7 +87,7 @@ export type BattleReward = {
   eliteCount: number;
 };
 
-type FinishArgs = { enemyId: string; won: boolean; rescued: boolean; history: HistoryEntry[]; askedIds: string[]; elite?: boolean };
+type FinishArgs = { enemyId: string; won: boolean; rescued: boolean; history: HistoryEntry[]; askedIds: string[]; elite?: boolean; /** Health left when the fight ended. */ hp?: number };
 
 type ArenaContextValue = {
   save: ArenaSave;
@@ -91,6 +96,10 @@ type ArenaContextValue = {
   chooseStarter: (speciesId: string) => void;
   setActivePet: (uid: string) => void;
   buy: (itemId: string) => boolean;
+  /** Buys from the Trader: a Health Potion or a timed spell. */
+  buyGood: (id: 'potion' | BuffId) => boolean;
+  /** Drinks a Health Potion on the map. */
+  drinkPotion: () => boolean;
   equip: (itemId: string) => void;
   /** Save the wizard the player designed. */
   setWizard: (look: WizardLook) => void;
@@ -154,6 +163,29 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     [save.owned, save.credits],
   );
 
+  const buyGood = useCallback(
+    (id: 'potion' | BuffId) => {
+      const price = id === 'potion' ? POTION.price : BUFF_BY_ID[id]?.price;
+      if (price === undefined || save.credits < price) return false;
+      setSave((s) => {
+        const now = Date.now();
+        if (id === 'potion') return { ...s, credits: s.credits - price, potions: (s.potions ?? 0) + 1 };
+        // A spell you already have running gets another five minutes on the end.
+        const from = Math.max(now, s.buffs?.[id] ?? 0);
+        return { ...s, credits: s.credits - price, buffs: { ...s.buffs, [id]: from + BUFF_MS } };
+      });
+      return true;
+    },
+    [save.credits],
+  );
+
+  const drinkPotion = useCallback(() => {
+    const max = baseMaxHp(trainer.level);
+    if ((save.potions ?? 0) < 1 || (save.hp ?? max) >= max) return false;
+    setSave((s) => ({ ...s, potions: Math.max(0, (s.potions ?? 0) - 1), hp: Math.min(max, (s.hp ?? max) + POTION.heal) }));
+    return true;
+  }, [save.potions, save.hp, trainer.level]);
+
   const equip = useCallback((itemId: string) => {
     setSave((s) => {
       const item = ITEM_BY_ID[itemId];
@@ -170,7 +202,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
   const toggleSound = useCallback(() => setSave((s) => ({ ...s, sound: !s.sound })), []);
 
   const finishBattle = useCallback(
-    ({ enemyId, won, rescued, history, askedIds, elite = false }: FinishArgs): BattleReward => {
+    ({ enemyId, won, rescued, history, askedIds, elite = false, hp }: FinishArgs): BattleReward => {
       history.forEach(h => recordLearning({ source: 'arena', concept: h.topic, activity: h.qid, correct: h.correct }));
       const enemy = ENEMY_BY_ID[enemyId];
       const firstClear = won && !elite && !save.cleared.includes(enemyId);
@@ -181,7 +213,11 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       const xp = won ? Math.round(enemy.xp * (elite ? ELITE.xp : scale)) : Math.round(enemy.xp * 0.25);
       const elites = elite && won && !save.elitesCleared.includes(enemyId) ? [...save.elitesCleared, enemyId] : save.elitesCleared;
       const crown = elite && won && elites.length >= ELITE.crownAt && !save.owned.includes(ELITE_CROWN_ID) ? ITEM_BY_ID[ELITE_CROWN_ID] : null;
-      const petXp = Math.max(4, Math.round(xp * 0.8));
+      // Pets earn from the drifter itself, so a replay (which pays you half) still pays your pet in full.
+      const petXp = Math.max(4, Math.round((won ? enemy.xp * (elite ? ELITE.xp : 1) : xp) * 0.8));
+      // Health carries out of the fight and stays: only potions bring it back. A loss leaves you on your feet, not at zero.
+      const baseMax = baseMaxHp(trainerLevel(save.xp).level);
+      const hpLeft = Math.max(won ? 1 : Math.ceil(baseMax * LOSS_FLOOR), Math.min(baseMax, Math.round(hp ?? baseMax)));
 
       let newPet: OwnedPet | null = null;
       if (won && rescued && enemy.rescueSpeciesId && !save.pets.some((p) => p.speciesId === enemy.rescueSpeciesId)) {
@@ -215,6 +251,8 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
           xp: s.xp + xp,
           pets,
           cleared: won && !s.cleared.includes(enemyId) ? [...s.cleared, enemyId] : s.cleared,
+          hp: hpLeft,
+          defeatedAt: won ? { ...s.defeatedAt, [enemyId]: Date.now() } : s.defeatedAt,
           keys: keyEarned ? [...s.keys, enemy.zone] : s.keys,
           owned: dropItem ? [...s.owned, dropItem.id] : s.owned,
           topicStats: stats,
@@ -360,6 +398,8 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     chooseStarter,
     setActivePet,
     buy,
+    buyGood,
+    drinkPotion,
     equip,
     setWizard,
     toggleSound,

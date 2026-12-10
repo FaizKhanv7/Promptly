@@ -45,7 +45,7 @@ const ArenaShell = lazy(() => import("./pages/arena/ArenaShell"));
 const ArenaHub = lazy(() => import("./pages/arena/ArenaHub"));
 const ArenaBattle = lazy(() => import("./pages/arena/ArenaBattle"));
 const ArenaPets = lazy(() => import("./pages/arena/ArenaPets"));
-const ArenaShop = lazy(() => import("./pages/arena/ArenaShop"));
+const ArenaTrader = lazy(() => import("./pages/arena/ArenaTrader"));
 const ArenaWizard = lazy(() => import("./pages/arena/ArenaWizard"));
 const ArenaStats = lazy(() => import("./pages/arena/ArenaStats"));
 const ArenaList = lazy(() => import("./pages/arena/ArenaList"));
@@ -189,7 +189,7 @@ function App() {
               <Route index element={<ArenaHub />} />
               <Route path="list" element={<ArenaList />} />
               <Route path="pets" element={<ArenaPets />} />
-              <Route path="shop" element={<ArenaShop />} />
+              <Route path="trader" element={<ArenaTrader />} />
               <Route path="wizard" element={<ArenaWizard />} />
               <Route path="stats" element={<ArenaStats />} />
               <Route path="battle/:enemyId" element={<ArenaBattle />} />

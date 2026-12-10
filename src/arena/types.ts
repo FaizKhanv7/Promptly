@@ -122,6 +122,14 @@ export type ArenaSave = {
   pets: OwnedPet[];
   activePetUid: string | null;
   cleared: string[];
+  /** When each drifter was last beaten (ms), so regulars can respawn. */
+  defeatedAt?: Record<string, number>;
+  /** Current health, kept between fights. Missing means full. It comes back only with Health Potions. */
+  hp?: number;
+  /** Health Potions in the bag. */
+  potions?: number;
+  /** Trader spells running, by the time (ms) each runs out. */
+  buffs?: Partial<Record<'surge' | 'haste' | 'vigor' | 'frost', number>>;
   keys: ZoneId[];
   topicStats: Partial<Record<TopicId, TopicStat>>;
   recentQuestionIds: string[];

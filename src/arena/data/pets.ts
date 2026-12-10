@@ -69,7 +69,7 @@ export const RARITY_STYLE: Record<Rarity, { label: string; color: string; bg: st
 };
 
 export const MAX_PET_LEVEL = 10;
-export const xpForLevel = (level: number) => 20 + level * 10;
+export const xpForLevel = (level: number) => 20 + level * 5;
 export const stageOf = (level: number): 0 | 1 | 2 => (level >= 6 ? 2 : level >= 3 ? 1 : 0);
 
 export function petDisplayName(pet: OwnedPet): string {

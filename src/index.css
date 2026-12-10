@@ -2250,7 +2250,7 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 .lib-book .book-cover-gem { width: 18px; height: 18px; background: #D9B25A; transform: rotate(45deg); box-shadow: 0 0 0 4px rgba(217, 178, 90, 0.3); }
 .lib-book .book-cover-foot { font-size: 0.75em; letter-spacing: 0.2em; text-transform: uppercase; margin: 0; opacity: 0.85; }
 
-.lib-book .book-btn { font-family: var(--font-ui); font-size: 13px; font-weight: 700; padding: 6px 12px; border: 2px solid #FBF1DE; color: #FBF1DE; background: transparent; }
+.lib-book .book-btn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: 13px; font-weight: 700; padding: 7px 12px; border: 2px solid #FBF1DE; color: #FBF1DE; background: transparent; cursor: pointer; }
 .lib-book .book-btn:hover:not(:disabled) { background: #6B4A39; }
 .lib-book .book-btn:disabled { opacity: 0.4; }
 .lib-book .book-btn-main { background: #F2C94C; color: #241C18; border-color: #F2C94C; }
@@ -2275,16 +2275,91 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 }
 
 /* Sprite animation frames: each layer is visible for 1/N of the loop (see Sprite.tsx) */
-@keyframes spv-2 { 0% { opacity: 1; } 49.98% { opacity: 1; } 50.00% { opacity: 0; } 100% { opacity: 0; } }
-.spv-2 { animation-name: spv-2; animation-iteration-count: infinite; animation-timing-function: linear; }
-@keyframes spv-3 { 0% { opacity: 1; } 33.31% { opacity: 1; } 33.33% { opacity: 0; } 100% { opacity: 0; } }
-.spv-3 { animation-name: spv-3; animation-iteration-count: infinite; animation-timing-function: linear; }
-@keyframes spv-4 { 0% { opacity: 1; } 24.98% { opacity: 1; } 25.00% { opacity: 0; } 100% { opacity: 0; } }
-.spv-4 { animation-name: spv-4; animation-iteration-count: infinite; animation-timing-function: linear; }
-@keyframes spv-5 { 0% { opacity: 1; } 19.98% { opacity: 1; } 20.00% { opacity: 0; } 100% { opacity: 0; } }
-.spv-5 { animation-name: spv-5; animation-iteration-count: infinite; animation-timing-function: linear; }
-@keyframes spv-6 { 0% { opacity: 1; } 16.65% { opacity: 1; } 16.67% { opacity: 0; } 100% { opacity: 0; } }
-.spv-6 { animation-name: spv-6; animation-iteration-count: infinite; animation-timing-function: linear; }
-@keyframes spv-8 { 0% { opacity: 1; } 12.48% { opacity: 1; } 12.50% { opacity: 0; } 100% { opacity: 0; } }
-.spv-8 { animation-name: spv-8; animation-iteration-count: infinite; animation-timing-function: linear; }
-@media (prefers-reduced-motion: reduce) { .sp-layer { animation: none !important; } .sp-layer:not(:first-child) { display: none; } }
+
+
+/* ── Library tutorial (LibraryCoach.tsx, LibraryInterior.tsx, LibraryBook.tsx, LibraryReader.tsx) ─────────────────────────────────────── */
+.tut-banner { position: absolute; left: 50%; top: 12px; z-index: 76; width: min(94%, 34rem); transform: translateX(-50%); padding: 12px 16px 14px; border: 2px solid #241c18; background: #2a1c15; color: #fbf1de; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }
+.tut-dots { display: flex; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.tut-dots li { display: flex; flex: 1 1 0; align-items: center; gap: 6px; min-width: 0; font-size: 11px; color: #b7a78f; }
+.tut-dots li span { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 2px solid #6b5640; font-weight: 700; }
+.tut-dots li em { overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.tut-dots li.is-done span { background: #2f6b4a; border-color: #2f6b4a; color: #fff; }
+.tut-dots li.is-now { color: #f2c94c; font-weight: 700; }
+.tut-dots li.is-now span { background: #f2c94c; border-color: #f2c94c; color: #241c18; }
+.tut-title { margin: 0; font-size: 16px; font-weight: 700; }
+.tut-text { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: #e8dcc6; }
+.tut-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tut-btn { padding: 6px 12px; border: 2px solid #fbf1de; background: transparent; color: #fbf1de; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tut-btn:hover { background: rgba(251, 241, 222, 0.14); }
+.tut-btn-go { border-color: #f2c94c; background: #f2c94c; color: #241c18; }
+.tut-btn-go:hover { background: #ffe08a; }
+.tut-btn:focus-visible { outline: 3px solid #f2c94c; outline-offset: 2px; }
+
+/* the thing to use: a gold frame that breathes and an arrow that bobs above it */
+@keyframes tut-breathe { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+@keyframes tut-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 8px); } }
+.tut-ring { position: absolute; inset: -6px; border: 4px dashed #f2c94c; background: rgba(242, 201, 76, 0.1); animation: tut-breathe 1.4s ease-in-out infinite; }
+.tut-arrow { position: absolute; left: 50%; bottom: 100%; display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; animation: tut-bob 0.9s ease-in-out infinite; }
+.tut-arrow b { padding: 3px 10px; border: 2px solid #241c18; background: #f2c94c; color: #241c18; font-size: 12px; white-space: nowrap; }
+.tut-arrow i { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 11px solid #f2c94c; }
+@keyframes tut-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 201, 76, 0.9); } 60% { box-shadow: 0 0 0 10px rgba(242, 201, 76, 0); } }
+.tut-pulse { animation: tut-pulse 1.3s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tut-ring, .tut-arrow, .tut-pulse { animation: none; } }
+
+/* inside the book: a coach card over the page, and the unlock card after finishing */
+.tut-coach { position: absolute; left: 0; right: 0; top: 60px; z-index: 30; width: min(92%, 30rem); margin: 0 auto; padding: 10px 14px; border: 2px solid #241c18; background: #2a1c15; color: #fbf1de; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }
+.tut-unlock { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(20, 12, 8, 0.72); }
+.tut-unlock > div { width: min(92%, 28rem); padding: 22px 24px; border: 3px solid #f2c94c; background: #2a1c15; color: #fbf1de; text-align: center; }
+.tut-unlock h3 { margin: 0; font-size: 22px; color: #f2c94c; }
+.tut-unlock p { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: #e8dcc6; }
+.tut-unlock .tut-btn { margin-top: 16px; }
+
+/* the computer: a monitor on a stand, with a desktop of two apps */
+.pc-wrap { display: flex; height: 100%; width: 100%; max-width: 62rem; flex-direction: column; align-items: center; }
+.pc-monitor { display: flex; min-height: 0; width: 100%; flex: 1 1 auto; flex-direction: column; padding: 14px 14px 18px; border-radius: 14px; border: 3px solid #0e1016; background: linear-gradient(180deg, #3a3f4d, #2b2f3a); box-shadow: inset 0 0 0 2px #4c5263, 0 8px 0 rgba(0, 0, 0, 0.35); }
+.pc-screen { position: relative; display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; overflow: hidden; border: 3px solid #0e1016; border-radius: 6px; background: #1a2230; }
+.pc-led { align-self: flex-end; margin: 8px 6px 0 0; width: 8px; height: 8px; border-radius: 50%; background: #5be08a; box-shadow: 0 0 6px #5be08a; }
+.pc-stand { flex: none; width: 90px; height: 16px; background: linear-gradient(90deg, #2b2f3a, #4c5263, #2b2f3a); }
+.pc-base { flex: none; width: 190px; height: 10px; border-radius: 4px 4px 0 0; background: #2b2f3a; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35); }
+.pc-desktop { position: relative; flex: 1 1 auto; overflow: auto; padding: 20px; background-size: cover; }
+.pc-icons { display: flex; flex-wrap: wrap; gap: 24px; }
+.pc-icon { display: flex; width: 150px; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border: 2px solid transparent; background: transparent; color: #fff; text-align: center; cursor: pointer; }
+.pc-icon:hover, .pc-icon:focus-visible { border-color: #fff; background: rgba(255, 255, 255, 0.16); outline: none; }
+.pc-icon-art { display: grid; place-items: center; width: 64px; height: 64px; border: 3px solid #0e1016; background: #f2c94c; color: #241c18; font-size: 26px; font-weight: 800; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }
+.pc-icon b { font-size: 15px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.pc-icon small { font-size: 11px; line-height: 1.3; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.pc-window { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; margin: 10px; border: 2px solid #0e1016; background: #eef5f0; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3); }
+.pc-titlebar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #2b2f3a; color: #fbf1de; font-size: 13px; font-weight: 700; }
+.pc-taskbar { display: flex; flex: none; align-items: center; gap: 8px; padding: 6px 10px; background: #12161f; color: #dfe6f2; font-size: 12px; }
+.pc-taskbar button { padding: 3px 10px; border: 1px solid #4c5263; background: #232a38; color: inherit; font-weight: 700; cursor: pointer; }
+.pc-taskbar button:hover { background: #2f394c; }
+.pc-boot { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; gap: 12px; background: #0b0f17; color: #cfe3ff; text-align: center; font-family: ui-monospace, monospace; }
+.pc-boot i { display: block; width: 180px; height: 8px; margin: 0 auto; border: 1px solid #4c5263; }
+.pc-boot i::after { content: ''; display: block; height: 100%; background: #5be08a; animation: pc-load 0.85s steps(8) forwards; }
+@keyframes pc-load { from { width: 0; } to { width: 100%; } }
+.tut-book .book-finish { animation: tut-pulse 1.3s ease-out infinite; }
+
+/* the book's room: a lit desk fading to dark, a top bar, a wooden dock */
+.lib-book .book-backdrop { background: radial-gradient(ellipse at 50% 46%, rgba(70, 42, 22, 0.78) 0%, rgba(26, 15, 8, 0.9) 55%, rgba(10, 6, 4, 0.97) 100%); cursor: zoom-out; }
+.lib-book .book-boards { box-shadow: 0 2px 0 #E8D9B8, 0 4px 0 #C9B282, 0 6px 0 #241C18, 0 36px 60px -18px rgba(0, 0, 0, 0.85), inset 0 0 0 4px rgba(0, 0, 0, 0.18); }
+.lib-book .book-paper { background-image: repeating-linear-gradient(0deg, rgba(120, 90, 50, 0.035) 0 1px, transparent 1px 3px); }
+.lib-book .book-top { position: absolute; left: 0; right: 0; top: 0; z-index: 25; display: flex; align-items: center; gap: 12px; padding: 8px 12px 10px; background: linear-gradient(180deg, rgba(20, 12, 8, 0.92), rgba(20, 12, 8, 0.55)); border-bottom: 2px solid #241C18; color: #FBF1DE; }
+.lib-book .book-top-title { display: flex; min-width: 0; flex: 1; align-items: baseline; justify-content: center; gap: 10px; margin: 0; font-size: 14px; }
+.lib-book .book-top-title b { font-family: Georgia, 'Times New Roman', serif; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.lib-book .book-top-title em { overflow: hidden; font-style: normal; color: #cdbb9b; text-overflow: ellipsis; white-space: nowrap; }
+.lib-book .book-top-swatch { align-self: center; flex: none; width: 10px; height: 18px; border: 1px solid #FBF1DE; }
+.lib-book .book-leave kbd { padding: 0 5px; border: 1px solid rgba(251, 241, 222, 0.6); font: inherit; font-size: 11px; opacity: 0.8; }
+.lib-book .book-x { padding: 7px; }
+.lib-book .book-leave:hover, .lib-book .book-x:hover { background: #8a3b2c; border-color: #FBF1DE; }
+.lib-book .book-progress { position: absolute; left: 0; right: 0; bottom: -2px; height: 4px; background: rgba(251, 241, 222, 0.15); }
+.lib-book .book-progress i { display: block; height: 100%; transition: width 0.4s ease; }
+.lib-book .book-dock { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0 auto; display: flex; width: fit-content; max-width: 96%; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px; border: 2px solid #241C18; background: linear-gradient(180deg, #5a3a28, #3b2417); color: #FBF1DE; box-shadow: inset 0 0 0 2px rgba(255, 220, 160, 0.18), 0 6px 0 rgba(0, 0, 0, 0.4); }
+.lib-book .book-pagelabel { min-width: 7.5rem; padding: 0 6px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: #f0dfc0; }
+@media (max-width: 640px) { .lib-book .book-top-title em, .lib-book .book-leave kbd { display: none; } .lib-book .book-top-title b { font-size: 15px; } }
+
+/* tab hidden: hold every animation where it is (ArenaShell.tsx) */
+html.tab-away *, html.tab-away *::before, html.tab-away *::after { animation-play-state: paused !important; }
+
+/* playing sprites: one frame shows at a time, chosen by the shared clock in Sprite.tsx */
+.sp-frames > .sp-layer { visibility: hidden; }
+.sp-frames:not([data-f]) > .sp-layer:first-child, .sp-frames[data-f="0"] > .sp-layer:nth-child(1), .sp-frames[data-f="1"] > .sp-layer:nth-child(2), .sp-frames[data-f="2"] > .sp-layer:nth-child(3), .sp-frames[data-f="3"] > .sp-layer:nth-child(4), .sp-frames[data-f="4"] > .sp-layer:nth-child(5), .sp-frames[data-f="5"] > .sp-layer:nth-child(6), .sp-frames[data-f="6"] > .sp-layer:nth-child(7), .sp-frames[data-f="7"] > .sp-layer:nth-child(8), .sp-frames[data-f="8"] > .sp-layer:nth-child(9), .sp-frames[data-f="9"] > .sp-layer:nth-child(10), .sp-frames[data-f="10"] > .sp-layer:nth-child(11), .sp-frames[data-f="11"] > .sp-layer:nth-child(12) { visibility: visible; }

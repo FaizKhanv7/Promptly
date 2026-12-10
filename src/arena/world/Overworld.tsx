@@ -24,9 +24,11 @@ import { useNavigate } from 'react-router-dom';
 import { accountStorageKey } from '../../lib/accountStorage';
 import { POS_KEY, regionAt } from './region';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gift, Hand, Library as LibraryIcon, Map as MapIcon, Navigation2, PawPrint, ScrollText, ShoppingBag, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gift, Hand, Library as LibraryIcon, Map as MapIcon, Navigation2, PawPrint, ScrollText, X } from 'lucide-react';
 import { useArena } from '../ArenaContext';
-import { ENEMY_BY_ID } from '../data/enemies';
+import { ELITE_UNLOCK_ID, ENEMY_BY_ID } from '../data/enemies';
+import { HASTE_STEP } from '../data/trader';
+import Vitals from './Vitals';
 import { QUESTS } from '../data/quests';
 import { stageOf } from '../data/pets';
 import { unlockHint } from '../lib/unlock';
@@ -84,6 +86,7 @@ import {
   type Gates,
   type TileKind,
   type WorldEntity,
+  setGoneEnemies,
 } from './map';
 import type { Equipped } from '../types';
 
@@ -125,6 +128,13 @@ const SIGHT_RANGE = 5.5;
 /** Ordinary drifters notice you much closer than bosses do: step inside this many tiles and the fight starts. */
 export const AGGRO_RADIUS = 2.5;
 type EnemyEntity = Extract<WorldEntity, { type: 'enemy' }>;
+
+/** How long a beaten regular drifter stays off the map before it respawns. Bosses and mini-bosses stay beaten. */
+export const RESPAWN_MS = 5 * 60 * 1000;
+/** A beaten drifter leaves the map. Regulars come back after RESPAWN_MS (and always, as Elites, once the Breach Warden falls). */
+const isGone = (id: string, cleared: string[], defeatedAt: Record<string, number> | undefined, now: number) =>
+  cleared.includes(id) &&
+  (ENEMY_BY_ID[id].kind !== 'regular' || (!cleared.includes(ELITE_UNLOCK_ID) && now - (defeatedAt?.[id] ?? 0) < RESPAWN_MS));
 
 /** Drifters with a clear line of sight to the player: bosses and mini-bosses from afar, regulars only up close. */
 function watchers(p: { x: number; y: number }, gates: Gates): EnemyEntity[] {
@@ -425,6 +435,8 @@ type EntityLayerProps = {
   near: string;
   dialogOpen: boolean;
   cleared: string[];
+  /** Comma-joined ids of beaten drifters that are off the map right now. */
+  gone: string;
   chestsOpened: string[];
   puzzlesDone: string[];
   pads: string[];
@@ -437,8 +449,9 @@ type EntityLayerProps = {
   locked: string;
 } & Range;
 
-const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, chestsOpened, puzzlesDone, pads, metGuide, claimable, missionDone, hover, locked, x0, x1, y0, y1 }: EntityLayerProps) {
+const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, gone, chestsOpened, puzzlesDone, pads, metGuide, claimable, missionDone, hover, locked, x0, x1, y0, y1 }: EntityLayerProps) {
   const lockedSet = new Set(locked.split(','));
+  const goneSet = new Set(gone.split(','));
   const nearMap = new Map<string, number>();
   if (near) for (const part of near.split('|')) {
     const i = part.lastIndexOf('=');
@@ -468,7 +481,9 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
 
         if (e.type === 'enemy') {
           const enemy = ENEMY_BY_ID[e.id];
-          const done = cleared.includes(e.id);
+          if (goneSet.has(e.id)) return null;
+          // A regular that has respawned is a fresh fight, not a finished one (elites keep the tick).
+          const done = cleared.includes(e.id) && !(enemy.kind === 'regular' && !cleared.includes(ELITE_UNLOCK_ID));
           const big = enemy.kind === 'boss';
           const s = SPRITES_ON ? (enemy.kind === 'regular' ? 24 : 40) * (T / TILE) : T * (big ? 2.3 : 1.8);
           const aura = enemy.kind === 'boss' ? '#F2C94C' : enemy.kind === 'miniboss' ? '#B07AE6' : '#F2766B';
@@ -706,6 +721,18 @@ export default function Overworld() {
     () => ({ m: !unlockHint(ENEMY_BY_ID['token-thief'], save.cleared), b: !unlockHint(ENEMY_BY_ID['jargon-jester'], save.cleared) }),
     [save.cleared],
   );
+  // Beaten regulars respawn after RESPAWN_MS: a clock wakes the map at the next one.
+  const [clock, setClock] = useState(() => Date.now());
+  const goneIds = useMemo(() => save.cleared.filter((id) => ENEMY_BY_ID[id] && isGone(id, save.cleared, save.defeatedAt, clock)).join(','), [save.cleared, save.defeatedAt, clock]);
+  useMemo(() => setGoneEnemies(new Set(goneIds.split(',').filter(Boolean))), [goneIds]);
+  useEffect(() => {
+    const now = Date.now();
+    let next = Infinity;
+    for (const id of goneIds.split(',')) if (id && ENEMY_BY_ID[id]?.kind === 'regular') next = Math.min(next, (save.defeatedAt?.[id] ?? 0) + RESPAWN_MS);
+    if (!isFinite(next)) return;
+    const t = window.setTimeout(() => setClock(Date.now()), Math.max(1000, next - now + 100));
+    return () => window.clearTimeout(t);
+  }, [goneIds, save.defeatedAt]);
   /** Before any book is read, drifters have nothing to ask: they get a "Study first" tag. A string, so the entity layer's memo holds. */
   const lockedIds = useMemo(() => (studiedAny ? '' : ENTITIES.filter((e) => e.type === 'enemy').map((e) => e.id).join(',')), [studiedAny]);
 
@@ -818,7 +845,12 @@ export default function Overworld() {
   // Whole pixels only: a fractional camera makes pixel art shimmer.
   const camX = Math.round(camAxis(pos.x * T + T / 2, size.w, MAP_W * T));
   const camY = Math.round(camAxis(pos.y * T + T / 2, size.h, MAP_H * T));
-  const slide = reduce ? undefined : `transform ${STEP_MS}ms linear`;
+  // Quickstep (from the Trader) shortens every step while it runs.
+  const hasteOn = (save.buffs?.haste ?? 0) > Date.now();
+  const stepMs = hasteOn ? Math.round(STEP_MS * HASTE_STEP) : STEP_MS;
+  const stepMsRef = useRef(stepMs);
+  stepMsRef.current = stepMs;
+  const slide = reduce ? undefined : `transform ${stepMs}ms linear`;
   const screenOf = (tx: number, ty: number, fx = 0.5, fy = 0.5) => ({ x: (tx + fx) * T - camX, y: (ty + fy) * T - camY });
 
   // Only the tiles around the camera are drawn. The range is rounded to
@@ -1068,7 +1100,7 @@ export default function Overworld() {
     if (!inBounds(nx, ny)) return;
     // Facing above still updates, so a refused tap turns the player instead of doing nothing.
     const now = performance.now();
-    if (!canStep(now, lastStepAt.current, STEP_MS)) return;
+    if (!canStep(now, lastStepAt.current, stepMsRef.current)) return;
 
     if (entityAt(nx, ny)) {
       // Characters, glitches and objects are used by clicking (or Enter), not by bumping into them.
@@ -1093,7 +1125,7 @@ export default function Overworld() {
     setPos(posRef.current);
     setMoving(true);
     if (moveTimer.current) window.clearTimeout(moveTimer.current);
-    moveTimer.current = window.setTimeout(() => setMoving(false), STEP_MS + 90);
+    moveTimer.current = window.setTimeout(() => setMoving(false), stepMsRef.current + 90);
   };
 
   // Movement tick: a queued click-path first, otherwise whichever direction is held.
@@ -1108,9 +1140,9 @@ export default function Overworld() {
         pendingRef.current = null;
         if (Math.abs(e.x - posRef.current.x) + Math.abs(e.y - posRef.current.y) === 1) interactRef.current(e);
       }
-    }, STEP_MS);
+    }, stepMs);
     return () => window.clearInterval(id);
-  }, []);
+  }, [stepMs]);
 
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
@@ -1179,7 +1211,7 @@ export default function Overworld() {
         .join('|'),
     [pos],
   );
-  const nearby = useMemo(() => ENTITIES.filter((e) => Math.abs(e.x - pos.x) + Math.abs(e.y - pos.y) === 1), [pos]);
+  const nearby = useMemo(() => ENTITIES.filter((e) => Math.abs(e.x - pos.x) + Math.abs(e.y - pos.y) === 1 && !(e.type === 'enemy' && goneIds.split(',').includes(e.id))), [pos, goneIds]);
   useEffect(() => {
     const name = (e: WorldEntity) =>
       e.type === 'enemy'
@@ -1262,6 +1294,10 @@ export default function Overworld() {
       if (!gates.b) return { x: 58, y: 34, label: 'East barrier' };
       return { x: at('jargon-jester').x, y: at('jargon-jester').y, label: 'Breach Warden' };
     }
+    // Once an area's drifters are beaten the boss gates open: point at the nearest mini-boss or boss that is open and still standing.
+    const dens = ENTITIES.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].kind !== 'regular' && !save.cleared.includes(e.id) && !locked.has(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared));
+    const den = nearest(dens);
+    if (den) return { x: den.x, y: den.y, label: ENEMY_BY_ID[den.id as string].kind === 'miniboss' ? `Mini-boss: ${ENEMY_BY_ID[den.id as string].name}` : `Boss: ${ENEMY_BY_ID[den.id as string].name}` };
     const n = nearest(glitches);
     if (n) return { x: n.x, y: n.y, label: 'Nearest drifter' };
     // Nothing studied yet, so no drifter has anything to ask: the Library first.
@@ -1350,6 +1386,7 @@ export default function Overworld() {
           near={near}
           dialogOpen={!!dialog}
           cleared={save.cleared}
+          gone={goneIds}
           chestsOpened={save.chestsOpened}
           puzzlesDone={save.puzzlesDone}
           pads={save.pads}
@@ -1415,6 +1452,7 @@ export default function Overworld() {
         {/* Player plate + quest tracker */}
         <div className="absolute left-3 top-3 w-[min(310px,72vw)] space-y-2">
           <PlayerPlate equipped={save.equipped} wizard={save.wizard} level={trainer.level} into={trainer.into} needed={trainer.needed} />
+          <Vitals />
 
           <button
             type="button"
@@ -1455,9 +1493,6 @@ export default function Overworld() {
           </DockButton>
           <DockButton label="Pets" onClick={() => { savePos(); navigate('/arena/pets'); }}>
             <PawPrint className="h-6 w-6" aria-hidden="true" />
-          </DockButton>
-          <DockButton label="Shop" onClick={() => { savePos(); navigate('/arena/shop'); }}>
-            <ShoppingBag className="h-6 w-6" aria-hidden="true" />
           </DockButton>
         </div>
 

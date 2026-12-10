@@ -1,7 +1,36 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { SPRITES } from './manifest';
 import { snapScale } from './scale';
+
+// One shared clock decides which frame every playing sprite shows. It sets a single data attribute per change, so a sprite is never between frames
+// (two fading layers can both be half-seen or both be blank for a tick, which reads as flicker), and it works out the frame from the time of day,
+// so coming back to the tab picks up in the right place instead of the browser catching up on a backlog of animations.
+type Playing = { el: HTMLElement; n: number; fps: number; phase: number; f: number };
+const playing = new Set<Playing>();
+let clockId = 0;
+function tickSprites() {
+  const t = performance.now() / 1000;
+  for (const s of playing) {
+    const f = Math.floor((t + s.phase) * s.fps) % s.n;
+    if (f !== s.f) {
+      s.f = f;
+      s.el.dataset.f = String(f);
+    }
+  }
+}
+function watch(s: Playing) {
+  playing.add(s);
+  if (!clockId) clockId = window.setInterval(tickSprites, 30);
+  tickSprites();
+  return () => {
+    playing.delete(s);
+    if (playing.size === 0 && clockId) {
+      window.clearInterval(clockId);
+      clockId = 0;
+    }
+  };
+}
 
 // Sheets that failed to load, so later mounts go straight to the fallback.
 const failed = new Set<string>();
@@ -27,24 +56,31 @@ type SpriteProps = {
 export default function Sprite({ id, anim, frame, scale, phase = 0, flip = false, fallback = null, className, style }: SpriteProps) {
   const def = SPRITES[id];
   const [broken, setBroken] = useState(false);
+  const framesRef = useRef<HTMLDivElement>(null);
+  const anim0 = def && ((anim && def.anims[anim]) || Object.values(def.anims)[0]);
+  const loops = !!anim0 && frame === undefined && anim0.frames > 1 && anim0.fps > 0;
+  useEffect(() => {
+    const el = framesRef.current;
+    if (!loops || !el || !anim0) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    return watch({ el, n: anim0.frames, fps: anim0.fps, phase, f: -1 });
+  }, [loops, anim0?.frames, anim0?.fps, phase]);
   if (!def || broken || failed.has(def.src)) return <>{fallback}</>;
 
   const a = (anim && def.anims[anim]) || Object.values(def.anims)[0];
   const fw = def.frameW * scale;
   const fh = def.frameH * scale;
   const y = -a.row * fh;
-  const playing = frame === undefined && a.frames > 1 && a.fps > 0;
-  const x = playing ? 0 : -(frame ?? 0) * fw;
+  const x = loops ? 0 : -(frame ?? 0) * fw;
 
   // A playing animation shows its frames one at a time, each in its own fixed layer that fades in for its slice of the loop. Sliding one sheet
   // past the window instead lands on a fractional pixel at most browser zoom levels, and the sprite jitters and flashes a sliver of its neighbour.
-  if (playing) {
+  if (loops) {
     const n = a.frames;
-    const loop = n / a.fps;
     return (
-      <div className={className} style={{ position: 'relative', width: fw, height: fh, overflow: 'hidden', transform: flip ? 'scaleX(-1)' : undefined, ...style }} aria-hidden="true">
+      <div ref={framesRef} className={`sp-frames ${className ?? ''}`} style={{ position: 'relative', width: fw, height: fh, overflow: 'hidden', transform: flip ? 'scaleX(-1)' : undefined, ...style }} aria-hidden="true">
         {Array.from({ length: n }, (_, i) => (
-          <div key={i} className={`sp-layer spv-${n}`} style={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: i === 0 ? 1 : 0, animationDuration: `${loop}s`, animationDelay: `${-(loop - (i * loop) / n + phase)}s` }}>
+          <div key={i} className="sp-layer" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
             <img
               src={def.src}
               alt=""

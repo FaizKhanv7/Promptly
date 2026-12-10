@@ -30,6 +30,8 @@ import Dialogue from './Dialogue';
 import type { DialogNode } from './dialogs';
 import LibraryReader, { StudyMeter, cover, shortTitle, type ReaderView } from './LibraryReader';
 import LibraryBook, { type BookOrigin } from './LibraryBook';
+import { LibraryBanner, TargetMarker } from './LibraryCoach';
+import { TUTORIAL_MODULE, skipTutorial, tutorialSkipped, tutorialStep } from './libraryTutorial';
 import { DESKS, DIR_STEP, DOOR_X, FIRE_AT, PIP_AT, PIP_DESK, ROOM_H, ROOM_PIECES, ROOM_SPAWN, ROOM_W, SCONCES, STACKS, TABLES, roomBlocked, roomTileSize, routeTo, spotAt, type Dir, type RoomSpot } from './libraryMap';
 
 const STEP_MS = 170;
@@ -123,6 +125,9 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   const [hover, setHover] = useState<Pt | null>(null);
   const [toast, setToast] = useState<string[] | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [skipped, setSkipped] = useState(() => tutorialSkipped());
+  const tutStep = tutorialStep(learned);
+  const tutOn = !skipped && tutStep !== 'done';
 
   const posRef = useRef<Pt>(ROOM_SPAWN);
   const facingRef = useRef<Dir>('up');
@@ -199,6 +204,9 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
     goTo(goal, () => use(spotAt(goal.x, goal.y)));
   };
 
+  const tutTarget: StudyTarget = { moduleId: TUTORIAL_MODULE.id, step: tutStep === 'book' ? 'article' : 'video' };
+  const goTutorial = () => walkToStudy(tutTarget);
+
   const pipTalk = (): DialogNode => {
     const advice = pipAdvice(learned, save.topicStats);
     const t = advice.target;
@@ -229,7 +237,9 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
         speaker: 'Pip',
         portrait: 'pip',
         text: 'Drifters out there only quiz you on what you’ve studied in here. Read a book and they can ask about it. Watch its video and they ask harder questions. The flashcards teach them new words to test you on.',
-        next: node,
+        next: tutOn
+          ? { speaker: 'Pip', portrait: 'pip', text: 'Let’s do your first book together. Follow the banner at the top and the gold arrow in the room. I’ll talk you through it.', next: node }
+          : node,
       },
     };
   };
@@ -471,7 +481,10 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
             {`${d.verb}: ${d.name}`}
           </>
         ) : (
-          d.name
+          <>
+            <span className="mr-1.5 inline-block border border-[#241C18] bg-[#FFE9A8] px-1">Click</span>
+            {`${d.verb}: ${d.name}`}
+          </>
         )}
       </div>
     );
@@ -596,12 +609,40 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
           </div>
         </div>
 
+        {/* Walkthrough marker over the thing to use next */}
+        {tutOn && !reader && !dialog && !leaving && tutStep === 'book' && (() => {
+          const s = STACKS[0];
+          return <TargetMarker left={s.x * T} top={(s.row + 1 - PIECE_H.stack) * T} width={s.w * T} height={PIECE_H.stack * T} label="Start here: read this book" />;
+        })()}
+        {tutOn && !reader && !dialog && !leaving && tutStep === 'computer' && (() => {
+          const d = DESKS[0];
+          return <TargetMarker left={d.x * T} top={(d.row + 1 - PIECE_H.pcdesk) * T} width={2 * T} height={PIECE_H.pcdesk * T} label="Now: use this computer" />;
+        })()}
+
         {/* Labels: what you're facing (press E), and what the mouse is over. */}
         {!reader && !dialog && !leaving && facedSpot && tag(facedSpot, faced, true)}
         {!reader && !dialog && !leaving && hoverSpot && hover && !sameSpot(hoverSpot, facedSpot) && tag(hoverSpot, hover, false)}
       </div>
 
       <FxCanvas ref={fxRef} reduce={reduce} className="pointer-events-none absolute inset-0 z-[70] h-full w-full" />
+
+      {tutOn && !dialog && !reader && !leaving && !toast && (
+        <LibraryBanner
+          at={tutStep === 'book' ? 0 : 3}
+          title={tutStep === 'book' ? 'Pick up your first book' : 'Now the computer'}
+          text={
+            tutStep === 'book'
+              ? 'Walk to the glowing bookcase on the left and press E (or click it). The book opens so you can flip through it.'
+              : 'You’ve read the book. The computer next door has the flashcards and the video. Walk up and press E to switch it on.'
+          }
+          goLabel={tutStep === 'book' ? 'Take me to the book' : 'Take me to the computer'}
+          onGo={goTutorial}
+          onSkip={() => {
+            skipTutorial();
+            setSkipped(true);
+          }}
+        />
+      )}
 
       {/* HUD, along the bottom wall either side of the door */}
       {!dialog && !reader && (
@@ -639,8 +680,20 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
         )}
       </AnimatePresence>
 
-      {reader?.kind === 'book' && <LibraryBook key={reader.id} moduleId={reader.id} from={reader.from} onClose={closeReader} />}
-      {reader?.kind === 'computer' && <LibraryReader view={reader} onChange={setReader} onClose={closeReader} />}
+      {reader?.kind === 'book' && (
+        <LibraryBook
+          key={reader.id}
+          moduleId={reader.id}
+          from={reader.from}
+          onClose={closeReader}
+          coach={tutOn && tutStep === 'book' && reader.id === TUTORIAL_MODULE.id}
+          onGoComputer={() => {
+            closeReader();
+            walkToStudy({ moduleId: TUTORIAL_MODULE.id, step: 'video' });
+          }}
+        />
+      )}
+      {reader?.kind === 'computer' && <LibraryReader view={reader} onChange={setReader} onClose={closeReader} coach={tutOn && reader.id === TUTORIAL_MODULE.id} />}
       {dialog && (
         <Dialogue
           key={dialog.text}

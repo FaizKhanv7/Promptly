@@ -19,6 +19,7 @@
 // time to pick an easier question.
 
 import { ELITE, MAX_TOKENS, RECHARGE_AMOUNT, REGEN_PER_TURN, START_TOKENS, SPELLS } from '../data/enemies.ts';
+import { FROST_TURNS, SURGE_MULT, VIGOR_HP, baseMaxHp } from '../data/trader.ts';
 import type { ArenaQuestion, Difficulty, Enemy, EnemyMove, PetRole, SpellId, TopicId } from '../types';
 
 type BattlePhase = 'menu' | 'question' | 'feedback' | 'won' | 'lost';
@@ -34,6 +35,12 @@ export type BattleConfig = {
   guardsPet: boolean;
   /** An Elite rematch: more health, harder hits and harder questions. */
   elite?: boolean;
+  /** Health carried in from the map (health only comes back with potions). Missing means full. */
+  startHp?: number;
+  /** Trader spells that are running: Power Surge, Iron Heart, Frostbind. */
+  surge?: boolean;
+  vigor?: boolean;
+  frost?: boolean;
 };
 
 export type HistoryEntry = {
@@ -73,6 +80,8 @@ export type TurnResult = {
   guardBroken: boolean;
   /** Health a Drain took back. */
   enemyHeal: number;
+  /** Frostbind held the enemy this turn, so it could not attack. */
+  frozen?: boolean;
 };
 
 export type BattleState = {
@@ -81,6 +90,8 @@ export type BattleState = {
   outcome: 'continue' | 'won' | 'lost';
   playerMaxHp: number;
   playerHp: number;
+  /** Enemy turns still frozen by Frostbind. */
+  frozen: number;
   enemyMaxHp: number;
   enemyHp: number;
   tokens: number;
@@ -108,7 +119,6 @@ type BattleAction =
 
 export const METER_MAX = 3;
 
-const playerMaxHpFor = (trainerLevel: number) => 80 + (trainerLevel - 1) * 10;
 const enemyHpFor = (cfg: BattleConfig) => Math.round(cfg.enemy.hp * (cfg.elite ? ELITE.hp : 1));
 
 /** The move the enemy makes this turn: bosses cycle their pattern, regulars alternate a strike with their signature. */
@@ -120,13 +130,17 @@ export function moveFor(state: Pick<BattleState, 'cfg' | 'turnCount'>): EnemyMov
 }
 
 export function initBattle(cfg: BattleConfig): BattleState {
-  const max = playerMaxHpFor(cfg.trainerLevel);
+  const base = baseMaxHp(cfg.trainerLevel);
+  const bonus = cfg.vigor ? VIGOR_HP : 0;
+  const max = base + bonus;
+  const hp = Math.max(1, Math.min(base, Math.round(cfg.startHp ?? base))) + bonus;
   return {
     cfg,
     phase: 'menu',
     outcome: 'continue',
     playerMaxHp: max,
-    playerHp: max,
+    playerHp: hp,
+    frozen: cfg.frost ? FROST_TURNS : 0,
     enemyMaxHp: enemyHpFor(cfg),
     enemyHp: enemyHpFor(cfg),
     tokens: START_TOKENS,
@@ -155,8 +169,8 @@ export function phaseOf(state: Pick<BattleState, 'enemyHp' | 'enemyMaxHp' | 'cfg
 }
 
 /** How hard the enemy hits, as a share of its attack stat. Bosses get more turns, so each hit is a little lighter. */
-const HIT_REGULAR = 0.9;
-const HIT_BOSS = 0.8;
+const HIT_REGULAR = 1.35;
+const HIT_BOSS = 1.1;
 const HEAVY_MULT = 1.7;
 /** Answering right braces you for the reply. */
 const BRACE = 0.7;
@@ -261,6 +275,7 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
       };
 
       let { enemyHp, playerHp, tokens, streak, meter, shield, hintAvailable } = state;
+      let frozen = state.frozen;
       let rescued = state.rescued;
       let outcome: BattleState['outcome'] = 'continue';
       const phase = phaseOf(state);
@@ -273,6 +288,10 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
         if (intent.kind === 'spell') {
           const def = SPELLS.find((s) => s.id === intent.spell)!;
           let mult = 1 + 0.03 * (cfg.trainerLevel - 1);
+          if (cfg.surge) {
+            mult *= SURGE_MULT;
+            turn.bonuses.push('Power Surge ×1.5');
+          }
           if (q.topic === cfg.enemy.weakness) {
             mult *= 1.25;
             turn.bonuses.push('Weakness hit ×1.25');
@@ -353,7 +372,10 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
         if (cfg.petRole === 'tank') dmg *= 0.75;
         dmg = Math.max(1, Math.round(dmg));
         turn.enemyActed = true;
-        if (shield) {
+        if (frozen > 0) {
+          frozen -= 1;
+          turn.frozen = true;
+        } else if (shield) {
           shield = false;
           turn.blocked = true;
         } else {
@@ -381,6 +403,7 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
         selected: action.index,
         enemyHp,
         playerHp,
+        frozen,
         tokens,
         streak,
         meter,

@@ -134,6 +134,11 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       // An Elite is a rematch for rewards, never a rescue.
       guardsPet: !elite && enemy.kind === 'regular' && !!enemy.rescueSpeciesId && !save.pets.some((p) => p.speciesId === enemy.rescueSpeciesId),
       elite,
+      // Health carries in from the map, and any Trader spells still running join the fight.
+      startHp: save.hp,
+      surge: (save.buffs?.surge ?? 0) > Date.now(),
+      vigor: (save.buffs?.vigor ?? 0) > Date.now(),
+      frost: (save.buffs?.frost ?? 0) > Date.now(),
     };
   });
   const [state, dispatch] = useReducer(battleReducer, cfg, initBattle);
@@ -336,7 +341,12 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
         playSfx('whoosh', snd);
       });
       later(t0 + wind + 850, () => {
-        if (turn.blocked) {
+        if (turn.frozen) {
+          playSfx('shield', snd);
+          fx?.ring(trainerCenter, '#9FE3FF', 160, 0.7);
+          fx?.burst(trainerCenter, { color: ['#9FE3FF', '#fff'], count: 22, speed: 200, size: 4, gravity: 0 });
+          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, 'Frozen!', '#9FE3FF', true);
+        } else if (turn.blocked) {
           playSfx('shield', snd);
           fx?.ring(trainerCenter, '#BBF7D2', 140, 0.7);
           later(120, () => fx?.ring(trainerCenter, '#fff', 200, 0.6));
@@ -585,7 +595,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       finished.current = true;
       setShown({ enemyHp: state.enemyHp, playerHp: state.playerHp });
       setReward(
-        finishBattle({ enemyId: enemy.id, won: state.phase === 'won', rescued: state.rescued, history: state.history, askedIds: state.asked, elite }),
+        finishBattle({ enemyId: enemy.id, won: state.phase === 'won', rescued: state.rescued, history: state.history, askedIds: state.asked, elite, hp: state.playerHp }),
       );
       const fx = fxRef.current;
       if (state.phase === 'won') {
@@ -1117,6 +1127,7 @@ function feedbackHeadline(state: BattleState, enemy: Enemy): string {
     if (t.enemyActed && t.enemyDamage > 0) return `Direct hit! ${t.playerDamage} damage. ${enemy.name} hits back for ${t.enemyDamage}.`;
     return `Direct hit! ${t.playerDamage} damage.`;
   }
+  if (t.frozen) return `Your ability fizzled, but ${enemy.name} is frozen solid and can’t strike.`;
   if (t.blocked) return `Wrong, but your shield blocked ${enemy.name}’s hit.`;
   if (t.move === 'heavy') return `It was winding up: ${enemy.name} slams you for ${t.enemyDamage}.`;
   if (t.move === 'guard') return `Your ability fizzled, but ${enemy.name} was guarding: only ${t.enemyDamage} damage.`;

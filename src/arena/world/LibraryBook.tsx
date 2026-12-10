@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowLeft, ChevronLeft, ChevronRight, ListOrdered, Volume2, VolumeX, X } from 'lucide-react';
 import { useArena } from '../ArenaContext';
 import { useProgress } from '../../context/ProgressContext';
 import { MODULES, type InlineQuestion } from '../../data/modules';
@@ -45,7 +46,7 @@ function layoutFor(vw: number, vh: number): Layout {
   const board = two ? 14 : 8;
   const maxW = (two ? Math.min(vw - 40, 1200) : vw - 16) - board * 2;
   // Leave room under the book for the toolbar, which wraps to two rows on a phone.
-  const paperH = Math.max(320, Math.min(vh - (two ? 96 : 142), 800) - board * 2);
+  const paperH = Math.max(320, Math.min(vh - (two ? 150 : 196), 800) - board * 2);
   const pageW = Math.floor(Math.min(two ? maxW / 2 : maxW, paperH * 0.8));
   const padOuter = two ? Math.round(pageW * 0.09) : 20;
   const padInner = two ? Math.round(pageW * 0.1) : 20;
@@ -214,10 +215,12 @@ function BookFlow({ moduleId, live, layout, chapterPages, answers, onAnswer, onJ
   );
 }
 
-export default function LibraryBook({ moduleId, from, onClose }: { moduleId: string; from: BookOrigin | null; onClose: () => void }) {
+export default function LibraryBook({ moduleId, from, onClose, coach: coachProp = false, onGoComputer }: { moduleId: string; from: BookOrigin | null; onClose: () => void; coach?: boolean; onGoComputer?: () => void }) {
   const { save } = useArena();
   const { isStepComplete, completeStep } = useProgress();
   const reduce = !!useReducedMotion();
+  // Latched at open: finishing the book ends the walkthrough's book step, but the unlock card still has to show.
+  const [coach] = useState(coachProp);
   const mod = MODULES.find((m) => m.id === moduleId) ?? MODULES[0];
   const n = MODULES.indexOf(mod);
   const col = cover(mod.id);
@@ -239,6 +242,7 @@ export default function LibraryBook({ moduleId, from, onClose }: { moduleId: str
   const [phase, setPhase] = useState<'fly' | 'opening' | 'open' | 'closing' | 'away'>(reduce ? 'open' : 'fly');
   const [reading, setReading] = useState<number | null>(null);
   const [justFinished, setJustFinished] = useState(false);
+  const [unlockOpen, setUnlockOpen] = useState(false);
   const sessionRef = useRef(0);
 
   useEffect(() => {
@@ -369,6 +373,7 @@ export default function LibraryBook({ moduleId, from, onClose }: { moduleId: str
     if (done) return;
     completeStep(mod.id, 'article');
     setJustFinished(true);
+    if (coach) setUnlockOpen(true);
     playSfx('levelup', save.sound);
   };
 
@@ -448,7 +453,7 @@ export default function LibraryBook({ moduleId, from, onClose }: { moduleId: str
 
   // Where the book flies from: the bookcase it came off, as a transform from the closed book's place.
   const bookLeft = (size.w - L.bookW) / 2;
-  const bookTop = Math.max(8, (size.h - (L.two ? 64 : 118) - L.bookH) / 2);
+  const bookTop = 52 + Math.max(4, (size.h - 52 - (L.two ? 64 : 118) - L.bookH) / 2);
   const closedX = L.two ? bookLeft + L.bookW / 2 : bookLeft;
   const fromT = from
     ? { x: from.x + from.w / 2 - (closedX + halfW / 2), y: from.y + from.h / 2 - (bookTop + L.bookH / 2), scaleX: from.w / halfW, scaleY: from.h / L.bookH }
@@ -469,8 +474,35 @@ export default function LibraryBook({ moduleId, from, onClose }: { moduleId: str
   const fwd = flip ? flip.to > flip.from : true;
 
   return (
-    <div ref={rootRef} tabIndex={-1} className="lib-read lib-book absolute inset-0 z-[90] overflow-hidden outline-none" role="dialog" aria-modal="true" aria-label={`${mod.title}, a book from bookcase ${n + 1}`}>
-      <motion.div className="absolute inset-0 bg-[#140C08]" initial={{ opacity: 0 }} animate={{ opacity: phase === 'away' ? 0 : 0.78 }} transition={{ duration: 0.35 }} />
+    <div ref={rootRef} tabIndex={-1} className={`lib-read lib-book absolute inset-0 z-[90] overflow-hidden outline-none ${coach && !done ? 'tut-book' : ''}`} role="dialog" aria-modal="true" aria-label={`${mod.title}, a book from bookcase ${n + 1}`}>
+      <motion.div
+        className="book-backdrop absolute inset-0"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: phase === 'away' ? 0 : 1 }}
+        transition={{ duration: 0.35 }}
+        onClick={() => phase === 'open' && close()}
+        aria-hidden="true"
+      />
+
+      {/* Top bar: the way back to the stacks, what you're reading, how far you are */}
+      {phase === 'open' && (
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="book-top keep-white">
+          <button type="button" className="book-btn book-leave" onClick={close} aria-keyshortcuts="Escape">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to the stacks <kbd>Esc</kbd>
+          </button>
+          <p className="book-top-title">
+            <span className="book-top-swatch" style={{ background: col }} aria-hidden="true" />
+            <b>{mod.title}</b>
+            {chapterAt(at) >= 0 && <em>{sections[chapterAt(at)]?.heading}</em>}
+          </p>
+          <button type="button" className="book-btn book-x" onClick={close} aria-label="Close the book">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <span className="book-progress" role="progressbar" aria-label="How far through the book" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((at / Math.max(1, lastAt)) * 100)}>
+            <i style={{ width: `${Math.min(100, (at / Math.max(1, lastAt)) * 100)}%`, background: '#F2C94C' }} />
+          </span>
+        </motion.div>
+      )}
 
       <motion.div
         className="absolute"
@@ -592,30 +624,57 @@ export default function LibraryBook({ moduleId, from, onClose }: { moduleId: str
         {L.two && !(opening || closingNow) && <motion.div className="book-ribbon" style={{ left: L.bookW / 2 + 18 }} animate={{ rotate: flipping ? [0, 6, -3, 0] : 0 }} transition={{ duration: 0.7 }} />}
       </motion.div>
 
+      {/* Walkthrough: what to do on this page, then the unlock once the book is finished */}
+      {coach && phase === 'open' && !done && !unlockOpen && (
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="tut-coach keep-white" role="status">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F2C94C]">{at >= lastAt ? 'Step 3 of 4 · Finish it' : 'Step 2 of 4 · Turn the pages'}</p>
+          <p className="mt-1 text-sm">
+            {at >= lastAt ? 'That’s the end. Click “Finish the book” on the page to complete it.' : 'Flip through it: click the page, press the right arrow, or hit Next. Keep going until you reach the end.'}
+          </p>
+        </motion.div>
+      )}
+      {coach && unlockOpen && (
+        <motion.div className="tut-unlock" initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alertdialog" aria-label="Chapter unlocked">
+          <motion.div initial={{ scale: 0.9, y: 12 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F2C94C]">Book finished</p>
+            <h3 className="mt-1">Another chapter unlocked</h3>
+            <p>
+              You’ve read {mod.title}. Drifters out in the world can now quiz you on it, and the next chapter of your story is open. Next up: the computer, where the flashcards and the video live.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button type="button" className="tut-btn tut-btn-go" autoFocus onClick={() => { sessionRef.current++; stopSpeaking(); onGoComputer?.(); }}>
+                Go to the computer
+              </button>
+              <button type="button" className="tut-btn" onClick={() => setUnlockOpen(false)}>
+                Keep reading
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+
       {/* Controls */}
       {phase === 'open' && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="keep-white absolute inset-x-0 bottom-3 mx-auto flex w-fit max-w-[96%] flex-wrap items-center justify-center gap-1.5 border-2 border-[#241C18] bg-[#2A1C15]/95 p-1.5 text-[#FBF1DE]"
+          className="book-dock keep-white"
         >
           <button type="button" className="book-btn" onClick={prev} disabled={at <= firstCol} aria-keyshortcuts="ArrowLeft">
-            ‹ Back
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Back
           </button>
           <button type="button" className="book-btn" onClick={() => turnTo(2)}>
-            Contents
+            <ListOrdered className="h-4 w-4" aria-hidden="true" /> Contents
           </button>
-          <span className="px-2 text-xs tabular-nums" aria-live="polite">
+          <span className="book-pagelabel" aria-live="polite">
             {pageLabel}
           </span>
           <button type="button" className="book-btn" onClick={toggleRead} aria-pressed={reading !== null}>
+            {reading !== null ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
             {reading !== null ? 'Stop reading' : 'Read aloud'}
           </button>
-          <button type="button" className="book-btn" onClick={close}>
-            Put it back
-          </button>
           <button type="button" className="book-btn book-btn-main" onClick={next} disabled={at >= lastAt} aria-keyshortcuts="ArrowRight">
-            {at >= lastAt ? 'The end' : 'Next ›'}
+            {at >= lastAt ? 'The end' : 'Next'} {at < lastAt && <ChevronRight className="h-4 w-4" aria-hidden="true" />}
           </button>
         </motion.div>
       )}

@@ -41,7 +41,6 @@ export type Building = { id: 'lab' | 'kiosk' | 'dome'; x: number; y: number; w: 
 export const START = { x: 8, y: 35 };
 
 export const BUILDINGS: Building[] = [
-  { id: 'lab', x: 8, y: 30, w: 3, h: 2 },
   { id: 'kiosk', x: 14, y: 36, w: 2, h: 1 },
   { id: 'dome', x: 63, y: 25, w: 3, h: 2 },
 ];
@@ -59,8 +58,9 @@ export const ENTITIES: WorldEntity[] = [
   { type: 'enemy', id: 'jargon-jester', x: 64, y: 30 },
   // Characters and terminals
   { type: 'npc', id: 'pip', x: 6, y: 32 },
-  // The Library's door. The building itself stands over the tiles around it (see LIBRARY_FOOTPRINT).
-  { type: 'library', id: 'library', x: 13, y: 27 },
+  // The Library's door. The building itself stands over the tiles around it (see LIBRARY_FOOTPRINT). It stands where the old Waystation house was,
+  // right by the start, so the first thing to do (study) is the first thing you see.
+  { type: 'library', id: 'library', x: 9, y: 31 },
   { type: 'npc', id: 'vendor', x: 14, y: 35 },
   { type: 'npc', id: 'tipbot', x: 22, y: 12, tip: 0 },
   { type: 'npc', id: 'tipbot', x: 42, y: 28, tip: 1 },
@@ -410,11 +410,21 @@ export const biomeFrameAt = (x: number, y: number): number => BIOME_FRAME[Number
 // Its tiles are solid, and the boulder just behind its roof is cleared so the two don't overlap.
 export const LIBRARY = ENTITIES.find((e): e is Extract<WorldEntity, { type: 'library' }> => e.type === 'library')!;
 export const LIBRARY_FOOTPRINT = { x: LIBRARY.x - 1, y: LIBRARY.y - 1, w: 3, h: 2 };
+// The old house's walls were part of the exported ground: clear the leftovers around the Library so only its own tiles are solid.
+for (let dy = -1; dy <= 1; dy++) for (let dx = -3; dx <= 3; dx++) if (GRID[LIBRARY.y + dy]?.[LIBRARY.x + dx] === 'building') GRID[LIBRARY.y + dy][LIBRARY.x + dx] = 'grass';
 for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0]]) GRID[LIBRARY.y + dy][LIBRARY.x + dx] = 'building';
 for (let dx = -1; dx <= 1; dx++) if (GRID[LIBRARY.y - 2][LIBRARY.x + dx] === 'rock') GRID[LIBRARY.y - 2][LIBRARY.x + dx] = 'grass';
 
 const ENTITY_AT = new Map<string, WorldEntity>(ENTITIES.map((e) => [`${e.x},${e.y}`, e]));
-export const entityAt = (x: number, y: number) => ENTITY_AT.get(`${x},${y}`);
+// Drifters that have been beaten leave the map: they stop blocking the way and can't be clicked. The game tells us which (see Overworld).
+let GONE: ReadonlySet<string> = new Set();
+export const setGoneEnemies = (ids: ReadonlySet<string>) => {
+  GONE = ids;
+};
+export const entityAt = (x: number, y: number) => {
+  const e = ENTITY_AT.get(`${x},${y}`);
+  return e && e.type === 'enemy' && GONE.has(e.id) ? undefined : e;
+};
 
 export const inBounds = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
 

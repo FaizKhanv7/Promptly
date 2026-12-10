@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Coins, Flame, Gift, Hammer, Heart, KeyRound, LogOut, Map as MapIcon, Maximize2, Music, PawPrint, ScrollText, ShieldHalf, ShoppingBag, Sparkles, Star, Swords, Volume2, Zap } from 'lucide-react';
+import { ArrowLeft, Check, Coins, Flame, Gift, Hammer, Heart, KeyRound, LogOut, Map as MapIcon, Maximize2, Music, PawPrint, ScrollText, ShieldHalf, Sparkles, Star, Swords, Volume2, Zap } from 'lucide-react';
 import { BUILDINGS, DIRS, ENTITIES, GRID, MAP_H, MAP_W, PROPS, START, districtAt, findPath, type Dir } from '../../arena/world/map';
 import { ENEMIES, MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../../arena/data/enemies';
 import { TOPICS } from '../../arena/data/topics';
@@ -285,7 +285,7 @@ export default function ArenaDemo() {
           <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm text-[#615448]"><ArrowLeft className="h-4 w-4" /> Exit</span>
           <span className="hidden items-center gap-2 md:flex"><img src="/edupip.png" alt="" className="h-7 w-7 object-contain" /><span className="font-semibold tracking-wider text-ink">DRIFTFALL</span></span>
           <nav className="mx-auto hidden gap-1.5 sm:flex">
-            {['World', 'List', 'Pets', 'Shop', 'Stats'].map((t, i) => (
+            {['World', 'List', 'Pets', 'Stats'].map((t, i) => (
               <span key={t} className={`rounded-full px-3.5 py-1.5 text-sm ${i === 0 ? 'bg-[#DDFBE8] font-medium text-brand-deep' : 'text-[#615448]'}`}>{t}</span>
             ))}
           </nav>
@@ -338,7 +338,7 @@ export default function ArenaDemo() {
             Click a character, drifter or chest to interact · click the ground to walk · WASD to move · M for the map
           </div>
           <div className="absolute bottom-3 right-3 z-[50] flex gap-2">
-            {([['Map', MapIcon], ['Daily', Gift], ['Pets', PawPrint], ['Shop', ShoppingBag]] as const).map(([label, Icon]) => (
+            {([['Map', MapIcon], ['Daily', Gift], ['Pets', PawPrint]] as const).map(([label, Icon]) => (
               <span key={label} className="flex h-12 w-12 flex-col items-center justify-center rounded-2xl border border-black/10 bg-gradient-to-b from-white to-[#DEFBE9] text-[#1B673B] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
                 <Icon className="h-4 w-4" />
                 <span className="mt-0.5 text-xs font-semibold uppercase tracking-wide">{label}</span>

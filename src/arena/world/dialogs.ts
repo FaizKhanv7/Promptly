@@ -200,9 +200,9 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
     return {
       speaker: 'Trader',
       portrait: 'vendor',
-      text: 'Goggles, jackets and lamps, all earned out here and never sold for real money. Want to browse?',
+      text: 'Health doesn’t grow back out here, friend. Potions mend you, and my spells last five minutes apiece. None of it is cheap.',
       choices: [
-        { label: 'Browse the shop', run: () => ctx.go('/arena/shop') },
+        { label: 'Show me your goods', run: () => ctx.go('/arena/trader') },
         { label: 'Maybe later', run: () => null },
       ],
     };
