@@ -36,6 +36,8 @@ import MonsterArt from '../art/MonsterArt';
 import PetArt from '../art/PetArt';
 import TrainerArt from '../art/TrainerArt';
 import { GrassLife, WaterGlints, WorldParticles } from './WorldAmbience';
+import { useWizardImage } from '../wizard/WizardSprite';
+import type { WizardLook } from '../wizard/look';
 import { AntennaPulse, BuildingSvg, CacheSvg, CircuitBit, CrateSvg, GateSvg, LedsSvg, NpcSvg, PadSvg, RackSvg, TerminalSvg } from '../art/WorldArt';
 import PropArt from '../art/PropArt';
 import { SPRITES_ON } from '../sprites/flag';
@@ -632,14 +634,30 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, ch
 });
 
 /** The HUD portrait. Memoized: it only changes on a level-up or an outfit change, not on every step. */
-const PlayerPlate = memo(function PlayerPlate({ equipped, level, into, needed }: { equipped: Equipped; level: number; into: number; needed: number }) {
+/** The player's own wizard, head and shoulders, for the round portrait. */
+function WizardHead({ look }: { look: WizardLook }) {
+  const img = useWizardImage(look, 'battle');
+  return (
+    <div
+      className="absolute inset-0"
+      aria-hidden="true"
+      style={{ backgroundImage: img ? `url(${img.src})` : undefined, backgroundRepeat: 'no-repeat', backgroundSize: '118px 158px', backgroundPosition: '-27px -4px', imageRendering: 'pixelated' }}
+    />
+  );
+}
+
+const PlayerPlate = memo(function PlayerPlate({ equipped, wizard, level, into, needed }: { equipped: Equipped; wizard?: WizardLook; level: number; into: number; needed: number }) {
   return (
     <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
       <div className="relative shrink-0">
         <div className="relative h-16 w-16 overflow-hidden rounded-full border border-black/10 bg-gradient-to-b from-[#DEFBE9] to-[#46EA85]">
-          <div className="absolute left-1/2 top-[3px] -translate-x-1/2" style={{ width: 64 }}>
-            <TrainerArt equipped={equipped} size={64} />
-          </div>
+          {wizard ? (
+            <WizardHead look={wizard} />
+          ) : (
+            <div className="absolute left-1/2 top-[3px] -translate-x-1/2" style={{ width: 64 }}>
+              <TrainerArt equipped={equipped} size={64} />
+            </div>
+          )}
         </div>
         <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] text-xs font-semibold text-ink" aria-label={`Level ${level}`}>
           {level}
@@ -1396,7 +1414,7 @@ export default function Overworld() {
       <div className="pointer-events-none absolute inset-0 z-[55]">
         {/* Player plate + quest tracker */}
         <div className="absolute left-3 top-3 w-[min(310px,72vw)] space-y-2">
-          <PlayerPlate equipped={save.equipped} level={trainer.level} into={trainer.into} needed={trainer.needed} />
+          <PlayerPlate equipped={save.equipped} wizard={save.wizard} level={trainer.level} into={trainer.into} needed={trainer.needed} />
 
           <button
             type="button"

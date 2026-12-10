@@ -20,6 +20,7 @@ import { useLearned } from '../useLearned';
 import { NpcSvg } from '../art/WorldArt';
 import PetArt from '../art/PetArt';
 import TrainerArt from '../art/TrainerArt';
+import { WORLD_SIZE_LIBRARY } from '../wizard/render';
 import FxCanvas, { type FxApi } from '../fx/FxCanvas';
 import { SPRITES_ON } from '../sprites/flag';
 import { TILE } from '../sprites/scale';
@@ -591,7 +592,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
         <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${pos.x * T}px, ${pos.y * T}px, 0)`, transition: slide, zIndex: 10 + pos.y }}>
           <div className="absolute bottom-0 left-1/2 rounded-[50%] bg-black/20" style={{ width: T * 0.72, height: T * 0.2, marginLeft: -T * 0.36 }} />
           <div className="absolute bottom-1 left-1/2" style={{ width: T, height: T * 1.5, marginLeft: -T / 2 }}>
-            <TrainerArt equipped={save.equipped} size={T} variant="world" facing={facing} moving={moving} pixelScale={scale} />
+            <TrainerArt equipped={save.equipped} wizard={save.wizard} worldSize={WORLD_SIZE_LIBRARY} size={T} variant="world" facing={facing} moving={moving} pixelScale={scale} />
           </div>
         </div>
 

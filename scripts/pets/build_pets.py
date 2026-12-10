@@ -3,7 +3,7 @@
     python scripts/pets/build_pets.py            # writes public/assets/arena/pet-*.png and src/arena/sprites/manifest.pets.json
     python scripts/pets/build_pets.py --preview  # also writes art-src/pets/preview.png
 
-Per species and stage: a battle sheet (4 x 2 frames of 64 x 64) and a map sheet (4 x 2 frames of 24 x 24). Row 0 is a four-frame idle (a breath
+Per species and stage: a battle sheet (4 x 2 frames of 64 x 64) and a map sheet (4 x 2 frames of 48 x 48, drawn at half-size pixels on the map). Row 0 is a four-frame idle (a breath
 and a bob), row 1 is the hurt frame. Each stage is scaled to a set size, so a pet visibly grows as it evolves. The art faces right.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ OUT = ROOT / "public" / "assets" / "arena"
 MANIFEST = ROOT / "src" / "arena" / "sprites" / "manifest.pets.json"
 SPECIES = ["bitbug", "datapup", "neuron-newt", "format-ferret", "role-chameleon", "step-snail"]
 BATTLE = dict(frame=64, sizes=[40, 52, 62], margin=1)      # frame, the longest side at each stage
-WORLD = dict(frame=24, sizes=[14, 18, 22], margin=1)
+WORLD = dict(frame=48, sizes=[28, 36, 44], margin=2)
 OUTLINE = (35, 22, 48)
 
 
@@ -140,7 +140,7 @@ def flash(sprite: np.ndarray) -> np.ndarray:
 
 def sheet(sprite: np.ndarray, spec: dict) -> np.ndarray:
     f, m = spec["frame"], spec["margin"]
-    bob = 1 if f > 32 else 1
+    bob = 2 if f == 48 else 1
     idle = [
         place(sprite, f, m),
         place(sprite, f, m, dy=-bob),
@@ -175,7 +175,7 @@ def main():
                 if view == "battle":
                     prev.append(sh[:64, :64])
                 else:
-                    prev.append(np.pad(sh[:24, :24], ((0, 40), (0, 40), (0, 0))))
+                    prev.append(np.pad(sh[:48, :48], ((0, 16), (0, 16), (0, 0))))
         prev_rows.append(np.concatenate(prev, axis=1))
     MANIFEST.write_text(json.dumps(manifest, indent=1), encoding="utf8")
     print("wrote", len(manifest["sprites"]), "sheets")

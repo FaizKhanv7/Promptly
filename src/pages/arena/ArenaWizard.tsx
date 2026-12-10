@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Shuffle } from 'lucide-react';
 import { useArena } from '../../arena/ArenaContext';
 import WizardSprite, { useWizardImage } from '../../arena/wizard/WizardSprite';
-import { CELL, WIZ_H, WORLD_H, WORLD_W } from '../../arena/wizard/render';
+import { CELL, WIZ_H, WORLD_H, WORLD_UNIT, WORLD_W } from '../../arena/wizard/render';
 import { DEFAULT_LOOK, HAIR_COLORS, HAIR_STYLES, NAME_MAX, OUTFITS, SKIN_TONES, randomLook, randomName, type WizardLook } from '../../arena/wizard/look';
 import WizardDeskArt from './WizardDeskArt';
 import './ArenaWizard.css';
@@ -96,7 +96,7 @@ export default function ArenaWizard() {
             <div className="wz-options wz-options-6" role="radiogroup" aria-label="Hair style">
               {HAIR_STYLES.map((h) => (
                 <button key={h.id} type="button" role="radio" aria-checked={look.hairStyle === h.id} className={`wz-opt ${look.hairStyle === h.id ? 'is-on' : ''}`} onClick={() => set({ hairStyle: h.id })}>
-                  <LookThumb look={{ ...look, hairStyle: h.id }} scale={3.4 * tu} crop={{ x: 3, y: 0, w: 18, h: 14 }} />
+                  <LookThumb look={{ ...look, hairStyle: h.id }} scale={(3.4 * tu) / WORLD_UNIT} crop={{ x: Math.round(3 * WORLD_UNIT), y: 0, w: Math.round(18 * WORLD_UNIT), h: Math.round(14 * WORLD_UNIT) }} />
                   <span>{h.name}</span>
                 </button>
               ))}
@@ -124,7 +124,7 @@ export default function ArenaWizard() {
             <div className="wz-options wz-options-4" role="radiogroup" aria-label="Outfit">
               {OUTFITS.map((o) => (
                 <button key={o.id} type="button" role="radio" aria-checked={look.outfit === o.id} className={`wz-opt ${look.outfit === o.id ? 'is-on' : ''}`} onClick={() => set({ outfit: o.id })}>
-                  <LookThumb look={{ ...look, outfit: o.id }} scale={2.9 * tu} />
+                  <LookThumb look={{ ...look, outfit: o.id }} scale={(2.9 * tu) / WORLD_UNIT} />
                   <span>{o.name}</span>
                 </button>
               ))}

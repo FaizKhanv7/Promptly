@@ -155,6 +155,21 @@ def tint(img, mask, col, ref):
 
 def run(preview: bool, dy: int = -1):
     sheets = {n: [[half(c) for c in row] for row in B.load_sheet(n)] for n in OUTFITS}
+    # centre each frame on the body (not the staff): shift by how far the torso's middle is from the middle of the frame, the same for all outfits
+    def shifted(f, dx):
+        out = np.zeros_like(f)
+        if dx >= 0:
+            out[:, dx:] = f[:, :f.shape[1] - dx]
+        else:
+            out[:, :dx] = f[:, -dx:]
+        return out
+    for r in range(3):
+        for c in range(4):
+            f0 = sheets["wayfarer"][r][c]
+            ys, xs = np.where(f0[60:115, :, 3] > 0)
+            dx = int(round((FW - 1) / 2 - np.median(xs)))
+            for name in OUTFITS:
+                sheets[name][r][c] = shifted(sheets[name][r][c], dx)
     wigs = np.array(Image.open(OUT / "wigs.png"))
     shape = (FH, FW)
     base = np.zeros((len(OUTFITS) * 3 * FH, 4 * FW, 4), np.uint8)

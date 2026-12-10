@@ -12,12 +12,18 @@ import walk from './walkAssets.json';
 export const CELL = meta.cell;           // 128
 export const WIZ_H = meta.feetY + 1;      // 171: the canvas ends on the boots
 
-// map size: each walk frame (117 x 180, boots on row 170) is shrunk by 5 so the wizard stands as tall as the other map sprites
-export const WORLD_DIV = 5;
+// map size: each walk frame (117 x 180, boots on row 170) is shrunk by 2, so she keeps her face, hair and outfit detail. On the map she is drawn at
+// 2/5 of the usual pixel size (1 / WORLD_UNIT), so she still stands as tall as the other map sprites.
+export const WORLD_DIV = 2;
+export const WORLD_UNIT = 5 / WORLD_DIV;
+/** How big the map wizard is drawn next to the other map sprites (1 = the size of the old explorer). */
+export const WORLD_SIZE = 0.72;
+/** The same, inside the Library, whose tiles are drawn smaller: a bit bigger there so she is the same height on screen in both places. */
+export const WORLD_SIZE_LIBRARY = 0.97;
 const FEET = 171;                                                // rows 0..170 hold the character
-export const WORLD_W = Math.ceil(walk.fw / WORLD_DIV);           // 24
-export const WORLD_H = Math.ceil(FEET / WORLD_DIV);              // 35
-const WORLD_X0 = -1;                                             // block origin: the body, not the staff, sits in the middle
+export const WORLD_W = Math.ceil(walk.fw / WORLD_DIV);           // 59
+export const WORLD_H = Math.ceil(FEET / WORLD_DIV);              // 57
+const WORLD_X0 = 0;                                              // the walk frames are already centred on the body
 const WORLD_Y0 = FEET - WORLD_H * WORLD_DIV;                     // block origin: the boots end on a block edge
 export const WALK_FRAMES = walk.cols;                            // 4
 export const WALK_VIEWS = walk.views;                            // 3: down, up, side
@@ -164,24 +170,29 @@ function composeWalkFrame(a: WalkAssets, look: WizardLook, view: number, col: nu
   return addOutline(out);
 }
 
-/** Each 5 x 5 block of a frame becomes one map pixel: the average colour of its solid pixels. Written into `dst` at (ox, oy). */
+/** Each 2 x 2 block of a frame becomes one map pixel. A block with a good share of dark outline pixels becomes outline; otherwise it takes the average of
+ *  its light pixels only, so interiors stay clean and outlines stay crisp instead of everything turning to mud. Written into `dst` at (ox, oy). */
 function shrinkInto(src: ImageData, dst: ImageData, ox: number, oy: number) {
   const k = WORLD_DIV;
   const { fw } = walk;
   for (let by = 0; by < WORLD_H; by++) {
     for (let bx = 0; bx < WORLD_W; bx++) {
-      let solid = 0, r = 0, g = 0, b = 0;
+      let solid = 0, dn = 0, ln = 0;
+      let dr = 0, dg = 0, db = 0, lr = 0, lg = 0, lb = 0;
       for (let y = Math.max(0, by * k + WORLD_Y0); y < Math.min(FEET, by * k + WORLD_Y0 + k); y++) {
         for (let x = Math.max(0, bx * k + WORLD_X0); x < Math.min(fw, bx * k + WORLD_X0 + k); x++) {
           const i = (y * fw + x) * 4;
           if (src.data[i + 3] === 0) continue;
           solid++;
-          r += src.data[i]; g += src.data[i + 1]; b += src.data[i + 2];
+          const r = src.data[i], g = src.data[i + 1], b = src.data[i + 2];
+          if ((r + g + b) / 3 < 70) { dn++; dr += r; dg += g; db += b; } else { ln++; lr += r; lg += g; lb += b; }
         }
       }
-      if (solid < k * k * 0.36) continue;
+      if (solid < k * k * 0.4) continue;
       const j = ((oy + by) * dst.width + ox + bx) * 4;
-      dst.data[j] = r / solid; dst.data[j + 1] = g / solid; dst.data[j + 2] = b / solid; dst.data[j + 3] = 255;
+      const useDark = dn >= Math.ceil((k * k) / 3) || ln === 0;
+      const n = useDark ? dn : ln;
+      dst.data[j] = (useDark ? dr : lr) / n; dst.data[j + 1] = (useDark ? dg : lg) / n; dst.data[j + 2] = (useDark ? db : lb) / n; dst.data[j + 3] = 255;
     }
   }
 }

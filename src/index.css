@@ -2169,7 +2169,7 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 @keyframes wx-flame { 0% { transform: scale(1, 1) translateX(0); } 18% { transform: scale(0.85, 1.2) translateX(calc(var(--u, 2px) * 0.5)); } 37% { transform: scale(1.1, 0.9) translateX(calc(var(--u, 2px) * -0.5)); } 61% { transform: scale(0.9, 1.25) translateX(0); } 80% { transform: scale(1.05, 1) translateX(calc(var(--u, 2px) * 0.5)); } 100% { transform: scale(1, 1) translateX(0); } }
 @keyframes wx-flicker { 0%, 100% { opacity: 0.55; } 13% { opacity: 0.9; } 31% { opacity: 0.45; } 52% { opacity: 1; } 70% { opacity: 0.6; } 86% { opacity: 0.85; } }
 .wx-flame { position: absolute; transform-origin: 50% 100%; animation: wx-flame 0.9s steps(5, end) infinite; image-rendering: pixelated; pointer-events: none; }
-.wx-glow { position: absolute; border-radius: 50%; animation: wx-flicker 1.7s linear infinite; pointer-events: none; mix-blend-mode: screen; }
+.wx-glow { position: absolute; border-radius: 50%; animation: wx-flicker 1.7s linear infinite; pointer-events: none; }
 
 /* steam and smoke: a few puffs rising and thinning out */
 @keyframes wx-puff { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 20% { opacity: 0.55; } 100% { opacity: 0; transform: translate(var(--drift, 4px), calc(var(--rise, 20px) * -1)) scale(1.6); } }
@@ -2177,7 +2177,7 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 
 /* crystals, beacons and gates: a slow shimmer */
 @keyframes wx-shine { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
-.wx-shine { position: absolute; border-radius: 50%; animation: wx-shine 2.6s ease-in-out infinite; pointer-events: none; mix-blend-mode: screen; }
+.wx-shine { position: absolute; border-radius: 50%; animation: wx-shine 2.6s ease-in-out infinite; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) { .wx-glint, .wx-tuft, .wx-flower, .wx-flame, .wx-glow, .wx-puff, .wx-shine { animation: none; } .wx-glint { opacity: 0; } }
 /* The Library's books and computers hold real lesson text: a readable face instead of the pixel font. */
@@ -2273,3 +2273,18 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 @media (prefers-reduced-motion: reduce) {
   .lib-flicker, .lib-fly-a, .lib-fly-b, .lib-bob, .lib-mote, .lib-crt { animation: none; }
 }
+
+/* Sprite animation frames: each layer is visible for 1/N of the loop (see Sprite.tsx) */
+@keyframes spv-2 { 0% { opacity: 1; } 49.98% { opacity: 1; } 50.00% { opacity: 0; } 100% { opacity: 0; } }
+.spv-2 { animation-name: spv-2; animation-iteration-count: infinite; animation-timing-function: linear; }
+@keyframes spv-3 { 0% { opacity: 1; } 33.31% { opacity: 1; } 33.33% { opacity: 0; } 100% { opacity: 0; } }
+.spv-3 { animation-name: spv-3; animation-iteration-count: infinite; animation-timing-function: linear; }
+@keyframes spv-4 { 0% { opacity: 1; } 24.98% { opacity: 1; } 25.00% { opacity: 0; } 100% { opacity: 0; } }
+.spv-4 { animation-name: spv-4; animation-iteration-count: infinite; animation-timing-function: linear; }
+@keyframes spv-5 { 0% { opacity: 1; } 19.98% { opacity: 1; } 20.00% { opacity: 0; } 100% { opacity: 0; } }
+.spv-5 { animation-name: spv-5; animation-iteration-count: infinite; animation-timing-function: linear; }
+@keyframes spv-6 { 0% { opacity: 1; } 16.65% { opacity: 1; } 16.67% { opacity: 0; } 100% { opacity: 0; } }
+.spv-6 { animation-name: spv-6; animation-iteration-count: infinite; animation-timing-function: linear; }
+@keyframes spv-8 { 0% { opacity: 1; } 12.48% { opacity: 1; } 12.50% { opacity: 0; } 100% { opacity: 0; } }
+.spv-8 { animation-name: spv-8; animation-iteration-count: infinite; animation-timing-function: linear; }
+@media (prefers-reduced-motion: reduce) { .sp-layer { animation: none !important; } .sp-layer:not(:first-child) { display: none; } }

@@ -195,9 +195,7 @@ function PropSvg({ prop, T }: { prop: Prop; T: number }) {
 type Fx = { type: 'flame' | 'puff' | 'shine'; x: number; y: number; w: number; h: number; color?: string };
 const FX: Record<string, Fx[]> = {
   lamp: [
-    { type: 'shine', x: 0.68, y: 0.38, w: 0.9, h: 0.5, color: 'rgba(255,170,70,0.5)' },        // warm light thrown by the lantern
-    { type: 'flame', x: 0.7, y: 0.37, w: 0.07, h: 0.1, color: 'rgba(255,236,160,0.9)' },          // tongues of flame dancing over the painted one
-    { type: 'flame', x: 0.64, y: 0.43, w: 0.05, h: 0.06, color: 'rgba(255,200,90,0.9)' },
+    { type: 'shine', x: 0.68, y: 0.4, w: 1.1, h: 0.6, color: 'rgba(255,170,70,0.38)' },        // warm light thrown by the lantern, behind the sprite
   ],
   vent: [{ type: 'puff', x: 0.5, y: 0.1, w: 0.22, h: 0.18 }, { type: 'puff', x: 0.42, y: 0.1, w: 0.18, h: 0.14 }, { type: 'puff', x: 0.58, y: 0.1, w: 0.2, h: 0.16 }],
   pumphouse: [{ type: 'puff', x: 0.78, y: 0.08, w: 0.1, h: 0.16 }, { type: 'puff', x: 0.82, y: 0.08, w: 0.08, h: 0.14 }],
@@ -233,11 +231,12 @@ export default function PropArt({ prop, T }: { prop: Prop; T: number }) {
   const id = `prop-${prop.kind}`;
   if (!SPRITES_ON || !hasSprite(id)) return svg;
   const k = T / TILE;
-  const lit = prop.kind === 'lamp' || prop.kind === 'relay';
+  const lit = prop.kind === 'relay';          // the lamp's own flame is animated in its sprite; only the relay's beacon needs a pulsing glow on top
   return (
     <div className="absolute bottom-0" style={{ left: spriteLeft(id, k) }}>
-      <Sprite id={id} scale={k} fallback={svg} />
-      <PropFx kind={prop.kind} seed={prop.x * 7 + prop.y * 3} k={k} />
+      {prop.kind === 'lamp' && <PropFx kind="lamp" seed={prop.x * 7 + prop.y * 3} k={k} />}
+      <Sprite id={id} scale={k} phase={prop.kind === 'lamp' ? ((prop.x * 7 + prop.y * 3) % 10) / 10 * 0.67 : 0} fallback={svg} />
+      {prop.kind !== 'lamp' && <PropFx kind={prop.kind} seed={prop.x * 7 + prop.y * 3} k={k} />}
       {lit && (
         // The lamp's bulb and the relay's beacon breathe; the sprite is a still, so a glow sits on its top.
         <span className="prop-pulse absolute rounded-full" style={{ left: '50%', top: prop.kind === 'lamp' ? 2 * k : 1 * k, width: 12 * k, height: 12 * k, marginLeft: -6 * k, animationDelay: `${-((prop.x * 7 + prop.y * 3) % 5) * 400}ms`, background: prop.kind === 'lamp' ? 'radial-gradient(circle, rgba(140,255,190,0.75), rgba(140,255,190,0) 70%)' : 'radial-gradient(circle, rgba(255,120,110,0.7), rgba(255,120,110,0) 70%)' }} aria-hidden="true" />

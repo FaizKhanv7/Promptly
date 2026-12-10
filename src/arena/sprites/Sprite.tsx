@@ -13,6 +13,8 @@ type SpriteProps = {
   /** Holds one frame instead of playing the animation. */
   frame?: number;
   scale: number;
+  /** Starts a playing animation this many seconds into its loop, so a row of identical sprites doesn't move in step. */
+  phase?: number;
   flip?: boolean;
   /** Shown if the sprite isn't in the manifest or its PNG can't load. */
   fallback?: ReactNode;
@@ -22,7 +24,7 @@ type SpriteProps = {
 
 // One <img> moved inside a clipped box. Animating its transform with steps()
 // stays on the compositor, so sprites cost no repaints as they play.
-export default function Sprite({ id, anim, frame, scale, flip = false, fallback = null, className, style }: SpriteProps) {
+export default function Sprite({ id, anim, frame, scale, phase = 0, flip = false, fallback = null, className, style }: SpriteProps) {
   const def = SPRITES[id];
   const [broken, setBroken] = useState(false);
   if (!def || broken || failed.has(def.src)) return <>{fallback}</>;
@@ -34,13 +36,37 @@ export default function Sprite({ id, anim, frame, scale, flip = false, fallback 
   const playing = frame === undefined && a.frames > 1 && a.fps > 0;
   const x = playing ? 0 : -(frame ?? 0) * fw;
 
+  // A playing animation shows its frames one at a time, each in its own fixed layer that fades in for its slice of the loop. Sliding one sheet
+  // past the window instead lands on a fractional pixel at most browser zoom levels, and the sprite jitters and flashes a sliver of its neighbour.
+  if (playing) {
+    const n = a.frames;
+    const loop = n / a.fps;
+    return (
+      <div className={className} style={{ position: 'relative', width: fw, height: fh, overflow: 'hidden', transform: flip ? 'scaleX(-1)' : undefined, ...style }} aria-hidden="true">
+        {Array.from({ length: n }, (_, i) => (
+          <div key={i} className={`sp-layer spv-${n}`} style={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: i === 0 ? 1 : 0, animationDuration: `${loop}s`, animationDelay: `${-(loop - (i * loop) / n + phase)}s` }}>
+            <img
+              src={def.src}
+              alt=""
+              draggable={false}
+              onError={() => {
+                failed.add(def.src);
+                setBroken(true);
+              }}
+              style={{ display: 'block', maxWidth: 'none', imageRendering: 'pixelated', width: def.sheetW * scale, height: def.sheetH * scale, transform: `translate3d(${-i * fw}px, ${y}px, 0)` }}
+            />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className={className} style={{ width: fw, height: fh, overflow: 'hidden', transform: flip ? 'scaleX(-1)' : undefined, ...style }} aria-hidden="true">
       <img
         src={def.src}
         alt=""
         draggable={false}
-        className={playing ? 'arena-sprite' : undefined}
         onError={() => {
           failed.add(def.src);
           setBroken(true);
@@ -52,14 +78,6 @@ export default function Sprite({ id, anim, frame, scale, flip = false, fallback 
           width: def.sheetW * scale,
           height: def.sheetH * scale,
           transform: `translate3d(${x}px, ${y}px, 0)`,
-          ...(playing
-            ? ({
-                '--sprite-x': `${-a.frames * fw}px`,
-                '--sprite-y': `${y}px`,
-                animationDuration: `${a.frames / a.fps}s`,
-                animationTimingFunction: `steps(${a.frames})`,
-              } as CSSProperties)
-            : {}),
         }}
       />
     </div>

@@ -8,8 +8,9 @@ import type { Dir } from '../world/map';
 import type { Equipped } from '../types';
 import type { WizardLook } from '../wizard/look';
 import WizardSprite from '../wizard/WizardSprite';
+import { WORLD_SIZE, WORLD_UNIT } from '../wizard/render';
 
-type Props = { equipped?: Equipped; size?: number; className?: string; casting?: boolean; /** The wizard the player designed; when set it replaces the stock explorer. */ wizard?: WizardLook };
+type Props = { /** How big the map wizard is drawn (see WORLD_SIZE); the Library passes its own. */ worldSize?: number; equipped?: Equipped; size?: number; className?: string; casting?: boolean; /** The wizard the player designed; when set it replaces the stock explorer. */ wizard?: WizardLook };
 type ArtProps = Props & {
   /** 'world' is the small walking sprite, 'battle' the large one. */
   variant?: 'world' | 'battle';
@@ -210,7 +211,7 @@ export default function TrainerArt({ variant = 'battle', facing = 'down', moving
   const { size = 180, casting, equipped = DEFAULT_EQUIPPED, className } = props;
   const height = size * 1.5;
   if (props.wizard) {
-    if (variant === 'world') return <CustomHero look={props.wizard} view="world" facing={facing} moving={moving} idle={!moving} scale={pixelScale ?? size / 16} width={size} height={height} className={className} />;
+    if (variant === 'world') return <CustomHero look={props.wizard} view="world" facing={facing} moving={moving} idle={!moving} scale={((pixelScale ?? size / 16) / WORLD_UNIT) * (props.worldSize ?? WORLD_SIZE)} width={size} height={height} className={className} />;
     return <CustomHero look={props.wizard} view="battle" facing="right" moving={false} idle={!casting && !hurt} scale={pixelScale ?? snapScale(size, 108)} width={size} height={size * 1.5} className={className} />;
   }
   if (hasSprite(`hero-${variant}`)) {

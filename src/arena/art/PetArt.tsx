@@ -1,4 +1,4 @@
-import { hasSprite } from '../sprites/manifest';
+import { SPRITES, hasSprite } from '../sprites/manifest';
 import { SPRITES_ON } from '../sprites/flag';
 import { SpriteFit } from '../sprites/Sprite';
 import { SPECIES_BY_ID } from '../data/pets';
@@ -172,7 +172,7 @@ export default function PetArt({ variant = 'battle', flip, pixelScale, ...props 
     <SpriteFit
       id={id}
       width={size}
-      pixelScale={pixelScale}
+      pixelScale={pixelScale && variant === 'world' ? (pixelScale * 24) / SPRITES[id].frameW : pixelScale}   // map pets are 48 px frames now: half-size pixels keep them the same height
       flip={flip}
       fallback={svg}
       style={{ filter }}
