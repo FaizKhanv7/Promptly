@@ -561,6 +561,9 @@ test("profile extras are bounded: style, icon and a 1 to 7 day weekly goal", () 
   assert.equal(bad?.icon, "letter");
   assert.equal(bad?.weeklyGoal, null);
   assert.equal(cleanLearner({ name: "Ana", weeklyGoal: 2.5 })?.weeklyGoal, null);
+  assert.equal(cleanLearner({ name: "Ana", blob: "moss" })?.blob, "moss");
+  assert.equal(cleanLearner({ name: "Ana", blob: "<script>" })?.blob, null);
+  assert.equal(cleanLearner({ name: "Ana" })?.blob, null);
   const sent = learnerForPip(cleanLearner({ name: "Ana", style: "technical" }));
   assert.match(sent?.style ?? "", /technical/);
 });

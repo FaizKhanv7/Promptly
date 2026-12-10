@@ -60,6 +60,9 @@ const ProLessonPage = lazy(() => import("./pages/pro/ProLessonPage"));
 const Welcome = lazy(() => import("./pages/Welcome"));
 const MyProfile = lazy(() => import("./pages/MyProfile"));
 const Certificate = lazy(() => import("./pages/Certificate"));
+const CnnExplainer = lazy(() => import("./pages/labs/CnnExplainer"));
+const TeachMachine = lazy(() => import("./pages/labs/TeachMachine"));
+const AgentFactory = lazy(() => import("./pages/labs/AgentFactory"));
 
 // The tour is heavy on animation code; keep it out of the main bundle.
 const Challenges = lazy(() => import("./pages/Challenges"));
@@ -204,6 +207,9 @@ function App() {
             <Route path="/challenges/adaptive" element={<AdaptiveQuiz />} />
             <Route path="/tools" element={<ToolCompare />} />
             <Route path="/playground" element={<NeuralPlayground />} />
+            <Route path="/labs/cnn" element={<CnnExplainer />} />
+            <Route path="/labs/teach" element={<TeachMachine />} />
+            <Route path="/labs/agent-factory" element={<AgentFactory />} />
             <Route path="/blasts" element={<Navigate to="/modules" replace />} />
             <Route path="/explore/blasts" element={<Navigate to="/explore/modules" replace />} />
             <Route

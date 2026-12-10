@@ -36,6 +36,9 @@ export const STYLES = [
 
 export const LEARNER_ICONS = ['letter', 'bot', 'rocket', 'brain', 'sparkles', 'music', 'gamepad', 'palette', 'flask', 'code'] as const;
 
+// Blobatar seeds the learner can pick from. Each always draws the same face.
+export const LEARNER_BLOBS = ['moss', 'ember', 'tide', 'pebble', 'comet', 'fern', 'biscuit', 'nova', 'puddle', 'maple', 'pixel', 'clover'] as const;
+
 export const LEARNER_COLORS = ['#1FB85A', '#0EA5E9', '#8B5CF6', '#EC4899', '#F97316', '#EAB308', '#14B8A6', '#64748B'];
 
 type InterestId = (typeof INTERESTS)[number]['id'];
@@ -44,6 +47,7 @@ type ExperienceId = (typeof EXPERIENCE)[number]['id'];
 export type Grade = (typeof GRADES)[number];
 type StyleId = (typeof STYLES)[number]['id'];
 type LearnerIcon = (typeof LEARNER_ICONS)[number];
+export type LearnerBlob = (typeof LEARNER_BLOBS)[number];
 
 export type Learner = {
   name: string;
@@ -54,6 +58,8 @@ export type Learner = {
   experience: ExperienceId | null;
   style: StyleId | null;
   icon: LearnerIcon;
+  /** A blobatar face, or null to show the initial or icon instead. */
+  blob: LearnerBlob | null;
   /** Study days per week the learner is aiming for. */
   weeklyGoal: number | null;
 };
@@ -61,7 +67,7 @@ export type Learner = {
 export const MAX_NAME = 24;
 export const MAX_INTERESTS = 3;
 
-export const emptyLearner = (): Learner => ({ name: '', color: LEARNER_COLORS[0], grade: null, interests: [], goal: null, experience: null, style: null, icon: 'letter', weeklyGoal: null });
+export const emptyLearner = (): Learner => ({ name: '', color: LEARNER_COLORS[0], grade: null, interests: [], goal: null, experience: null, style: null, icon: 'letter', blob: null, weeklyGoal: null });
 
 const oneOf = <T extends string>(ids: readonly T[], value: unknown): T | null => (ids.includes(value as T) ? (value as T) : null);
 const INTEREST_IDS = INTERESTS.map((i) => i.id);
@@ -85,6 +91,7 @@ export function cleanLearner(value: unknown): Learner | null {
     experience: oneOf(EXPERIENCE_IDS, v.experience),
     style: oneOf(STYLE_IDS, v.style),
     icon: oneOf(LEARNER_ICONS, v.icon) ?? 'letter',
+    blob: oneOf(LEARNER_BLOBS, v.blob),
     weeklyGoal: Number.isInteger(v.weeklyGoal) && (v.weeklyGoal as number) >= 1 && (v.weeklyGoal as number) <= 7 ? (v.weeklyGoal as number) : null,
   };
 }

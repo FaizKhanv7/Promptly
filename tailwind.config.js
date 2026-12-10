@@ -82,9 +82,9 @@ const standardVars = {
 const professionalVars = {
   ...Object.assign({}, ...REMAPPED_FAMILIES.map((family) => rampVars(family, PRO_GREEN))),
   ...inkVars,
-  // "neuron" theme: deep green fading to black
+  // "neuron" theme: deep green fading to the gray page
   '--c-neuron': hexToRgb('#0A3D1F'),
-  '--c-neuron-black': hexToRgb('#000000'),
+  '--c-neuron-black': hexToRgb('#1F1F1E'),
 };
 
 export default {

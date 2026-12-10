@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { Link, NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import {
   Menu,
@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CheckCircle2,
   BookOpen,
+  Search,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
@@ -15,7 +16,7 @@ import ThemeToggle from '../../components/ThemeToggle';
 import { AccessibilityPanel } from '../../components/AccessibilityControls';
 import LearnerChip from '../../components/learner/LearnerChip';
 import { PRO_TRACKS } from '../../data/proTracks';
-import { loadProProgress, getMastery, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
+import { loadProProgress, PRO_PROGRESS_UPDATED_EVENT, type ProProgressMap } from '../../lib/proProgress';
 import { useFeatureLink } from '../../lib/infoPages';
 
 type OutlineHeading = {
@@ -42,7 +43,7 @@ export default function ProLayout() {
   const { t } = useAccessibility();
   const location = useLocation();
   const isDocs = location.pathname.startsWith('/pro/track/');
-  const showBackdrop = isDocs || ['/pro', '/pro/modules', '/pro/dashboard'].includes(location.pathname);
+  const showBackdrop = ['/pro', '/pro/dashboard'].includes(location.pathname);
   // New visitors get each feature's info page first.
   const featureLink = useFeatureLink();
   const sectionLinks = [
@@ -68,6 +69,20 @@ export default function ProLayout() {
     });
     return initial;
   });
+
+  // Ctrl/Cmd+K jumps to the sidebar search, as in most docs sites.
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!isDocs) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDocs]);
 
   const toggleTrack = (trackId: string) => {
     setExpandedTracks((prev) => ({
@@ -178,185 +193,47 @@ export default function ProLayout() {
           <Outlet context={outletContext} />
         </div>
       ) : (
-      <div className="flex-1 flex w-full max-w-[1440px] mx-auto">
-        {/* Left Sidebar (Desktop) */}
-        <aside className="sticky top-[var(--pro-nav-height)] hidden h-[calc(100dvh-var(--pro-nav-height))] w-[240px] shrink-0 flex-col border-r border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] p-4 text-sm lg:flex">
-          <div className="pb-3 mb-3 border-b border-[var(--pro-border)]">
-            <NavLink
-              to="/pro/modules"
-              end
-              className={({ isActive }) =>
-                `flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                  isActive
-                    ? 'bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] font-semibold'
-                    : 'text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] hover:bg-[var(--pro-bg-secondary)]'
-                }`
-              }
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>All tracks</span>
-            </NavLink>
-          </div>
-
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
-            {PRO_TRACKS.map((track) => {
-              const isExpanded = !!expandedTracks[track.id];
-              return (
-                <div key={track.id} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs font-semibold text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] group">
-                    <NavLink
-                      to={`/pro/track/${track.id}`}
-                      className={({ isActive }) =>
-                        `flex-1 truncate py-1 hover:underline ${
-                          isActive ? 'text-[var(--pro-accent)] font-bold' : ''
-                        }`
-                      }
-                    >
-                      {track.title}
-                    </NavLink>
-                    <button
-                      type="button"
-                      onClick={() => toggleTrack(track.id)}
-                      className="p-1 text-[var(--pro-text-subtle)] group-hover:text-[var(--pro-text)]"
-                      aria-label={isExpanded ? 'Collapse track' : 'Expand track'}
-                    >
-                      {isExpanded ? (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-
-                  {isExpanded && (
-                    <ul className="pl-2 border-l border-[var(--pro-border)] space-y-0.5 mt-1">
-                      {track.lessons.map((lesson, idx) => {
-                        const mastery = getMastery(lesson.id, proProgress);
-                        const isDone = proProgress[lesson.id]?.completed;
-
-                        return (
-                          <li key={lesson.id}>
-                            <NavLink
-                              to={`/pro/track/${track.id}/${lesson.id}`}
-                              className={({ isActive }) =>
-                                `group flex items-center justify-between px-2 py-1.5 rounded text-xs transition-colors ${
-                                  isActive
-                                    ? 'bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] font-medium'
-                                    : 'text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] hover:bg-[var(--pro-bg-secondary)]'
-                                }`
-                              }
-                            >
-                              <span className="truncate flex-1">
-                                <span className="opacity-60 mr-1.5">{idx + 1}.</span>
-                                {lesson.title}
-                              </span>
-                              {isDone ? (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pro-success)] shrink-0 ml-1" />
-                              ) : mastery ? (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pro-accent)] shrink-0 ml-1" />
-                              ) : null}
-                            </NavLink>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
+      <div className="mx-auto flex w-full max-w-[1480px] flex-1">
+        {/* Left sidebar (desktop) */}
+        <aside className="sticky top-[var(--pro-nav-height)] hidden h-[calc(100dvh-var(--pro-nav-height))] w-[300px] shrink-0 flex-col border-r border-[var(--pro-border-subtle)] lg:flex">
+          <DocsSidebar progress={proProgress} expanded={expandedTracks} onToggle={toggleTrack} searchRef={searchRef} />
         </aside>
 
-        {/* Mobile Slide-in Drawer */}
+        {/* Mobile slide-in drawer */}
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
-            <div
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <div className="relative w-72 max-w-[85vw] bg-[var(--pro-bg-secondary)] border-r border-[var(--pro-border)] p-4 flex flex-col z-10 overflow-y-auto">
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--pro-border)]">
-                <span className="text-xs font-bold tracking-wider text-[var(--pro-text)]">
-                  COURSE OUTLINE
-                </span>
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <div className="fixed inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+            <div className="relative z-10 flex w-80 max-w-[88vw] flex-col border-r border-[var(--pro-border)] bg-[var(--pro-bg)]">
+              <div className="flex items-center justify-between px-5 pt-4">
+                <span className="text-sm font-medium text-[var(--pro-text)]">Modules</span>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close course outline"
-                  className="p-1 rounded text-[var(--pro-text-muted)] hover:text-[var(--pro-text)]"
+                  className="rounded-lg p-1 text-[var(--pro-text-muted)] hover:text-[var(--pro-text)]"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
-
-              <NavLink
-                to="/pro/modules"
-                end
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 px-2.5 py-2 mb-3 rounded-md text-xs font-medium text-[var(--pro-text)] bg-[var(--pro-bg-tertiary)]"
-              >
-                <BookOpen className="w-4 h-4 text-[var(--pro-accent)]" />
-                <span>All tracks</span>
-              </NavLink>
-
-              <div className="space-y-4">
-                {PRO_TRACKS.map((track) => (
-                  <div key={track.id} className="space-y-1">
-                    <div className="text-xs font-semibold text-[var(--pro-text)] pb-1">
-                      <Link
-                        to={`/pro/track/${track.id}`}
-                        onClick={() => setMobileMenuOpen(false)}
-                      >
-                        {track.title}
-                      </Link>
-                    </div>
-                    <ul className="pl-2 border-l border-[var(--pro-border)] space-y-1">
-                      {track.lessons.map((lesson, idx) => {
-                        const isDone = proProgress[lesson.id]?.completed;
-                        return (
-                          <li key={lesson.id}>
-                            <NavLink
-                              to={`/pro/track/${track.id}/${lesson.id}`}
-                              onClick={() => setMobileMenuOpen(false)}
-                              className={({ isActive }) =>
-                                `flex items-center justify-between px-2 py-1.5 rounded text-xs ${
-                                  isActive
-                                    ? 'bg-[var(--pro-accent-bg)] text-[var(--pro-accent)] font-medium'
-                                    : 'text-[var(--pro-text-muted)] hover:text-[var(--pro-text)]'
-                                }`
-                              }
-                            >
-                              <span className="truncate">
-                                <span className="opacity-60 mr-1.5">{idx + 1}.</span>
-                                {lesson.title}
-                              </span>
-                              {isDone && (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pro-success)] shrink-0 ml-1" />
-                              )}
-                            </NavLink>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-
+              <DocsSidebar progress={proProgress} expanded={expandedTracks} onToggle={toggleTrack} onNavigate={() => setMobileMenuOpen(false)} />
             </div>
           </div>
         )}
 
-        {/* Center Content Column */}
-        <div className="flex flex-1 justify-center px-4 py-8 sm:px-8 min-w-0">
-          <div className="w-full max-w-3xl min-w-0">
+        {/* Center column */}
+        <div className="flex min-w-0 flex-1 justify-center px-5 pb-16 pt-10 sm:px-10">
+          <div className="w-full min-w-0 max-w-[760px]">
             {breadcrumbs.length > 1 && (
-              <nav aria-label="Breadcrumb" className="mb-4">
-                <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pro-text-muted)]">
-                  {breadcrumbs.map((crumb, index) => (
-                    <li key={crumb.label} className="inline-flex items-center gap-2">
-                      {index > 0 && <ChevronRight className="h-3 w-3" aria-hidden="true" />}
-                      {crumb.to && index < breadcrumbs.length - 1 ? <Link className="hover:underline" to={crumb.to === '/pro' ? '/pro/modules' : crumb.to}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
+              <nav aria-label="Breadcrumb" className="mb-5">
+                <ol className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] text-[var(--pro-text-muted)]">
+                  {breadcrumbs.slice(1).map((crumb, index, rest) => (
+                    <li key={crumb.label} className="inline-flex items-center gap-2.5">
+                      {index > 0 && <ChevronRight className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />}
+                      {crumb.to && index < rest.length - 1 ? (
+                        <Link className="transition-colors hover:text-[var(--pro-text)]" to={crumb.to}>{crumb.label}</Link>
+                      ) : (
+                        <span aria-current="page" className="text-[var(--pro-text)]">{crumb.label}</span>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -366,34 +243,9 @@ export default function ProLayout() {
           </div>
         </div>
 
-        {/* Right "On This Page" Outline (Desktop only, hidden on smaller screens) */}
-        <aside className="sticky top-[var(--pro-nav-height)] hidden max-h-[calc(100dvh-var(--pro-nav-height))] w-[200px] shrink-0 overflow-y-auto p-4 text-xs xl:block">
-          {outlineHeadings.length > 0 && (
-            <div className="space-y-2">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">
-                On this page
-              </span>
-              <ul className="space-y-1 border-l border-[var(--pro-border)] pl-2.5">
-                {outlineHeadings.map((h) => (
-                  <li key={h.id}>
-                    <a
-                      href={`#${h.id}`}
-                      className="block py-1 text-[var(--pro-text-muted)] hover:text-[var(--pro-accent)] transition-colors leading-relaxed truncate"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        const el = document.getElementById(h.id);
-                        if (el) {
-                          el.scrollIntoView({ behavior: 'smooth' });
-                        }
-                      }}
-                    >
-                      {h.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+        {/* Right "On this page" outline */}
+        <aside className="sticky top-[var(--pro-nav-height)] hidden max-h-[calc(100dvh-var(--pro-nav-height))] w-[260px] shrink-0 overflow-y-auto px-6 pt-10 xl:block">
+          {outlineHeadings.length > 0 && <DocsOutline headings={outlineHeadings} />}
         </aside>
       </div>
 
@@ -406,5 +258,162 @@ export default function ProLayout() {
         Promptly Professional Track © {new Date().getFullYear()} · How LLMs work, and how to build with them
       </footer>
     </div>
+  );
+}
+
+/** The docs sidebar: a lesson search, then every track as a section. */
+function DocsSidebar({
+  progress,
+  expanded,
+  onToggle,
+  onNavigate,
+  searchRef,
+}: {
+  progress: ProProgressMap;
+  expanded: Record<string, boolean>;
+  onToggle: (trackId: string) => void;
+  onNavigate?: () => void;
+  searchRef?: RefObject<HTMLInputElement | null>;
+}) {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const tracks = useMemo(
+    () =>
+      PRO_TRACKS.map((track) => ({
+        track,
+        lessons: track.lessons.filter(
+          (lesson) => !q || lesson.title.toLowerCase().includes(q) || track.title.toLowerCase().includes(q),
+        ),
+      })).filter(({ lessons }) => lessons.length > 0),
+    [q],
+  );
+  const total = PRO_TRACKS.reduce((n, t) => n + t.lessons.length, 0);
+  const done = PRO_TRACKS.reduce((n, t) => n + t.lessons.filter((l) => progress[l.id]?.completed).length, 0);
+
+  const row = (active: boolean) =>
+    `flex items-center gap-2 rounded-lg px-3 py-2 text-[15px] leading-snug transition-colors ${
+      active
+        ? 'bg-[var(--pro-selected)] font-medium text-[var(--pro-text)]'
+        : 'text-[var(--pro-text-muted)] hover:bg-[var(--pro-hover)] hover:text-[var(--pro-text)]'
+    }`;
+
+  return (
+    <>
+      <div className="border-b border-[var(--pro-border-subtle)] px-4 pb-4 pt-5">
+        <label className="flex items-center gap-2.5 rounded-xl border border-[var(--pro-border)] bg-[var(--pro-hover)] px-3 py-2 text-[var(--pro-text-muted)] focus-within:border-[var(--pro-text-subtle)]">
+          <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="sr-only">Search lessons</span>
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-[var(--pro-text)] outline-none placeholder:text-[var(--pro-text-subtle)]"
+          />
+          {searchRef && (
+            <kbd className="hidden shrink-0 rounded border border-[var(--pro-border)] px-1.5 text-[11px] text-[var(--pro-text-subtle)] sm:inline">Ctrl K</kbd>
+          )}
+        </label>
+        <p className="mt-3 px-1 text-xs text-[var(--pro-text-subtle)]">{done} of {total} lessons complete</p>
+      </div>
+
+      <nav aria-label="Modules" className="min-h-0 flex-1 overflow-y-auto px-3 pb-8 pt-4">
+        {tracks.length === 0 && <p className="px-3 py-2 text-sm text-[var(--pro-text-subtle)]">No lessons match “{query}”.</p>}
+        {tracks.map(({ track, lessons }) => {
+          const open = q ? true : !!expanded[track.id];
+          const trackDone = track.lessons.filter((l) => progress[l.id]?.completed).length;
+          return (
+            <div key={track.id} className="mb-5">
+              <button
+                type="button"
+                onClick={() => onToggle(track.id)}
+                aria-expanded={open}
+                className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[15px] font-medium text-[var(--pro-text)] hover:bg-[var(--pro-hover)]"
+              >
+                <span className="min-w-0 flex-1">{track.title}</span>
+                <span className="shrink-0 text-xs font-normal text-[var(--pro-text-subtle)]">{trackDone}/{track.lessons.length}</span>
+                {open ? <ChevronDown className="h-4 w-4 shrink-0 text-[var(--pro-text-subtle)]" /> : <ChevronRight className="h-4 w-4 shrink-0 text-[var(--pro-text-subtle)]" />}
+              </button>
+              {open && (
+                <ul className="mt-1 space-y-0.5">
+                  {!q && (
+                    <li>
+                      <NavLink to={`/pro/track/${track.id}`} end onClick={onNavigate} className={({ isActive }) => row(isActive)}>
+                        Overview
+                      </NavLink>
+                    </li>
+                  )}
+                  {lessons.map((lesson) => {
+                    const isDone = progress[lesson.id]?.completed;
+                    return (
+                      <li key={lesson.id}>
+                        <NavLink to={`/pro/track/${track.id}/${lesson.id}`} onClick={onNavigate} className={({ isActive }) => row(isActive)}>
+                          <span className="min-w-0 flex-1">{lesson.title}</span>
+                          {isDone && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--pro-success)]" aria-label="Done" />}
+                        </NavLink>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+      </nav>
+    </>
+  );
+}
+
+/** "On this page", with the section being read marked. */
+function DocsOutline({ headings }: { headings: OutlineHeading[] }) {
+  const [activeId, setActiveId] = useState(headings[0]?.id);
+
+  useEffect(() => {
+    const onScroll = () => {
+      // The last heading whose top has passed a line just under the nav.
+      const line = 120;
+      let current = headings[0]?.id;
+      for (const h of headings) {
+        const el = document.getElementById(h.id);
+        if (el && el.getBoundingClientRect().top <= line) current = h.id;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        current = headings[headings.length - 1]?.id;
+      }
+      setActiveId(current);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [headings]);
+
+  return (
+    <nav aria-label="On this page">
+      <ul className="border-l border-[var(--pro-border)]">
+        {headings.map((h) => {
+          const active = h.id === activeId;
+          return (
+            <li key={h.id}>
+              <a
+                href={`#${h.id}`}
+                aria-current={active ? 'location' : undefined}
+                className={`-ml-px block border-l-2 py-2 pl-4 text-[15px] leading-snug transition-colors ${
+                  active
+                    ? 'border-[var(--pro-text)] text-[var(--pro-text)]'
+                    : 'border-transparent text-[var(--pro-text-muted)] hover:text-[var(--pro-text)]'
+                }`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                {h.text}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }

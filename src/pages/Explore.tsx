@@ -275,7 +275,13 @@ function CalendarDetail() {
 }
 
 function TeacherActions() {
-  return <OpenLink to="/teacher/preview" className={PRIMARY_ACTION}>Preview teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink>;
+  return (
+    <>
+      <OpenLink to="/teacher/preview" className={PRIMARY_ACTION}>Preview teacher workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></OpenLink>
+      {/* The manual is a plain PDF, so it opens without a profile. */}
+      <a href="/teachers-manual.pdf" target="_blank" rel="noopener" className={SECONDARY_ACTION}>Read the teacher’s manual</a>
+    </>
+  );
 }
 
 const PRIMARY_ACTION = 'keep-white inline-flex items-center justify-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] active:scale-[0.98]';

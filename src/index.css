@@ -626,7 +626,7 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
 
 /* ──────────────────────────────────────────────────────────────────────────
    Professional Mode Theme: the "neuron" design
-   Pure black base, one blue, frosted-glass panels, light Lexend type, and
+   Warm gray base, one blue, frosted-glass panels, light Lexend type, and
    the drifting-code atmosphere. Everything in the pro section (and the
    teacher workspace) is written against the --pro-* tokens below, so this is
    the single place the look is defined. The blue/green Tailwind ramps flip
@@ -637,10 +637,10 @@ html.pro-mode {
   color-scheme: dark;
 
   /* Surface colors */
-  --pro-bg: #000000;
-  --pro-bg-secondary: rgba(6, 22, 13, 0.62);
-  --pro-bg-tertiary: #08180f;
-  --pro-surface: #09160e;
+  --pro-bg: #1f1f1e;
+  --pro-bg-secondary: rgba(38, 38, 37, 0.72);
+  --pro-bg-tertiary: #2a2a29;
+  --pro-surface: #262625;
   --pro-border: rgba(255, 255, 255, 0.12);
   --pro-border-subtle: rgba(255, 255, 255, 0.07);
 
@@ -652,7 +652,7 @@ html.pro-mode {
   /* Accent: neuron's sky blue */
   --pro-accent: #3EEA80;
   --pro-accent-muted: #26d46b;
-  --pro-accent-bg: rgba(6, 44, 24, 0.55);
+  --pro-accent-bg: rgba(62, 234, 128, 0.12);
 
   /* Success / warning */
   --pro-success: #3eea80;
@@ -661,8 +661,12 @@ html.pro-mode {
   --pro-warning-bg: rgba(6, 44, 24, 0.6);
 
   /* Code surfaces */
-  --pro-code-bg: rgba(4, 16, 9, 0.85);
+  --pro-code-bg: rgba(24, 24, 23, 0.9);
   --pro-code-border: rgba(255, 255, 255, 0.12);
+
+  /* Docs view: hover and selected rows in the sidebar */
+  --pro-hover: rgba(255, 255, 255, 0.05);
+  --pro-selected: rgba(255, 255, 255, 0.09);
 }
 
 html.pro-mode body {
@@ -739,7 +743,7 @@ html.pro-mode select:not(footer select) {
 /* The open dropdown list is drawn by the browser, which ignores the
    translucent fill above but keeps the white text: white on white. */
 html.pro-mode select option {
-  background-color: #08180f;
+  background-color: #2a2a29;
   color: #ffffff;
 }
 
@@ -755,19 +759,19 @@ html.pro-mode textarea:not(footer textarea):not(.bg-transparent):not([class*='bg
 
 /* Pro surfaces that were inline gradients, so the light palette can reach them. */
 .pro-footer {
-  background: linear-gradient(to bottom, #04100a 0%, #000 70%);
+  background: linear-gradient(to bottom, #222221 0%, #1b1b1a 70%);
 }
 .pro-hero-wash {
-  background-color: #020d07;
+  background-color: #1f1f1e;
 }
 .pro-hero-legibility {
-  background: linear-gradient(to right, rgba(2, 13, 7, 0.88) 0%, rgba(2, 13, 7, 0.55) 45%, transparent 80%);
+  background: linear-gradient(to right, rgba(31, 31, 30, 0.88) 0%, rgba(31, 31, 30, 0.55) 45%, transparent 80%);
 }
 .pro-hero-fade {
-  background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 60%, #000 100%);
+  background: linear-gradient(to bottom, transparent 0%, rgba(31, 31, 30, 0.6) 60%, #1f1f1e 100%);
 }
 .pro-cta-fade {
-  background: linear-gradient(to bottom, transparent, #04100a);
+  background: linear-gradient(to bottom, transparent, #1f1f1e);
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -804,6 +808,9 @@ html.pro-mode.pro-light {
 
   --pro-code-bg: #f4faf6;
   --pro-code-border: rgba(6, 44, 24, 0.12);
+
+  --pro-hover: rgba(11, 26, 18, 0.04);
+  --pro-selected: rgba(11, 26, 18, 0.07);
 }
 
 html.pro-mode.pro-light ::selection {
@@ -1652,4 +1659,16 @@ html:not(.pro-mode) {
 /* A page or band painted white or pale grey shows the paper behind it instead. */
 :where(html:not(.pro-mode) main) :is(.min-h-screen, section):is(.bg-white, .bg-\[\#FFFFFF\], .bg-\[\#F6F8F6\], .bg-\[\#F6F7F6\], .bg-\[\#FAFBFA\], .bg-\[\#F4F5F4\], .bg-\[\#F3F4F6\], .bg-\[\#EEF1EF\], .bg-\[\#F9FAFB\]):where(:not(.keep-white, .keep-white *, footer *, .cinema *)) {
   background-color: transparent;
+}
+
+/* ── Striped bars (charts) ───────────────────────────────────────────────── */
+.stripe-fill {
+  border: 1.5px solid var(--c);
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--c) 12%, transparent);
+  background-image:
+    repeating-linear-gradient(-45deg,
+      color-mix(in srgb, var(--c) 62%, transparent) 0 1.5px, transparent 1.5px 4px,
+      color-mix(in srgb, var(--c) 28%, transparent) 4px 5px, transparent 5px 8px);
+  transition-property: transform, opacity;
 }

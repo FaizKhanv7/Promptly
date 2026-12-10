@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Promptly Teacher's Manual</title>
+<!-- Source for public/teachers-manual.pdf. Rebuild with:
+     msedge --headless --no-pdf-header-footer --print-to-pdf=public/teachers-manual.pdf docs/teachers-manual/manual.html -->
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #241C18; font-size: 10pt; line-height: 1.45; margin: 0; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h2 { font-size: 18pt; margin: 0 0 10pt; padding-bottom: 6pt; border-bottom: 2pt solid #241C18; }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; }
+  p { margin: 0 0 8pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  a { color: #136E37; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .muted { color: #615448; }
+  .small { font-size: 9pt; }
+  .eyebrow { font-size: 9pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #136E37; }
+
+  /* Cover */
+  .cover { height: 9.4in; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .band { background: #0B3B22; color: #fff; border-radius: 18pt; padding: 40pt 36pt; }
+  .cover h1 { font-size: 40pt; font-weight: 300; letter-spacing: -0.02em; margin-top: 10pt; }
+  .cover .band p { color: rgba(255,255,255,0.8); font-size: 13pt; max-width: 5in; margin-top: 12pt; }
+  .cover .band .eyebrow { color: #84F1AE; }
+  .cover .logo { display: flex; align-items: center; gap: 10pt; font-weight: 700; letter-spacing: 0.1em; font-size: 14pt; }
+  .cover .logo img { width: 34pt; height: 34pt; }
+  .toc { border: 1.5pt solid #241C18; border-radius: 14pt; padding: 16pt 20pt; }
+  .toc ol { columns: 2; column-gap: 24pt; margin: 6pt 0 0; }
+
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; }
+  th { text-align: left; background: #F0FDF5; border-bottom: 1.5pt solid #241C18; padding: 5pt 6pt; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; }
+  td { border-bottom: 0.75pt solid #DCD4CE; padding: 4.5pt 6pt; vertical-align: top; }
+  td strong { display: block; }
+  tr { page-break-inside: avoid; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7pt; }
+  .card { border: 1pt solid #DCD4CE; border-radius: 10pt; padding: 8pt 10pt; font-size: 9.3pt; page-break-inside: avoid; }
+  .card h3 { margin-top: 0; font-size: 11pt; }
+  .card p { margin: 0; }
+  .card .where { font-size: 8.5pt; color: #136E37; font-weight: 600; margin-bottom: 4pt; }
+  .tip { background: #F0FDF5; border-left: 3pt solid #1FB85A; padding: 8pt 12pt; border-radius: 0 8pt 8pt 0; margin: 8pt 0; page-break-inside: avoid; }
+  .tag { display: inline-block; font-size: 8pt; border: 0.75pt solid #1FB85A; color: #136E37; border-radius: 99pt; padding: 0 5pt; margin: 1pt 2pt 1pt 0; }
+  .sources li { margin-bottom: 6pt; }
+</style>
+</head>
+<body>
+
+<!-- Cover -->
+<section class="page cover">
+  <div class="logo"><img src="../../public/edupip.png" alt="">PROMPTLY</div>
+  <div class="band">
+    <div class="eyebrow">Teacher's Manual</div>
+    <h1>Teaching AI literacy with Promptly</h1>
+    <p>A short guide to the curriculum and to the parts of the site that help you teach it: what to assign, when to use each lab, and how to tell who needs help.</p>
+  </div>
+  <div class="toc">
+    <div class="eyebrow">Inside</div>
+    <ol>
+      <li>What Promptly is</li>
+      <li>The curriculum at a glance</li>
+      <li>How a module works</li>
+      <li>Teaching with each part of the site</li>
+      <li>The lab library</li>
+      <li>A sample pacing plan</li>
+      <li>Assessment and differentiation</li>
+      <li>Classroom norms for AI use</li>
+      <li>Standards alignment and sources</li>
+    </ol>
+  </div>
+  <p class="small muted">For grades 9–12. Works for a single unit, an elective, or as an extension in science, computer science, social studies or English classes.</p>
+</section>
+
+<!-- 1 + 2 -->
+<section class="page">
+  <h2>1. What Promptly is</h2>
+  <p>Promptly is a free, browser-based AI literacy course for high school students. It teaches what AI is, how to use it well, where it goes wrong, and what it costs, through short readings, games, and hands-on labs.</p>
+  <ul>
+    <li><strong>Standard mode</strong> is the core course: seven modules, a lab library, challenges and a game world (the Arena). This is where most classes live.</li>
+    <li><strong>Pro mode</strong> is an optional technical track for students ready to go further: how large language models work, how they're trained and evaluated, and how to build with them.</li>
+    <li><strong>No accounts.</strong> Students make a profile (a name and a few preferences) that is saved only in their browser. Nothing is sent to a server, so there's nothing to collect or delete. A student who switches devices starts fresh, so encourage one device per student where you can.</li>
+  </ul>
+
+  <h2 style="margin-top:12pt">2. The curriculum at a glance</h2>
+  <p>Seven modules. <strong>AI Fundamentals</strong> comes first because everything else builds on it; after that, students can follow a suggested order based on the goal they pick, or you can assign modules in any order.</p>
+  <table>
+    <thead><tr><th style="width:30%">Module</th><th>Lessons</th><th style="width:18%">Big ideas</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1. AI Fundamentals</strong><span class="muted">What AI actually is, and isn't</span></td><td>What is AI? · Machine learning and neural networks · Generative AI and LLMs · A brief history · The Five Big Ideas</td><td><span class="tag">Learning</span><span class="tag">Perception</span></td></tr>
+      <tr><td><strong>2. Practical AI Tools</strong><span class="muted">Picking the right tool and prompting it well</span></td><td>Popular tools for students · Prompting basics · AI as a study partner · Verifying AI output</td><td><span class="tag">Natural interaction</span></td></tr>
+      <tr><td><strong>3. Ethical AI Usage</strong><span class="muted">Using AI responsibly, in school and beyond</span></td><td>Academic integrity · Bias and fairness · Privacy and your data · Misinformation and deepfakes · Responsible habits</td><td><span class="tag">Societal impact</span></td></tr>
+      <tr><td><strong>4. AI in the Real World</strong><span class="muted">Where AI shows up, industry by industry</span></td><td>Healthcare and science · Transportation · Finance, retail and everyday apps · Careers working with AI</td><td><span class="tag">Societal impact</span><span class="tag">Perception</span></td></tr>
+      <tr><td><strong>5. AI &amp; Creativity</strong><span class="muted">Human-AI collaboration in art, music and writing</span></td><td>How image generators work · AI in music and writing · Creative collaboration · Ownership and copyright</td><td><span class="tag">Learning</span><span class="tag">Societal impact</span></td></tr>
+      <tr><td><strong>6. The Future of AI</strong><span class="muted">Where the technology is headed</span></td><td>Current research · The AGI debate · Safety and alignment · Staying AI-literate</td><td><span class="tag">Representation &amp; reasoning</span></td></tr>
+      <tr><td><strong>7. Sustainable &amp; Efficient AI</strong><span class="muted">The physical cost behind every response</span></td><td>Training is expensive · The data center boom · Training vs. everyday use · Efficiency by design · What this means for you</td><td><span class="tag">Societal impact</span></td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">"Big ideas" refers to the AI4K12 Five Big Ideas in AI, which the Fundamentals module teaches directly. Each module takes roughly one to two 45-minute class periods, plus labs.</p>
+</section>
+
+<!-- 3 + 4 -->
+<section class="page">
+  <h2>3. How a module works</h2>
+  <p>Every module follows the same five steps, so students learn the routine once. Progress saves automatically and a step is ticked off when it's done.</p>
+  <ol>
+    <li><strong>Article.</strong> A short reading with quick check-in questions between sections. Good for silent reading or a read-aloud.</li>
+    <li><strong>Flashcards.</strong> The module's key terms. Useful as a warm-up the next day.</li>
+    <li><strong>Video.</strong> A short explainer. Play it for the whole class to start a discussion.</li>
+    <li><strong>Mini-game.</strong> Sorting, matching or racing games built on the module's ideas. Some can be played live against classmates.</li>
+    <li><strong>Quiz.</strong> A short scored quiz. Missed questions come back with an explanation and a pointer to the part of the article that covers it.</li>
+  </ol>
+  <div class="tip"><strong>Pip, the tutor.</strong> Students can ask Pip for a hint or a simpler explanation inside lessons. Pip nudges toward the answer rather than giving it away, which makes it a safe example of "AI as a study partner" (Module 2).</div>
+
+  <h2 style="margin-top:12pt">4. Teaching with each part of the site</h2>
+  <div class="grid">
+    <div class="card"><div class="where">Modules page</div><h3>The module map</h3><p>Shows all seven modules as a small neural network. Lines darken as modules are finished. Project it on day one to preview the course.</p></div>
+    <div class="card"><div class="where">Modules page → Lab library</div><h3>Labs</h3><p>Hands-on activities, shelved like books. Use one as the "do" part of a lesson after the reading. See section 5.</p></div>
+    <div class="card"><div class="where">Challenges</div><h3>Scenario challenges</h3><p>Hallucination Hunt, Ethics Courtroom, Bias Detective and more. Great for pairs or small groups; ask groups to defend their answer.</p></div>
+    <div class="card"><div class="where">AI Tour</div><h3>The guided tour</h3><p>An animated, 3D walk through how a model turns a prompt into an answer. A strong hook before Module 1.</p></div>
+    <div class="card"><div class="where">Arena</div><h3>Review game</h3><p>A role-playing world where battles are won by answering curriculum questions. Use it for review days or as an earned reward.</p></div>
+    <div class="card"><div class="where">Glossary</div><h3>Shared vocabulary</h3><p>Every key term with a plain definition. Point students here before writing tasks.</p></div>
+    <div class="card"><div class="where">Calendar &amp; Dashboard</div><h3>Planning and progress</h3><p>Students set a weekly goal, plan study days and see their XP, streaks and badges. Finishing every module earns a certificate.</p></div>
+    <div class="card"><div class="where">Teachers</div><h3>Teacher workspace</h3><p>Roster, assignments, class insights (common misconceptions, hardest questions, where students stall) and suggested labs. It currently runs as a preview with sample learners.</p></div>
+  </div>
+</section>
+
+<!-- 5 + 6 -->
+<section class="page">
+  <h2>5. The lab library</h2>
+  <p>Labs are where students try the ideas themselves. Each takes about 5–10 minutes. Pick one per lesson.</p>
+  <table>
+    <thead><tr><th style="width:26%">Lab</th><th>What students do</th><th style="width:22%">Pair with</th></tr></thead>
+    <tbody>
+      <tr><td><strong>CNN Explainer</strong></td><td>Draw a shape and watch a small image network, trained right in the browser, light up layer by layer. Click any square to see the filter sliding and the math behind it.</td><td>Module 1 (neural networks), Module 5 (image generators)</td></tr>
+      <tr><td><strong>Teach the Machine</strong></td><td>Train a classifier on their own webcam images or sounds, then try to fool it. Shows how training data shapes what a model can do, and where bias comes from.</td><td>Module 1 (machine learning), Module 3 (bias)</td></tr>
+      <tr><td><strong>Agent Factory</strong></td><td>Run an AI agent on a task as a 3D factory line: goal, planner, tools, writer, checker. Watch the checker catch a made-up fact, then turn the checker off and see what ships.</td><td>Module 2 (verifying output), Module 6 (future of AI)</td></tr>
+      <tr><td><strong>Neural Playground</strong></td><td>Build and train a tiny neural network and watch the loss drop.</td><td>Module 1</td></tr>
+      <tr><td><strong>Hallucination Hunt</strong></td><td>Find the invented claims hidden in a confident AI answer.</td><td>Module 2</td></tr>
+      <tr><td><strong>Red Team Sandbox</strong></td><td>Try to talk an AI past its rules; see which defenses held.</td><td>Module 3, Module 6</td></tr>
+      <tr><td><strong>Bias Detective · Ethics Courtroom · The Deadline</strong></td><td>Trace a biased output to its cause, judge real-feeling cases, and play through a choose-your-own-adventure about AI under pressure.</td><td>Module 3</td></tr>
+      <tr><td><strong>Concept Map · Debug the AI · Tool Compare · Adaptive · Duel</strong></td><td>Connect key terms, find where a pipeline broke, compare tools, practice at the right level, or race a classmate.</td><td>Any module, review days</td></tr>
+    </tbody>
+  </table>
+  <div class="tip"><strong>Camera and microphone.</strong> Teach the Machine asks for camera or microphone access only when a student clicks to start. Everything is processed in the browser and nothing is uploaded. If your school blocks camera access, run it once from the teacher's screen as a demo.</div>
+
+</section>
+
+<!-- 6 + 7 -->
+<section class="page">
+  <h2>6. A sample pacing plan</h2>
+  <p>Ten 45-minute sessions. Shorten by skipping labs or setting modules as homework.</p>
+  <table>
+    <thead><tr><th style="width:12%">Day</th><th>In class</th><th style="width:30%">Lab or activity</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Hook: AI Tour. Students make a profile and pick a goal.</td><td>Module map discussion: "Where have you met AI this week?"</td></tr>
+      <tr><td>2</td><td>Module 1: AI Fundamentals</td><td>CNN Explainer</td></tr>
+      <tr><td>3</td><td>Module 1 quiz, then machine learning in practice</td><td>Teach the Machine</td></tr>
+      <tr><td>4</td><td>Module 2: Practical AI Tools</td><td>Hallucination Hunt, Agent Factory</td></tr>
+      <tr><td>5</td><td>Module 3: Ethical AI Usage</td><td>Bias Detective, Ethics Courtroom</td></tr>
+      <tr><td>6</td><td>Module 4: AI in the Real World</td><td>Career research mini-project</td></tr>
+      <tr><td>7</td><td>Module 5: AI &amp; Creativity</td><td>Class debate on ownership and copyright</td></tr>
+      <tr><td>8</td><td>Module 6: The Future of AI</td><td>Red Team Sandbox</td></tr>
+      <tr><td>9</td><td>Module 7: Sustainable &amp; Efficient AI</td><td>Concept Map Builder</td></tr>
+      <tr><td>10</td><td>Review in the Arena; certificates</td><td>Duel Mode tournament</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="margin-top:14pt">7. Assessment and differentiation</h2>
+  <ul>
+    <li><strong>Formative:</strong> the check-ins inside articles and the module quizzes. In the Teachers workspace, the Insights view groups the most-missed questions and common misconceptions so you can reteach one idea to the whole class.</li>
+    <li><strong>Summative:</strong> finishing all seven modules earns a certificate. For a written task, ask students to fact-check an AI answer on a topic from Module 4 and cite two sources.</li>
+    <li><strong>For students who need more support:</strong> use the Adaptive Challenge, which gets easier after a miss, and let them work through labs in pairs.</li>
+    <li><strong>For students ready for more:</strong> switch them to Pro mode. Its four tracks (How LLMs Work, Training and Data, Using AI Responsibly, Building with AI) read like technical docs and have their own interactive lab tools.</li>
+  </ul>
+
+  <div class="tip"><strong>Accessibility.</strong> The accessibility menu (top bar) has text size, high contrast, a dyslexia-friendly font, reduced motion and page translation. Show students where it is on day one.</div>
+</section>
+
+<!-- 8 + 9 -->
+<section class="page">
+  <h2>8. Classroom norms for AI use</h2>
+  <ol>
+    <li><strong>Be open about it.</strong> Say when and how you used AI, the same way you'd cite a source.</li>
+    <li><strong>Check before you trust.</strong> AI can sound sure and still be wrong. Verify facts, numbers and quotes against a real source.</li>
+    <li><strong>Protect people's information.</strong> Don't paste in personal details about yourself or anyone else.</li>
+    <li><strong>Keep the thinking yours.</strong> Use AI to brainstorm, explain and give feedback, not to do the assignment for you.</li>
+    <li><strong>Notice who's left out.</strong> Ask whose data a tool learned from and who it might get wrong.</li>
+  </ol>
+  <p class="muted small">Post these and adapt them to your school's AI policy. Module 3 teaches each one.</p>
+
+  <h2 style="margin-top:14pt">9. Standards alignment and sources</h2>
+  <p>Promptly's scope and sequence was shaped by established K–12 AI literacy work. It follows the AI4K12 Five Big Ideas, and its approach of short, hands-on, discussion-led lessons for students with no coding background mirrors MIT RAISE's Day of AI curriculum, which teachers can use alongside Promptly for extra lessons and slides.</p>
+  <ol class="sources small">
+    <li>MIT RAISE (Responsible AI for Social Empowerment and Education). <em>Day of AI curriculum</em>. Massachusetts Institute of Technology. <a href="https://raise.mit.edu/resources/curricula/day-of-ai/">raise.mit.edu/resources/curricula/day-of-ai</a> · <a href="https://www.dayofai.net/curriculum">dayofai.net/curriculum</a></li>
+    <li>Touretzky, D., Gardner-McCune, C., Martin, F. &amp; Seehorn, D. (2019). <em>Envisioning AI for K-12: What Should Every Child Know about AI?</em> AAAI. The AI4K12 Five Big Ideas. <a href="https://ai4k12.org">ai4k12.org</a></li>
+    <li>U.S. Department of Education, Office of Educational Technology (2023). <em>Artificial Intelligence and the Future of Teaching and Learning.</em> <a href="https://www.ed.gov/sites/ed/files/documents/ai-report/ai-report.pdf">ed.gov AI report (PDF)</a></li>
+  </ol>
+  <p class="small muted">Every module also lists its own sources on the site's Reference page.</p>
+</section>
+
+</body>
+</html>

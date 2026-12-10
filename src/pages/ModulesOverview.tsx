@@ -1,4 +1,5 @@
 import NeuralModuleMap from '../components/NeuralModuleMap';
+import LabLibrary from '../components/labs/LabLibrary';
 
 export default function ModulesOverview() {
   return (
@@ -6,6 +7,7 @@ export default function ModulesOverview() {
       <h1 className="sr-only">Modules</h1>
       <div className="relative mx-auto max-w-6xl">
         <NeuralModuleMap />
+        <LabLibrary />
       </div>
     </section>
   );

@@ -55,3 +55,41 @@ export function useStudyDays() {
   }, []);
   return days;
 }
+
+/**
+ * How much the learner did each day, oldest first and ending today: learning
+ * events counted per day, and at least 1 on any day marked as studied.
+ */
+export function studyActivity(days: number, events = loadLearningEvents(), marked = loadMarked(), now = new Date()): number[] {
+  const counts = new Map<string, number>();
+  for (const e of events) {
+    const k = localDay(new Date(e.at));
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const markedSet = new Set(marked);
+  const out: number[] = [];
+  const day = new Date(now);
+  day.setHours(12, 0, 0, 0);
+  day.setDate(day.getDate() - (days - 1));
+  for (let i = 0; i < days; i++) {
+    const k = localDay(day);
+    out.push(Math.max(counts.get(k) ?? 0, markedSet.has(k) ? 1 : 0));
+    day.setDate(day.getDate() + 1);
+  }
+  return out;
+}
+
+/** `studyActivity` for the last year, kept up to date as the learner studies. */
+export function useStudyActivity(days = 371) {
+  const [series, setSeries] = useState(() => studyActivity(days));
+  useEffect(() => {
+    const refresh = () => setSeries(studyActivity(days));
+    window.addEventListener(EVENT, refresh);
+    window.addEventListener(LEARNING_UPDATED, refresh);
+    return () => {
+      window.removeEventListener(EVENT, refresh);
+      window.removeEventListener(LEARNING_UPDATED, refresh);
+    };
+  }, [days]);
+  return series;
+}

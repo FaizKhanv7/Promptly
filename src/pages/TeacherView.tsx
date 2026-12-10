@@ -1,3 +1,6 @@
+import BlobAvatar from '../components/BlobAvatar';
+import StripedColumns from '../components/charts/StripedColumns';
+import { MODULE_SHORT } from '../data/moduleShort';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -10,6 +13,8 @@ import {
   Clipboard,
   Copy,
   Download,
+  ExternalLink,
+  FileText,
   FlaskConical,
   LayoutDashboard,
   Lightbulb,
@@ -20,7 +25,8 @@ import { MODULES } from '../data/modules';
 import { DEMO_ASSIGNMENTS, DEMO_CLASSROOM, DEMO_HARDEST_QUESTIONS, DEMO_MISCONCEPTIONS, DEMO_MODULE_STALLS, DEMO_STUDENTS } from '../data/classroomDemo';
 import { CLASSROOM_LABS, type ClassroomSnapshot } from '../lib/classrooms';
 
-const TABS = ['overview', 'roster', 'assignments', 'insights', 'labs'] as const;
+const TABS = ['overview', 'manual', 'roster', 'assignments', 'insights', 'labs'] as const;
+const MANUAL_URL = '/teachers-manual.pdf';
 type Tab = (typeof TABS)[number];
 type Student = ClassroomSnapshot['students'][number];
 type Status = Student['moduleStatus'][string];
@@ -55,7 +61,6 @@ const dueLabel = (value: string | null) => {
   if (days === 0) return { text: 'Due today', late: false };
   return { text: `Due in ${days} ${days === 1 ? 'day' : 'days'}`, late: false };
 };
-const initials = (name: string) => name.split(' ').map((part) => part[0]).join('').slice(0, 2);
 
 function exportCsv(rows: string[][], filename: string) {
   const body = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(',')).join('\n');
@@ -67,12 +72,9 @@ function exportCsv(rows: string[][], filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function Avatar({ name, index, size = 'h-8 w-8 text-[11px]' }: { name: string; index: number; size?: string }) {
-  return (
-    <span aria-hidden="true" className={`keep-white inline-flex flex-none items-center justify-center rounded-full font-bold text-white ring-2 ring-white ${size}`} style={{ background: AVATAR_COLORS[index % AVATAR_COLORS.length] }}>
-      {initials(name)}
-    </span>
-  );
+/** Each learner's blobatar, drawn from their name, so it stays the same everywhere. */
+function Avatar({ name, size = 'h-8 w-8' }: { name: string; index?: number; size?: string }) {
+  return <BlobAvatar name={name} className={`ring-2 ring-white ${size}`} />;
 }
 
 function Ring({ value, size = 56, stroke = 7, color = '#1FB85A' }: { value: number; size?: number; stroke?: number; color?: string }) {
@@ -155,6 +157,7 @@ export default function TeacherView() {
 
   const tabs: { id: Tab; label: string; Icon: typeof Users }[] = [
     { id: 'overview', label: 'Overview', Icon: LayoutDashboard },
+    { id: 'manual', label: 'Teacher’s manual', Icon: FileText },
     { id: 'roster', label: 'Roster', Icon: Users },
     { id: 'assignments', label: 'Assignments', Icon: Clipboard },
     { id: 'insights', label: 'Insights', Icon: BarChart3 },
@@ -178,6 +181,16 @@ export default function TeacherView() {
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
                 Assign modules and labs, see who’s stuck and on what, and get a suggestion for what to teach next.
               </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('manual');
+                  document.getElementById('teacher-views')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0B3B22] transition hover:bg-[#DDFBE8]"
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" /> Read the teacher’s manual
+              </button>
               <div className="mt-6 flex items-center gap-3">
                 <div className="flex -space-x-2">
                   {students.slice(0, 7).map((s, i) => <Avatar key={s.id} name={s.displayName} index={i} size="h-9 w-9 text-[11px] ring-[#0B3B22]" />)}
@@ -216,7 +229,7 @@ export default function TeacherView() {
         </div>
 
         {/* Views */}
-        <div className="mt-8 flex gap-1 overflow-x-auto rounded-2xl border border-[#E3E8E4] bg-white p-1.5" role="tablist" aria-label="Teacher workspace views">
+        <div id="teacher-views" className="mt-8 flex scroll-mt-28 gap-1 overflow-x-auto rounded-2xl border border-[#E3E8E4] bg-white p-1.5" role="tablist" aria-label="Teacher workspace views">
           {tabs.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -235,20 +248,21 @@ export default function TeacherView() {
           {tab === 'overview' && (
             <div className="grid gap-6 lg:grid-cols-3">
               <Card title="Class progress by module" subtitle="How many of the 25 learners have mastered, started or not opened each module" icon={BarChart3} className="lg:col-span-2">
-                <ul className="space-y-4">
-                  {stats.byModule.map((m) => (
-                    <li key={m.id}>
-                      <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="font-medium text-[#241C18]">{m.title}</span>
-                        <span className="text-xs text-[#6F635B]">{m.complete} mastered · {m.progress} in progress</span>
-                      </div>
-                      <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-[#EEF1EF]">
-                        <span className="h-full bg-[#1FB85A]" style={{ width: `${(m.complete / students.length) * 100}%` }} />
-                        <span className="h-full bg-[#FCD34D]" style={{ width: `${(m.progress / students.length) * 100}%` }} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <div className="pt-10">
+                  <StripedColumns
+                    max={students.length}
+                    unit={['learner', 'learners']}
+                    columns={stats.byModule.map((m) => ({
+                      id: m.id,
+                      label: MODULE_SHORT[m.id] ?? m.title,
+                      title: m.title,
+                      segments: [
+                        { key: 'complete', label: 'Mastered', value: m.complete, color: '#1FB85A' },
+                        { key: 'progress', label: 'In progress', value: m.progress, color: '#E5A800' },
+                      ],
+                    }))}
+                  />
+                </div>
                 <Legend />
               </Card>
 
@@ -339,6 +353,32 @@ export default function TeacherView() {
           )}
 
           {tab === 'insights' && <Insights />}
+
+          {tab === 'manual' && (
+            <section aria-labelledby="manual-title" className="overflow-hidden rounded-3xl border border-[#E3E8E4] bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3E8E4] p-5 sm:p-6">
+                <div className="max-w-2xl">
+                  <h2 id="manual-title" className="text-lg font-semibold text-[#241C18]">Teacher’s manual</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-[#5B4F45]">
+                    Six pages: the seven modules at a glance, which lab to pair with each lesson, a ten-day pacing plan, classroom norms for AI use, and how the course lines up with MIT RAISE’s Day of AI and the AI4K12 Five Big Ideas.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a href={MANUAL_URL} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-xl border border-[#E3E8E4] px-4 py-2 text-sm font-semibold text-[#241C18] hover:bg-[#F6F8F6]">
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" /> Open in new tab
+                  </a>
+                  <a href={MANUAL_URL} download="Promptly-Teachers-Manual.pdf" className="keep-white inline-flex items-center gap-2 rounded-xl bg-[#0B3B22] px-4 py-2 text-sm font-semibold text-white hover:bg-[#136E37]">
+                    <Download className="h-4 w-4" aria-hidden="true" /> Download PDF
+                  </a>
+                </div>
+              </div>
+              <object data={`${MANUAL_URL}#view=FitH`} type="application/pdf" aria-label="Teacher’s manual (PDF)" className="block h-[82vh] min-h-[560px] w-full bg-[#F6F8F6]">
+                <div className="p-8 text-center text-sm text-[#5B4F45]">
+                  Your browser can’t show PDFs here. <a href={MANUAL_URL} className="font-semibold text-[#136E37] underline">Open the manual</a> instead.
+                </div>
+              </object>
+            </section>
+          )}
 
           {tab === 'labs' && (
             <div className="grid gap-5 md:grid-cols-3">

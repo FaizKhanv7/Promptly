@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { AlertTriangle, Users } from 'lucide-react';
 import { prefersReducedMotion } from '../lib/motion';
 
@@ -44,8 +44,8 @@ export default function TeacherPreview() {
         {CLASS.map((c, i) => (
           <li key={c.module}>
             <div className="flex justify-between text-sm"><span className="text-[#241C18]">{c.module}</span><span className="font-semibold text-[#241C18]">{c.done}%</span></div>
-            <div className="mt-1.5 h-2 rounded-full bg-[#EEF1EF]">
-              <div className="h-2 rounded-full bg-[#1FB85A] transition-[width] duration-1000 ease-out" style={{ width: shown ? `${c.done}%` : '0%', transitionDelay: `${i * 120}ms` }} />
+            <div className="mt-1.5 h-3.5 rounded-[6px] border-[1.5px] border-dashed border-[#DAD3C8] p-[2px]">
+              <div className="stripe-fill h-full !rounded-[4px] transition-[width] duration-1000 ease-out" style={{ '--c': '#1FB85A', width: shown ? `${c.done}%` : '0%', transitionDelay: `${i * 120}ms` } as CSSProperties} />
             </div>
           </li>
         ))}

@@ -7,6 +7,8 @@ import { BADGES, type Badge } from '../data/badges';
 import { useLearner } from '../lib/useLearner';
 import PathCard from '../components/learner/PathCard';
 import WeeklyGoal from '../components/learner/WeeklyGoal';
+import StudySkyline from '../components/StudySkyline';
+import { useStudyActivity } from '../lib/studyDays';
 import { useProgress } from '../context/ProgressContext';
 import { getMasteryLevel } from '../lib/mastery';
 import ProgressBar from '../components/ProgressBar';
@@ -30,6 +32,7 @@ function SaveStatus() {
 }
 
 export default function Dashboard() {
+  const studyActivity = useStudyActivity();
   // Analytics come from the learning events this account has recorded.
   const events = useLearningEvents();
 
@@ -59,6 +62,8 @@ export default function Dashboard() {
         </div>
 
         <div className="mt-14 grid gap-4 lg:grid-cols-[1.6fr_1fr]"><PathCard /><WeeklyGoal /></div>
+
+        <StudySkyline data={studyActivity} className="mt-4" />
 
         <LearningPlan events={events} />
 

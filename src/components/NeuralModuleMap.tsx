@@ -1,3 +1,4 @@
+import { MODULE_SHORT } from '../data/moduleShort';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Award, Brain, Check, Globe, Leaf, Palette, Rocket, Scale, Wrench } from 'lucide-react';
@@ -23,15 +24,7 @@ const LAYERS = [
   { name: 'Output layer', role: 'What comes next', ids: ['future'] },
 ];
 
-const SHORT: Record<string, string> = {
-  fundamentals: 'Fundamentals',
-  tools: 'AI tools',
-  ethics: 'Ethics',
-  'real-world': 'Real world',
-  creativity: 'Creativity',
-  sustainability: 'Sustainability',
-  future: 'Future of AI',
-};
+const SHORT = MODULE_SHORT;
 
 const IMAGES: Record<string, string> = {
   fundamentals: '/aifundamentals.png',

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarCheck2, CalendarPlus, Download, ExternalLink, Flame, Loader2, Plus, Trash2, Trophy } from 'lucide-react';
+import { CalendarCheck2, CalendarPlus, Download, ExternalLink, Loader2, Plus, Trash2 } from 'lucide-react';
 import { MODULES, STEP_LABELS, STEP_ORDER, stepId, type StepId } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
 import { accountStorageKey } from '../lib/accountStorage';
@@ -21,9 +21,9 @@ import {
 } from '../lib/googleCalendar';
 import PlannerCalendar, { type PlannerItem } from '../components/planner/PlannerCalendar';
 import GoogleCalendarEmbed from '../components/GoogleCalendarEmbed';
-import WeeklyGoal from '../components/learner/WeeklyGoal';
 import { loadLearner } from '../lib/useLearner';
-import { useStudyDays } from '../lib/studyDays';
+import { useStudyActivity } from '../lib/studyDays';
+import StudySkyline from '../components/StudySkyline';
 
 const PLAN_KEY = 'promptly-study-plan-v1';
 const SESSIONS_KEY = 'promptly-planner-sessions-v1';
@@ -96,33 +96,6 @@ function downloadIcs(events: CalendarEventInput[]) {
   a.download = 'promptly-study-plan.ics';
   a.click();
   URL.revokeObjectURL(url);
-}
-
-/** Days in a row with study activity, ending today (or yesterday, if today isn't done yet). */
-function streakFrom(days: Set<string>) {
-  const d = new Date();
-  if (!days.has(localDay(d))) d.setDate(d.getDate() - 1);
-  let n = 0;
-  while (days.has(localDay(d))) {
-    n++;
-    d.setDate(d.getDate() - 1);
-  }
-  return n;
-}
-
-/** The longest run of consecutive study days on record. */
-function longestRun(days: Set<string>) {
-  let best = 0;
-  for (const day of days) {
-    const d = new Date(`${day}T12:00:00`);
-    d.setDate(d.getDate() - 1);
-    if (days.has(localDay(d))) continue; // not the start of a run
-    let n = 0;
-    const cursor = new Date(`${day}T12:00:00`);
-    while (days.has(localDay(cursor))) { n++; cursor.setDate(cursor.getDate() + 1); }
-    best = Math.max(best, n);
-  }
-  return best;
 }
 
 const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -212,9 +185,7 @@ export default function StudyPlanner() {
     return m;
   }, [events]);
   // Lesson steps count as study days too, not just checks and quizzes.
-  const studyDays = useStudyDays();
-  const currentStreak = streakFrom(studyDays);
-  const longestStreak = Math.max(currentStreak, longestRun(studyDays));
+  const studyActivity = useStudyActivity();
 
   const daySaved = saved.filter((s) => localDay(new Date(s.start)) === selected).sort((a, b) => a.start.localeCompare(b.start));
   const daySuggestion = suggestions.find((s) => localDay(s.start) === selected);
@@ -335,17 +306,13 @@ export default function StudyPlanner() {
   return (
     <section className="px-4 pb-20 pt-28 sm:px-8 md:px-12">
       <div className="mx-auto max-w-[1400px]">
-        {/* Header: title, streak, Google connection */}
+        {/* Header: title and Google connection, then the year of study */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="marker text-sm font-bold text-[#241C18]">Study planner</p>
             <h1 className="mt-3 text-3xl font-light leading-tight tracking-tight text-[#241C18] sm:text-4xl md:text-5xl">Pick when you’ll study</h1>
-            <p className="mt-2 max-w-xl text-sm text-[#5B4F45]">Pick a day to add a session. Everything you add here also goes to your Google Calendar.</p>
-            <div className="mt-5 max-w-md"><WeeklyGoal compact /></div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF4E5] px-3 py-1.5 text-sm font-semibold text-[#B45309]"><Flame className="h-4 w-4" aria-hidden="true" /> {currentStreak}-day streak</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F4] px-3 py-1.5 text-sm font-medium text-[#4A4038]"><Trophy className="h-4 w-4" aria-hidden="true" /> Best {longestStreak}</span>
             {googleSyncAvailable ? (
               connected ? (
                 <span className="inline-flex items-center gap-2 rounded-full border border-[#BBF7D2] bg-[#F0FDF5] px-3 py-1.5 text-sm font-medium text-[#136E37]">
@@ -360,6 +327,8 @@ export default function StudyPlanner() {
             ) : null}
           </div>
         </div>
+
+        <StudySkyline data={studyActivity} className="mt-6" />
 
         {message && (
           <p role={message.tone === 'error' ? 'alert' : 'status'} className={`mt-4 rounded-2xl px-4 py-3 text-sm ${message.tone === 'error' ? 'bg-[#FFF3F2] text-[#A12721]' : 'bg-[#F0FDF5] text-[#136E37]'}`}>{message.text}</p>
