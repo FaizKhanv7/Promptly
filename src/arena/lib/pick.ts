@@ -6,6 +6,7 @@ import { loadLearningEvents } from '../../lib/learningEvents.ts';
 import { DEFINITIONS, QUESTIONS, type Definition } from '../data/questions';
 import type { ArenaQuestion, Difficulty, Enemy, TopicId, TopicStat } from '../types';
 import type { Served } from './battle';
+import { knowsDefinition, knowsQuestion, type Learned } from './knowledge';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
 
@@ -72,25 +73,41 @@ export function pickQuestion(args: {
   stats: Partial<Record<TopicId, TopicStat>>;
   /** Ids to skip: this battle's questions plus recently seen ones. */
   avoid: Set<string>;
+  /**
+   * What the player has studied. When given, questions come only from that
+   * material (see knowledge.ts), from any module, with the drifter's own
+   * topics and the player's weak spots coming up more often.
+   */
+  learned?: Learned;
 }): Served {
-  const { enemy, difficulty, stats, avoid } = args;
+  const { enemy, difficulty, stats, avoid, learned } = args;
+  const knownDefs = learned ? DEFINITIONS.filter((d) => knowsDefinition(d, learned)) : DEFINITIONS;
 
-  // The Jargon Jester asks term/definition rounds.
-  if (enemy.id === 'jargon-jester') {
+  // The Breach Warden asks term/definition rounds: from studied decks, or (with no deck done yet) it falls through to studied questions.
+  if (enemy.id === 'jargon-jester' && (!learned || knownDefs.length > 0)) {
+    const defs = knownDefs;
     for (const tier of tierOrder(difficulty)) {
-      const pool = DEFINITIONS.filter((d) => d.difficulty === tier && !avoid.has(d.id));
+      const pool = defs.filter((d) => d.difficulty === tier && !avoid.has(d.id));
       if (pool.length > 0) return serve(definitionQuestion(pool[Math.floor(Math.random() * pool.length)]));
     }
-    return serve(definitionQuestion(DEFINITIONS[Math.floor(Math.random() * DEFINITIONS.length)]));
+    return serve(definitionQuestion(defs[Math.floor(Math.random() * defs.length)]));
   }
 
-  const inPool = QUESTIONS.filter((q) => q.zone === enemy.zone && enemy.topics.includes(q.topic));
+  const studied = learned ? QUESTIONS.filter((q) => q.zone === enemy.zone && knowsQuestion(q, learned)) : [];
+  const smart = studied.length > 0;
+  const inPool = smart ? studied : QUESTIONS.filter((q) => q.zone === enemy.zone && enemy.topics.includes(q.topic));
+  const weight = (q: ArenaQuestion) => topicWeight(q.topic, stats, enemy.weakness) * (smart && enemy.topics.includes(q.topic) ? 1.5 : 1);
+
+  // Once some flashcards are done, about one question in five is a term round from those decks.
+  if (smart && knownDefs.length > 0 && Math.random() < 0.2) {
+    const pool = knownDefs.filter((d) => d.difficulty === difficulty && !avoid.has(d.id));
+    if (pool.length > 0) return serve(definitionQuestion(weightedPick(pool, (d) => topicWeight(d.topic, stats, enemy.weakness))));
+  }
+
   for (const strict of [true, false]) {
     for (const tier of tierOrder(difficulty)) {
       const candidates = inPool.filter((q) => q.difficulty === tier && (!strict || !avoid.has(q.id)));
-      if (candidates.length > 0) {
-        return serve(weightedPick(candidates, (q) => topicWeight(q.topic, stats, enemy.weakness)));
-      }
+      if (candidates.length > 0) return serve(weightedPick(candidates, weight));
     }
   }
   // Unreachable while the pool is non-empty; fall back to any question.

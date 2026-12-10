@@ -9,6 +9,7 @@ import { useArena } from '../ArenaContext';
 import { getSource } from '../../data/sources';
 import { TOPICS } from '../data/topics';
 import { pickQuestion } from '../lib/pick';
+import { useLearned } from '../useLearned';
 import { playSfx } from '../lib/sfx';
 import type { HistoryEntry, Served } from '../lib/battle';
 import type { Difficulty, Enemy, TopicId } from '../types';
@@ -33,9 +34,10 @@ const COLORS = ['#6F635B', '#188F46', '#188F46', '#136E37'];
 
 export default function MissionOverlay({ terminalId, onClose }: { terminalId: string; onClose: () => void }) {
   const { save, finishMission } = useArena();
+  const learned = useLearned();
   const asked = useRef<string[]>([]);
   const pick = (step: number): Served => {
-    const served = pickQuestion({ enemy: MISSION_ENEMY, difficulty: TIERS[step], stats: save.topicStats, avoid: new Set([...asked.current, ...save.recentQuestionIds]) });
+    const served = pickQuestion({ enemy: MISSION_ENEMY, difficulty: TIERS[step], stats: save.topicStats, avoid: new Set([...asked.current, ...save.recentQuestionIds]), learned });
     asked.current.push(served.q.id);
     return served;
   };

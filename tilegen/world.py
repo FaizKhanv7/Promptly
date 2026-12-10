@@ -50,7 +50,7 @@ BLOCKERS.update({
 ROCK_COLOR = {"green": "teal", "shard": "purple", "amber": "teal", "ember": "purple", "breach": "blue", "ice": "blue", "steel": "teal", "sanctum": "purple"}
 TUFT_RAMP = {"green": "tuft", "shard": "tuft", "amber": "tuft_amber"}
 # y inside each sprite where it touches the ground (so it sits on its tile)
-FOOT = {"lamp": 60, "planter": 29, "billboard": 61, "solar": 68, "cave": 108, "greenhouse": 82,
+FOOT = {"library": 139, "lamp": 60, "planter": 29, "billboard": 61, "solar": 68, "cave": 108, "greenhouse": 82,
         "obelisk": 94, "relay": 75, "lab": 125, "kiosk": 88, "breach_dome": 110, "chest_closed": 28,
         "pad_off": 26, "pad_on": 26, "terminal": 45, "gate_closed": 44, "gate_open": 44,
         "puzzle_power": 45, "puzzle_security": 45, "puzzle_blackout": 45,
@@ -62,7 +62,7 @@ FOOT = {"lamp": 60, "planter": 29, "billboard": 61, "solar": 68, "cave": 108, "g
         "sanctum_gate": 146, "pillar_a": 80, "pillar_b": 52, "lock_gate": 82, "gear": 54,
         "coolant_tank": 100, "pump_house": 78, "reactor": 104}
 # x of each building's FRONT centre inside its sprite (sides stick out to the right)
-FRONT_X = {"ice_tower_a": 23, "ice_tower_b": 27, "ice_tower_c": 21, "gantry": 32, "vent_f0": 16, "foundry": 60,
+FRONT_X = {"library": 56, "ice_tower_a": 23, "ice_tower_b": 27, "ice_tower_c": 21, "gantry": 32, "vent_f0": 16, "foundry": 60,
            "sanctum_gate": 72, "lock_gate": 60, "coolant_tank": 26, "pump_house": 37, "reactor": 34, "lab": 56, "kiosk": 38, "greenhouse": 55, "obelisk": 28, "cave": 62, "breach_dome": 49}
 PROP_SPRITE = {"lamp": "lamp", "planter": "planter", "billboard": "billboard", "solar": "solar",
                "datacenter": "cave", "greenhouse": "greenhouse", "ruin": "obelisk", "relay": "relay"}

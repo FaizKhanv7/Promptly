@@ -96,7 +96,7 @@ function CurvedLeaf({ pw, delay = 0, duration = 0.75, z = 3 }: { pw: number; del
  * open-book art (stretched in the middle so they fit any height). The cover swings open on its spine, a few curved leaves cascade
  * over after it, and one curved leaf turns the page between spreads.
  */
-function Book3D({ spread, opened, onOpen, sceneW, label, children }: BookProps) {
+function Book3D({ spread, opened, onOpen, sceneW, sceneH, label, children }: BookProps) {
   const reduce = !!useReducedMotion();
   const prev = useRef<Spread | null>(null);
   const wasOpen = useRef(false);
@@ -105,10 +105,15 @@ function Book3D({ spread, opened, onOpen, sceneW, label, children }: BookProps) 
   const [hover, setHover] = useState(false);
 
   const open = !!spread && (spread !== 'menu' || opened);
-  const BOOK_H = 330;                                                  // the book is the same size closed, open, and on every spread
-  const closedW = Math.round(BOOK_H * (SPRITES['book-closed']?.frameW ?? 128) / (SPRITES['book-closed']?.frameH ?? 146));
-  const pw = Math.min(closedW, (sceneW - 40) / 2);                      // each open page is as wide as the closed book
+  // Closed, the book sits on the stage. Open, it fills the screen below the health bars, so the pages read like a page.
+  const CLOSED_H = 330;
+  const closedW = Math.round(CLOSED_H * (SPRITES['book-closed']?.frameW ?? 128) / (SPRITES['book-closed']?.frameH ?? 146));
+  const openH = Math.max(CLOSED_H, Math.min(Math.round((sceneH ?? 620) - 196), 760));
+  const BOOK_H = open ? openH : CLOSED_H;
+  const pw = open ? Math.floor(Math.min(openH * 0.88, (sceneW - 32) / 2)) : Math.min(closedW, (sceneW - 40) / 2);
   const bookW = open ? pw : closedW;
+  // The page frame is pixel art: draw its border at a whole multiple of its 13px slice.
+  const frame = open && openH >= 560 ? 4 : 2;
 
   useEffect(() => {
     if (reduce) return;
@@ -126,12 +131,13 @@ function Book3D({ spread, opened, onOpen, sceneW, label, children }: BookProps) 
       {spread && (
         <motion.div
           key="book"
-          className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-3 sm:p-5"
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-3 sm:p-4"
           initial={reduce ? false : { y: 70, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={reduce ? { opacity: 0 } : { y: 50, opacity: 0 }}
           transition={{ duration: 0.45, ease: [0.3, 0.7, 0.2, 1] }}
         >
+          <span className={`b3-dim ${open ? 'is-on' : ''}`} aria-hidden="true" />
           <div className="b3-stage pointer-events-auto" style={{ width: pw * 2, perspective: 1500, perspectiveOrigin: '50% 25%' }} role="dialog" aria-label={label} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
             <div className="b3-floor" style={{ transform: `scaleX(${open ? 1 : 0.4})` }} aria-hidden="true" />
             <motion.div
@@ -141,9 +147,12 @@ function Book3D({ spread, opened, onOpen, sceneW, label, children }: BookProps) 
                 width: bookW,
                 height: BOOK_H,
                 ['--b3-h' as string]: `${BOOK_H}px`,
+                ['--b3-b' as string]: `${13 * frame}px`,
+                ['--b3-s' as string]: `${3 * frame}px`,
+                ['--b3-k' as string]: open ? Math.min(1.5, Math.max(1, openH / 470)).toFixed(2) : '1',
                 ['--b3-left' as string]: `url(${src('book-left')})`,
                 ['--b3-right' as string]: `url(${src('book-right')})`,
-                transition: reduce ? 'none' : 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                transition: reduce ? 'none' : 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1), height 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
               }}
               initial={false}
               animate={{ x: open ? 0 : -closedW / 2, y: !open && hover ? -8 : 0, scale: !open && hover ? 1.08 : 1, rotateX: open ? 10 : hover ? 4 : 8, rotateY: open ? 0 : hover ? 8 : 14 }}
