@@ -10,7 +10,7 @@ export type LearningTask =
   | "help";
 export type HelpTurn = { role: "user" | "pip"; text: string };
 /** Help and lesson explanations: what the learner chose to tell Promptly about themselves. Untrusted, length-limited. */
-export type LearnerContext = { name?: string; grade?: string; interests?: string[]; goal?: string; style?: string };
+export type LearnerContext = { name?: string; role?: "student" | "teacher"; grade?: string; subject?: string; interests?: string[]; goal?: string; style?: string };
 export type LearningRequest = {
   task: LearningTask;
   prompt?: string;
@@ -24,7 +24,11 @@ export type LearningRequest = {
   question?: { prompt: string; choices: string[] };
   history?: HelpTurn[];
   learner?: LearnerContext;
+  /** The language the site is set to; replies come back in it. English when absent. */
+  language?: ReplyLanguage;
 };
+export type ReplyLanguage = "es" | "zh" | "hi";
+export const REPLY_LANGUAGES: Record<ReplyLanguage, string> = { es: "Spanish", zh: "Simplified Chinese", hi: "Hindi" };
 export type LearningResult = {
   text: string;
   detail: string;
@@ -54,9 +58,11 @@ const shortText = (value: unknown, max: number) => typeof value === "string" && 
 function validLearner(value: unknown): value is LearnerContext {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;
-  if (Object.keys(v).some((key) => !["name", "grade", "interests", "goal", "style"].includes(key))) return false;
+  if (Object.keys(v).some((key) => !["name", "role", "grade", "subject", "interests", "goal", "style"].includes(key))) return false;
   return (
     (v.name === undefined || shortText(v.name, 24)) &&
+    (v.role === undefined || v.role === "student" || v.role === "teacher") &&
+    (v.subject === undefined || shortText(v.subject, 40)) &&
     (v.grade === undefined || shortText(v.grade, 12)) &&
     (v.goal === undefined || shortText(v.goal, 60)) &&
     (v.style === undefined || shortText(v.style, 60)) &&
@@ -125,6 +131,7 @@ export function validLearningRequest(value: unknown): value is LearningRequest {
   )
     return false;
   if (v.learner !== undefined && (!LEARNER_TASKS.includes(v.task) || !validLearner(v.learner))) return false;
+  if (v.language !== undefined && !Object.hasOwn(REPLY_LANGUAGES, v.language)) return false;
   if (
     v.temperature !== undefined &&
     (!Number.isFinite(v.temperature) ||

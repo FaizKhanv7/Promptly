@@ -1,4 +1,5 @@
 import plugin from 'tailwindcss/plugin';
+import animate from 'tailwindcss-animate';
 
 /** @type {import('tailwindcss').Config} */
 
@@ -121,6 +122,37 @@ export default {
           dark: '#136E37',
           light: '#DDFBE8',
         },
+        // Semantic tokens. Text colors are fixed values; the surfaces read CSS
+        // variables (src/index.css, "Surface tokens"), so the standard site
+        // paints them as paper while Pro, the footer and keep-white pieces
+        // keep plain white and grey. Prefer these over raw hex in new code.
+        ink: {
+          DEFAULT: '#241C18', // headings and body text
+          soft: '#4A4038', // secondary text
+          body: '#5B4F45', // long-form body copy
+          muted: '#6F635B', // captions and hints (4.5:1 on paper)
+        },
+        brand: {
+          DEFAULT: '#3EEA80', // the brain green, for fills and glows
+          deep: '#136E37', // green text and outlines on light surfaces
+        },
+        surface: {
+          DEFAULT: 'var(--surface-card)', // cards and panels
+          inset: 'var(--surface-inset)', // wells, rows and hover fills
+          track: 'var(--surface-track)', // progress tracks and dividers
+        },
+        edge: 'var(--surface-edge)',
+        // shadcn/ui theme (src/components/ui). Values live in src/index.css
+        // ("shadcn/ui theme"), set per theme: paper, Pro dark and Pro light.
+        ...Object.fromEntries(
+          ['background', 'foreground', 'border', 'input', 'ring'].map((k) => [k, `hsl(var(--${k}) / <alpha-value>)`]),
+        ),
+        ...Object.fromEntries(
+          ['card', 'popover', 'primary', 'secondary', 'muted', 'accent', 'destructive'].map((k) => [
+            k,
+            { DEFAULT: `hsl(var(--${k}) / <alpha-value>)`, foreground: `hsl(var(--${k}-foreground) / <alpha-value>)` },
+          ]),
+        ),
         neuron: {
           DEFAULT: 'rgb(var(--c-neuron) / <alpha-value>)',
           black: 'rgb(var(--c-neuron-black) / <alpha-value>)',
@@ -129,6 +161,7 @@ export default {
     },
   },
   plugins: [
+    animate,
     plugin(({ addBase }) => {
       addBase({
         ':root': standardVars,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { prefersReducedMotion } from '../../lib/motion';
+import { translateText, useTranslationStatus } from '../../lib/pageTranslator';
 
 /** True while the element is at least partly on screen. */
 export function useOnScreen<T extends Element>(ref: RefObject<T | null>, threshold = 0.25) {
@@ -40,7 +41,10 @@ export function useBeats<B extends string>(beats: Beat<B>[], active: boolean, st
 }
 
 /** Reveals `text` a few characters at a time while `on`, from empty. */
-export function useTyping(text: string, on: boolean, cps = 28) {
+export function useTyping(english: string, on: boolean, cps = 28) {
+  // Typed in the reader's language: half a sentence wouldn't match the catalog.
+  useTranslationStatus();
+  const text = translateText(english);
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!on) {
@@ -60,7 +64,7 @@ export function DemoWindow({ children, className = '', tone = 'light' }: { path?
     <div
       aria-hidden="true"
       inert
-      className={`relative isolate overflow-hidden rounded-[22px] border ${pro ? 'border-[var(--pro-border)] bg-[var(--pro-bg)] shadow-[0_30px_80px_-40px_rgba(41,211,113,0.4)]' : 'border-[#E3E8E4] bg-white shadow-[0_30px_70px_-36px_rgba(36,28,24,0.5)]'} ${className}`}
+      className={`relative isolate overflow-hidden rounded-3xl border ${pro ? 'border-[var(--pro-border)] bg-[var(--pro-bg)] shadow-[0_30px_80px_-40px_rgba(41,211,113,0.4)]' : 'border-edge bg-white shadow-[0_30px_70px_-36px_rgba(36,28,24,0.5)]'} ${className}`}
     >
       {children}
     </div>

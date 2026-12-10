@@ -1,4 +1,5 @@
 import { MODULES, STEP_ORDER, XP, type StepId } from './modules';
+import type { StudentReport, TeacherClass } from '../lib/classroomLocal';
 
 type ClassroomMemberStatus = 'not-started' | 'in-progress' | 'complete';
 
@@ -17,16 +18,6 @@ type DemoStudent = {
   completion: number;
   lastActive: string;
   moduleStatus: Record<string, ClassroomMemberStatus>;
-};
-
-type DemoAssignment = {
-  id: string;
-  classroom_id: string;
-  title: string;
-  module_id: string | null;
-  lab_id: string | null;
-  due_date: string | null;
-  created_at: string;
 };
 
 export const DEMO_CLASSROOM: DemoClassroom = {
@@ -87,54 +78,45 @@ export const DEMO_STUDENTS: DemoStudent[] = names.map((displayName, index) => {
   };
 });
 
-export const DEMO_ASSIGNMENTS: DemoAssignment[] = [
-  {
-    id: 'demo-assignment-1',
-    classroom_id: DEMO_CLASSROOM.id,
-    title: 'Finish AI Fundamentals',
-    module_id: 'fundamentals',
-    lab_id: null,
-    due_date: daysFromNow(-2),
-    created_at: daysFromNow(-12, 14),
-  },
-  {
-    id: 'demo-assignment-2',
-    classroom_id: DEMO_CLASSROOM.id,
-    title: 'Tokenizer visualizer lab',
-    module_id: null,
-    lab_id: 'tokenizer-visualizer',
-    due_date: daysFromNow(3),
-    created_at: daysFromNow(-6, 14),
-  },
-  {
-    id: 'demo-assignment-3',
-    classroom_id: DEMO_CLASSROOM.id,
-    title: 'Bias from data lab reflection',
-    module_id: null,
-    lab_id: 'train-a-model',
-    due_date: daysFromNow(8),
-    created_at: daysFromNow(-2, 14),
-  },
-];
+// How well the sample class answers each topic: ethics is the hard one.
+const TOPIC_ACCURACY: Record<string, number> = {
+  fundamentals: 0.78, tools: 0.72, ethics: 0.54, 'real-world': 0.7, creativity: 0.81, future: 0.74, sustainability: 0.67,
+};
 
-export const DEMO_MISCONCEPTIONS = [
-  { label: 'A confident answer is always accurate', value: 62, detail: 'Missed the hallucinations question' },
-  { label: 'More training data automatically removes bias', value: 54, detail: 'Missed the biased-data question' },
-  { label: 'A system prompt can safely store secrets', value: 47, detail: 'Stalled in the arena prompt-security round' },
-];
+function sampleReport(student: DemoStudent, i: number): StudentReport {
+  const steps: Record<string, number> = {};
+  const quiz: Record<string, number> = {};
+  const topics: Record<string, [number, number]> = {};
+  const missed: Record<string, [number, number]> = {};
+  MODULES.forEach((module, m) => {
+    const status = student.moduleStatus[module.id];
+    const n = status === 'complete' ? 5 : status === 'in-progress' ? 1 + ((i + m) % 4) : 0;
+    if (!n) return;
+    steps[module.id] = n;
+    if (n === 5) quiz[module.id] = 80 + ((i * 7 + m * 3) % 21);
+    const answered = 4 + ((i + m) % 5);
+    const rate = Math.min(0.95, Math.max(0.3, TOPIC_ACCURACY[module.id] + (((i * 5 + m) % 7) - 3) / 20));
+    topics[module.id] = [Math.round(answered * rate), answered];
+    module.steps.quiz.questions.slice(0, 3).forEach((q, k) => {
+      if ((i + k * 3 + m) % 5 < (TOPIC_ACCURACY[module.id] < 0.6 ? 3 : 1)) missed[q.id] = k === 0 ? [2, 2] : [1, 2];
+    });
+  });
+  return { name: student.displayName, classCode: DEMO_CLASSROOM.join_code, xp: student.xp, steps, quiz, topics, missed, lastActive: student.lastActive, sentAt: student.lastActive };
+}
 
-export const DEMO_HARDEST_QUESTIONS = [
-  { label: 'How should a hallucination be handled?', value: 62, attempts: 25 },
-  { label: 'Which dataset choice introduces bias?', value: 54, attempts: 24 },
-  { label: 'Why do token boundaries look surprising?', value: 49, attempts: 22 },
-  { label: 'What is a responsible use of generated media?', value: 43, attempts: 23 },
-  { label: 'What does temperature control?', value: 39, attempts: 21 },
-];
-
-export const DEMO_MODULE_STALLS = [
-  { label: 'Ethics & Bias', value: 44 },
-  { label: 'AI Tools', value: 36 },
-  { label: 'Real-World AI', value: 31 },
-  { label: 'AI Fundamentals', value: 24 },
-  { label: 'Creativity', value: 18 },
-];
+/** The sample class, in the same shape as a teacher's own classes, so it uses the same workspace. */
+export function sampleClass(): TeacherClass {
+  return {
+    id: 'sample',
+    name: DEMO_CLASSROOM.name,
+    code: DEMO_CLASSROOM.join_code,
+    createdAt: DEMO_CLASSROOM.created_at,
+    assignments: [
+      { id: 'sample-1', kind: 'module', ref: 'fundamentals', due: daysFromNow(-2) },
+      { id: 'sample-2', kind: 'lab', ref: 'tokenizer-visualizer', due: daysFromNow(3) },
+      { id: 'sample-3', kind: 'module', ref: 'ethics', due: daysFromNow(8) },
+      { id: 'sample-4', kind: 'lab', ref: 'train-a-model', due: daysFromNow(10) },
+    ],
+    students: DEMO_STUDENTS.map(sampleReport),
+  };
+}

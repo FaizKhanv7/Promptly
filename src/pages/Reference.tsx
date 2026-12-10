@@ -74,7 +74,7 @@ const MEDIA_AND_CODE: Credit[] = [
   },
   {
     label: 'Resurrect 64 palette by Kerrie Lake',
-    detail: 'The fixed color palette every Arena sprite is drawn in.',
+    detail: 'The fixed color palette every Driftfall sprite is drawn in.',
     url: 'https://lospec.com/palette-list/resurrect-64',
   },
   {
@@ -178,7 +178,7 @@ export default function Reference() {
           <h2 className="text-white text-base font-normal mb-3">Copyright & permissions</h2>
           <div className="flex flex-col gap-4 text-white/60 text-sm font-light leading-relaxed">
             <p>
-              The lesson articles, quizzes, flashcards, mini-games, Arena sprites, and the tour’s
+              The lesson articles, quizzes, flashcards, mini-games, Driftfall sprites, and the tour’s
               soundscape were made for this project. Facts in the lessons come from the sources above and are
               written in our own words; articles and headlines are linked, not copied.
             </p>
@@ -242,7 +242,7 @@ export default function Reference() {
           </div>
         </div>
 
-        <div className="mt-10 pt-8 border-t border-amber-400/20">
+        <div data-tour="forms" className="mt-10 pt-8 border-t border-amber-400/20">
           <div className="flex items-start gap-3 mb-4">
             <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
             <h2 className="text-white text-base font-normal">Required forms</h2>

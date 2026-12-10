@@ -2,6 +2,9 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Plus } from 'lucide-react';
 import Sprite from '../../arena/sprites/Sprite';
+import MonsterArt from '../../arena/art/MonsterArt';
+import { SPRITES } from '../../arena/sprites/manifest';
+import type { ArenaRegion } from '../../arena/world/region';
 import { ENEMIES, SPELLS } from '../../arena/data/enemies';
 import { QUESTIONS } from '../../arena/data/questions';
 import { ROLE_INFO, SPECIES_BY_ID, STARTER_IDS } from '../../arena/data/pets';
@@ -41,19 +44,29 @@ function Head({ eyebrow, title, text, center = false, gold = false }: { eyebrow:
   );
 }
 
+// A drifter weak to each module, then the Reach's mini-boss and bosses, each on the painted arena it suits.
+const BEASTS: [string, ArenaRegion][] = [
+  ['data-gremlin', 'waystation_deck'], ['static-sprite', 'lumen_flats'], ['facet-beetle', 'shardwood'], ['slag-crawler', 'ember_reach'],
+  ['gloom-moth', 'shardwood'], ['bit-blob', 'frostspire'], ['crate-mimic', 'waystation_deck'], ['mossbound-sloth', 'lumen_flats'],
+  ['token-thief', 'ember_reach'], ['jargon-jester', 'the_breach'], ['iron-golem', 'the_undercity'], ['mirror-hydra', 'the_sanctum'],
+];
+type Foe = (typeof ENEMIES)[number];
+const SHOWN = BEASTS.map(([id, region]) => ({ e: ENEMIES.find((x) => x.id === id), region })).filter((b): b is { e: Foe; region: ArenaRegion } => !!b.e);
+
 function Bestiary() {
   const [hover, setHover] = useState<string | null>(null);
   return (
+    <>
     <div className="lp-beasts">
-      {ENEMIES.map((e) => (
+      {SHOWN.map(({ e, region }) => (
         <article
           key={e.id}
-          className={`lp-beast lp-card lp-card--nails ${e.kind === 'boss' ? 'lp-beast--boss' : ''}`}
+          className={`lp-beast lp-card lp-card--nails ${e.kind !== 'regular' ? 'lp-beast--boss' : ''}`}
           onPointerEnter={() => setHover(e.id)}
           onPointerLeave={() => setHover(null)}
         >
-          <div className={`lp-beast__art px ${e.kind === 'boss' ? 'lp-beast__art--boss' : e.kind === 'miniboss' ? 'lp-beast__art--dusk' : ''}`} aria-hidden="true">
-            <Sprite id={`enemy-${e.id}-battle`} anim={hover === e.id ? 'attack' : 'idle'} scale={1} flip />
+          <div className="lp-beast__art px" style={{ backgroundImage: `url(${SPRITES[`arena-${region}-scene`]?.src ?? '/assets/arena/backdrop-day.png'})` }} aria-hidden="true">
+            <MonsterArt enemyId={e.id} size={e.kind === 'regular' ? 128 : 144} pixelScale={1} attacking={hover === e.id} />
           </div>
           <div className="lp-beast__body">
             <h3 className="lp-beast__name">{e.name}</h3>
@@ -62,12 +75,14 @@ function Bestiary() {
               {e.kind === 'boss' && <span className="lp-badge lp-badge--boss">Boss</span>}
               {e.kind === 'miniboss' && <span className="lp-badge lp-badge--mini">Mini-boss</span>}
               <span className="lp-badge">HP {e.hp}</span>
-              <span className="lp-badge">{e.kind === 'boss' ? 'Vocabulary duel' : `Weak to ${SHORT[e.weakness] ?? e.weakness}`}</span>
+              <span className="lp-badge">{e.id === 'jargon-jester' ? 'Vocabulary duel' : `Weak to ${SHORT[e.weakness] ?? e.weakness}`}</span>
             </div>
           </div>
         </article>
       ))}
     </div>
+    <p className="lp-beasts__more">+ {ENEMIES.length - SHOWN.length} more drifters out in the Reach</p>
+    </>
   );
 }
 
@@ -198,13 +213,13 @@ export default function ArenaLanding() {
                   <dt>Question</dt>
                   <dd className="capitalize">{s.difficulty}</dd>
                   <dt>Cost</dt>
-                  <dd aria-label={`${s.cost} of 3 charges`}>
-                    {[0, 1, 2].map((n) => <span key={n} className={`lp-pip ${n < s.cost ? '' : 'is-off'}`} aria-hidden="true" />)}
+                  <dd aria-label={s.cost ? `${s.cost} of 3 charges` : 'Free'}>
+                    {s.cost ? [0, 1, 2].map((n) => <span key={n} className={`lp-pip ${n < s.cost ? '' : 'is-off'}`} aria-hidden="true" />) : 'Free'}
                   </dd>
                   <dt>Damage</dt>
                   <dd>{s.damage}</dd>
                 </dl>
-                <p>{['Quick and safe. Keeps the pressure on while you warm up.', 'The workhorse. Solid damage for a question that makes you think.', 'Ends fights fast, if you really know your stuff.'][i]}</p>
+                <p>{['Free to cast, so you’re never stuck. Keeps the pressure on while you warm up.', 'The workhorse. Solid damage for a question that makes you think.', 'Ends fights fast, if you really know your stuff.'][i]}</p>
               </article>
             ))}
           </div>
@@ -241,7 +256,7 @@ export default function ArenaLanding() {
                   <span className="lp-realm__tag">{m.tagline}</span>
                   <span className="lp-realm__foot">
                     <span className="lp-realm__count"><b>{count}</b>Arena questions</span>
-                    {foe && <span className="px" title={`${foe.name} is weak to it`} aria-hidden="true"><Sprite id={`enemy-${foe.id}-world`} anim="idle" scale={2} flip /></span>}
+                    {foe && <span className="px" title={`${foe.name} is weak to it`} aria-hidden="true"><MonsterArt enemyId={foe.id} variant="world" size={48} pixelScale={2} /></span>}
                   </span>
                 </Link>
               );
@@ -319,12 +334,12 @@ export default function ArenaLanding() {
       <section className="lp-boss">
         <div className="lp-wrap">
           <div className="mx-auto mb-6 flex w-fit items-end justify-center gap-6 px" aria-hidden="true">
-            <Sprite id="enemy-token-thief-battle" anim="idle" scale={1} flip />
-            <Sprite id="enemy-jargon-jester-battle" anim="idle" scale={1} flip />
+            <MonsterArt enemyId="token-thief" size={128} pixelScale={1} />
+            <MonsterArt enemyId="jargon-jester" size={144} pixelScale={1} />
           </div>
-          <p className="lp-eyebrow" style={{ color: 'var(--lp-gold)' }}>The last fight in Zone 1</p>
+          <p className="lp-eyebrow" style={{ color: 'var(--lp-gold)' }}>The first boss of the Reach</p>
           <h2 className="lp-display mt-4">The Breach Warden is waiting.</h2>
-          <p>Seven modules, eleven Driftlings and one machine guarding the Breach. Bring what you know.</p>
+          <p>Seven modules, {ENEMIES.length} drifters and a machine guarding the Breach. Bring what you know.</p>
           <div className="mt-10 flex justify-center">
             <Link to="/arena" className="lp-btn lp-btn--lg">
               Enter the Arena <ArrowRight className="h-6 w-6" aria-hidden="true" />

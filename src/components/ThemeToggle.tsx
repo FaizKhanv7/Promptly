@@ -7,7 +7,7 @@ import { useAccessibility } from '../context/AccessibilityContext';
 export default function ThemeToggle({ className = '' }: { className?: string }) {
   const { lightMode, proLightMode, setLightMode, setProLightMode } = useAccessibility();
   const { pathname } = useLocation();
-  const pro = pathname.startsWith('/pro') || pathname.startsWith('/teacher');
+  const pro = pathname.startsWith('/pro');
   const isLight = pro ? proLightMode : lightMode;
   const label = isLight ? 'Switch to dark mode' : 'Switch to light mode';
 

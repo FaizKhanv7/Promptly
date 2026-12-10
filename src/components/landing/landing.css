@@ -181,7 +181,7 @@ html.dyslexia-font .lp-display { font-family: var(--font-ui); font-weight: 800; 
 .lp-quest__bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--lp-gold) 0 12px, #d29a2e 12px 14px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35); }
 
 .ws { position: relative; aspect-ratio: 8 / 5; overflow: hidden; background: #2b8a52; }
-.ws__map { position: absolute; left: 0; top: 0; width: 960px; height: 600px; transform-origin: 0 0; image-rendering: pixelated; background: url('/assets/arena/ground.png') no-repeat; background-position: -120px -780px; background-size: 2304px 1408px; }
+.ws__map { position: absolute; left: 0; top: 0; width: 960px; height: 600px; transform-origin: 0 0; image-rendering: pixelated; background: url('/assets/arena/ground.png') no-repeat; background-position: -836px -1500px; background-size: 3776px 2432px; }
 .ws__thing { position: absolute; transform: translate(-50%, -100%); }
 .ws__bob { animation: ws-bob 1.6s steps(4) infinite; }
 .ws__fly { animation: ws-fly 2.4s steps(8) infinite; }
@@ -228,18 +228,11 @@ html.dyslexia-font .lp-display { font-family: var(--font-ui); font-weight: 800; 
 @media (min-width: 760px) { .lp-beasts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1100px) { .lp-beasts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .lp-beast__body { display: flex; flex: 1; flex-direction: column; }
-.lp-beast--boss { grid-column: span 2; }
-@media (min-width: 640px) {
-  .lp-beast--boss { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
-  .lp-beast--boss .lp-beast__art { height: auto; min-height: 210px; margin: 0; }
-  .lp-beast--boss .lp-beast__body { justify-content: center; padding-top: 8px; }
-  .lp-beast--boss .lp-beast__name { font-size: 32px; }
-}
 .lp-beast { display: flex; flex-direction: column; align-items: stretch; padding: 16px 16px 18px; text-align: left; transition: transform 0.12s steps(2); }
 .lp-beast:hover, .lp-beast:focus-within { transform: translateY(-4px); }
-.lp-beast__art { display: flex; align-items: flex-end; justify-content: center; height: 156px; margin: 10px 0 14px; padding-bottom: 10px; overflow: hidden; background: #7fcdf2 url('/assets/arena/backdrop-day.png') center 62% / auto 260% no-repeat; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--lp-ink); }
-.lp-beast__art--dusk { background-image: url('/assets/arena/backdrop-dusk.png'); }
-.lp-beast__art--boss { background-image: url('/assets/arena/backdrop-boss.png'); }
+.lp-beast__art { display: flex; align-items: flex-end; justify-content: center; height: 168px; margin: 10px 0 14px; padding-bottom: 6px; overflow: hidden; background: #7fcdf2 url('/assets/arena/backdrop-day.png') center bottom / cover no-repeat; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--lp-ink); }
+.lp-beasts__more { margin-top: 22px; text-align: center; font-weight: 800; color: var(--lp-ink-2); }
+.lp-beast--boss .lp-beast__name { color: var(--lp-red); }
 .lp-beast__name { font-family: var(--lp-display); font-size: 24px; line-height: 1; color: var(--lp-forest); text-transform: uppercase; }
 .lp-beast__tag { margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--lp-ink-2); font-weight: 500; }
 .lp-beast__meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 12px; }
@@ -312,6 +305,7 @@ html.lp-home nav.fixed a[href='/dashboard']:hover { filter: brightness(1.08); }
   .bd__bar { font-size: 10px; gap: 5px; margin-top: 3px; }
   .bd__bar-track { height: 6px; width: 64px; flex: none; }
   .bd__turn { font-size: 12px; top: 6px; left: auto; right: 6px; transform: none; padding: 3px 10px 4px; }
+  .bd__actor--enemy { bottom: 44%; right: 12%; }
   .bd__spell strong { font-size: 16px; }
   .bd__spell span { font-size: 11px; }
   .ws__tip { max-width: 220px; padding: 8px 10px; }

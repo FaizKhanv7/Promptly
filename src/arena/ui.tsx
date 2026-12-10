@@ -21,7 +21,7 @@ export function Bar({
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={Math.max(0, Math.round(value))}
-      className={`${height} w-full overflow-hidden rounded-full border border-black/10 bg-[#F3F4F6]`}
+      className={`${height} w-full overflow-hidden rounded-full border border-black/10 bg-surface-inset`}
     >
       <div className="h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${pct}%`, background: color }} />
     </div>
@@ -38,11 +38,11 @@ export function Chip({ children, color = '#6B5F54', bg = '#F3F4F6' }: { children
 
 /** Chunky "game" card used across the Arena. */
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-black/10 bg-[#FFFFFF] shadow-[0_4px_20px_-2px_rgba(36,28,24,0.08)] ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-black/10 bg-surface shadow-[0_4px_20px_-2px_rgba(36,28,24,0.08)] ${className}`}>{children}</div>;
 }
 
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#3D2C24] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#136E37]';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#3D2C24] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep';
 
 export const btnSecondary =
-  'inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-[#FFFFFF] px-5 py-2.5 text-sm font-medium text-[#241C18] transition-colors hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#136E37]';
+  'inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface-inset disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep';

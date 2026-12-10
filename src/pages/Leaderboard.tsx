@@ -56,14 +56,14 @@ export default function Leaderboard() {
 
   return (
     <section className="min-h-screen px-4 pb-20 pt-28 sm:px-6 md:pt-28">
-      <div className="mx-auto max-w-md overflow-hidden rounded-[2rem] border border-[#062C18] bg-[#112519] shadow-[0_22px_60px_rgba(6,44,24,0.25)]">
+      <div className="mx-auto max-w-md overflow-hidden rounded-3xl border border-[#062C18] bg-[#112519] shadow-[0_22px_60px_rgba(6,44,24,0.25)]">
         <header className="border-b border-[#0F5230] px-5 pb-5 pt-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-lg font-extrabold tracking-tight text-[#F0FBF4]">Sample league</p>
+              <h1 className="text-lg font-extrabold tracking-tight text-[#F0FBF4]">Sample league</h1>
               <p className="mt-1 text-xs font-medium text-[#B6C5BA]">You, ranked against a sample class by XP.</p>
             </div>
-            <div className="flex items-center gap-1.5 rounded-full bg-[#062C18] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#3EEA80]">
+            <div className="flex items-center gap-1.5 rounded-full bg-[#062C18] px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-[#3EEA80]">
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               Preview
             </div>
@@ -81,7 +81,7 @@ export default function Leaderboard() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#E1F9EA]/70 shadow-[0_4px_0_rgba(0,0,0,0.2)]" style={{ backgroundColor: fill }}>
                   <Icon className="h-6 w-6 text-[#FFFFFF]" strokeWidth={2.4} />
                 </span>
-                <span className="text-[9px] font-bold uppercase tracking-wide text-[#90A697]">{label}</span>
+                <span className="text-xs font-bold uppercase tracking-wide text-[#90A697]">{label}</span>
               </motion.div>
             ))}
           </div>
@@ -108,15 +108,15 @@ export default function Leaderboard() {
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-[#EAF9F0]">{learner.name}{learner.you && <span className="ml-1.5 rounded-full bg-[#3EEA80] px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#04140A]">You</span>}</p>
-                <p className="mt-0.5 text-[10px] font-semibold text-[#8FA496]">{learner.you ? 'Earn XP in any module to climb' : `${learner.streak} day streak`}</p>
+                <p className="truncate text-sm font-bold text-[#EAF9F0]">{learner.name}{learner.you && <span className="ml-1.5 rounded-full bg-[#3EEA80] px-2.5 py-1 text-xs font-extrabold uppercase text-[#04140A]">You</span>}</p>
+                <p className="mt-0.5 text-xs font-semibold text-[#C2D6C8]">{learner.you ? 'Earn XP in any module to climb' : `${learner.streak} day streak`}</p>
               </div>
               <p className="shrink-0 text-sm font-extrabold text-[#E0F6E8]">{learner.xp.toLocaleString()} XP</p>
             </motion.li>
           ))}
         </ol>
 
-        <footer className="border-t border-[#0F5230] bg-[#062C18] px-5 py-3 text-center text-[11px] font-medium text-[#A9BBAD]">
+        <footer className="border-t border-[#0F5230] bg-[#062C18] px-5 py-3 text-center text-xs font-medium text-[#A9BBAD]">
           {me ? 'Only you can see this. The other names are sample learners.' : <>Only you can see this. <Link to="/welcome" className="text-[#3EEA80] underline">Add your name</Link></>}
         </footer>
       </div>

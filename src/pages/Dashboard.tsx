@@ -17,6 +17,7 @@ import Badge3D from '../components/Badge3D';
 import MasteryPill from '../components/MasteryPill';
 import BadgeModal from '../components/BadgeModal';
 import LearningAnalytics from '../components/LearningAnalytics';
+import MyClasses from '../components/learner/MyClasses';
 import { useLearningEvents } from '../lib/useLearningEvents';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
@@ -26,7 +27,7 @@ function SaveStatus() {
     <span className="inline-flex items-center gap-1.5 text-xs text-[#75675A]">
       <HardDrive className="w-3.5 h-3.5" aria-hidden="true" />
       Saved on this device.{' '}
-      <Link to="/profile" className="font-medium text-[#136E37] underline hover:text-[#0F5230]">Back up or move it</Link>
+      <Link to="/profile" className="font-medium text-brand-deep underline hover:text-[#0F5230]">Back up or move it</Link>
     </span>
   );
 }
@@ -52,8 +53,8 @@ export default function Dashboard() {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="marker text-sm font-bold text-[#241C18]">Dashboard</p>
-            <h1 className="mt-5 text-4xl sm:text-5xl md:text-6xl font-bold leading-tight tracking-tight text-[#241C18]">
+            <p className="marker text-sm font-bold text-ink">Dashboard</p>
+            <h1 className="mt-5 text-4xl sm:text-5xl md:text-6xl font-bold leading-tight tracking-tight text-ink">
               {learner ? `${learner.name}’s progress` : 'Your progress'}
             </h1>
             <div className="mt-4"><SaveStatus /></div>
@@ -61,20 +62,22 @@ export default function Dashboard() {
           <ModeSwitch />
         </div>
 
-        <div className="mt-14 grid gap-4 lg:grid-cols-[1.6fr_1fr]"><PathCard /><WeeklyGoal /></div>
+        <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0"><PathCard /><WeeklyGoal /></div>
+
+        <MyClasses />
 
         <StudySkyline data={studyActivity} className="mt-4" />
 
         <LearningPlan events={events} />
 
-        <div className="mt-10">
-          <p className="text-white/40 text-xs uppercase tracking-widest mb-4">Your analytics</p>
+        <div data-tour="analytics" className="mt-10">
+          <p className="text-ink-muted text-sm font-medium mb-4">Your analytics</p>
           <LearningAnalytics events={events} />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 mt-10 md:divide-x md:divide-white/10">
           <div className="md:col-span-1 md:pr-8">
-            <p className="text-white/40 text-xs uppercase tracking-widest mb-2">Level</p>
+            <p className="text-ink-muted text-sm font-medium mb-2">Level</p>
             <p className="text-white text-2xl font-light mb-4">{level.name}</p>
             <ProgressBar
               percent={level.xpForNext ? (level.xpIntoLevel / level.xpForNext) * 100 : 100}
@@ -82,24 +85,24 @@ export default function Dashboard() {
             />
             <p className="text-white/40 text-xs mt-4">{xp} / {totalXpPossible} total XP earned</p>
 
-            <div className="flex flex-col gap-2 mt-5 pt-5 border-t border-white/10">
+            <div className="flex flex-col mt-4 pt-4 border-t border-white/10">
               <Link
                 to="/leaderboard"
-                className="inline-flex items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors"
+                className="inline-flex min-h-9 items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors"
               >
                 <Trophy className="w-4 h-4" />
                 View leaderboard
               </Link>
               <Link
                 to="/certificate"
-                className="inline-flex items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors"
+                className="inline-flex min-h-9 items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors"
               >
                 <Award className="w-4 h-4" />
                 {moduleProgress && Object.values(moduleProgress).some((m) => m.isComplete) ? 'View my certificate' : 'Certificate (unlocks with a module)'}
               </Link>
               <Link
                 to="/profile"
-                className="inline-flex items-center gap-2 text-white/60 hover:text-white text-sm transition-colors"
+                className="inline-flex min-h-9 items-center gap-2 text-white/60 hover:text-white text-sm transition-colors"
               >
                 <UserCircle className="w-4 h-4" />
                 {learner ? 'Edit my profile' : 'Set up my profile'}
@@ -108,7 +111,7 @@ export default function Dashboard() {
           </div>
 
           <div className="md:col-span-2 md:pl-8">
-            <p className="text-white/40 text-xs uppercase tracking-widest mb-4">Module mastery</p>
+            <p className="text-ink-muted text-sm font-medium mb-4">Module mastery</p>
             <div className="flex flex-col gap-5">
               {MODULES.map((mod) => {
                 const Icon = ICONS[mod.icon];
@@ -136,8 +139,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="mt-10 pt-8 border-t border-white/10">
-          <p className="text-white/40 text-xs uppercase tracking-widest mb-5">
+        <div data-tour="badges" className="mt-10 pt-8 border-t border-white/10">
+          <p className="text-ink-muted text-sm font-medium mb-5">
             Badges: {earnedBadgeIds.length}/{BADGES.length} earned
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
@@ -157,7 +160,7 @@ export default function Dashboard() {
                   <p className={`text-xs font-normal ${earned ? 'text-white/90' : 'text-white/40'}`}>
                     {badge.title}
                   </p>
-                  <p className="text-white/30 text-[11px] leading-snug">{badge.description}</p>
+                  <p className="text-white/30 text-xs leading-snug">{badge.description}</p>
                 </button>
               );
             })}
@@ -166,7 +169,7 @@ export default function Dashboard() {
 
         <button
           onClick={handleReset}
-          className="inline-flex items-center gap-2 mt-8 text-white/30 hover:text-white/60 text-xs transition-colors"
+          className="inline-flex min-h-8 items-center gap-2 mt-8 text-white/60 hover:text-white text-xs transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Reset progress on this device

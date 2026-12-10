@@ -229,7 +229,7 @@ export default function RoyaleGame({ module: mod, complete, onComplete }: {
     return (
       <section className="blast-arena max-w-3xl p-5 sm:p-8">
         <div className="relative z-10">
-          <p className="blast-eyebrow mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em]"><Swords className="h-3.5 w-3.5" /> AI Royale</p>
+          <p className="blast-eyebrow mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em]"><Swords className="h-3.5 w-3.5" /> AI Royale</p>
           <h2 className="max-w-xl text-3xl font-semibold leading-tight sm:text-4xl">Answer to power up, then send in the bots.</h2>
           <p className="blast-muted mt-3 max-w-lg text-sm leading-relaxed">Every right answer charges your energy. Spend it on cards to send AI bots across the bridge and knock down the other team’s towers.</p>
           <div className="mt-6 flex flex-wrap gap-2 text-xs">

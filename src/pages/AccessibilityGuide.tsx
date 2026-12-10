@@ -5,7 +5,7 @@ const SECTIONS = [
   {
     title: '1. Getting around the site',
     body: [
-      'The Standard navigation links to Modules, Arena, AI Tour, Study planner, and Teachers. In Professional mode, use Modules and Lab.',
+      'The Standard navigation links to Modules, Driftfall, AI Tour, Study planner, and Teachers. In Professional mode, use Modules and Lab.',
       'Press Tab to move forward through links and controls, and Shift + Tab to move backward. Press Enter or Space to activate whatever is focused.',
       'Most screen readers have a headings shortcut (for example, "H" in NVDA and JAWS, or the rotor in VoiceOver) to jump between the major sections of a page instead of reading everything in order.',
     ],
@@ -30,7 +30,8 @@ const SECTIONS = [
     title: '4. Language options',
     body: [
       'English, Spanish, Chinese, and Hindi are available in the Settings page.',
-      'Choosing a language updates the main navigation and the homepage headline. Course content itself (articles, quizzes, challenges) stays in English for now, since translating that accurately is a bigger job than one hand-authored dictionary can responsibly cover.',
+      'Choosing a language switches the whole site: menus, lessons, quizzes, challenges, Driftfall and the teacher workspace. It works in every browser and needs no download beyond one file per language.',
+      'The menus and headings were translated by hand. Lessons and the rest were machine-translated on our own computer, before the site was published, so nothing you read is sent anywhere to be translated. Switch back to English any time to check a sentence.',
     ],
   },
   {

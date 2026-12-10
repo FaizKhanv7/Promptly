@@ -8,18 +8,18 @@ import { prefersReducedMotion } from '../../lib/motion';
 // sprites. The map is laid out at its native 960×600 and scaled to fit.
 
 const MAP_W = 960;
-// Which part of ground.png to show (its green meadow and crossroads).
-const CROP = { x: 100, y: 760 };
+// Which part of ground.png (the whole overworld) to show: the green meadow's crossroads, by the river.
+const CROP = { x: 836, y: 1500 };
 
 type Thing = { id: string; x: number; y: number; scale?: number; frame?: number; anim?: string; flip?: boolean; className?: string };
 
 const THINGS: Thing[] = [
   { id: 'tree', x: 60, y: 120, frame: 0 }, { id: 'tree', x: 128, y: 168, frame: 1 }, { id: 'tree', x: 34, y: 230, frame: 4 },
-  { id: 'tree', x: 900, y: 120, frame: 1 }, { id: 'tree', x: 930, y: 210, frame: 0 }, { id: 'tree', x: 720, y: 140, frame: 5 },
-  { id: 'tree', x: 40, y: 560, frame: 0 }, { id: 'tree', x: 300, y: 590, frame: 4 }, { id: 'tree', x: 920, y: 590, frame: 1 }, { id: 'tree', x: 660, y: 590, frame: 0 },
+  { id: 'tree', x: 770, y: 100, frame: 1 }, { id: 'tree', x: 820, y: 200, frame: 0 }, { id: 'tree', x: 690, y: 150, frame: 5 },
+  { id: 'tree', x: 40, y: 560, frame: 0 }, { id: 'tree', x: 250, y: 592, frame: 4 }, { id: 'tree', x: 470, y: 598, frame: 1 }, { id: 'tree', x: 610, y: 598, frame: 0 },
   { id: 'building-lab', x: 330, y: 312 },
   { id: 'building-dome', x: 820, y: 312 },
-  { id: 'building-kiosk', x: 420, y: 480 },
+  { id: 'building-kiosk', x: 452, y: 522 },
   { id: 'prop-lamp', x: 470, y: 330 }, { id: 'prop-lamp', x: 700, y: 330 },
   { id: 'prop-planter', x: 250, y: 300 }, { id: 'prop-planter', x: 400, y: 300 },
   { id: 'pad', x: 556, y: 96, anim: 'idle' },
@@ -30,16 +30,16 @@ const THINGS: Thing[] = [
 type Hot = { key: string; sprite: string; x: number; y: number; scale?: number; anim?: string; flip?: boolean; className?: string; title: string; text: string };
 
 const HOTSPOTS: Hot[] = [
-  { key: 'vendor', sprite: 'npc-vendor', x: 476, y: 486, anim: 'idle', title: 'The trader', text: 'Spend battle credits on hats, robes and tablets.' },
+  { key: 'vendor', sprite: 'npc-vendor', x: 516, y: 526, anim: 'idle', title: 'The trader', text: 'Spend battle credits on hats, robes and tablets.' },
   { key: 'terminal', sprite: 'terminal', x: 640, y: 316, title: 'Old terminal', text: 'Crack a puzzle room to repower part of the Reach.' },
-  { key: 'blob', sprite: 'enemy-buzzword-blob-world', x: 760, y: 476, anim: 'idle', flip: true, className: 'ws__bob', title: 'Wild Murk Blob', text: 'Walk into it to start a battle. Answer to cast.' },
-  { key: 'chest', sprite: 'chest', x: 900, y: 440, anim: 'idle', title: 'Loot chest', text: 'Rare gear and pet treats for curious explorers.' },
+  { key: 'crab', sprite: 'enemy-data-gremlin-world', x: 850, y: 430, anim: 'idle', className: 'ws__bob', title: 'Wild Scrap Crab', text: 'Walk into it to start a battle. Answer to cast.' },
+  { key: 'chest', sprite: 'chest', x: 660, y: 420, anim: 'idle', title: 'Loot chest', text: 'Rare gear and pet treats for curious explorers.' },
   { key: 'wisp', sprite: 'enemy-static-sprite-world', x: 250, y: 420, anim: 'idle', className: 'ws__bob', title: 'Static Wisp', text: 'Weak to AI Tools questions. Bring the right spell.' },
 ];
 
 // The explorer's loop along the stone paths, in map pixels (feet position).
 const PATH: [number, number][] = [
-  [556, 120], [556, 340], [860, 340], [860, 340], [556, 340], [150, 340], [100, 340], [100, 430], [100, 340], [556, 340], [556, 120],
+  [556, 120], [556, 340], [860, 340], [860, 340], [556, 340], [150, 340], [108, 340], [108, 430], [108, 340], [556, 340], [556, 120],
 ];
 const SPEED = 70; // map px per second
 

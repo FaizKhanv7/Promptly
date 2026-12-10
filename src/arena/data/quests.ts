@@ -1,6 +1,7 @@
 import type { ArenaSave } from '../types';
 import { PUZZLE_IDS } from '../lib/puzzles';
 import { GLITCHES_FOR_DEN, regularsCleared } from '../lib/unlock';
+import { ELITE } from './enemies';
 
 export type Quest = {
   id: string;
@@ -22,7 +23,7 @@ export const QUESTS: Quest[] = [
   {
     id: 'q-pals',
     title: 'Pet Pals',
-    blurb: 'Rescue a second pet by calming a weakened drifter.',
+    blurb: 'Rescue a second pet by beating a drifter that guards one.',
     progress: (s) => ({ done: s.pets.length >= 2, label: `${Math.min(s.pets.length, 2)} / 2 pets` }),
     reward: { credits: 40, xp: 15 },
   },
@@ -59,5 +60,22 @@ export const QUESTS: Quest[] = [
       return { done: n >= PUZZLE_IDS.length, label: `${n} / ${PUZZLE_IDS.length}` };
     },
     reward: { credits: 100, xp: 40 },
+  },
+  {
+    id: 'q-elite',
+    title: 'Elite Hunter',
+    blurb: 'After the Warden falls, beat any drifter again as an Elite.',
+    progress: (s) => ({ done: s.elitesCleared.length >= 1, label: `${Math.min(s.elitesCleared.length, 1)} / 1` }),
+    reward: { credits: 120, xp: 50 },
+  },
+  {
+    id: 'q-crown',
+    title: 'Rift Crown',
+    blurb: `Beat ${ELITE.crownAt} different Elites to claim the Rift Crown.`,
+    progress: (s) => {
+      const n = Math.min(s.elitesCleared.length, ELITE.crownAt);
+      return { done: n >= ELITE.crownAt, label: `${n} / ${ELITE.crownAt}` };
+    },
+    reward: { credits: 250, xp: 100 },
   },
 ];

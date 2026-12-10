@@ -25,10 +25,10 @@ function Row({ icon: Icon, title, hint, children }: { icon: typeof Type; title: 
   return (
     <div className="flex items-center justify-between gap-4 py-3.5">
       <div className="flex min-w-0 items-start gap-3">
-        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" aria-hidden="true" />
+        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand-deep" aria-hidden="true" />
         <div className="min-w-0">
-          <p className="text-sm font-medium text-[#241C18]">{title}</p>
-          <p className="mt-0.5 text-xs text-[#6F635B]">{hint}</p>
+          <p className="text-sm font-medium text-ink">{title}</p>
+          <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>
         </div>
       </div>
       {children}
@@ -36,22 +36,19 @@ function Row({ icon: Icon, title, hint, children }: { icon: typeof Type; title: 
   );
 }
 
-/** What the on-device translator is doing, under the language buttons. */
+/** Where the page translation is up to, under the language buttons. */
 function TranslationNote({ status, onRetry }: { status: TranslationStatus; onRetry: () => void }) {
   const text: Record<TranslationStatus['state'], string> = {
-    off: 'Lessons, quizzes and the rest of the page are translated on your device, in Chrome.',
-    unsupported: 'This browser can’t translate whole pages, so only the menus change. Chrome 138 or later translates everything, on your device.',
-    'needs-click': 'Your browser needs a click to download the translation model.',
-    downloading: 'Downloading the translation model. This happens once per language.',
-    translating: 'Translating this page on your device…',
-    done: 'Translated on your device by your browser. Machine translation can be imperfect; switch to English to check.',
-    error: 'The page couldn’t be translated just now, so only the menus changed.',
+    off: 'Pick a language and the whole site switches: menus, lessons, quizzes, games and the teacher workspace.',
+    loading: 'Loading the translation…',
+    done: 'The whole site is in this language now. Lessons are machine-translated, so switch to English to check anything that reads oddly.',
+    error: 'The translation couldn’t load just now, so only the menus changed.',
   };
   return (
-    <p className="mt-2 text-xs leading-relaxed text-[#6F635B]" aria-live="polite">
+    <p className="mt-2 text-xs leading-relaxed text-ink-muted" aria-live="polite">
       {text[status.state]}
-      {(status.state === 'needs-click' || status.state === 'error') && (
-        <button type="button" onClick={onRetry} className="ml-1 font-semibold text-[#136E37] underline underline-offset-2">Translate this page</button>
+      {status.state === 'error' && (
+        <button type="button" onClick={onRetry} className="ml-1 font-semibold text-brand-deep underline underline-offset-2">Try again</button>
       )}
     </p>
   );
@@ -73,12 +70,12 @@ export function AccessibilityControls() {
     <div>
       <div className="py-3.5">
         <div className="flex items-start gap-3">
-          <Type className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" aria-hidden="true" />
+          <Type className="mt-0.5 h-4 w-4 shrink-0 text-brand-deep" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <label htmlFor={sliderId} className="flex items-center justify-between text-sm font-medium text-[#241C18]">
-              Text size <span className="text-xs font-semibold text-[#136E37]">{a.fontScale}%</span>
+            <label htmlFor={sliderId} className="flex items-center justify-between text-sm font-medium text-ink">
+              Text size <span className="text-xs font-semibold text-brand-deep">{a.fontScale}%</span>
             </label>
-            <p className="mt-0.5 text-xs text-[#6F635B]">Changes the size of text across the whole site.</p>
+            <p className="mt-0.5 text-xs text-ink-muted">Changes the size of text across the whole site.</p>
             <input
               id={sliderId}
               type="range"
@@ -88,16 +85,16 @@ export function AccessibilityControls() {
               value={scaleIndex}
               aria-valuetext={`${a.fontScale} percent`}
               onChange={(e) => a.setFontScale(FONT_SCALES[Number(e.target.value)])}
-              className="mt-3 w-full accent-[#1FB85A]"
+              className="mt-3 h-6 w-full accent-[#1FB85A]"
             />
-            <div className="mt-1 flex justify-between text-[11px] text-[#6F635B]" aria-hidden="true">
+            <div className="mt-1 flex justify-between text-xs text-ink-muted" aria-hidden="true">
               <span>A</span>
               <span className="text-base">A</span>
             </div>
           </div>
         </div>
       </div>
-      <div className="divide-y divide-[#EEF1EF] border-t border-[#EEF1EF]">
+      <div className="divide-y divide-[#EEF1EF] border-t border-edge">
         <Row icon={Type} title="Dyslexia-friendly font" hint="Switches to Lexend, a font made for easier reading, with a little more spacing.">
           <Switch checked={a.dyslexiaFont} onChange={a.setDyslexiaFont} label="Dyslexia-friendly font" />
         </Row>
@@ -107,15 +104,15 @@ export function AccessibilityControls() {
         <Row icon={Move} title="Reduce motion" hint="Stops animations and moving effects.">
           <Switch checked={a.reduceMotion} onChange={a.setReduceMotion} label="Reduce motion" />
         </Row>
-        <Row icon={Moon} title="Dark mode" hint="A dark version of the site.">
+        <Row icon={Moon} title="Dark mode" hint={pathname.startsWith('/arena') ? 'Driftfall keeps its own colours. This applies everywhere else.' : 'A dark version of the site.'}>
           <Switch checked={dark} onChange={setDark} label="Dark mode" />
         </Row>
       </div>
-      <div className="border-t border-[#EEF1EF] py-3.5">
+      <div className="border-t border-edge py-3.5">
         <div className="flex items-start gap-3">
-          <Languages className="mt-0.5 h-4 w-4 shrink-0 text-[#136E37]" aria-hidden="true" />
+          <Languages className="mt-0.5 h-4 w-4 shrink-0 text-brand-deep" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-[#241C18]">{a.t('settings.language')}</p>
+            <p className="text-sm font-medium text-ink">{a.t('settings.language')}</p>
             <div className="mt-2.5 flex flex-wrap gap-1.5" translate="no">
               {LANGUAGES.map((lang) => (
                 <button
@@ -124,23 +121,22 @@ export function AccessibilityControls() {
                   lang={lang.code}
                   onClick={() => {
                     a.setLanguage(lang.code);
-                    // Started here, inside the click, so the browser lets it download a language model.
-                    void setPageLanguage(lang.code);
+                    void setPageLanguage(lang.code, true);
                   }}
                   aria-pressed={a.language === lang.code}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
-                    a.language === lang.code ? 'border-[#1FB85A] bg-[#F0FDF5] text-[#136E37]' : 'border-[#E3E8E4] text-[#4A4038] hover:border-[#BBF7D2]'
+                    a.language === lang.code ? 'border-[#1FB85A] bg-[#F0FDF5] text-brand-deep' : 'border-edge text-ink-soft hover:border-[#BBF7D2]'
                   }`}
                 >
                   {lang.nativeLabel}
                 </button>
               ))}
             </div>
-            <TranslationNote status={translation} onRetry={() => void setPageLanguage(a.language)} />
+            <TranslationNote status={translation} onRetry={() => void setPageLanguage(a.language, true)} />
           </div>
         </div>
       </div>
-      <Link to="/accessibility-guide" className="flex items-center gap-3 border-t border-[#EEF1EF] py-3.5 text-sm font-medium text-[#136E37] hover:underline">
+      <Link to="/accessibility-guide" className="flex items-center gap-3 border-t border-edge py-3.5 text-sm font-medium text-brand-deep hover:underline">
         <Ear className="h-4 w-4 shrink-0" aria-hidden="true" />
         Screen reader & keyboard guide
       </Link>
@@ -188,7 +184,7 @@ export function AccessibilityPanel({ tone = 'light' }: { tone?: 'light' | 'pro' 
         className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
           tone === 'pro'
             ? open ? 'bg-[var(--pro-accent-bg)] text-[var(--pro-accent)]' : 'text-[var(--pro-text-muted)] hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]'
-            : open ? 'bg-[#E5E7EB] text-[#136E37]' : 'text-[#615448] hover:bg-[#F3F4F6] hover:text-[#241C18]'
+            : open ? 'bg-surface-track text-brand-deep' : 'text-[#615448] hover:bg-surface-inset hover:text-ink'
         }`}
       >
         <Accessibility className="h-4 w-4" aria-hidden="true" />
@@ -198,11 +194,11 @@ export function AccessibilityPanel({ tone = 'light' }: { tone?: 'light' | 'pro' 
           id={panelId}
           role="dialog"
           aria-label="Accessibility settings"
-          className="absolute right-0 top-11 z-[60] w-[min(360px,calc(100vw-32px))] rounded-2xl border border-[#E7EBE8] bg-white px-5 pb-2 pt-4 text-left shadow-[0_24px_60px_-24px_rgba(36,28,24,0.4)]"
+          className="absolute right-0 top-11 z-[60] w-[min(360px,calc(100vw-32px))] rounded-3xl border border-edge bg-white px-5 pb-2 pt-4 text-left shadow-[0_24px_60px_-24px_rgba(36,28,24,0.4)]"
         >
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-[#241C18]">Accessibility</p>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close accessibility settings" className="rounded-full p-1 text-[#6F635B] hover:bg-[#F3F4F6]">
+            <p className="text-sm font-semibold text-ink">Accessibility</p>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close accessibility settings" className="rounded-full p-1 text-ink-muted hover:bg-surface-inset">
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

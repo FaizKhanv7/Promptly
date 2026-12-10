@@ -1,7 +1,7 @@
 import { DEFAULT_EQUIPPED, ITEM_BY_ID } from '../data/shop';
 import { SPRITES_ON } from '../sprites/flag';
 import type { ReactNode } from 'react';
-import { SPRITES } from '../sprites/manifest';
+import { SPRITES, hasSprite } from '../sprites/manifest';
 import { snapScale } from '../sprites/scale';
 import Sprite from '../sprites/Sprite';
 import type { Dir } from '../world/map';
@@ -55,6 +55,21 @@ function Headgear({ id, color }: { id: string; color: string }) {
           <circle cx="42" cy="26" r="2" fill="#50EC8B" />
           <circle cx="62" cy="22" r="1.6" fill="#50EC8B" />
           <circle cx="54" cy="32" r="1.4" fill="#9DF4BE" />
+        </g>
+      );
+    case 'hat-rift':
+      return (
+        <g>
+          <Hair />
+          <path d="M33 36 H71 V31 H33 Z" fill="#3E3546" stroke={OUT} strokeWidth="2.5" strokeLinejoin="round" />
+          {[
+            [38, 22],
+            [52, 14],
+            [66, 22],
+          ].map(([x, top]) => (
+            <path key={x} d={`M${x - 5} 31 L${x} ${top} L${x + 5} 31 Z`} fill={color} stroke={OUT} strokeWidth="2" strokeLinejoin="round" />
+          ))}
+          <circle cx="52" cy="33.5" r="1.8" fill="#30E1B9" />
         </g>
       );
     case 'hat-jester':
@@ -148,11 +163,44 @@ function PlayerStack({ view, equipped, anim, frame, flip, width, height, scale, 
   );
 }
 
+/** The wizard: one finished walk sheet (down, up, side x 4 frames). Outfit choices don't change it. */
+function Hero({ view, anim, frame, flip, scale, width, height, svg, className, idle }: {
+  view: 'world' | 'battle';
+  anim: string;
+  frame?: number;
+  flip: boolean;
+  scale: number;
+  width: number;
+  height: number;
+  svg: ReactNode;
+  className?: string;
+  idle?: boolean;
+}) {
+  const id = `hero-${view}`;
+  const w = (SPRITES[id]?.frameW ?? 0) * scale;
+  const h = view === 'battle' ? Math.max(height, (SPRITES[id]?.frameH ?? 0) * scale) : height;
+  return (
+    <div role="img" aria-label="Your explorer" className={className} style={{ position: 'relative', width, height: h }}>
+      <div className={idle ? 'hero-idle' : undefined} style={{ position: 'absolute', left: '50%', bottom: 0, marginLeft: -w / 2, ['--hero-u' as string]: `${scale * (view === 'battle' ? 2 : 1)}px` }}>
+        <Sprite id={id} anim={anim} frame={frame} flip={flip} scale={scale} fallback={svg} />
+      </div>
+    </div>
+  );
+}
+
 export default function TrainerArt({ variant = 'battle', facing = 'down', moving = false, hurt = false, pixelScale, ...props }: ArtProps) {
   const svg = <TrainerSvg {...props} />;
   if (!SPRITES_ON) return svg;
   const { size = 180, casting, equipped = DEFAULT_EQUIPPED, className } = props;
   const height = size * 1.5;
+  if (hasSprite(`hero-${variant}`)) {
+    if (variant === 'world') {
+      const side = facing === 'left' || facing === 'right';
+      return <Hero view="world" anim={side ? 'side' : facing} frame={moving ? undefined : 0} flip={facing === 'left'} width={size} height={height} scale={pixelScale ?? size / 16} svg={svg} className={className} idle={!moving} />;
+    }
+    // In battle the wizard faces right, towards the drifter: standing, staff out when casting, flinching when hit.
+    return <Hero view="battle" anim="side" frame={casting ? 2 : 0} flip={false} width={size} height={size * 1.5} scale={pixelScale ?? snapScale(size, 108)} svg={svg} className={className} idle={!casting && !hurt} />;
+  }
   if (variant === 'world') {
     const side = facing === 'left' || facing === 'right';
     return <PlayerStack view="world" equipped={equipped} anim={side ? 'side' : facing} frame={moving ? undefined : 0} flip={facing === 'left'} width={size} height={height} scale={pixelScale ?? size / 16} svg={svg} className={className} />;

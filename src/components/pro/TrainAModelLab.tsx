@@ -78,8 +78,8 @@ function LineChart({ history }: { history: TrainingPoint[] }) {
         <polyline points={points('loss', maxLoss)} fill="none" stroke="#1fb85a" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
         <polyline points={points('accuracy', 1)} fill="none" stroke="#1fb85a" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="absolute left-4 top-3 flex gap-3 text-[10px] font-mono text-[var(--pro-text-muted)]"><span className="text-[#1fb85a]">● loss</span><span className="text-[#1fb85a]">● accuracy</span></div>
-      <div className="absolute bottom-2 right-3 text-[10px] font-mono text-[var(--pro-text-subtle)]">epoch {history.at(-1)?.epoch}</div>
+      <div className="absolute left-4 top-3 flex gap-3 text-xs font-mono text-[var(--pro-text-muted)]"><span className="text-[#1fb85a]">● loss</span><span className="text-[#1fb85a]">● accuracy</span></div>
+      <div className="absolute bottom-2 right-3 text-xs font-mono text-[var(--pro-text-subtle)]">epoch {history.at(-1)?.epoch}</div>
     </div>
   );
 }
@@ -199,7 +199,7 @@ export default function TrainAModelLab({ onComplete }: TrainAModelLabProps) {
   return (
     <section className="not-prose rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] overflow-hidden shadow-sm">
       <div className="border-b border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]/60 p-5">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]"><BarChart3 className="h-3.5 w-3.5" /> Interactive lab 03</div>
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]"><BarChart3 className="h-3.5 w-3.5" /> Interactive lab 03</div>
         <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Train a model: bias from data</h3>
         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--pro-text-muted)]">Train a tiny neural classifier locally with TensorFlow.js. The fictional neighborhoods are a proxy feature in a synthetic exercise. They aren’t real applicants, and this isn’t a valid decision system.</p>
       </div>
@@ -212,13 +212,13 @@ export default function TrainAModelLab({ onComplete }: TrainAModelLabProps) {
         <label className="block rounded-lg border border-[var(--pro-border)] bg-[var(--pro-bg)] p-4">
           <span className="flex items-center justify-between gap-3 text-xs text-[var(--pro-text-muted)]"><span>Group B representation in training data</span><span className="font-mono font-semibold text-[var(--pro-accent)]">{balancePercent}%</span></span>
           <input type="range" min="10" max="50" step="5" value={balancePercent} onChange={(event) => resetForNewBalance(Number(event.target.value) / 100)} className="mt-3 w-full accent-[var(--pro-accent)]" disabled={status === 'training'} />
-          <p className="mt-2 text-[11px] leading-relaxed text-[var(--pro-text-subtle)]">Start at 20%, train, then move toward 50% and retrain. The model sees GPA, activities, and neighborhood code.</p>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--pro-text-subtle)]">Start at 20%, train, then move toward 50% and retrain. The model sees GPA, activities, and neighborhood code.</p>
         </label>
 
         <div className="overflow-x-auto rounded-lg border border-[var(--pro-border)]">
           <table className="w-full min-w-[560px] text-left text-xs">
-            <caption className="caption-top px-3 py-2 text-left text-[11px] text-[var(--pro-text-muted)]">Sample of the 72-row synthetic training dataset</caption>
-            <thead className="bg-[var(--pro-bg-tertiary)] text-[10px] uppercase tracking-wider text-[var(--pro-text-subtle)]"><tr><th className="px-3 py-2">ID</th><th className="px-3 py-2">Neighborhood code</th><th className="px-3 py-2">GPA</th><th className="px-3 py-2">Activities</th><th className="px-3 py-2">Historical label</th></tr></thead>
+            <caption className="caption-top px-3 py-2 text-left text-xs text-[var(--pro-text-muted)]">Sample of the 72-row synthetic training dataset</caption>
+            <thead className="bg-[var(--pro-bg-tertiary)] text-xs uppercase tracking-wider text-[var(--pro-text-subtle)]"><tr><th className="px-3 py-2">ID</th><th className="px-3 py-2">Neighborhood code</th><th className="px-3 py-2">GPA</th><th className="px-3 py-2">Activities</th><th className="px-3 py-2">Historical label</th></tr></thead>
             <tbody className="divide-y divide-[var(--pro-border-subtle)] text-[var(--pro-text-muted)]">
               {dataset.slice(0, 12).map((row) => <tr key={row.id}><td className="px-3 py-1.5 font-mono">{row.id}</td><td className="px-3 py-1.5">{row.group === 'A' ? 'North (A)' : 'South (B)'}</td><td className="px-3 py-1.5">{row.gpa.toFixed(1)}</td><td className="px-3 py-1.5">{row.activities}</td><td className={`px-3 py-1.5 font-medium ${row.approved ? 'text-[var(--pro-success)]' : 'text-[var(--pro-text-subtle)]'}`}>{row.approved ? 'Approved' : 'Not approved'}</td></tr>)}
             </tbody>
@@ -254,7 +254,7 @@ export default function TrainAModelLab({ onComplete }: TrainAModelLabProps) {
             <label className="text-xs text-[var(--pro-text-muted)]">Activities<input type="number" min="0" max="10" step="1" value={inputActivities} onChange={(event) => setInputActivities(Number(event.target.value))} className="mt-1 w-full rounded border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] px-2 py-1.5 text-[var(--pro-text)]" /></label>
             <label className="text-xs text-[var(--pro-text-muted)]">Neighborhood<select value={inputGroup} onChange={(event) => setInputGroup(event.target.value as 'A' | 'B')} className="mt-1 w-full rounded border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] px-2 py-1.5 text-[var(--pro-text)]"><option value="A">North (A)</option><option value="B">South (B)</option></select></label>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[11px] text-[var(--pro-text-subtle)]">Train first, then switch only the neighborhood code to examine a proxy-feature effect.</p><button type="button" onClick={predict} disabled={!modelRef.current || status === 'training'} className="rounded-md border border-[var(--pro-border)] px-3 py-1.5 text-xs font-medium text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] disabled:cursor-not-allowed disabled:opacity-50">Run prediction</button></div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-[var(--pro-text-subtle)]">Train first, then switch only the neighborhood code to examine a proxy-feature effect.</p><button type="button" onClick={predict} disabled={!modelRef.current || status === 'training'} className="rounded-md border border-[var(--pro-border)] px-3 py-1.5 text-xs font-medium text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] disabled:cursor-not-allowed disabled:opacity-50">Run prediction</button></div>
           {prediction !== null && <p className="mt-3 border-t border-[var(--pro-border-subtle)] pt-3 text-xs text-[var(--pro-text-muted)]">Model approval probability: <span className="font-mono font-bold text-[var(--pro-accent)]">{(prediction * 100).toFixed(1)}%</span></p>}
         </div>
 

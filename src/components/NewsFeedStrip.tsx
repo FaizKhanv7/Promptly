@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ExternalLink, Newspaper } from 'lucide-react';
 import { getHeadlines, tagHeadline, timeAgo, type Headline } from '../lib/newsFeed';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { prefersReducedMotion } from '../lib/motion';
 
 export default function NewsFeedStrip() {
   const [headlines, setHeadlines] = useState<Headline[] | null>(null);
@@ -25,23 +26,65 @@ export default function NewsFeedStrip() {
     };
   }, []);
 
+  // The strip drifts left on its own, about 33px a second, in step with the
+  // screen's frames. It stops while it is off screen, while the tab is hidden,
+  // under reduced motion, and while you point at it, touch it or tab into it,
+  // so a link never slides away from you.
   useEffect(() => {
-    if (!scrollRef.current || !headlines || headlines.length === 0) return;
+    const strip = scrollRef.current;
+    if (!strip || !headlines || headlines.length === 0) return;
 
-    const scrollContainer = scrollRef.current;
-    const scrollAmount = 1;
-    const scrollInterval = 30;
+    let visible = false;
+    let frame = 0;
+    let last = 0;
+    let carry = 0;
 
-    const interval = setInterval(() => {
-      if (!isHovered.current && scrollContainer) {
-        scrollContainer.scrollLeft += scrollAmount;
-        if (scrollContainer.scrollLeft >= scrollContainer.scrollWidth - scrollContainer.clientWidth) {
-          scrollContainer.scrollLeft = 0;
+    const step = (now: number) => {
+      const dt = last ? Math.min(100, now - last) : 0;
+      last = now;
+      if (!isHovered.current && !prefersReducedMotion()) {
+        carry += dt / 30;
+        const whole = Math.floor(carry);
+        if (whole > 0) {
+          carry -= whole;
+          strip.scrollLeft = strip.scrollLeft >= strip.scrollWidth - strip.clientWidth - 1 ? 0 : strip.scrollLeft + whole;
         }
       }
-    }, scrollInterval);
+      frame = requestAnimationFrame(step);
+    };
+    const start = () => {
+      if (frame || !visible) return;
+      last = 0;
+      frame = requestAnimationFrame(step);
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
 
-    return () => clearInterval(interval);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+      else stop();
+    });
+    observer.observe(strip);
+
+    const hold = () => { isHovered.current = true; };
+    const release = (event: Event) => {
+      if (event.type === 'focusout' && strip.contains((event as FocusEvent).relatedTarget as Node)) return;
+      isHovered.current = false;
+    };
+    strip.addEventListener('focusin', hold);
+    strip.addEventListener('focusout', release);
+    strip.addEventListener('pointerdown', hold);
+
+    return () => {
+      stop();
+      observer.disconnect();
+      strip.removeEventListener('focusin', hold);
+      strip.removeEventListener('focusout', release);
+      strip.removeEventListener('pointerdown', hold);
+    };
   }, [headlines]);
 
   if (!headlines || headlines.length === 0) return null;
@@ -53,7 +96,7 @@ export default function NewsFeedStrip() {
         <p className="text-white/50 text-xs uppercase tracking-widest">{t('news.heading')}</p>
         {/* "Live" only when these really are today's headlines, not the saved fallback. */}
         {!isFallback && (
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-emerald-300/80">
+          <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300/80">
             <span className="relative flex h-1.5 w-1.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
@@ -61,7 +104,7 @@ export default function NewsFeedStrip() {
             Live
           </span>
         )}
-        {fetchedAt && !isFallback && <span className="text-white/25 text-[10px]">Updated {timeAgo(new Date(fetchedAt).toISOString())}</span>}
+        {fetchedAt && !isFallback && <span className="text-white/25 text-xs">Updated {timeAgo(new Date(fetchedAt).toISOString())}</span>}
       </div>
 
       <div
@@ -85,9 +128,9 @@ export default function NewsFeedStrip() {
               className="group shrink-0 w-64 border-r border-white/10 pr-4 last:border-0 hover:opacity-80 transition-opacity"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-white/30 text-[10px] uppercase tracking-widest">{h.source}</span>
+                <span className="text-white/30 text-xs uppercase tracking-widest">{h.source}</span>
                 {tag && (
-                  <span className="text-[9px] text-sky-300/70 border border-sky-400/20 rounded-full px-2 py-0.5">
+                  <span className="text-xs text-sky-300/70 border border-sky-400/20 rounded-full px-2.5 py-1">
                     {tag}
                   </span>
                 )}
@@ -96,7 +139,7 @@ export default function NewsFeedStrip() {
                 {h.title}
               </p>
               <div className="flex items-center justify-between mt-3">
-                <span className="text-white/25 text-[10px]">{timeAgo(h.pubDate)}</span>
+                <span className="text-white/25 text-xs">{timeAgo(h.pubDate)}</span>
                 <ExternalLink className="w-3 h-3 text-white/20 group-hover:text-sky-300 transition-colors" />
               </div>
             </motion.a>

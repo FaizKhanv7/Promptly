@@ -123,7 +123,7 @@ export default function ProDashboard() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-10">
           {stats.map((s) => (
             <div key={s.label} className="rounded-xl liquid-glass p-4">
-              <p className="text-white/40 text-[11px] uppercase tracking-widest">{s.label}</p>
+              <p className="text-white/60 text-xs uppercase tracking-widest">{s.label}</p>
               <p className="text-white text-2xl font-light mt-1.5">{s.value}</p>
             </div>
           ))}
@@ -131,22 +131,22 @@ export default function ProDashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
           <div className="rounded-2xl liquid-glass p-6 lg:col-span-1">
-            <p className="text-white/40 text-xs uppercase tracking-widest mb-2">Level</p>
+            <p className="text-white/60 text-xs uppercase tracking-widest mb-2">Level</p>
             <p className="text-white text-2xl font-light mb-4">{level.name}</p>
             <ProgressBar
               percent={level.xpForNext ? (level.xpIntoLevel / level.xpForNext) * 100 : 100}
               trailing={level.xpForNext ? `${level.xpIntoLevel}/${level.xpForNext} XP` : 'Max level'}
             />
-            <p className="text-white/40 text-xs mt-4">
+            <p className="text-white/60 text-xs mt-4">
               {xp} / {totalXpPossible} total XP earned
             </p>
 
-            <div className="flex flex-col gap-2 mt-5 pt-5 border-t border-white/10">
-              <Link to="/leaderboard" className="inline-flex items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors">
+            <div className="flex flex-col mt-4 pt-4 border-t border-white/10">
+              <Link to="/leaderboard" className="inline-flex min-h-9 items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors">
                 <Trophy className="w-4 h-4" />
                 View leaderboard
               </Link>
-              <Link to="/profile" className="inline-flex items-center gap-2 text-white/60 hover:text-white text-sm transition-colors">
+              <Link to="/profile" className="inline-flex min-h-9 items-center gap-2 text-white/60 hover:text-white text-sm transition-colors">
                 <UserCircle className="w-4 h-4" />
                 {learner ? 'Edit my profile' : 'Set up my profile'}
               </Link>
@@ -154,7 +154,7 @@ export default function ProDashboard() {
           </div>
 
           <div className="rounded-2xl liquid-glass p-6 lg:col-span-2">
-            <p className="text-white/40 text-xs uppercase tracking-widest mb-5">Track mastery</p>
+            <p className="text-white/60 text-xs uppercase tracking-widest mb-5">Track mastery</p>
             <div className="flex flex-col gap-6">
               {PRO_TRACKS.map((track) => {
                 const done = track.lessons.filter((l) => proProgress[l.id]?.completed).length;
@@ -169,7 +169,7 @@ export default function ProDashboard() {
                     <Link to={`/pro/track/${track.id}`} className="group flex items-center gap-3 mb-2">
                       <span className="text-white/85 text-sm group-hover:text-white transition-colors">{track.title}</span>
                       <span className="flex items-center gap-2 ml-auto shrink-0">
-                        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-widest ${style.pill}`}>
+                        <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs uppercase tracking-widest ${style.pill}`}>
                           {style.label}
                         </span>
                         <span className="text-white/30 text-xs">
@@ -200,7 +200,7 @@ export default function ProDashboard() {
         </div>
 
         <div className="mt-5 rounded-2xl liquid-glass p-6">
-          <p className="text-white/40 text-xs uppercase tracking-widest mb-5">
+          <p className="text-white/60 text-xs uppercase tracking-widest mb-5">
             Pro badges: {earnedCount}/{badges.length} earned
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -214,13 +214,13 @@ export default function ProDashboard() {
               >
                 <PixelIcon icon={badge.icon} color={badge.color} earned={earned} />
                 <p className={`text-xs ${earned ? 'text-white/90' : 'text-white/50'}`}>{badge.title}</p>
-                <p className="text-white/30 text-[11px] leading-snug">{badge.description}</p>
+                <p className="text-white/30 text-xs leading-snug">{badge.description}</p>
                 {/* a row of square pips shows how close a locked badge is */}
                 <div className="flex items-center gap-2 mt-auto">
                   <div className="h-1.5 w-20 bg-white/10">
                     <div className="h-full" style={{ width: `${(value / target) * 100}%`, background: badge.color }} />
                   </div>
-                  <span className="text-[10px] text-white/40 tabular-nums">
+                  <span className="text-xs text-white/60 tabular-nums">
                     {earned ? 'Earned' : `${value}/${target}`}
                   </span>
                 </div>
@@ -229,7 +229,7 @@ export default function ProDashboard() {
           </div>
         </div>
 
-        <button onClick={handleReset} className="inline-flex items-center gap-2 mt-8 text-white/30 hover:text-white/60 text-xs transition-colors">
+        <button onClick={handleReset} className="inline-flex min-h-8 items-center gap-2 mt-8 text-white/60 hover:text-white text-xs transition-colors">
           <RotateCcw className="w-3.5 h-3.5" />
           Reset progress on this device
         </button>

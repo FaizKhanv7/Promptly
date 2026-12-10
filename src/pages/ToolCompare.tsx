@@ -26,9 +26,10 @@ export default function ToolCompare() {
         <PromptWorkbench />
         <div className="flex flex-wrap gap-3 mt-8">
           <select
+            aria-label="Filter by category"
             value={category}
             onChange={(e) => setCategory(e.target.value as ToolCategory | 'All')}
-            className="bg-white/5 border border-white/10 rounded-full px-4 py-2 text-sm text-white outline-none focus:border-sky-400/40"
+            className="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-sky-400/40"
           >
             <option value="All">All categories</option>
             {TOOL_CATEGORIES.map((c) => (
@@ -38,9 +39,10 @@ export default function ToolCompare() {
             ))}
           </select>
           <select
+            aria-label="Filter by cost"
             value={cost}
             onChange={(e) => setCost(e.target.value as CostTier | 'All')}
-            className="bg-white/5 border border-white/10 rounded-full px-4 py-2 text-sm text-white outline-none focus:border-sky-400/40"
+            className="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-sky-400/40"
           >
             <option value="All">Any cost</option>
             {COST_TIERS.map((c) => (
@@ -58,10 +60,10 @@ export default function ToolCompare() {
               <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
                 <p className="text-white text-base font-normal">{tool.name}</p>
                 <div className="flex gap-2">
-                  <span className="text-[10px] uppercase tracking-widest text-sky-300/70 border border-sky-400/20 rounded-full px-2.5 py-0.5">
+                  <span className="text-xs font-medium text-sky-300 border border-sky-400/20 rounded-full px-2.5 py-1">
                     {tool.category}
                   </span>
-                  <span className="text-[10px] uppercase tracking-widest text-white/40 border border-white/10 rounded-full px-2.5 py-0.5">
+                  <span className="text-xs font-medium text-white/60 border border-white/10 rounded-full px-2.5 py-1">
                     {tool.cost}
                   </span>
                 </div>

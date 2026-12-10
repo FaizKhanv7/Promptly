@@ -12,7 +12,7 @@ export default function ArenaPets() {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-[#241C18]">Petdex</h2>
+        <h2 className="text-2xl font-bold text-ink">Petdex</h2>
         <p className="mt-1 text-sm text-[#615448]">
           Rescue drifters to collect pets. Your partner fights beside you, grows with every battle, and evolves at levels 3 and 6.
         </p>
@@ -55,7 +55,7 @@ export default function ArenaPets() {
             <li key={species.id}>
               <Card className={`flex h-full flex-col items-center p-4 text-center ${isActive ? 'ring-4 ring-[#188F46]/50' : ''}`}>
                 <PetArt speciesId={species.id} stage={stage} shiny={pet.shiny} size={116} />
-                <h3 className="mt-2 text-lg font-bold text-[#241C18]">{petDisplayName(pet)}</h3>
+                <h3 className="mt-2 text-lg font-bold text-ink">{petDisplayName(pet)}</h3>
                 <div className="mt-1 flex flex-wrap justify-center gap-1.5">
                   <Chip color={rarity.color} bg={rarity.bg}>
                     {rarity.label}
@@ -83,13 +83,13 @@ export default function ArenaPets() {
 
                 <ol className="mt-3 flex flex-wrap justify-center gap-1 text-[11px] font-semibold" aria-label="Evolution stages">
                   {species.stages.map((name, i) => (
-                    <li key={name} className={`rounded-full px-2 py-0.5 ${i === stage ? 'bg-[#241814] text-[#FFFFFF]' : i < stage ? 'bg-[#DDFBE8] text-[#136E37]' : 'bg-[#F3F4F6] text-[#8C7C6D]'}`}>
+                    <li key={name} className={`rounded-full px-2 py-0.5 ${i === stage ? 'bg-[#241814] text-[#FFFFFF]' : i < stage ? 'bg-[#DDFBE8] text-brand-deep' : 'bg-surface-inset text-[#8C7C6D]'}`}>
                       {name}
                     </li>
                   ))}
                 </ol>
 
-                <p className="mt-3 text-xs leading-relaxed text-[#241C18]">{ROLE_INFO[species.role].assist}</p>
+                <p className="mt-3 text-xs leading-relaxed text-ink">{ROLE_INFO[species.role].assist}</p>
                 <p className="mt-1 text-xs text-[#615448]">Bonus damage on: {TOPICS[species.topic].label}</p>
                 <p className="mt-2 flex-1 text-xs italic leading-relaxed text-[#615448]">{species.fact}</p>
 

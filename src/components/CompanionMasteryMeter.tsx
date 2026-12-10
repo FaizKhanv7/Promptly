@@ -12,7 +12,7 @@ export default function CompanionMasteryMeter({ tier }: { tier: CompanionMastery
   const tierIndex = MASTERY_TIER_ORDER.indexOf(tier);
 
   return (
-    <div className="flex w-28 gap-1.5 sm:w-36" aria-label={`Companion mastery: ${MASTERY_TIER_LABELS[tier]}`} title={`Companion mastery: ${MASTERY_TIER_LABELS[tier]}`}>
+    <div role="img" className="flex w-28 gap-1.5 sm:w-36" aria-label={`Companion mastery: ${MASTERY_TIER_LABELS[tier]}`} title={`Companion mastery: ${MASTERY_TIER_LABELS[tier]}`}>
       {MASTERY_TIER_ORDER.map((masteryTier, index) => (
         <span
           key={masteryTier}

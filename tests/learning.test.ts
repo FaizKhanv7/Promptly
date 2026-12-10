@@ -532,6 +532,16 @@ test("Pip gets only the profile fields the learner filled in", () => {
   assert.ok(validLearningRequest({ task: "help", prompt: "What is a token?", learner: full }));
 });
 
+test("a teacher's profile tells Pip they teach, and passes the server's check", () => {
+  const teacher = cleanLearner({ role: "teacher", name: "Ms. Rivera", subject: "science", gradesTaught: ["11", "9", "10"], teacherGoal: "rules", grade: "10", interests: ["music"] });
+  assert.equal(teacher?.role, "teacher");
+  assert.deepEqual(teacher?.gradesTaught, ["9", "10", "11"]);
+  const sent = learnerForPip(teacher);
+  assert.deepEqual(sent, { name: "Ms. Rivera", role: "teacher", grade: "Grades 9–11", subject: "Science", goal: "set fair rules for AI in class" });
+  assert.ok(validLearningRequest({ task: "help", prompt: "How do I teach tokens?", learner: sent }));
+  assert.equal(cleanLearner({ name: "Old profile" })?.role, "student", "profiles from before teachers count as students");
+});
+
 test("the learner field is only accepted, bounded, on help requests", () => {
   const learner = { name: "Ana", interests: ["Music"] };
   assert.equal(validLearningRequest({ task: "help", prompt: "hi", learner }), true);
@@ -546,15 +556,19 @@ test("every judge guide stop opens a real page", () => {
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
   const routes = new Set([...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]));
   for (const stop of JUDGE_STOPS) {
-    const known = routes.has(stop.path) || /^\/modules\/[a-z-]+$/.test(stop.path) && MODULES.some((m) => stop.path === `/modules/${m.id}`);
+    // Pro pages are nested under <Route path="/pro">, so their paths are written without the prefix.
+    const nestedPro = stop.path.startsWith("/pro/") && routes.has(stop.path.slice("/pro/".length));
+    const known = routes.has(stop.path) || nestedPro || /^\/modules\/[a-z-]+$/.test(stop.path) && MODULES.some((m) => stop.path === `/modules/${m.id}`);
     assert.ok(known, `${stop.path} is not a route`);
   }
 });
 
 test("profile extras are bounded: style, icon and a 1 to 7 day weekly goal", () => {
-  const ok = cleanLearner({ name: "Ana", style: "steps", icon: "rocket", weeklyGoal: 3 });
+  const ok = cleanLearner({ name: "Ana", style: "steps", icon: "pip-music", weeklyGoal: 3 });
   assert.equal(ok?.style, "steps");
-  assert.equal(ok?.icon, "rocket");
+  assert.equal(ok?.icon, "pip-music");
+  // A profile saved with an old line icon gets the closest Pip.
+  assert.equal(cleanLearner({ name: "Ana", icon: "rocket" })?.icon, "pip-jolly");
   assert.equal(ok?.weeklyGoal, 3);
   const bad = cleanLearner({ name: "Ana", style: "shouty", icon: "<svg>", weeklyGoal: 9 });
   assert.equal(bad?.style, null);
@@ -600,4 +614,12 @@ test("the weekly goal counts Monday to Sunday", () => {
   assert.equal(week[0], "2026-11-23");
   assert.equal(week[6], "2026-11-29");
   assert.equal(weekDays(new Date(2026, 10, 23, 0, 30))[0], "2026-11-23");
+});
+
+test('a request may ask for replies in the site language, and only in one it has', () => {
+  const base = { task: 'help' as const, prompt: 'What is a token?' };
+  assert.equal(validLearningRequest({ ...base, language: 'es' }), true);
+  assert.equal(validLearningRequest({ ...base, language: 'hi' }), true);
+  assert.equal(validLearningRequest({ ...base, language: 'fr' }), false);
+  assert.equal(validLearningRequest({ ...base, language: 'toString' }), false);
 });

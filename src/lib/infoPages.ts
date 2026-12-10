@@ -11,7 +11,7 @@ const INFO_PAGE: Record<string, string> = {
   '/tour': '/explore/tour',
   '/calendar': '/explore/calendar',
   '/challenges': '/explore/challenges',
-  '/teacher/preview': '/explore/teachers',
+  '/teacher': '/explore/teachers',
   '/pro/modules': '/pro/explore/modules',
   '/pro/lab': '/pro/explore/lab',
 };

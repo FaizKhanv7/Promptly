@@ -68,7 +68,7 @@ export default function AttentionMap() {
       </div>
 
       <div className="mt-4 overflow-x-auto">
-        <table className="border-separate border-spacing-0.5 text-[10px]">
+        <table className="border-separate border-spacing-0.5 text-xs">
           <thead>
             <tr>
               <th className="sr-only">Query</th>

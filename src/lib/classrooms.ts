@@ -1,5 +1,5 @@
-// The shapes the teacher workspace works with. Promptly has no accounts, so
-// the workspace only ever shows the sample class in data/classroomDemo.ts.
+// The teaching labs a teacher can assign. Classes themselves live in
+// lib/classroomLocal.ts.
 import { PRO_LAB_TOOLS, proLabToolPath } from '../data/proLabTools';
 
 export type Classroom = {

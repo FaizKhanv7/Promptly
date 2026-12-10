@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link } from "react-router-dom";
+import { useFullscreen } from "../components/tour/useFullscreen";
 import { useReducedMotion } from "framer-motion";
 import { decode, encode } from "gpt-tokenizer";
 import {
@@ -93,11 +94,19 @@ function loadCinema() {
 function Glyph({
   kind,
 }: {
-  kind: "play" | "pause" | "back" | "next" | "sound" | "muted" | "vr";
+  kind: "play" | "pause" | "back" | "next" | "sound" | "muted" | "vr" | "expand" | "shrink";
 }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      {kind === "vr" ? (
+      {kind === "expand" || kind === "shrink" ? (
+        <path
+          d={kind === "expand" ? "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" : "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"}
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : kind === "vr" ? (
         <path
           d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v6a2.5 2.5 0 0 1-2.5 2.5h-3l-2-2.5h-3l-2 2.5h-3A2.5 2.5 0 0 1 3 14.5v-6Z"
           stroke="currentColor"
@@ -501,8 +510,9 @@ export default function AiTour() {
       document.getElementById("cinema-prompt")?.focus();
       return;
     }
-    // Sound has to be unlocked inside the click, before the dive starts.
+    // Sound and full screen both have to start inside the click, before the dive.
     applySound(withSound);
+    void fullscreen.enter();
     if (reduced) {
       start(withSound);
       return;
@@ -584,8 +594,10 @@ export default function AiTour() {
     setPlaying(true);
   };
   const togglePlay = () => {
-    if (!started) start(soundOn);
-    else if (ended) replay();
+    if (!started) {
+      void fullscreen.enter();
+      start(soundOn);
+    } else if (ended) replay();
     else setPlaying((v) => !v);
   };
 
@@ -594,6 +606,7 @@ export default function AiTour() {
   const { look, moved, tilting, toggleTilt } = useLookAround(root, !reduced);
   const [touch] = useState(() => window.matchMedia?.("(pointer: coarse)").matches && "DeviceOrientationEvent" in window);
   const vrAvailable = useVrAvailable();
+  const fullscreen = useFullscreen(root);
   /** Puts the tour in the headset and starts it, with sound (the click allows audio). */
   const enterVr = async () => {
     if (!started) start(true);
@@ -966,6 +979,12 @@ export default function AiTour() {
           </button>
         </div>
         <div className="cinema-footer-options">
+          {fullscreen.supported && (
+            <button type="button" aria-pressed={fullscreen.full} onClick={fullscreen.toggle}>
+              <Glyph kind={fullscreen.full ? "shrink" : "expand"} />
+              <span>{fullscreen.full ? "Exit full screen" : "Full screen"}</span>
+            </button>
+          )}
           <button type="button" aria-pressed={soundOn} onClick={() => applySound(!soundOn)}>
             <Glyph kind={soundOn ? "sound" : "muted"} />
             <span>{soundOn ? "Sound on" : "Sound off"}</span>

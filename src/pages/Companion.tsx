@@ -265,7 +265,14 @@ export default function Companion() {
 
       <section id="tools" className="mt-14 scroll-mt-[calc(var(--pro-nav-height)+1rem)] border-t border-[var(--pro-border)] pt-7">
         <h2 className="text-2xl font-semibold tracking-tight">Lab tools</h2>
-        <div className="mt-5 grid gap-3 md:grid-cols-3">
+        <Link to="/pro/lab/neural-network" className={`${PANEL} group mt-5 flex flex-col gap-4 overflow-hidden p-6 transition-colors hover:border-[var(--pro-accent-muted)] sm:flex-row sm:items-center sm:justify-between`}>
+          <span>
+            <span className="block text-xl font-semibold">Neural network lab</span>
+            <span className="mt-1.5 block max-w-xl text-sm leading-relaxed text-[var(--pro-text-muted)]">Walk around a network in 3D while it learns. Watch the terrain bend toward the data, follow the gradients back through the layers, and take it into a VR headset.</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[var(--pro-accent)]">Open the lab <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+        </Link>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
           {PRO_LAB_TOOLS.map((tool) => (
             <Link key={tool.id} to={proLabToolPath(tool.id)} className={`${PANEL} group p-5 transition-colors hover:border-[var(--pro-accent-muted)]`}>
               <h3 className="flex items-start justify-between gap-3 font-semibold">{tool.label}<ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pro-accent)] transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></h3>

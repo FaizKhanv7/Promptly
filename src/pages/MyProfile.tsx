@@ -4,9 +4,9 @@ import { Check, Download, HardDrive, Trash2, Upload } from 'lucide-react';
 import { cleanLearner, emptyLearner, type Learner } from '../lib/learner';
 import { loadLearner, saveLearner } from '../lib/useLearner';
 import { downloadBackup, eraseDeviceData, restoreBackup } from '../lib/deviceData';
-import { Avatar, ExperienceField, GoalField, GradeField, InterestsField, NameField, StyleField, WeeklyGoalField } from '../components/learner/LearnerFields';
+import { Avatar, ExperienceField, GoalField, GradeField, GradesTaughtField, InterestsField, NameField, RoleField, StyleField, SubjectField, TeacherGoalField, WeeklyGoalField } from '../components/learner/LearnerFields';
 
-const OUTLINE = 'inline-flex items-center gap-2 rounded-full border border-[#DFE5DF] bg-white px-4 py-2.5 text-sm font-semibold text-[#241C18] hover:border-[#136E37]';
+const OUTLINE = 'inline-flex items-center gap-2 rounded-full border border-edge bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand-deep';
 
 /** The learner's profile and saved data. Everything here is on this device only. */
 export default function MyProfile() {
@@ -41,35 +41,48 @@ export default function MyProfile() {
         <div className="flex items-center gap-4">
           <Avatar learner={draft} size="lg" />
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#136E37]">Your profile</p>
-            <h1 className="mt-1 text-3xl font-light tracking-tight text-[#241C18] sm:text-4xl">{draft.name.trim() || 'Make Promptly yours'}</h1>
+            <p className="text-sky-400 text-xs tracking-widest uppercase">Your profile</p>
+            <h1 className="mt-1 text-3xl font-light tracking-tight text-ink sm:text-4xl">{draft.name.trim() || 'Make Promptly yours'}</h1>
           </div>
         </div>
-        <p className="mt-4 max-w-xl text-[#5B4F45]">
+        <p className="mt-4 max-w-xl text-ink-body">
           These answers set your module order, your weekly goal, your dashboard and how Pip explains things. There’s no account: everything is saved in this browser, and these answers are sent to the AI only when you ask Pip something or use a lesson’s explain buttons.
         </p>
 
-        <form onSubmit={save} className="mt-10 space-y-9 rounded-3xl border border-[#E3E8E4] p-6 sm:p-8">
+        <form onSubmit={save} className="mt-10 space-y-9 rounded-3xl border border-edge p-5 sm:p-6">
+          <RoleField learner={draft} onChange={change} />
           <NameField learner={draft} onChange={change} />
-          <GradeField learner={draft} onChange={change} />
-          <InterestsField learner={draft} onChange={change} />
-          <GoalField learner={draft} onChange={change} />
-          <ExperienceField learner={draft} onChange={change} />
-          <StyleField learner={draft} onChange={change} />
-          <WeeklyGoalField learner={draft} onChange={change} />
-          <div className="flex flex-wrap items-center gap-3 border-t border-[#EEF1EF] pt-6">
+          {draft.role === 'teacher' ? (
+            <>
+              <SubjectField learner={draft} onChange={change} />
+              <GradesTaughtField learner={draft} onChange={change} />
+              <TeacherGoalField learner={draft} onChange={change} />
+              <ExperienceField learner={draft} onChange={change} />
+              <StyleField learner={draft} onChange={change} />
+            </>
+          ) : (
+            <>
+              <GradeField learner={draft} onChange={change} />
+              <InterestsField learner={draft} onChange={change} />
+              <GoalField learner={draft} onChange={change} />
+              <ExperienceField learner={draft} onChange={change} />
+              <StyleField learner={draft} onChange={change} />
+              <WeeklyGoalField learner={draft} onChange={change} />
+            </>
+          )}
+          <div className="flex flex-wrap items-center gap-3 border-t border-edge pt-6">
             <button type="submit" disabled={!draft.name.trim()} className="keep-white inline-flex items-center gap-2 rounded-full bg-[#241814] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3D2C24] disabled:opacity-40">
               Save changes
             </button>
-            {saved && <span role="status" className="inline-flex items-center gap-1.5 text-sm text-[#136E37]"><Check className="h-4 w-4" aria-hidden="true" /> Saved. <Link to="/modules" className="underline underline-offset-2">See your path</Link></span>}
+            {saved && <span role="status" className="inline-flex items-center gap-1.5 text-sm text-brand-deep"><Check className="h-4 w-4" aria-hidden="true" /> Saved. <Link to="/modules" className="underline underline-offset-2">See your path</Link></span>}
           </div>
         </form>
 
-        <section aria-labelledby="your-data" className="mt-10 rounded-3xl border border-[#E3E8E4] bg-[#F6F8F6] p-6 sm:p-8">
-          <h2 id="your-data" className="flex items-center gap-2 font-semibold text-[#241C18]">
-            <HardDrive className="h-5 w-5 text-[#136E37]" aria-hidden="true" /> Your saved progress
+        <section aria-labelledby="your-data" className="mt-10 rounded-3xl border border-edge bg-surface-inset p-5 sm:p-6">
+          <h2 id="your-data" className="flex items-center gap-2 font-semibold text-ink">
+            <HardDrive className="h-5 w-5 text-brand-deep" aria-hidden="true" /> Your saved progress
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#5B4F45]">
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-body">
             XP, badges, quiz scores and your study plan live in this browser. To move them to another computer, download a backup file here and load it there.
           </p>
           <div className="mt-5 flex flex-wrap gap-2.5">
@@ -78,7 +91,7 @@ export default function MyProfile() {
             <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void restore(e.target.files?.[0])} />
             <button type="button" onClick={erase} className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50"><Trash2 className="h-4 w-4" aria-hidden="true" /> Erase everything</button>
           </div>
-          {message && <p role={message.tone === 'error' ? 'alert' : 'status'} className={`mt-4 text-sm ${message.tone === 'error' ? 'text-red-700' : 'text-[#136E37]'}`}>{message.text}</p>}
+          {message && <p role={message.tone === 'error' ? 'alert' : 'status'} className={`mt-4 text-sm ${message.tone === 'error' ? 'text-red-700' : 'text-brand-deep'}`}>{message.text}</p>}
         </section>
       </div>
     </section>

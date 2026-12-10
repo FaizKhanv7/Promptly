@@ -6,7 +6,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const manifest = JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', 'manifest.json'), 'utf8'));
+const load = (f) => JSON.parse(readFileSync(join(ROOT, 'src', 'arena', 'sprites', f), 'utf8'));
+const manifest = load('manifest.json');
+manifest.sprites = { ...manifest.sprites, ...load('manifest.extra.json').sprites, ...load('manifest.mobs.json').sprites, ...load('manifest.hero.json').sprites, ...load('manifest.arenas.json').sprites, ...load('manifest.book.json').sprites };
 const problems = [];
 
 function check(label, src, ratio) {

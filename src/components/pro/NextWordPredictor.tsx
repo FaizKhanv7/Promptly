@@ -35,7 +35,7 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
   return (
     <section className="not-prose rounded-xl border border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] overflow-hidden shadow-sm">
       <div className="border-b border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]/60 p-5">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--pro-accent)]">
           <Bot className="h-3.5 w-3.5" /> Interactive lab 02
         </div>
         <h3 className="mt-1 text-lg font-bold text-[var(--pro-text)]">Next-word predictor</h3>
@@ -60,12 +60,12 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
           <label className="space-y-2">
             <span className="flex items-center justify-between text-xs text-[var(--pro-text-muted)]"><span>Temperature</span><span className="font-mono text-[var(--pro-accent)]">{temperature.toFixed(1)}</span></span>
             <input type="range" min="0.2" max="2" step="0.1" value={temperature} onChange={(event) => setTemperature(Number(event.target.value))} className="w-full accent-[var(--pro-accent)]" />
-            <span className="block text-[11px] leading-relaxed text-[var(--pro-text-subtle)]">Low is focused and repetitive; high flattens the choices and can become chaotic.</span>
+            <span className="block text-xs leading-relaxed text-[var(--pro-text-subtle)]">Low is focused and repetitive; high flattens the choices and can become chaotic.</span>
           </label>
           <label className="space-y-2">
             <span className="flex items-center justify-between text-xs text-[var(--pro-text-muted)]"><span>Top-k</span><span className="font-mono text-[var(--pro-accent)]">{topK}</span></span>
             <input type="range" min="1" max="20" step="1" value={topK} onChange={(event) => setTopK(Number(event.target.value))} className="w-full accent-[var(--pro-accent)]" />
-            <span className="block text-[11px] leading-relaxed text-[var(--pro-text-subtle)]">Sampling only considers the k most likely continuations from this tiny model.</span>
+            <span className="block text-xs leading-relaxed text-[var(--pro-text-subtle)]">Sampling only considers the k most likely continuations from this tiny model.</span>
           </label>
         </div>
 
@@ -93,7 +93,7 @@ export default function NextWordPredictor({ onComplete }: NextWordPredictorProps
 
         {generated && (
           <div className="rounded-lg border border-[var(--pro-accent-muted)]/40 bg-[var(--pro-accent-bg)] p-4">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pro-accent)]">Sampled continuation</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--pro-accent)]">Sampled continuation</span>
             <p className="mt-2 font-mono text-sm leading-relaxed text-[var(--pro-text)]">{generated}</p>
           </div>
         )}

@@ -1,5 +1,7 @@
 import {
+  REPLY_LANGUAGES,
   validLearningResult,
+  type ReplyLanguage,
   type LearningRequest,
   type LearningResult,
 } from "./learningContract";
@@ -10,6 +12,9 @@ export async function learningTask(
   request: LearningRequest,
   signal?: AbortSignal,
 ): Promise<LearningResult> {
+  // Replies come back in the language the site is set to.
+  const lang = typeof document === "undefined" ? "en" : document.documentElement.lang;
+  if (!request.language && Object.hasOwn(REPLY_LANGUAGES, lang)) request = { ...request, language: lang as ReplyLanguage };
   const key = JSON.stringify(request);
   const isPip = request.task === 'help' || request.task === 'tutor';
   const saved = isPip ? undefined : cache.get(key);

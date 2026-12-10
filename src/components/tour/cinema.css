@@ -1102,6 +1102,16 @@
   font: 400 12px/1.6 var(--font-ui);
   color: #4f8f67;
 }
+/* Full screen: the tour is the whole screen, on black. */
+.cinema:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  background: #000;
+}
+.cinema::backdrop {
+  background: #000;
+}
+
 /* Before the tour starts, nothing but the question: no play bar or stops. */
 .cinema:not(.has-started) :is(.cinema-footer, .cinema-chapters) {
   display: none;

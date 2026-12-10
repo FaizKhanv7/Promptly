@@ -1,16 +1,15 @@
 import { useAccessibility } from "./context/AccessibilityContext";
 import { setPageLanguage } from "./lib/pageTranslator";
 import { isProPath } from "./lib/modeRoutes";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { lockedInfoPage } from "./lib/featureLocks";
 import { useLearner } from "./lib/useLearner";
 import Nav from "./components/Nav";
 import ScrollIndicator from "./components/ScrollIndicator";
 import ArenaTransition from "./components/ArenaTransition";
-import Tutorial from "./components/Tutorial";
-import JudgeGuide from "./components/JudgeGuide";
-import { startGuide } from "./lib/judgeGuide";
+import { startGuide, useJudgeGuide } from "./lib/judgeGuide";
+import { useSpawnAnimations } from "./lib/spawn";
 import XpCelebration from "./components/XpCelebration";
 const PipTour = lazy(() => import("./components/PipTour"));
 const Home = lazy(() => import("./pages/Home"));
@@ -22,7 +21,6 @@ const Explore = lazy(() => import("./pages/Explore"));
 const Companion = lazy(() => import("./pages/Companion"));
 const RedTeamArena = lazy(() => import("./components/RedTeamArena"));
 const NeuralConnections = lazy(() => import("./pages/NeuralConnections"));
-const NeuralPlayground = lazy(() => import("./pages/NeuralPlayground"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Reference = lazy(() => import("./pages/Reference"));
 const Glossary = lazy(() => import("./pages/Glossary"));
@@ -31,6 +29,7 @@ const HallucinationHunt = lazy(() => import("./pages/HallucinationHunt"));
 const EthicsCourtroom = lazy(() => import("./pages/EthicsCourtroom"));
 const BiasDetective = lazy(() => import("./pages/BiasDetective"));
 const TeacherView = lazy(() => import("./pages/TeacherView"));
+const JoinClass = lazy(() => import("./pages/JoinClass"));
 const DuelMode = lazy(() => import("./pages/DuelMode"));
 const ConceptMapBuilder = lazy(() => import("./pages/ConceptMapBuilder"));
 const DebugTheAI = lazy(() => import("./pages/DebugTheAI"));
@@ -53,6 +52,7 @@ const ProLayout = lazy(() => import("./pages/pro/ProLayout"));
 const ProHub = lazy(() => import("./pages/pro/ProHub"));
 const ProExplore = lazy(() => import("./pages/pro/ProExplore"));
 const ProLabTool = lazy(() => import("./pages/pro/ProLabTool"));
+const ProNeuralLab = lazy(() => import("./pages/pro/ProNeuralLab"));
 const ProModules = lazy(() => import("./pages/pro/ProModules"));
 const ProDashboard = lazy(() => import("./pages/pro/ProDashboard"));
 const ProTrackPage = lazy(() => import("./pages/pro/ProTrackPage"));
@@ -84,12 +84,15 @@ function PageTranslation() {
 }
 
 function App() {
-  const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
   const isCompanionSandbox = location.pathname.startsWith("/companion/sandbox");
   const isArena = location.pathname.startsWith("/arena");
   const isProRoute = isProPath(location.pathname);
-  const lockedTo = useLearner() ? null : lockedInfoPage(location.pathname);
+  // Cards, headings and pictures rise into place as they come on screen.
+  useSpawnAnimations(!useAccessibility().reduceMotion);
+  // Judges on the judge tour see every page, profile or not.
+  const judgeTour = useJudgeGuide().active;
+  const lockedTo = useLearner() || judgeTour ? null : lockedInfoPage(location.pathname);
   // The Arena and Pro mode have no global nav.
   const hideChrome =
     location.pathname === "/tour" ||
@@ -111,15 +114,15 @@ function App() {
           ? "bg-black text-[#D9FFE6]"
           : isProRoute
           ? "bg-[var(--pro-bg)] text-[var(--pro-text)]"
-          : "bg-transparent text-[#241C18]"
-      } selection:bg-[#DDFBE8] selection:text-[#241C18]`}
+          : "bg-transparent text-ink"
+      } selection:bg-[#DDFBE8] selection:text-ink`}
     >
       <ScrollIndicator />
       <ArenaTransition />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {!hideChrome && <Nav onOpenTutorial={() => setTutorialOpen(true)} />}
+      {!hideChrome && <Nav />}
 
       <main id="main-content">
         <Suspense
@@ -153,9 +156,11 @@ function App() {
             <Route path="/practice" element={<Navigate to="/modules" replace />} />
             <Route path="/settings" element={<AccessibilitySettings />} />
             <Route path="/accessibility-guide" element={<AccessibilityGuide />} />
-            <Route path="/teacher/preview" element={<TeacherView />} />
-            {["/teacher", "/classroom", "/portal"].map((path) => (
-              <Route key={path} path={path} element={<Navigate to="/teacher/preview" replace />} />
+            <Route path="/teacher" element={<TeacherView />} />
+            <Route path="/join" element={<JoinClass />} />
+            <Route path="/teacher/preview" element={<Navigate to="/teacher?class=sample" replace />} />
+            {["/classroom", "/portal"].map((path) => (
+              <Route key={path} path={path} element={<Navigate to="/teacher" replace />} />
             ))}
             <Route path="/student" element={<Navigate to="/dashboard" replace />} />
             <Route path="/companion" element={<Navigate to="/pro/lab" replace />} />
@@ -173,6 +178,7 @@ function App() {
               <Route path="dashboard" element={<ProDashboard />} />
               <Route path="lab" element={<Companion />} />
               <Route path="lab/tools/:toolId" element={<ProLabTool />} />
+              <Route path="lab/neural-network" element={<ProNeuralLab />} />
               <Route path="lab/connections" element={<NeuralConnections />} />
               <Route path="track/:trackId" element={<ProTrackPage />} />
               <Route path="track/:trackId/:lessonId" element={<ProLessonPage />} />
@@ -206,7 +212,7 @@ function App() {
             <Route path="/challenges/ethics-story" element={<EthicsStory />} />
             <Route path="/challenges/adaptive" element={<AdaptiveQuiz />} />
             <Route path="/tools" element={<ToolCompare />} />
-            <Route path="/playground" element={<NeuralPlayground />} />
+            <Route path="/playground" element={<Navigate to="/pro/lab/neural-network" replace />} />
             <Route path="/labs/cnn" element={<CnnExplainer />} />
             <Route path="/labs/teach" element={<TeachMachine />} />
             <Route path="/labs/agent-factory" element={<AgentFactory />} />
@@ -215,7 +221,7 @@ function App() {
             <Route
               path="/tour"
               element={
-                <Suspense fallback={<div className="min-h-screen bg-[#FFFFFF]" />}>
+                <Suspense fallback={<div className="min-h-screen bg-surface" />}>
                   <AiTour />
                 </Suspense>
               }
@@ -226,15 +232,12 @@ function App() {
         </Suspense>
       </main>
 
-      {!hideChrome && (
-        <>
-          <Tutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
-          <Suspense fallback={null}>
-            <PipTour canTour={location.pathname === '/'} />
-          </Suspense>
-        </>
+      {/* Pip's corner also carries the judge tour, so it stays on Pro and Arena pages without the rest of the chrome. */}
+      {location.pathname !== "/tour" && (
+        <Suspense fallback={null}>
+          <PipTour chrome={!hideChrome} />
+        </Suspense>
       )}
-      {location.pathname !== "/tour" && <JudgeGuide />}
       <PageTranslation />
       <XpCelebration />
     </div>

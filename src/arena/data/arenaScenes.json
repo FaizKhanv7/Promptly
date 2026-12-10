@@ -1,0 +1,222 @@
+{
+ "waystation_deck": {
+  "clouds": true,
+  "anim": true,
+  "seconds": 150,
+  "particles": [
+   {
+    "kind": "leaf",
+    "count": 10,
+    "colors": [
+     "#7FCB63",
+     "#B6E88A",
+     "#F6D98A"
+    ]
+   },
+   {
+    "kind": "mote",
+    "count": 18,
+    "colors": [
+     "#FFFFFF",
+     "#FFF3B0"
+    ]
+   }
+  ]
+ },
+ "shardwood": {
+  "clouds": false,
+  "anim": true,
+  "seconds": 150,
+  "particles": [
+   {
+    "kind": "shootingstar",
+    "count": 1,
+    "colors": [
+     "#FFFFFF"
+    ]
+   },
+   {
+    "kind": "firefly",
+    "count": 24,
+    "colors": [
+     "#E7CCFF",
+     "#C9A8FF",
+     "#FFFFFF"
+    ]
+   },
+   {
+    "kind": "petal",
+    "count": 8,
+    "colors": [
+     "#F6B8E8",
+     "#E78AD0"
+    ]
+   }
+  ]
+ },
+ "lumen_flats": {
+  "clouds": true,
+  "anim": true,
+  "seconds": 130,
+  "particles": [
+   {
+    "kind": "leaf",
+    "count": 16,
+    "colors": [
+     "#E58A2A",
+     "#FFC24A",
+     "#C0392B",
+     "#8E9A3C"
+    ]
+   },
+   {
+    "kind": "mote",
+    "count": 12,
+    "colors": [
+     "#FFE8A8",
+     "#FFFFFF"
+    ]
+   }
+  ]
+ },
+ "ember_reach": {
+  "clouds": false,
+  "anim": true,
+  "seconds": 150,
+  "particles": [
+   {
+    "kind": "ember",
+    "count": 34,
+    "colors": [
+     "#FFB04A",
+     "#FF7A2B",
+     "#FFE9A8",
+     "#E2551E"
+    ]
+   },
+   {
+    "kind": "ash",
+    "count": 14,
+    "colors": [
+     "#8A7A82",
+     "#5A4A52"
+    ]
+   }
+  ]
+ },
+ "the_breach": {
+  "clouds": false,
+  "anim": true,
+  "seconds": 150,
+  "particles": [
+   {
+    "kind": "shootingstar",
+    "count": 1,
+    "colors": [
+     "#FFFFFF"
+    ]
+   },
+   {
+    "kind": "spark",
+    "count": 26,
+    "colors": [
+     "#B060FF",
+     "#5AC8FF",
+     "#FFFFFF"
+    ]
+   },
+   {
+    "kind": "mote",
+    "count": 16,
+    "colors": [
+     "#E0C8FF",
+     "#9ADCFF"
+    ]
+   },
+   {
+    "kind": "lightning",
+    "count": 1,
+    "colors": [
+     "#E0C8FF"
+    ]
+   }
+  ]
+ },
+ "frostspire": {
+  "clouds": true,
+  "anim": false,
+  "seconds": 120,
+  "particles": [
+   {
+    "kind": "snow",
+    "count": 70,
+    "colors": [
+     "#FFFFFF",
+     "#DCEBFF"
+    ]
+   },
+   {
+    "kind": "mote",
+    "count": 8,
+    "colors": [
+     "#FFFFFF"
+    ]
+   }
+  ]
+ },
+ "the_undercity": {
+  "clouds": false,
+  "anim": true,
+  "seconds": 150,
+  "particles": [
+   {
+    "kind": "steam",
+    "count": 10,
+    "colors": [
+     "#C8D0E0",
+     "#9AA6BC"
+    ]
+   },
+   {
+    "kind": "spark",
+    "count": 16,
+    "colors": [
+     "#FFB04A",
+     "#FF8A2A",
+     "#FFE9A8"
+    ]
+   }
+  ]
+ },
+ "the_sanctum": {
+  "clouds": false,
+  "anim": true,
+  "seconds": 150,
+  "particles": [
+   {
+    "kind": "shootingstar",
+    "count": 1,
+    "colors": [
+     "#FFFFFF"
+    ]
+   },
+   {
+    "kind": "mote",
+    "count": 26,
+    "colors": [
+     "#F0E0FF",
+     "#C8A0FF",
+     "#FFFFFF"
+    ]
+   },
+   {
+    "kind": "petal",
+    "count": 10,
+    "colors": [
+     "#F6B8E8",
+     "#FFD0F0"
+    ]
+   }
+  ]
+ }
+}

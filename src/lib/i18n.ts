@@ -67,7 +67,7 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
   'nav.challenges': { en: 'Challenges', es: 'Desafíos', zh: '挑战', hi: 'चुनौतियाँ' },
   'nav.leaderboard': { en: 'Leaderboard', es: 'Clasificación', zh: '排行榜', hi: 'लीडरबोर्ड' },
   'nav.reference': { en: 'Reference', es: 'Referencia', zh: '参考资料', hi: 'संदर्भ' },
-  'nav.arena': { en: 'Arena', es: 'Arena', zh: '竞技场', hi: 'अरेना' },
+  'nav.arena': { en: 'Driftfall', es: 'Driftfall', zh: 'Driftfall', hi: 'Driftfall' },
   'nav.lab': { en: 'Lab', es: 'Laboratorio', zh: '实验室', hi: 'लैब' },
   'nav.dashboard': { en: 'My dashboard', es: 'Mi panel', zh: '我的仪表板', hi: 'मेरा डैशबोर्ड' },
 
@@ -138,6 +138,11 @@ const DICT: Record<TranslationKey, Record<Language, string>> = {
 /** Every hand-written string in `language`, so page translation can leave them alone. */
 export function dictionaryText(language: Language): Set<string> {
   return new Set(Object.values(DICT).map((entry) => (entry[language] ?? entry.en).trim()));
+}
+
+/** English and hand-written pairs, so the catalogs in public/i18n use these wherever the same words appear. */
+export function dictionaryPairs(language: Language): [string, string][] {
+  return Object.values(DICT).map((entry) => [entry.en, entry[language] ?? entry.en]);
 }
 
 export function translate(key: TranslationKey, language: Language): string {

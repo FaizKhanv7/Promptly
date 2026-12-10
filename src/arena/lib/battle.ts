@@ -3,18 +3,26 @@
 // Question selection (which is random) happens outside, in ./pick.ts, and
 // arrives here as part of the `ask` action.
 //
-// Turn flow: pick an action (spell / recharge / align) -> answer one
-// question -> feedback (with explanation) -> back to the menu.
-//   * Right answer: spell lands, streak and pet meter grow.
-//   * Wrong answer: the spell fizzles and the enemy hits back.
-// Enemies only strike after a wrong answer. Knowing the material is the
-// defense, and the pet meter / shield / heal are the safety net.
+// Turn flow: your turn, then the enemy's, every time: pick an action (spell /
+// recharge) -> answer one question -> your attack resolves -> the enemy answers
+// back (unless your attack just ended the fight) -> feedback -> back to the menu.
+//   * Right answer: your spell lands, the streak and pet meter grow, and you
+//     brace for the reply, so the enemy's hit lands lighter.
+//   * Wrong answer: your spell fizzles and you take the enemy's full hit.
+// A drifter that reaches 0 health runs away (and, if it guarded a pet, the pet
+// is rescued on the spot). Pulse is free and every turn restores a charge, so
+// there is always a spell to cast.
+//
+// Every turn the enemy also shows its next move (moveFor), so the player can
+// answer it: a Heavy wind-up punishes a miss but can be staggered, a Guard
+// is broken only by Nova and is a safe moment to recharge, and a Drain is the
+// time to pick an easier question.
 
-import { MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../data/enemies.ts';
-import type { ArenaQuestion, Difficulty, Enemy, PetRole, SpellId, TopicId } from '../types';
+import { ELITE, MAX_TOKENS, RECHARGE_AMOUNT, REGEN_PER_TURN, START_TOKENS, SPELLS } from '../data/enemies.ts';
+import type { ArenaQuestion, Difficulty, Enemy, EnemyMove, PetRole, SpellId, TopicId } from '../types';
 
 type BattlePhase = 'menu' | 'question' | 'feedback' | 'won' | 'lost';
-export type Intent = { kind: 'spell'; spell: SpellId } | { kind: 'recharge' } | { kind: 'align' };
+export type Intent = { kind: 'spell'; spell: SpellId } | { kind: 'recharge' };
 export type Served = { q: ArenaQuestion; order: number[]; correctDisplay: number };
 
 export type BattleConfig = {
@@ -22,8 +30,10 @@ export type BattleConfig = {
   petRole: PetRole | null;
   petTopic: TopicId | null;
   trainerLevel: number;
-  /** Regular enemy whose pet the player doesn't own yet: it can't be knocked out, only aligned. */
-  rescueLocked: boolean;
+  /** A regular drifter guarding a pet the player doesn't own yet: when it runs away, the pet is rescued. */
+  guardsPet: boolean;
+  /** An Elite rematch: more health, harder hits and harder questions. */
+  elite?: boolean;
 };
 
 export type HistoryEntry = {
@@ -49,8 +59,20 @@ export type TurnResult = {
   tokenGain: number;
   bonuses: string[];
   assist: string | null;
-  alignStep: number | null;
+  /** The drifter ran away this turn, taking the pet it guarded into the party. */
   rescued: boolean;
+  /** The enemy took its turn after yours (false when your attack ended the fight). */
+  enemyActed: boolean;
+  /** You answered right, so the enemy's hit was softened. */
+  braced: boolean;
+  /** The move the enemy made this turn. */
+  move: EnemyMove;
+  /** A right answer into a Guard with Pulse or Arc: half damage. */
+  guarded: boolean;
+  /** Nova broke a Guard. */
+  guardBroken: boolean;
+  /** Health a Drain took back. */
+  enemyHeal: number;
 };
 
 export type BattleState = {
@@ -71,7 +93,6 @@ export type BattleState = {
   intent: Intent | null;
   eliminated: number[];
   selected: number | null;
-  alignProgress: number;
   rescued: boolean;
   turn: TurnResult | null;
   turnCount: number;
@@ -85,10 +106,18 @@ type BattleAction =
   | { type: 'hint' }
   | { type: 'next' };
 
-export const ALIGN_STEPS = 2;
 export const METER_MAX = 3;
 
 const playerMaxHpFor = (trainerLevel: number) => 80 + (trainerLevel - 1) * 10;
+const enemyHpFor = (cfg: BattleConfig) => Math.round(cfg.enemy.hp * (cfg.elite ? ELITE.hp : 1));
+
+/** The move the enemy makes this turn: bosses cycle their pattern, regulars alternate a strike with their signature. */
+export function moveFor(state: Pick<BattleState, 'cfg' | 'turnCount'>): EnemyMove {
+  const { enemy } = state.cfg;
+  if (enemy.pattern?.length) return enemy.pattern[state.turnCount % enemy.pattern.length];
+  if (enemy.signature) return state.turnCount % 2 === 1 ? enemy.signature : 'strike';
+  return 'strike';
+}
 
 export function initBattle(cfg: BattleConfig): BattleState {
   const max = playerMaxHpFor(cfg.trainerLevel);
@@ -98,9 +127,9 @@ export function initBattle(cfg: BattleConfig): BattleState {
     outcome: 'continue',
     playerMaxHp: max,
     playerHp: max,
-    enemyMaxHp: cfg.enemy.hp,
-    enemyHp: cfg.enemy.hp,
-    tokens: 5,
+    enemyMaxHp: enemyHpFor(cfg),
+    enemyHp: enemyHpFor(cfg),
+    tokens: START_TOKENS,
     streak: 0,
     meter: 0,
     shield: false,
@@ -110,7 +139,6 @@ export function initBattle(cfg: BattleConfig): BattleState {
     intent: null,
     eliminated: [],
     selected: null,
-    alignProgress: 0,
     rescued: false,
     turn: null,
     turnCount: 0,
@@ -126,25 +154,24 @@ export function phaseOf(state: Pick<BattleState, 'enemyHp' | 'enemyMaxHp' | 'cfg
   return ratio <= 0.3 ? 3 : ratio <= 0.5 ? 2 : 1;
 }
 
+/** How hard the enemy hits, as a share of its attack stat. Bosses get more turns, so each hit is a little lighter. */
+const HIT_REGULAR = 0.9;
+const HIT_BOSS = 0.8;
+const HEAVY_MULT = 1.7;
+/** Answering right braces you for the reply. */
+const BRACE = 0.7;
 const PHASE_ATTACK: Record<1 | 2 | 3, number> = { 1: 1, 2: 1.25, 3: 1.5 };
 const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'medium', 'hard'];
 
-/** Bosses ask one tier harder once they pass half health. */
+/** Bosses ask one tier harder once they pass half health, and Elites always do. */
 export function difficultyFor(intent: Intent, state: BattleState): Difficulty {
   const base: Difficulty =
     intent.kind === 'spell'
       ? (SPELLS.find((s) => s.id === intent.spell)?.difficulty ?? 'easy')
-      : intent.kind === 'recharge'
-        ? 'easy'
-        : 'medium';
-  if (state.cfg.enemy.kind === 'boss' && phaseOf(state) >= 2 && intent.kind === 'spell') {
-    return DIFFICULTY_ORDER[Math.min(DIFFICULTY_ORDER.indexOf(base) + 1, 2)];
-  }
-  return base;
-}
-
-export function canAlign(state: BattleState): boolean {
-  return state.cfg.rescueLocked && !state.rescued && state.enemyHp <= Math.ceil(state.enemyMaxHp * 0.3);
+      : 'easy';
+  if (intent.kind !== 'spell') return base;
+  const harder = (state.cfg.elite ? 1 : 0) + (state.cfg.enemy.kind === 'boss' && phaseOf(state) >= 2 ? 1 : 0);
+  return DIFFICULTY_ORDER[Math.min(DIFFICULTY_ORDER.indexOf(base) + harder, 2)];
 }
 
 export function canCast(state: BattleState, spell: SpellId): boolean {
@@ -163,7 +190,6 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
         if (!def || tokens < def.cost) return state;
         tokens -= def.cost;
       }
-      if (intent.kind === 'align' && !canAlign(state)) return state;
       return {
         ...state,
         phase: 'question',
@@ -208,8 +234,13 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
         tokenGain: 0,
         bonuses: [],
         assist: null,
-        alignStep: null,
         rescued: false,
+        enemyActed: false,
+        braced: false,
+        move: moveFor(state),
+        guarded: false,
+        guardBroken: false,
+        enemyHeal: 0,
       };
       const entry: HistoryEntry = {
         qid: q.id,
@@ -222,7 +253,7 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
         sourceId: q.sourceId,
       };
 
-      let { enemyHp, playerHp, tokens, streak, meter, shield, hintAvailable, alignProgress } = state;
+      let { enemyHp, playerHp, tokens, streak, meter, shield, hintAvailable } = state;
       let rescued = state.rescued;
       let outcome: BattleState['outcome'] = 'continue';
       const phase = phaseOf(state);
@@ -247,19 +278,25 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
             mult *= 1.5;
             turn.bonuses.push('Streak ×1.5');
           }
+          // Answering the enemy's move.
+          if (turn.move === 'heavy') {
+            mult *= 1.5;
+            turn.bonuses.push('Stagger ×1.5');
+          } else if (turn.move === 'guard') {
+            if (intent.spell === 'nova') {
+              mult *= 1.3;
+              turn.guardBroken = true;
+              turn.bonuses.push('Guard break ×1.3');
+            } else {
+              mult *= 0.5;
+              turn.guarded = true;
+            }
+          }
           turn.playerDamage = Math.round(def.damage * mult);
-        } else if (intent.kind === 'recharge') {
+        } else {
           const gained = Math.min(MAX_TOKENS, tokens + RECHARGE_AMOUNT) - tokens;
           tokens += gained;
           turn.tokenGain = gained;
-        } else {
-          alignProgress += 1;
-          turn.alignStep = alignProgress;
-          if (alignProgress >= ALIGN_STEPS) {
-            rescued = true;
-            turn.rescued = true;
-            outcome = 'won';
-          }
         }
 
         // Pet assist fires when the meter fills.
@@ -284,17 +321,31 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
 
         if (turn.playerDamage > 0) {
           enemyHp -= turn.playerDamage;
-          if (cfg.rescueLocked && !rescued) enemyHp = Math.max(1, enemyHp);
           if (enemyHp <= 0) {
             enemyHp = 0;
             outcome = 'won';
+            if (cfg.guardsPet) {
+              rescued = true;
+              turn.rescued = true;
+            }
           }
         }
       } else {
-        streak = 0;
-        alignProgress = 0;
-        let dmg = Math.round(cfg.enemy.attack * 1.5 * PHASE_ATTACK[phase]);
-        if (cfg.petRole === 'tank') dmg = Math.round(dmg * 0.75);
+        streak = 0; // the spell fizzles
+      }
+
+      // The enemy's half of the turn: it always answers back, unless your attack just ended the fight.
+      if (outcome === 'continue') {
+        const moveMult = turn.move === 'heavy' ? HEAVY_MULT : turn.move === 'guard' ? 0.6 : 1;
+        const coef = cfg.enemy.kind === 'regular' ? HIT_REGULAR : HIT_BOSS;
+        let dmg = cfg.enemy.attack * (cfg.elite ? ELITE.attack : 1) * coef * PHASE_ATTACK[phase] * moveMult;
+        if (correct) {
+          dmg *= BRACE; // you saw it coming
+          turn.braced = true;
+        }
+        if (cfg.petRole === 'tank') dmg *= 0.75;
+        dmg = Math.max(1, Math.round(dmg));
+        turn.enemyActed = true;
         if (shield) {
           shield = false;
           turn.blocked = true;
@@ -302,12 +353,19 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
           playerHp = Math.max(0, playerHp - dmg);
           turn.enemyDamage = dmg;
         }
-        if (cfg.enemy.id === 'token-thief' && tokens > 0) {
+        if ((cfg.enemy.id === 'token-thief' || turn.move === 'drain') && tokens > 0) {
           tokens -= 1;
           turn.tokenLoss = 1;
         }
+        if (turn.move === 'drain' && !correct) {
+          const heal = Math.min(Math.round(state.enemyMaxHp * 0.08), state.enemyMaxHp - enemyHp);
+          enemyHp += heal;
+          turn.enemyHeal = heal;
+        }
         if (playerHp <= 0) outcome = 'lost';
       }
+      // Every turn restores a charge, so Arc and Nova come back round on their own.
+      if (outcome === 'continue' && tokens < MAX_TOKENS) tokens = Math.min(MAX_TOKENS, tokens + REGEN_PER_TURN);
 
       return {
         ...state,
@@ -321,7 +379,6 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
         meter,
         shield,
         hintAvailable,
-        alignProgress,
         rescued,
         turn,
         turnCount: state.turnCount + 1,

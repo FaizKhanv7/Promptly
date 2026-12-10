@@ -3,7 +3,8 @@ import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import { ArrowLeft, Coins, KeyRound, Maximize2, Minimize2, Music, Volume2, VolumeX } from 'lucide-react';
 import { ArenaProvider, useArena } from '../../arena/ArenaContext';
 import { isFullscreen, toggleFullscreen } from '../../arena/lib/fullscreen';
-import { setMusicMood, startMusic, stopMusic } from '../../arena/lib/music';
+import { setMusicMood, startMusic, stopMusic, type MusicMood } from '../../arena/lib/music';
+import { ENEMY_BY_ID } from '../../arena/data/enemies';
 
 const TABS = [
   { to: '/arena', label: 'World', end: true },
@@ -13,22 +14,26 @@ const TABS = [
   { to: '/arena/stats', label: 'Stats', end: false },
 ];
 
-const iconBtn = 'px-btn flex h-9 w-9 items-center justify-center text-[#241C18]';
+const iconBtn = 'px-btn flex h-9 w-9 items-center justify-center text-ink';
 
 function Frame() {
   const { save, trainer, toggleSound, toggleMusic } = useArena();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const inBattle = pathname.startsWith('/arena/battle');
   const isMap = pathname === '/arena' || pathname === '/arena/';
   const [fs, setFs] = useState(isFullscreen());
 
-  // Soundtrack: follows the Music toggle, calmer on the map and livelier in battle.
+  // Soundtrack: follows the Music toggle, calmer on the map, livelier in battle,
+  // and with drums against a boss, a mini-boss or an Elite.
+  const foe = inBattle ? ENEMY_BY_ID[pathname.split('/')[3] ?? ''] : undefined;
+  const elite = new URLSearchParams(search).get('elite') === '1';
+  const mood: MusicMood = !inBattle ? 'explore' : foe && (foe.kind !== 'regular' || elite) ? 'boss' : 'battle';
   useEffect(() => {
     if (save.music) {
-      startMusic(inBattle ? 'battle' : 'explore');
-      setMusicMood(inBattle ? 'battle' : 'explore');
+      startMusic(mood);
+      setMusicMood(mood);
     } else stopMusic();
-  }, [save.music, inBattle]);
+  }, [save.music, mood]);
   useEffect(() => () => stopMusic(), []);
 
   // A full-screen game shouldn't scroll the page behind it.
@@ -44,19 +49,20 @@ function Frame() {
   }, []);
 
   return (
-    <div data-arena-shell className="arena-pixel fixed inset-0 z-40 flex flex-col bg-[#FFFFFF] text-[#241C18]">
+    <div data-arena-shell className="arena-pixel fixed inset-0 z-40 flex flex-col bg-surface text-ink">
       {!inBattle && (
         <header className="px-header relative z-[70] flex shrink-0 items-center gap-3 px-3 py-2 sm:px-6">
           <Link
             to="/"
-            className="px-btn inline-flex h-9 items-center gap-1.5 px-3 text-sm text-[#241C18]"
+            aria-label="Exit the arena"
+            className="px-btn inline-flex h-9 items-center gap-1.5 px-3 text-sm text-ink"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Exit</span>
           </Link>
           <div className="hidden items-center gap-2.5 md:flex">
             <img src="/pixelpip-sprite.png" alt="" className="h-9 w-9 object-contain [image-rendering:pixelated]" />
-            <span className="px-title text-lg text-[#241C18]">DRIFTFALL</span>
+            <span className="px-title text-lg text-ink">DRIFTFALL</span>
           </div>
 
           {/* Every tab shows the same partner picker until one is chosen, so
@@ -81,15 +87,15 @@ function Frame() {
           )}
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <span className="px-chip hidden bg-[#DDFBE8] px-2.5 py-1 text-sm text-[#136E37] sm:inline" aria-label={`Explorer level ${trainer.level}`}>
+            <span className="px-chip hidden bg-[#DDFBE8] px-2.5 py-1 text-sm text-brand-deep sm:inline" aria-label={`Explorer level ${trainer.level}`}>
               Lv {trainer.level}
             </span>
-            <span className="px-chip hidden items-center gap-1 bg-[#FFFFFF] px-2.5 py-1 text-sm text-[#241C18] md:inline-flex" aria-label={`${save.keys.length} Power Cores`}>
+            <span className="px-chip hidden items-center gap-1 bg-surface px-2.5 py-1 text-sm text-ink md:inline-flex" aria-label={`${save.keys.length} Power Cores`}>
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               {save.keys.length}/4
             </span>
-            <span className="px-chip inline-flex items-center gap-1 bg-[#F2EE9C] px-2.5 py-1 text-sm text-[#241C18]" aria-label={`${save.credits} credits`}>
-              <Coins className="h-4 w-4 text-[#136E37]" aria-hidden="true" />
+            <span className="px-chip inline-flex items-center gap-1 bg-[#F2EE9C] px-2.5 py-1 text-sm text-ink" aria-label={`${save.credits} credits`}>
+              <Coins className="h-4 w-4 text-brand-deep" aria-hidden="true" />
               {save.credits}
             </span>
             <button type="button" onClick={toggleSound} aria-pressed={save.sound} aria-label={save.sound ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on'} className={iconBtn}>
@@ -109,7 +115,7 @@ function Frame() {
         {isMap || inBattle ? (
           <Outlet />
         ) : (
-          <div className="h-full overflow-y-auto bg-[#FFFFFF] px-4 pb-16 pt-6 sm:px-8">
+          <div className="h-full overflow-y-auto bg-surface px-4 pb-16 pt-6 sm:px-8">
             <div className="mx-auto max-w-5xl">
               <Outlet />
             </div>

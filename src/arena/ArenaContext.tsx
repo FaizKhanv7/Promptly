@@ -4,9 +4,9 @@
 import { recordLearning } from '../lib/learningEvents';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PUZZLES, type PuzzleId } from './lib/puzzles';
-import { ENEMY_BY_ID } from './data/enemies';
+import { ELITE, ENEMY_BY_ID } from './data/enemies';
 import { QUESTS } from './data/quests';
-import { DEFAULT_EQUIPPED, DEFAULT_OWNED, ITEM_BY_ID } from './data/shop';
+import { DEFAULT_EQUIPPED, DEFAULT_OWNED, ELITE_CROWN_ID, ITEM_BY_ID } from './data/shop';
 import { SPECIES_BY_ID, addPetXp, petDisplayName, trainerLevel } from './data/pets';
 import type { ArenaSave, Equipped, OwnedPet, ShopItem, TopicId, TopicStat } from './types';
 import type { HistoryEntry } from './lib/battle';
@@ -39,6 +39,7 @@ const EMPTY_SAVE: ArenaSave = {
   dailyStreak: 0,
   missions: {},
   music: false,
+  elitesCleared: [],
 };
 
 function load(): ArenaSave {
@@ -53,6 +54,7 @@ function load(): ArenaSave {
       owned: Array.from(new Set([...DEFAULT_OWNED, ...(Array.isArray(p.owned) ? p.owned : [])])),
       equipped: { ...DEFAULT_EQUIPPED, ...(p.equipped ?? {}) },
       pets: Array.isArray(p.pets) ? p.pets.filter((x: OwnedPet) => SPECIES_BY_ID[x?.speciesId]) : [],
+      elitesCleared: Array.isArray(p.elitesCleared) ? p.elitesCleared.filter((id: unknown) => typeof id === 'string' && ENEMY_BY_ID[id]) : [],
     };
   } catch {
     return EMPTY_SAVE;
@@ -73,9 +75,12 @@ export type BattleReward = {
   dropItem: ShopItem | null;
   keyEarned: boolean;
   trainerLevelUp: number | null;
+  /** An Elite win, and how many different Elites are beaten now. */
+  elite: boolean;
+  eliteCount: number;
 };
 
-type FinishArgs = { enemyId: string; won: boolean; rescued: boolean; history: HistoryEntry[]; askedIds: string[] };
+type FinishArgs = { enemyId: string; won: boolean; rescued: boolean; history: HistoryEntry[]; askedIds: string[]; elite?: boolean };
 
 type ArenaContextValue = {
   save: ArenaSave;
@@ -156,21 +161,24 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
   const toggleSound = useCallback(() => setSave((s) => ({ ...s, sound: !s.sound })), []);
 
   const finishBattle = useCallback(
-    ({ enemyId, won, rescued, history, askedIds }: FinishArgs): BattleReward => {
+    ({ enemyId, won, rescued, history, askedIds, elite = false }: FinishArgs): BattleReward => {
       history.forEach(h => recordLearning({ source: 'arena', concept: h.topic, activity: h.qid, correct: h.correct }));
       const enemy = ENEMY_BY_ID[enemyId];
-      const firstClear = won && !save.cleared.includes(enemyId);
-      const scale = firstClear ? 1 : 0.5;
+      const firstClear = won && !elite && !save.cleared.includes(enemyId);
+      // Elites always pay in full and then some; ordinary replays pay half.
+      const scale = elite ? ELITE.credits : firstClear ? 1 : 0.5;
       const credits = won ? Math.round(enemy.credits * scale) : 5;
-      const chest = won ? 5 + Math.floor(Math.random() * 16) : 0;
-      const xp = won ? Math.round(enemy.xp * scale) : Math.round(enemy.xp * 0.25);
+      const chest = won ? (elite ? 15 : 5) + Math.floor(Math.random() * 16) : 0;
+      const xp = won ? Math.round(enemy.xp * (elite ? ELITE.xp : scale)) : Math.round(enemy.xp * 0.25);
+      const elites = elite && won && !save.elitesCleared.includes(enemyId) ? [...save.elitesCleared, enemyId] : save.elitesCleared;
+      const crown = elite && won && elites.length >= ELITE.crownAt && !save.owned.includes(ELITE_CROWN_ID) ? ITEM_BY_ID[ELITE_CROWN_ID] : null;
       const petXp = Math.max(4, Math.round(xp * 0.8));
 
       let newPet: OwnedPet | null = null;
       if (won && rescued && enemy.rescueSpeciesId && !save.pets.some((p) => p.speciesId === enemy.rescueSpeciesId)) {
         newPet = { uid: uid(), speciesId: enemy.rescueSpeciesId, level: 1, xp: 0, shiny: Math.random() < 0.05 };
       }
-      const dropItem = firstClear && enemy.dropItemId && !save.owned.includes(enemy.dropItemId) ? ITEM_BY_ID[enemy.dropItemId] : null;
+      const dropItem = crown ?? (firstClear && enemy.dropItemId && !save.owned.includes(enemy.dropItemId) ? ITEM_BY_ID[enemy.dropItemId] : null);
       const keyEarned = firstClear && enemy.kind === 'boss' && !save.keys.includes(enemy.zone);
 
       // Worked out up front (not inside the state updater) so the values can
@@ -204,6 +212,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
           recentQuestionIds: [...s.recentQuestionIds, ...askedIds].slice(-24),
           battlesWon: s.battlesWon + (won ? 1 : 0),
           battlesPlayed: s.battlesPlayed + 1,
+          elitesCleared: elites,
         };
       });
 
@@ -221,9 +230,11 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
         dropItem,
         keyEarned,
         trainerLevelUp: trainerAfter > trainerBefore ? trainerAfter : null,
+        elite: elite && won,
+        eliteCount: elites.length,
       };
     },
-    [save.cleared, save.owned, save.pets, save.keys, save.xp, save.activePetUid],
+    [save.cleared, save.owned, save.pets, save.keys, save.xp, save.activePetUid, save.elitesCleared],
   );
 
   const claimQuests = useCallback(

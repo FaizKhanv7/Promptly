@@ -51,7 +51,7 @@ export default function AgentTrace() {
             <li key={`${error}-${i}`} className={`qb-msg flex items-start gap-3 rounded-xl border px-3 py-2.5 ${s.kind === 'answer' ? 'border-[var(--pro-accent)] bg-[var(--pro-accent-bg)]' : isError ? 'border-red-500/50 bg-red-500/10' : 'border-[var(--pro-border)] bg-[var(--pro-bg-tertiary)]'}`}>
               <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${isError ? 'text-red-400' : 'text-[var(--pro-accent)]'}`} aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">Step {i + 1} · {LABELS[s.kind]}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pro-text-subtle)]">Step {i + 1} · {LABELS[s.kind]}</p>
                 <p className={`mt-0.5 text-sm leading-relaxed ${s.kind === 'call' || s.kind === 'observe' ? 'break-words font-mono text-xs' : ''}`}>{s.text}</p>
               </div>
             </li>

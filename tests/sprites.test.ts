@@ -6,7 +6,9 @@ import { TILE, snapScale, worldTileSize } from '../src/arena/sprites/scale.ts';
 import { ENEMIES } from '../src/arena/data/enemies.ts';
 import { SHOP_ITEMS } from '../src/arena/data/shop.ts';
 
-const manifest = JSON.parse(readFileSync(new URL('../src/arena/sprites/manifest.json', import.meta.url), 'utf8'));
+const load = (f: string) => JSON.parse(readFileSync(new URL(`../src/arena/sprites/${f}`, import.meta.url), 'utf8'));
+const manifest = load('manifest.json');
+manifest.sprites = { ...manifest.sprites, ...load('manifest.extra.json').sprites, ...load('manifest.mobs.json').sprites, ...load('manifest.hero.json').sprites, ...load('manifest.arenas.json').sprites, ...load('manifest.book.json').sprites };
 
 test('snapScale gives the nearest whole scale and never below 1', () => {
   assert.equal(snapScale(150, 64), 2);
@@ -36,8 +38,33 @@ test('every enemy has its own artwork', () => {
   assert.equal(new Set(files).size, ENEMIES.length);
 });
 
-test('every enemy has idle, attack and hurt animations', () => {
-  for (const e of ENEMIES) assert.deepEqual(Object.keys(manifest.sprites[`enemy-${e.id}-battle`].anims), ['idle', 'attack', 'hurt']);
+test('every enemy has idle, attack and hurt states, in battle and in the world', () => {
+  for (const e of ENEMIES) {
+    for (const view of ['battle', 'world']) assert.deepEqual(Object.keys(manifest.sprites[`enemy-${e.id}-${view}`].anims), ['idle', 'attack', 'hurt'], `${e.id} ${view}`);
+  }
+});
+
+test('mobs are single images (the motion is code), at the sizes the battle and map expect', () => {
+  for (const e of ENEMIES) {
+    const big = e.kind !== 'regular';
+    const b = manifest.sprites[`enemy-${e.id}-battle`];
+    const w = manifest.sprites[`enemy-${e.id}-world`];
+    assert.deepEqual([b.frameW, b.frameH, b.sheetW, b.sheetH], big ? [144, 144, 144, 144] : [128, 128, 128, 128], `${e.id} battle frame`);
+    assert.deepEqual([w.frameW, w.frameH, w.sheetW, w.sheetH], big ? [40, 40, 40, 40] : [24, 24, 24, 24], `${e.id} world frame`);
+  }
+});
+
+test('the mobs without art are not in the game', () => {
+  const ids = new Set(ENEMIES.map((e) => e.id));
+  for (const gone of ['buzzword-blob', 'jargon-jelly', 'cinder-imp', 'dock-raccoon', 'coolant-axolotl']) assert.ok(!ids.has(gone), `${gone} should be gone`);
+});
+
+test('every spawn is a real enemy, and every enemy spawns once', async () => {
+  const { ENTITIES } = await import('../src/arena/world/map.ts');
+  const spawned = ENTITIES.filter((e) => e.type === 'enemy').map((e) => e.id);
+  assert.equal(new Set(spawned).size, spawned.length, 'an enemy spawns twice');
+  for (const id of spawned) assert.ok(ENEMIES.some((e) => e.id === id), `${id} spawns but is not an enemy`);
+  for (const e of ENEMIES) assert.ok(spawned.includes(e.id), `${e.id} never spawns`);
 });
 
 test('every shop item has a layer in the world and in battle', () => {
@@ -57,7 +84,44 @@ test('everything on the map can be reached, with the gates open', async () => {
 });
 
 test('late areas stay locked behind their gates', async () => {
-  const { START, findPath } = await import('../src/arena/world/map.ts');
-  assert.equal(findPath(START, { x: 48, y: 6 }, { m: false, b: false }), null);
-  assert.equal(findPath(START, { x: 62, y: 34 }, { m: true, b: false }), null);
+  const { PADS, START, findPath } = await import('../src/arena/world/map.ts');
+  const den = PADS.find((p) => p.id === 'pad-den')!;
+  const core = PADS.find((p) => p.id === 'pad-core')!;
+  assert.equal(findPath(START, den, { m: false, b: false }), null);
+  assert.equal(findPath(START, core, { m: true, b: false }), null);
+});
+
+test('Frostspire and the Undercity can be reached on foot, over their bridges', async () => {
+  const { GRID, PADS, START, findPath } = await import('../src/arena/world/map.ts');
+  const closed = { m: false, b: false };
+  for (const id of ['pad-frost', 'pad-under']) {
+    const pad = PADS.find((p) => p.id === id)!;
+    assert.ok(pad, `${id} exists`);
+    const route = findPath(START, pad, closed);
+    assert.ok(route, `can't walk to ${id}`);
+    assert.ok(route!.length > 20, `${id} should be a real trip`);
+  }
+  assert.ok(GRID.some((row) => row.includes('span')), 'bridges over the void are walkable spans');
+});
+
+test('the Sanctum island sits behind the Breach gate, not around it', async () => {
+  const { PADS, START, findPath } = await import('../src/arena/world/map.ts');
+  const sanct = PADS.find((p) => p.id === 'pad-sanct')!;
+  assert.equal(findPath(START, sanct, { m: false, b: false }), null);
+  assert.equal(findPath(START, sanct, { m: true, b: false }), null); // the north gate alone doesn't help
+  assert.ok(findPath(START, sanct, { m: false, b: true }), 'opening the Breach gate leads over the causeway');
+});
+
+test('you cannot walk into the void', async () => {
+  const { GRID, inBounds, tileBlocked } = await import('../src/arena/world/map.ts');
+  let voids = 0;
+  for (let y = 0; y < GRID.length; y++) {
+    for (let x = 0; x < GRID[y].length; x++) {
+      if (GRID[y][x] === 'void') {
+        voids++;
+        assert.ok(tileBlocked(x, y, { m: true, b: true }), `void at ${x},${y} must block`);
+      }
+    }
+  }
+  assert.ok(voids > 1000 && inBounds(0, 0));
 });

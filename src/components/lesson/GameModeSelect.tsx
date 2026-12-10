@@ -62,7 +62,7 @@ export default function GameModeSelect({ onSelect }: { onSelect: (mode: GameMode
             <p className="text-white/50 text-xs font-light leading-relaxed mb-4">{description}</p>
             <div className="flex flex-wrap gap-2">
               {tags.map((tag) => (
-                <span key={tag.label} className="inline-flex items-center gap-1 text-white/30 text-[11px]">
+                <span key={tag.label} className="inline-flex items-center gap-1 text-white/30 text-xs">
                   <tag.Icon className="w-3 h-3" />
                   {tag.label}
                 </span>

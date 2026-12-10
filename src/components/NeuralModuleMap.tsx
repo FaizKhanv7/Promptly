@@ -160,17 +160,17 @@ export default function NeuralModuleMap() {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch">
-      <div className="nm-board relative flex flex-col rounded-[32px] border-2 border-[#241C18] bg-white px-3 py-4 sm:px-6 sm:py-6">
+      <div className="nm-board relative flex flex-col rounded-3xl border-2 border-ink bg-white px-3 py-4 sm:px-6 sm:py-6">
         {/* Layer names, along the main axis */}
         {!vertical && (
           <div className="pointer-events-none absolute inset-x-6 top-5 hidden md:block" aria-hidden="true">
             {LAYERS.map((layer, i) => (
               <span
                 key={layer.name}
-                className={`absolute -translate-x-1/2 whitespace-nowrap text-center text-[13px] leading-tight text-[#7A6D61] transition-opacity duration-500 ${isBuilt(layer.ids[0]) ? 'opacity-100' : 'opacity-0'}`}
+                className={`absolute -translate-x-1/2 whitespace-nowrap text-center text-[13px] leading-tight text-ink-muted transition-opacity duration-500 ${isBuilt(layer.ids[0]) ? 'opacity-100' : 'opacity-0'}`}
                 style={{ left: `${(layout.nodes[layer.ids[0]].x / layout.w) * 100}%` }}
               >
-                <span className={`block font-semibold ${firing === i ? 'text-[#136E37]' : 'text-[#241C18]'} transition-colors`}>{layer.name}</span>
+                <span className={`block font-semibold ${firing === i ? 'text-brand-deep' : 'text-ink'} transition-colors`}>{layer.name}</span>
                 {layer.role}
               </span>
             ))}
@@ -255,7 +255,7 @@ export default function NeuralModuleMap() {
                   <span className="nm-node__num" aria-hidden="true">{number}</span>
                   {m.id === nextId && <span className="nm-node__next" aria-hidden="true">Next</span>}
                 </button>
-                <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-white/90 px-1.5 text-center text-sm font-semibold text-[#241C18]">
+                <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-white/90 px-1.5 text-center text-sm font-semibold text-ink">
                   {SHORT[m.id]}
                 </span>
                 </div>
@@ -267,38 +267,38 @@ export default function NeuralModuleMap() {
           <Link
             to="/certificate"
             tabIndex={isBuilt(null) ? 0 : -1}
-            className={`nm-pop ${isBuilt(null) ? 'is-in' : ''} absolute flex flex-col items-center gap-1 rounded-2xl text-sm font-semibold text-[#241C18] outline-none focus-visible:ring-4 focus-visible:ring-[#5C9C63]/40`}
+            className={`nm-pop ${isBuilt(null) ? 'is-in' : ''} absolute flex flex-col items-center gap-1 rounded-2xl text-sm font-semibold text-ink outline-none focus-visible:ring-4 focus-visible:ring-[#5C9C63]/40`}
             style={{ ...pt(layout.output), translate: '-50% -50%' }}
           >
-            <span className={`flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-[#241C18] bg-white ${firing === LAYERS.length ? 'nm-fire' : ''}`}>
+            <span className={`flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-ink bg-white ${firing === LAYERS.length ? 'nm-fire' : ''}`}>
               <Award className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className={vertical ? 'absolute left-full top-1/2 ml-3 -translate-y-1/2 whitespace-nowrap' : 'absolute top-full mt-1.5 whitespace-nowrap'}>Certificate</span>
           </Link>
         </div>
 
-        <p className="mt-3 px-2 text-center text-sm text-[#7A6D61]">
+        <p className="mt-3 px-2 text-center text-sm text-ink-muted">
           Lines get darker as you finish the module they come from.
         </p>
       </div>
 
       {/* The selected neuron */}
-      <section id="module-detail" aria-live="polite" className="overflow-hidden rounded-[32px] border-2 border-[#241C18] bg-white">
-        <div className="relative h-36 overflow-hidden border-b-2 border-[#241C18]">
+      <section id="module-detail" aria-live="polite" className="overflow-hidden rounded-3xl border-2 border-ink bg-white">
+        <div className="relative h-36 overflow-hidden border-b-2 border-ink">
           <img key={mod.id} src={IMAGES[mod.id]} alt="" className="nm-detail-img h-full w-full object-cover" />
-          <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#241C18]">
+          <span className="absolute left-4 top-4 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink">
             {modLayer.name}
           </span>
         </div>
         <div className="p-6">
-          <p className="text-sm font-semibold text-[#7A6D61]">Module {modIndex + 1} of {MODULES.length}</p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#241C18]">{mod.title}</h2>
+          <p className="text-sm font-semibold text-ink-muted">Module {modIndex + 1} of {MODULES.length}</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink">{mod.title}</h2>
           <p className="mt-2 leading-relaxed text-[#4E4338]">{mod.tagline}</p>
 
           <div className="mt-5">
             <div className="flex items-baseline justify-between text-sm">
-              <span className="font-semibold text-[#241C18]">{MASTERY_LABELS[mastery]}</span>
-              <span className="font-mono text-[#7A6D61]">{modPercent}%</span>
+              <span className="font-semibold text-ink">{MASTERY_LABELS[mastery]}</span>
+              <span className="font-mono text-ink-muted">{modPercent}%</span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EFEBE3]">
               <div className="h-full rounded-full bg-[#5C9C63] transition-[width] duration-500" style={{ width: `${modPercent}%` }} />
@@ -309,11 +309,11 @@ export default function NeuralModuleMap() {
             {STEP_ORDER.map((step) => {
               const done = completedSteps.has(stepId(mod.id, step));
               return (
-                <li key={step} className="flex items-center gap-3 text-[15px] text-[#241C18]">
+                <li key={step} className="flex items-center gap-3 text-[15px] text-ink">
                   <span className={`flex h-5 w-5 flex-none items-center justify-center rounded-full border-2 ${done ? 'border-[#5C9C63] bg-[#5C9C63] text-white' : 'border-[#CFC6BA]'}`}>
                     {done && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
                   </span>
-                  <span className={done ? 'text-[#7A6D61] line-through decoration-[#7A6D61]/40' : ''}>{STEP_LABELS[step]}</span>
+                  <span className={done ? 'text-ink-muted line-through decoration-[#7A6D61]/40' : ''}>{STEP_LABELS[step]}</span>
                   <span className="sr-only">{done ? '(done)' : '(not done)'}</span>
                 </li>
               );
@@ -342,13 +342,13 @@ export default function NeuralModuleMap() {
 function Connections({ label, ids, onPick }: { label: string; ids: string[]; onPick: (id: string) => void }) {
   return (
     <p className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-[#7A6D61]">{label}</span>
+      <span className="mr-1 text-ink-muted">{label}</span>
       {ids.map((id) => (
         <button
           key={id}
           type="button"
           onClick={() => onPick(id)}
-          className="rounded-full border border-[#D9D2C7] px-2.5 py-0.5 font-medium text-[#241C18] transition-colors hover:border-[#241C18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5C9C63]"
+          className="rounded-full border border-[#D9D2C7] px-2.5 py-0.5 font-medium text-ink transition-colors hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5C9C63]"
         >
           {SHORT[id]}
         </button>

@@ -39,7 +39,7 @@ const LINKS: Record<string, { lesson: string; why: string }[]> = {
 // Hands-on labs that go with a module.
 const LABS: Record<string, { to: string; title: string; why: string }[]> = {
   fundamentals: [
-    { to: '/playground', title: 'Neural network lab', why: 'Train a real neural network in your browser and watch it learn, step by step.' },
+    { to: '/pro/lab/neural-network', title: 'Neural network lab', why: 'Train a real neural network in your browser and watch it learn, step by step.' },
   ],
 };
 

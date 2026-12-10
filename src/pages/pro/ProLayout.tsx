@@ -50,7 +50,7 @@ export default function ProLayout() {
     { to: '/pro', label: t('nav.home'), end: true },
     { to: featureLink('/pro/modules'), label: t('nav.modules'), end: true },
     { to: featureLink('/pro/lab'), label: t('nav.lab'), end: false },
-    { to: featureLink('/teacher/preview'), label: t('nav.teachers'), end: true },
+    { to: featureLink('/teacher'), label: t('nav.teachers'), end: true },
   ];
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -132,7 +132,7 @@ export default function ProLayout() {
             <Link to="/pro" aria-label="Promptly Professional" className="group flex shrink-0 items-center gap-2.5 text-lg">
               <img src="/edupip.png" alt="" className="h-8 w-8 rounded-lg object-contain" />
               <span translate="no" className="font-semibold tracking-wider">PROMPTLY</span>
-              <span className="rounded-full border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--pro-accent)]">Pro</span>
+              <span className="rounded-full border border-[var(--pro-border)] bg-[var(--pro-accent-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--pro-accent)]">Pro</span>
             </Link>
           </div>
 

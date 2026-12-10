@@ -3,16 +3,22 @@ import { Link } from 'react-router-dom';
 import { Volume2, VolumeX } from 'lucide-react';
 import Sprite from '../../arena/sprites/Sprite';
 import TrainerArt from '../../arena/art/TrainerArt';
+import MonsterArt from '../../arena/art/MonsterArt';
+import BattleBackdrop from '../../arena/art/BattleBackdrop';
+import { SPECIES_BY_ID } from '../../arena/data/pets';
 import { ENEMIES, SPELLS } from '../../arena/data/enemies';
 import { QUESTIONS } from '../../arena/data/questions';
 import { playSfx } from '../../arena/lib/sfx';
 import type { ArenaQuestion, Difficulty, Spell } from '../../arena/types';
 import { prefersReducedMotion } from '../../lib/motion';
 
-// A one-fight taste of the Arena on the home page: the real first enemy, the
-// real spells and real course questions. Nothing here is saved.
+// A one-fight taste of the Arena on the home page: a real drifter from the first
+// zone, the real spells, the Waystation arena and real course questions. Nothing
+// here is saved.
 
-const ENEMY = ENEMIES.find((e) => e.id === 'buzzword-blob') ?? ENEMIES[0];
+const ENEMY = ENEMIES.find((e) => e.id === 'data-gremlin') ?? ENEMIES[0];
+const RESCUE = SPECIES_BY_ID[ENEMY.rescueSpeciesId ?? 'datapup'];
+const RESCUE_NAME = RESCUE?.name ?? 'A new partner';
 const PLAYER_HP = 40;
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -53,7 +59,8 @@ export default function BattleDemo() {
   const used = useRef<Record<Difficulty, number>>({ easy: 0, medium: 0, hard: 0 });
   const timers = useRef<number[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [wide, setWide] = useState(true);
+  const [scene, setScene] = useState({ w: 640, h: 360 });
+  const wide = scene.w >= 540;
 
   const [phase, setPhase] = useState<Phase>('pick');
   const [spell, setSpell] = useState<Spell>(SPELLS[1]);
@@ -61,7 +68,7 @@ export default function BattleDemo() {
   const [chosen, setChosen] = useState<number | null>(null);
   const [enemyHp, setEnemyHp] = useState(ENEMY.hp);
   const [playerHp, setPlayerHp] = useState(PLAYER_HP);
-  const [enemyAnim, setEnemyAnim] = useState<'idle' | 'attack' | 'hurt'>('idle');
+  const [enemyAnim, setEnemyAnim] = useState<'idle' | 'charge' | 'attack' | 'hurt'>('idle');
   const [enemyHit, setEnemyHit] = useState(0);
   const [casting, setCasting] = useState(false);
   const [hurt, setHurt] = useState(false);
@@ -75,7 +82,7 @@ export default function BattleDemo() {
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= 540));
+    const ro = new ResizeObserver(() => setScene({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -124,9 +131,10 @@ export default function BattleDemo() {
       });
     } else {
       setPhase('miss');
-      setEnemyAnim('attack');
+      setEnemyAnim('charge');
       sfx('miss');
-      later(380, () => {
+      later(240, () => setEnemyAnim('attack'));
+      later(420, () => {
         const next = Math.max(0, playerHp - ENEMY.attack);
         setPlayerHp(next);
         setHurt(true);
@@ -171,7 +179,6 @@ export default function BattleDemo() {
   const enemyGone = phase === 'won';
   const enemyPct = (enemyHp / ENEMY.hp) * 100;
   const playerPct = (playerHp / PLAYER_HP) * 100;
-  const pxScale = wide ? 2 : 1;
   const right = question ? question.choices[question.correctIndex] : '';
 
   const status =
@@ -186,7 +193,7 @@ export default function BattleDemo() {
       : phase === 'miss'
       ? `Not quite. The answer was “${right}”. ${ENEMY.name} hits back for ${ENEMY.attack}.`
       : phase === 'won'
-      ? `Victory! ${ENEMY.name} is beaten and Glimbug is free.`
+      ? `Victory! ${ENEMY.name} is beaten and ${RESCUE_NAME} is free.`
       : 'Knocked out. Read the explanations and try again.';
 
   return (
@@ -196,10 +203,10 @@ export default function BattleDemo() {
         <div
           ref={stageRef}
           className={`bd__stage ${shaking ? 'is-shaking' : ''}`}
-          style={{ backgroundImage: 'url(/assets/arena/backdrop-day.png)' }}
           role="img"
           aria-label={`Battle scene: you against ${ENEMY.name}. Your HP ${playerHp} of ${PLAYER_HP}, ${ENEMY.name} HP ${enemyHp} of ${ENEMY.hp}.`}
         >
+          <BattleBackdrop mood="day" region="waystation_deck" scene={scene} />
           <div className="bd__turn lp-plate lp-plate__title">{phase === 'won' ? 'Victory' : phase === 'lost' ? 'Knocked out' : phase === 'miss' ? 'Enemy turn' : 'Your turn'}</div>
 
           <div className="bd__hp bd__hp--enemy lp-plate" aria-hidden="true">
@@ -209,15 +216,23 @@ export default function BattleDemo() {
 
           <div key={`enemy-${enemyHit}`} className={`bd__actor bd__actor--enemy ${enemyHit && enemyAnim === 'hurt' ? 'is-hit' : ''} ${enemyGone ? 'is-gone' : ''}`}>
             <span className="bd__shadow" />
-            {wide ? (
-              <Sprite id={`enemy-${ENEMY.id}-battle`} anim={enemyAnim} scale={1} flip />
-            ) : (
-              <Sprite id={`enemy-${ENEMY.id}-world`} anim={enemyAnim} scale={3} flip />
-            )}
+            <MonsterArt
+              enemyId={ENEMY.id}
+              variant={wide ? 'battle' : 'world'}
+              size={wide ? 128 : 72}
+              pixelScale={wide ? 1 : 3}
+              hurt={enemyAnim === 'hurt'}
+              charging={enemyAnim === 'charge'}
+              attacking={enemyAnim === 'attack'}
+            />
           </div>
 
           <div className={`bd__actor bd__actor--player ${hurt ? 'is-hit' : ''}`}>
-            <TrainerArt variant="battle" size={64 * pxScale} pixelScale={pxScale} casting={casting} hurt={hurt} />
+            {wide ? (
+              <TrainerArt variant="battle" size={108} pixelScale={1} casting={casting} hurt={hurt} />
+            ) : (
+              <TrainerArt variant="world" facing="right" size={54} pixelScale={2} hurt={hurt} />
+            )}
           </div>
 
           <div className="bd__hp bd__hp--player lp-plate" aria-hidden="true">
@@ -289,10 +304,10 @@ export default function BattleDemo() {
 
           {phase === 'won' && (
             <div className="bd__win">
-              <div className="px" aria-hidden="true"><Sprite id="pet-bitbug-0-battle" scale={2} /></div>
+              <div className="px" aria-hidden="true"><Sprite id={`pet-${RESCUE?.id ?? 'datapup'}-0-battle`} scale={2} /></div>
               <div>
                 <p className="bd__win-title">Victory!</p>
-                <p className="bd__say">+{ENEMY.xp} XP · +{ENEMY.credits} credits · <b>Glimbug</b> joins your team.</p>
+                <p className="bd__say">+{ENEMY.xp} XP · +{ENEMY.credits} credits · <b>{RESCUE_NAME}</b> joins your team.</p>
                 <div className="mt-3 flex flex-wrap gap-3">
                   <Link to="/arena" className="lp-btn lp-btn--sm">Play the full Arena</Link>
                   <button type="button" className="lp-btn lp-btn--sm lp-btn--paper" onClick={reset}>Fight again</button>

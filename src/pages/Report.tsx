@@ -96,7 +96,7 @@ export default function Report() {
                     transition={{ duration: 0.6, ease: 'easeOut' }}
                   />
                 </div>
-                <p className="text-white/30 text-[11px] mt-1.5">{row.detail}</p>
+                <p className="text-white/30 text-xs mt-1.5">{row.detail}</p>
               </div>
             ))}
           </div>

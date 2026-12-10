@@ -23,7 +23,7 @@ export default function GoDeeper({ moduleId }: { moduleId: string }) {
               to={lab.to}
               className="group flex h-full flex-col rounded-2xl border border-sky-400/40 bg-sky-400/5 p-4 transition-colors hover:border-sky-400/70"
             >
-              <span className="inline-flex items-center gap-1.5 text-sky-300/80 text-[11px] uppercase tracking-widest">
+              <span className="inline-flex items-center gap-1.5 text-sky-300/80 text-xs uppercase tracking-widest">
                 <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> Hands-on lab
               </span>
               <span className="mt-1.5 flex items-start justify-between gap-2 text-white text-sm font-medium">
@@ -40,7 +40,7 @@ export default function GoDeeper({ moduleId }: { moduleId: string }) {
               to={`/pro/track/${trackId}/${lesson.id}`}
               className="group flex h-full flex-col rounded-2xl border border-white/10 p-4 transition-colors hover:border-sky-400/40"
             >
-              <span className="text-sky-300/80 text-[11px] uppercase tracking-widest">{trackTitle}</span>
+              <span className="text-sky-300/80 text-xs uppercase tracking-widest">{trackTitle}</span>
               <span className="mt-1.5 flex items-start justify-between gap-2 text-white text-sm font-medium">
                 {lesson.title}
                 <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-white/40 transition-colors group-hover:text-sky-300" aria-hidden="true" />

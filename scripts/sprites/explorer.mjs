@@ -200,6 +200,18 @@ function hat(u, id, hex, { dir, bob }) {
       if (dir !== 'up') R(14, 3 + y, 4, 2, '#e83b3b');
       return p.outline();
     }
+    case 'hat-rift': {
+      // A band of dark metal with three violet rift crystals; the middle one glows.
+      R(8, 3 + y, 16, 3, '#3e3546');
+      R(8, 3 + y, 16, 1, '#625565');
+      for (const [x, h] of [[8, 3], [14, 5], [21, 3]]) {
+        R(x, 3 + y - h, 3, h, t.base);
+        R(x, 3 + y - h, 1, h, t.light);
+        R(x + 2, 3 + y - h + 1, 1, h - 1, t.shade);
+      }
+      if (dir !== 'up') R(15, 4 + y, 2, 1, '#30e1b9');
+      return p.outline();
+    }
     case 'hat-beanie':
       p.ellipse(15.5 * u, (7 + y) * u, 11 * u, 6.5 * u, t.base);
       R(5, 8 + y, 22, 4, t.deep);

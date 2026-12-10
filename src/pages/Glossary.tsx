@@ -67,7 +67,7 @@ export default function Glossary() {
             <div key={t.term} className="border-b border-white/10 py-5">
               <div className="flex items-baseline justify-between gap-3 mb-1.5">
                 <p className="text-white text-base font-normal">{t.term}</p>
-                <span className="shrink-0 text-[10px] uppercase tracking-widest text-sky-300/70">{t.category}</span>
+                <span className="shrink-0 text-xs uppercase tracking-widest text-sky-300/70">{t.category}</span>
               </div>
               <p className="text-white/60 text-sm font-light leading-relaxed">{t.definition}</p>
             </div>

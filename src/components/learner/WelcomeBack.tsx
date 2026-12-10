@@ -33,12 +33,12 @@ export default function WelcomeBack() {
   const thisWeek = weekDays().filter((d) => studied.has(d)).length;
 
   return (
-    <div className="inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl border border-[#E7EBE8] bg-white/90 py-2.5 pl-2.5 pr-3 shadow-sm backdrop-blur">
+    <div className="inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl border border-edge bg-white/90 py-2.5 pl-2.5 pr-3 shadow-sm backdrop-blur">
       <span className="flex items-center gap-3">
         <Avatar learner={learner} />
         <span>
-          <span className="block text-sm font-semibold text-[#241C18]">Welcome back, {learner.name}</span>
-          <span className="block text-xs text-[#5B4F45]">
+          <span className="block text-sm font-semibold text-ink">Welcome back, {learner.name}</span>
+          <span className="block text-xs text-ink-body">
             {learner.weeklyGoal ? `${thisWeek} of ${learner.weeklyGoal} study days this week` : `${thisWeek} study ${thisWeek === 1 ? 'day' : 'days'} this week`}
           </span>
         </span>

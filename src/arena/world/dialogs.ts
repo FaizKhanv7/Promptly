@@ -2,11 +2,11 @@
 // Built fresh on every interaction from the current save, so what an NPC
 // says always reflects real progress.
 
-import { ENEMY_BY_ID } from '../data/enemies';
+import { ELITE, ENEMY_BY_ID } from '../data/enemies';
 import { QUESTS } from '../data/quests';
 import { SPECIES_BY_ID } from '../data/pets';
 import type { ArenaSave } from '../types';
-import { unlockHint } from '../lib/unlock';
+import { canElite, unlockHint } from '../lib/unlock';
 import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import { TIPS } from '../data/tips';
 import type { WorldEntity } from './map';
@@ -26,8 +26,8 @@ export type DialogNode = {
 type DialogCtx = {
   save: ArenaSave;
   go: (path: string) => void;
-  /** Stores the player's spot and heads into a fight. */
-  fight: (enemyId: string) => void;
+  /** Stores the player's spot and heads into a fight (an Elite rematch if asked). */
+  fight: (enemyId: string, elite?: boolean) => void;
   claimQuests: (ids: string[]) => { credits: number; xp: number };
   openChest: (id: string, credits: number) => void;
   markGuideMet: () => void;
@@ -74,15 +74,20 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
         : enemy.kind === 'miniboss'
           ? ` ${enemy.gimmick ?? ''}`
           : rescue && !owned
-            ? ` Weaken it, then Calm it to rescue ${rescue.name}.`
+            ? ` Beat it and it runs away, and ${rescue.name} joins you.`
             : '';
+    const elite = canElite(enemy, save.cleared);
+    const eliteNote = elite
+      ? ` Since the Warden fell, it can come back as an Elite: tougher, harder questions, ×${ELITE.credits} credits.${save.elitesCleared.includes(enemy.id) ? ' (Elite beaten.)' : ''}`
+      : '';
     return {
       speaker: enemy.name,
       portrait: 'enemy',
       enemyId: enemy.id,
-      text: `${enemy.tagline}${extra}${cleared ? ' (You’ve beaten it before.)' : ''}`,
+      text: `${enemy.tagline}${extra}${cleared ? ' (You’ve beaten it before.)' : ''}${eliteNote}`,
       choices: [
         { label: cleared ? 'Fight again' : 'Battle!', run: () => ctx.fight(enemy.id) },
+        ...(elite ? [{ label: 'Fight the Elite', run: () => ctx.fight(enemy.id, true) }] : []),
         { label: 'Not yet', run: () => null },
       ],
     };
@@ -173,7 +178,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
       {
         speaker: 'Pip',
         portrait: 'pip',
-        text: 'Weaken a drifter, then Calm it, and it can become your pet. Try the Murk Blob to the south-east. Three broken systems around the deck need fixing too. Good luck!',
+        text: 'Some drifters guard a pet. Beat one and it runs away, and the pet joins you. Try the Shard Hopper out on the Lumen Flats. Three broken systems around the deck need fixing too. Good luck!',
         onDone: ctx.markGuideMet,
       },
     ]);
@@ -194,7 +199,7 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
             return {
               speaker: 'Pip',
               portrait: 'pip',
-              text: `Here you go: +${r.credits} credits and +${r.xp} Arena XP. The Waystation thanks you!`,
+              text: `Here you go: +${r.credits} credits and +${r.xp} Driftfall XP. The Waystation thanks you!`,
             };
           },
         },

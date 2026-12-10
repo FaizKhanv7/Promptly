@@ -1,13 +1,18 @@
 import { useSyncExternalStore } from 'react';
 
-// A guided route through the site for TSA judges: each stop is a page, what
-// to look for there, and the part of the event's brief it answers.
+// The judge tour: a walkthrough of the site for TSA judges. Each stop opens a
+// page, points at one part of it, says what it is, and names the part of the
+// event's brief it answers.
 
 type JudgeStop = {
   path: string;
+  /** Added to the path when the tour opens the page, such as ?class=sample. */
+  query?: string;
+  /** What to point at, as a CSS selector. Without one the stop is about the whole page. */
+  target?: string;
   title: string;
   criterion: string;
-  look: string[];
+  body: string;
   /** A stop can offer to fill the site with sample progress. */
   sample?: boolean;
 };
@@ -15,82 +20,118 @@ type JudgeStop = {
 export const JUDGE_STOPS: JudgeStop[] = [
   {
     path: '/',
+    target: '[data-tour-target="hero"]',
     title: 'An AI learning portal for grades 9–12',
     criterion: 'Theme',
-    look: ['What Promptly teaches and who it’s for', 'Everything is free and open, no account needed'],
+    body: 'Promptly teaches AI literacy to high schoolers: how AI works, how to use it well, and how to use it fairly. It is free, and there is nothing to sign up for.',
+  },
+  {
+    path: '/',
+    target: 'section:has([data-tour-target="modules"])',
+    title: 'The course at a glance',
+    criterion: 'Educational content',
+    body: 'Seven modules, each with a sourced reading, flashcards, a video, a mini-game and a quiz. Try a tab to see a real practice question from that module.',
   },
   {
     path: '/welcome',
+    target: '[data-tour="welcome"]',
     title: 'Personalized without a login',
     criterion: 'User experience',
-    look: ['Six quick questions build a path, a weekly goal and an avatar', 'Pip and the lesson helpers use your interests and preferred style', 'Saved only on this device; nothing to sign up for'],
+    body: 'Six quick questions build a learning path, a weekly goal and a Pip avatar. Pip and the lesson helpers then use your interests and preferred style. It all stays on this device.',
   },
   {
     path: '/modules',
-    title: 'Seven modules, three required topics first',
+    target: '.nm-board',
+    title: 'Three required topics come first',
     criterion: 'Educational content',
-    look: ['Fundamentals, practical tools and ethical use lead the path', 'Four more modules go further: real world, creativity, the future, sustainability'],
+    body: 'AI fundamentals, practical tools and ethical use lead the map. Four more modules go further: the real world, creativity, the future and sustainability.',
   },
   {
     path: '/modules/fundamentals',
-    title: 'Module 1: AI fundamentals',
+    target: '[data-tour="module-steps"]',
+    title: 'Five steps in every module',
     criterion: 'Educational content',
-    look: ['Five steps: sourced article, flashcards, video, mini-game, quiz', '“Go deeper” links into the technical Pro lessons'],
-  },
-  {
-    path: '/modules/tools',
-    title: 'Module 2: practical tools and techniques',
-    criterion: 'Educational content',
-    look: ['Choosing tools, prompt engineering, studying with AI', 'Checking AI output before trusting it'],
+    body: 'Read, flip the flashcards, watch, play, then pass the quiz with 80% to master the module. Students who already know it can test out.',
   },
   {
     path: '/modules/ethics',
-    title: 'Module 3: ethical AI use',
+    target: '[data-tour="module-content"]',
+    title: 'Ethical AI use, with sources',
     criterion: 'Educational content',
-    look: ['Academic integrity, bias, privacy and deepfakes', 'Each section cites its sources'],
+    body: 'Academic integrity, bias, privacy and deepfakes. Every claim in the reading cites a source, and quick checks along the way catch misunderstandings early.',
+  },
+  {
+    path: '/modules/fundamentals',
+    target: 'button[aria-keyshortcuts]',
+    title: 'Pip, the AI study buddy',
+    criterion: 'Use of AI',
+    body: 'Open Pip here, or press Ctrl+K, and ask anything about AI. Pip gives hints, never quiz answers. Under each reply, “How Pip made this” shows the model, tokens and context it used.',
   },
   {
     path: '/dashboard',
-    title: 'XP, levels, badges and analytics',
-    criterion: 'Gamification & progress tracking',
-    look: ['Level, XP, 3D badges, a weekly goal and a printable certificate', 'Analytics on what you’ve practiced and missed', 'Use the button below to see it filled in'],
+    target: '[data-tour="analytics"]',
+    title: 'Analytics on what you practiced',
+    criterion: 'Progress tracking',
+    body: 'Every lesson, quiz and game records what you got right and wrong, so the dashboard can show strengths, weak spots and what to practice next. Load sample progress to see it filled in.',
+    sample: true,
+  },
+  {
+    path: '/dashboard',
+    target: '[data-tour="badges"]',
+    title: 'XP, levels and 3D badges',
+    criterion: 'Gamification',
+    body: 'Steps earn XP and levels. Mastering a module earns its 3D badge, and a printable certificate unlocks with the first one.',
     sample: true,
   },
   {
     path: '/challenges',
-    title: 'Challenges and mini-games',
+    target: '[data-tour="challenges"]',
+    title: 'Challenges that test judgment',
     criterion: 'Gamification',
-    look: ['Eight challenge types, from fact-checking to ethics cases', 'Solo, adaptive, or live against a classmate'],
-  },
-  {
-    path: '/playground',
-    title: 'Train a real neural network',
-    criterion: 'Technical depth',
-    look: ['Backpropagation written by hand, running in the browser', 'Watch the decision boundary and loss curve as it learns'],
-  },
-  {
-    path: '/modules/fundamentals',
-    title: 'Pip, the AI study buddy',
-    criterion: 'Use of AI',
-    look: ['Open Pip at the bottom right and ask anything about AI', 'Under each reply, “How Pip made this” shows the model, tokens and context'],
+    body: 'Eight short challenge types, from spotting made-up facts to ruling on ethics cases. Play solo, adaptive, or live against a classmate.',
   },
   {
     path: '/arena',
-    title: 'The Arena',
+    title: 'Driftfall, the adventure game',
     criterion: 'Gamification',
-    look: ['Right answers charge your partner’s attacks', 'Quests, creatures and a shop that reward practice'],
+    body: 'An adventure game where right answers charge your partner creature’s attacks. Quests, rescues and a shop all reward practice. Press Next when you’re done looking around.',
+  },
+  {
+    path: '/pro/lab/neural-network',
+    target: 'canvas',
+    title: 'Train a real neural network, in 3D',
+    criterion: 'Technical depth',
+    body: 'Backpropagation written by hand and running in the browser. The surface bends toward the data as it learns. Point at it to see which neurons fire, or open it in a VR headset.',
+  },
+  {
+    path: '/teacher',
+    query: '?class=sample',
+    target: '[data-tour="teacher-class"]',
+    title: 'A working teacher workspace',
+    criterion: 'Classroom use',
+    body: 'Teachers create a class and send one invite link. Students join, then send back a progress code from their dashboard. No accounts, and nothing goes to a server. This is the sample class.',
+  },
+  {
+    path: '/teacher',
+    query: '?class=sample',
+    target: '[data-tour="teach-next"]',
+    title: 'What to teach next',
+    criterion: 'Classroom use',
+    body: 'The workspace finds the class’s weakest topic from real answers, suggests an activity to run, and lists who to check in with.',
   },
   {
     path: '/settings',
+    target: '[data-tour="settings"]',
     title: 'Accessible to every student',
     criterion: 'Accessibility',
-    look: ['Dyslexia-friendly font, high contrast, reduced motion, text size', 'English, Spanish, Chinese and Hindi'],
+    body: 'A dyslexia-friendly font, high contrast, reduced motion, text size and dark mode, in English, Spanish, Chinese and Hindi.',
   },
   {
     path: '/reference',
+    target: '[data-tour="forms"]',
     title: 'Sources, credits and required forms',
     criterion: 'Documentation',
-    look: ['Every source and library, with licenses', 'Copyright checklist and AI reflection'],
+    body: 'Every source and library with its license, the copyright checklist, and the AI reflection.',
   },
 ];
 
@@ -137,6 +178,9 @@ export function updateGuide(patch: Partial<GuideState>) {
 
 export const startGuide = () => write({ active: true, step: 0, collapsed: false, seen: [0] });
 export const stopGuide = () => write(OFF);
+
+/** Where a stop opens. */
+export const stopHref = (i: number) => JUDGE_STOPS[i].path + (JUDGE_STOPS[i].query ?? '');
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener(EVENT, onChange);
