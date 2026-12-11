@@ -58,11 +58,11 @@ function TranslationNote({ status, onRetry }: { status: TranslationStatus; onRet
 export function AccessibilityControls() {
   const a = useAccessibility();
   const translation = useTranslationStatus();
-  // Standard and Pro keep separate light/dark choices; this row changes the one you're in.
+  // Expert mode is always dark, so the dark mode row only shows in Standard.
   const { pathname } = useLocation();
   const pro = isProPath(pathname);
-  const dark = pro ? !a.proLightMode : !a.lightMode;
-  const setDark = (d: boolean) => (pro ? a.setProLightMode(!d) : a.setLightMode(!d));
+  const dark = !a.lightMode;
+  const setDark = (d: boolean) => a.setLightMode(!d);
   const sliderId = useId();
   const scaleIndex = Math.max(0, FONT_SCALES.indexOf(a.fontScale as (typeof FONT_SCALES)[number]));
 
@@ -104,9 +104,11 @@ export function AccessibilityControls() {
         <Row icon={Move} title="Reduce motion" hint="Stops animations and moving effects.">
           <Switch checked={a.reduceMotion} onChange={a.setReduceMotion} label="Reduce motion" />
         </Row>
-        <Row icon={Moon} title="Dark mode" hint={pathname.startsWith('/arena') ? 'Driftfall keeps its own colours. This applies everywhere else.' : 'A dark version of the site.'}>
-          <Switch checked={dark} onChange={setDark} label="Dark mode" />
-        </Row>
+        {!pro && (
+          <Row icon={Moon} title="Dark mode" hint={pathname.startsWith('/arena') ? 'Driftfall keeps its own colours. This applies everywhere else.' : 'A dark version of the site.'}>
+            <Switch checked={dark} onChange={setDark} label="Dark mode" />
+          </Row>
+        )}
       </div>
       <div className="border-t border-edge py-3.5">
         <div className="flex items-start gap-3">

@@ -12,7 +12,6 @@ export const FONT_SCALES = [90, 100, 112, 125, 140] as const;
 
 type Prefs = {
   lightMode: boolean;
-  proLightMode: boolean;
   language: Language;
   /** Root font size as a percentage; every rem-based size follows it. */
   fontScale: number;
@@ -24,7 +23,6 @@ type Prefs = {
 
 const DEFAULT_PREFS: Prefs = {
   lightMode: true,
-  proLightMode: false,
   language: 'en',
   fontScale: 100,
   highContrast: false,
@@ -43,7 +41,6 @@ function loadPrefs(): Prefs {
     const scale = Number(parsed.fontScale);
     return {
       lightMode: parsed.lightMode !== undefined ? Boolean(parsed.lightMode) : true,
-      proLightMode: Boolean(parsed.proLightMode),
       language,
       fontScale: (FONT_SCALES as readonly number[]).includes(scale) ? scale : 100,
       highContrast: Boolean(parsed.highContrast),
@@ -61,7 +58,6 @@ type AccessibilityContextValue = Prefs & {
   setHighContrast: (value: boolean) => void;
   setReduceMotion: (value: boolean) => void;
   setDyslexiaFont: (value: boolean) => void;
-  setProLightMode: (value: boolean) => void;
   setLanguage: (value: Language) => void;
   t: (key: TranslationKey) => string;
 };
@@ -95,8 +91,9 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark-mode', !prefs.lightMode && !proSection && !arena);
-    root.classList.toggle('pro-light', prefs.proLightMode && proSection);
-  }, [prefs.lightMode, prefs.proLightMode, proSection, arena]);
+    // Expert mode is dark only.
+    root.classList.remove('pro-light');
+  }, [prefs.lightMode, proSection, arena]);
 
   const value: AccessibilityContextValue = {
     ...prefs,
@@ -105,7 +102,6 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     setHighContrast: (highContrast) => setPrefs((p) => ({ ...p, highContrast })),
     setReduceMotion: (reduceMotion) => setPrefs((p) => ({ ...p, reduceMotion })),
     setDyslexiaFont: (dyslexiaFont) => setPrefs((p) => ({ ...p, dyslexiaFont })),
-    setProLightMode: (proLightMode) => setPrefs((p) => ({ ...p, proLightMode })),
     setLanguage: (language) => setPrefs((p) => ({ ...p, language })),
     t: (key) => translate(key, prefs.language),
   };

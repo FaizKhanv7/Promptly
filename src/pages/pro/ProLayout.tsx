@@ -12,7 +12,6 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import ProBackdrop from '../../components/pro/ProBackdrop';
-import ThemeToggle from '../../components/ThemeToggle';
 import { AccessibilityPanel } from '../../components/AccessibilityControls';
 import LearnerChip from '../../components/learner/LearnerChip';
 import { PRO_TRACKS } from '../../data/proTracks';
@@ -125,7 +124,7 @@ export default function ProLayout() {
       {showBackdrop && <ProBackdrop dim={location.pathname !== '/pro'} />}
       {/* Laid out like the Standard nav (components/Nav.tsx): logo on the left,
           links and controls together on the right, a menu button below xl. */}
-      <header className="sticky top-0 z-40 border-b border-[var(--pro-border)] bg-[var(--pro-bg-secondary)] backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--pro-border)] bg-[var(--pro-bg-secondary)]">
         <div className="flex min-h-[var(--pro-nav-height)] items-center justify-between gap-3 px-6 py-4 sm:px-8 md:px-12">
           <div className="flex min-w-0 items-center gap-2">
             {isDocs && <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open course outline" className="rounded-lg p-1 text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] lg:hidden"><BookOpen className="h-5 w-5" aria-hidden="true" /></button>}
@@ -145,10 +144,9 @@ export default function ProLayout() {
                 }}>{label}</NavLink>
               ))}
             </nav>
-            {/* Same order as Standard: accessibility, the second icon slot
-                (help there, light/dark here), account, Dashboard, mode switch */}
+            {/* Same order as Standard: accessibility, account, Dashboard, mode switch.
+                Expert mode is dark only, so there's no light/dark switch. */}
             <AccessibilityPanel tone="pro" />
-            <ThemeToggle className="shrink-0 text-[var(--pro-text-muted)] hover:bg-[var(--pro-accent-bg)] hover:text-[var(--pro-text)]" />
             <div className="ml-1">
               <LearnerChip tone="pro" />
             </div>
@@ -180,9 +178,6 @@ export default function ProLayout() {
             <NavLink to="/pro/dashboard" onClick={() => setNavOpen(false)} className="mt-4 inline-block rounded-full bg-[#3EEA80] px-8 py-3 text-lg font-medium text-[#04140A] shadow-md">
               {t('nav.dashboard')}
             </NavLink>
-            <div className="mt-4 flex items-center gap-3">
-              <ThemeToggle className="shrink-0 border border-[var(--pro-border)] text-[var(--pro-text)]" />
-            </div>
             <div className="mt-2"><LearnerChip variant="mobile" tone="pro" onNavigate={() => setNavOpen(false)} /></div>
           </nav>
         </div>
