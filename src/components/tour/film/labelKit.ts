@@ -19,18 +19,36 @@ export type LabelStyle = {
   padX?: number;
   padY?: number;
   shadow?: boolean;
+  /** Letter spacing, in ems (negative pulls letters together, like the site's headings). */
+  tracking?: number;
 };
 
 const PX = 72;
 const cache = new Map<string, { texture: THREE.CanvasTexture; aspect: number }>();
 let fontEpoch = 0;
 const listeners = new Set<() => void>();
-if (typeof document !== 'undefined' && document.fonts?.ready) {
-  document.fonts.ready.then(() => {
-    fontEpoch += 1;
-    cache.clear();
-    listeners.forEach((l) => l());
-  });
+const redraw = () => {
+  fontEpoch += 1;
+  cache.clear();
+  listeners.forEach((l) => l());
+};
+if (typeof document !== 'undefined' && document.fonts?.ready) document.fonts.ready.then(redraw);
+
+/** The site's font right now: Figtree, or Lexend when the reading-friendly font is on. */
+function siteFont() {
+  if (typeof document === 'undefined') return UI_FONT;
+  return getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || UI_FONT;
+}
+
+// A canvas draws with whatever font is ready at that moment, and the site's
+// font loads each weight only when something first uses it. So each weight a
+// label needs is asked for explicitly, and every label is redrawn once it arrives.
+const requested = new Set<string>();
+function ensureFont(font: string) {
+  if (typeof document === 'undefined' || !document.fonts || requested.has(font)) return;
+  requested.add(font);
+  if (document.fonts.check(font)) return;
+  document.fonts.load(font).then(redraw, () => undefined);
 }
 
 export function useFontEpoch() {
@@ -47,14 +65,21 @@ export function useFontEpoch() {
 
 export function labelTexture(english: string, style: LabelStyle = {}) {
   const text = translateText(english);
-  const key = `${fontEpoch}|${text}|${JSON.stringify(style)}`;
+  const family = siteFont();
+  const key = `${fontEpoch}|${family}|${text}|${JSON.stringify(style)}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const { fg = FILM.ink, bg, border, weight = 400, radius = 0.5, padX = bg ? 0.55 : 0.08, padY = bg ? 0.28 : 0.08, shadow = false } = style;
-  const font = `${weight} ${PX}px ${UI_FONT}`;
+  const { fg = FILM.ink, bg, border, weight = 400, radius = 0.5, padX = bg ? 0.55 : 0.08, padY = bg ? 0.28 : 0.08, shadow = false, tracking = 0 } = style;
+  const font = `${weight} ${PX}px ${family}`;
+  ensureFont(font);
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
+  // Letter spacing, where the browser supports it on a canvas.
+  const spaced = (ctx: CanvasRenderingContext2D) => {
+    if (tracking && 'letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${tracking * PX}px`;
+  };
   g.font = font;
+  spaced(g);
   const tw = Math.max(1, g.measureText(text || ' ').width);
   const shadowPad = shadow ? PX * 0.35 : 0;
   const w = Math.ceil(tw + PX * padX * 2 + shadowPad * 2);
@@ -62,6 +87,7 @@ export function labelTexture(english: string, style: LabelStyle = {}) {
   c.width = w;
   c.height = h;
   g.font = font;
+  spaced(g);
   if (bg || border) {
     const x = shadowPad;
     const y = shadowPad;

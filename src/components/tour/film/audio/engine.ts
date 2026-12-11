@@ -35,6 +35,7 @@ export function createFilmAudio(): FilmAudio {
   let padLevel: GainNode;
   let padFilter: BiquadFilterNode;
   let padVoices: OscillatorNode[][] = [];
+  let padMods: { osc: OscillatorNode; depth: GainNode }[] = [];
 
   let cues: Cue[] = [];
   let cursor = 0;
@@ -77,7 +78,10 @@ export function createFilmAudio(): FilmAudio {
     effects.connect(master);
     out = { ctx, dry: effects, wet: reverb };
 
-    // The generated pad: five notes, two detuned voices each, through one filter.
+    // The generated pad: five notes, two detuned voices each, through one
+    // filter. Each note is a soft FM tone: a second oscillator an octave up
+    // gently bends its pitch, and a slow wave fades that bend in and out, so
+    // the chord shimmers and breathes rather than buzzing.
     padFilter = ctx.createBiquadFilter();
     padFilter.type = "lowpass";
     padFilter.Q.value = 0.6;
@@ -89,21 +93,40 @@ export function createFilmAudio(): FilmAudio {
     const padSend = ctx.createGain();
     padSend.gain.value = 0.5;
     padLevel.connect(padSend).connect(reverb);
-    padVoices = CHORDS[0].map((note, i) =>
-      [-7, 7].map((detune) => {
+    const breathe = ctx.createOscillator();
+    breathe.frequency.value = 0.09;
+    const breatheDepth = ctx.createGain();
+    breatheDepth.gain.value = 0.45;
+    breathe.connect(breatheDepth);
+    breathe.start();
+    padMods = [];
+    padVoices = CHORDS[0].map((note, i) => {
+      const freq = noteFrequency(note);
+      const mod = ctx!.createOscillator();
+      mod.frequency.value = freq * 2;
+      const morph = ctx!.createGain();
+      morph.gain.value = 0.55;
+      breatheDepth.connect(morph.gain);
+      const depth = ctx!.createGain();
+      depth.gain.value = freq * (i < 2 ? 0.35 : 0.8);
+      mod.connect(morph).connect(depth);
+      mod.start();
+      padMods.push({ osc: mod, depth });
+      return [-6, 6].map((detune) => {
         const osc = ctx!.createOscillator();
-        osc.type = i < 2 ? "triangle" : "sawtooth";
-        osc.frequency.value = noteFrequency(note);
+        osc.type = "sine";
+        osc.frequency.value = freq;
         osc.detune.value = detune;
+        depth.connect(osc.frequency);
         const level = ctx!.createGain();
-        level.gain.value = i < 2 ? 0.2 : 0.06;
+        level.gain.value = i < 2 ? 0.26 : 0.13;
         const pan = ctx!.createStereoPanner();
-        pan.pan.value = (i - 2) * 0.28 * (detune > 0 ? 1 : -1);
+        pan.pan.value = (i - 2) * 0.3 * (detune > 0 ? 1 : -1);
         osc.connect(level).connect(pan).connect(padFilter);
         osc.start();
         return osc;
-      }),
-    );
+      });
+    });
   }
 
   async function load() {
@@ -174,9 +197,12 @@ export function createFilmAudio(): FilmAudio {
     if (!ctx || chapter === padChapter) return;
     padChapter = chapter;
     const t = now();
-    CHORDS[chapter].forEach((note, i) =>
-      padVoices[i].forEach((osc) => osc.frequency.setTargetAtTime(noteFrequency(note), t, glide)),
-    );
+    CHORDS[chapter].forEach((note, i) => {
+      const freq = noteFrequency(note);
+      padVoices[i].forEach((osc) => osc.frequency.setTargetAtTime(freq, t, glide));
+      padMods[i]?.osc.frequency.setTargetAtTime(freq * 2, t, glide);
+      padMods[i]?.depth.gain.setTargetAtTime(freq * (i < 2 ? 0.35 : 0.8), t, glide);
+    });
     padFilter.frequency.setTargetAtTime(PAD[chapter].cutoff, t, glide * 1.5);
     padLevel.gain.setTargetAtTime(scoreBuffer ? 0 : PAD[chapter].level, t, glide);
   }

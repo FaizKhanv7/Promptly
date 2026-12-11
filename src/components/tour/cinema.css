@@ -1365,3 +1365,49 @@
     gap: 14px;
   }
 }
+
+/* Shift lock: a small aim mark in the middle, where the hidden cursor is. */
+.cinema-shiftlock-aim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 1.5px solid rgba(240, 253, 245, 0.85);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.cinema-shiftlock-aim::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: #3eea80;
+}
+.cinema-shiftlock-note {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--bar-top) + 22px);
+  z-index: 4;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid rgba(62, 234, 128, 0.35);
+  border-radius: 999px;
+  background: #050a07;
+  font-size: 12px;
+  color: #b7d8c4;
+  pointer-events: none;
+}
+.cinema-shiftlock-note kbd {
+  font: inherit;
+  padding: 0 5px;
+  border: 1px solid rgba(62, 234, 128, 0.4);
+  border-radius: 4px;
+}

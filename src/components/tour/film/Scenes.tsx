@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Label3D } from "./Label3D";
-import { labelWidth } from "./labelKit";
+import { labelWidth, useFontEpoch } from "./labelKit";
 import {
   CHAPTERS,
   IMPACTS,
@@ -11,6 +11,8 @@ import {
   TOKEN_LIMIT,
   TUNNEL,
   attentionFocus,
+  cardOpacity,
+  cinemaChapter,
   ringZ,
   smooth,
   type Vec3,
@@ -64,9 +66,12 @@ function Tokens({ frame, compact, tokens, prompt }: SceneProps & { tokens: FilmT
     [plate, outline],
   );
   const cols = tokenColumns(compact);
+  // Boxes are sized to their text, so they're measured again once the font arrives.
+  const epoch = useFontEpoch();
   const widths = useMemo(
     () => tokens.map((token) => Math.min(2.4, Math.max(1.35, labelWidth(cleanToken(token.text), 0.36, { weight: 500 }) + 0.7))),
-    [tokens],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tokens, epoch],
   );
   const quote = useMemo(() => {
     const limit = compact ? 24 : 52;
@@ -98,7 +103,8 @@ function Tokens({ frame, compact, tokens, prompt }: SceneProps & { tokens: FilmT
 
   return (
     <>
-      <Label3D ref={line} text={quote} height={compact ? 0.3 : 0.52} position={PLACE.tokens} style={{ fg: FILM.ink, weight: 300 }} />
+      {/* Just above the guiding light, so its glow doesn't wash out the words. */}
+      <Label3D ref={line} text={quote} height={compact ? 0.3 : 0.52} position={[PLACE.tokens[0], PLACE.tokens[1] + 1.1, PLACE.tokens[2]]} style={{ fg: FILM.ink, weight: 300 }} />
       {tokens.map((token, i) => (
         <group
           key={`${i}-${token.id}`}
@@ -107,10 +113,10 @@ function Tokens({ frame, compact, tokens, prompt }: SceneProps & { tokens: FilmT
             groups.current[i] = group;
           }}
         >
-          <mesh geometry={plate} scale={[widths[i], 1.02, 1]} position={[0, -0.07, -0.04]}>
-            <meshBasicMaterial color={FILM.glass} transparent opacity={0.96} depthWrite={false} />
+          <mesh geometry={plate} scale={[widths[i], 1.02, 1]} position={[0, -0.07, -0.04]} renderOrder={1}>
+            <meshBasicMaterial color={FILM.glass} transparent opacity={0.94} depthWrite={false} />
           </mesh>
-          <lineSegments geometry={outline} scale={[widths[i], 1.02, 1]} position={[0, -0.07, -0.04]}>
+          <lineSegments geometry={outline} scale={[widths[i], 1.02, 1]} position={[0, -0.07, -0.04]} renderOrder={1}>
             <lineBasicMaterial
               ref={(material) => {
                 edges.current[i] = material;
@@ -131,36 +137,94 @@ function Tokens({ frame, compact, tokens, prompt }: SceneProps & { tokens: FilmT
 /* ── Meaning: example words that sit close together ────────────────────── */
 
 const CLUSTERS: { at: Vec3; words: string[] }[] = [
-  { at: [-6.4, 2.6, 2], words: ["river", "ocean", "rain"] },
-  { at: [6.6, -1.6, 2.6], words: ["happy", "joyful", "glad"] },
-  { at: [2.4, 3.6, -5], words: ["planet", "orbit", "moon"] },
+  { at: [-8.4, 3.4, 2], words: ["river", "ocean", "rain"] },
+  { at: [8.6, -2.6, 2.6], words: ["happy", "joyful", "glad"] },
+  { at: [3.4, 5.6, -5], words: ["planet", "orbit", "moon"] },
 ];
+const CHIP_HEIGHT = 0.34;
+
+/** A word in a box, like a token's card but quieter: dark glass with a thin green edge. */
+function chipWidth(word: string) {
+  return labelWidth(word, CHIP_HEIGHT, { weight: 500 }) + 0.5;
+}
 
 function Neighbors({ frame }: SceneProps) {
-  const labels = useRef<(THREE.Mesh | null)[]>([]);
-  useFrame(() => {
+  const chips = useRef<(THREE.Group | null)[]>([]);
+  const materials = useRef<(THREE.Material | null)[]>([]);
+  const plate = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
+  const edge = useMemo(() => new THREE.EdgesGeometry(plate), [plate]);
+  useEffect(
+    () => () => {
+      plate.dispose();
+      edge.dispose();
+    },
+    [plate, edge],
+  );
+  const epoch = useFontEpoch();
+  const words = useMemo(
+    () =>
+      CLUSTERS.flatMap((cluster, c) =>
+        cluster.words.map((word, w) => ({
+          word,
+          index: c * 3 + w,
+          width: chipWidth(word),
+          // Three words in a loose triangle, close enough to read as a group.
+          at: [cluster.at[0] + (w - 1) * 2.1, cluster.at[1] + (w === 1 ? 0.75 : -0.15), cluster.at[2] + (w - 1) * 0.4] as Vec3,
+        })),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [epoch],
+  );
+  useFrame(({ camera }) => {
     const { t } = frame.current;
-    const shown = smooth(t, CHAPTERS[3].at + 6.2, CHAPTERS[3].at + 8) * (1 - smooth(t, CHAPTERS[5].at, CHAPTERS[5].at + 1.4)) * 0.62;
-    labels.current.forEach((label) => setOpacity(label, shown));
+    words.forEach(({ index }) => {
+      // Each word arrives a beat after the one before it.
+      const shown =
+        smooth(t, CHAPTERS[3].at + 6.2 + index * 0.12, CHAPTERS[3].at + 7.6 + index * 0.12) *
+        (1 - smooth(t, CHAPTERS[5].at, CHAPTERS[5].at + 1.4));
+      const chip = chips.current[index];
+      if (!chip) return;
+      chip.visible = shown > 0.004;
+      chip.quaternion.copy(camera.quaternion);
+      chip.scale.setScalar(0.85 + shown * 0.15);
+      for (let k = 0; k < 3; k++) {
+        const m = materials.current[index * 3 + k] as THREE.MeshBasicMaterial | null;
+        if (m) m.opacity = shown * (k === 0 ? 0.9 : k === 1 ? 0.7 : 1);
+      }
+    });
   });
+  const keep = (slot: number) => (m: THREE.Material | null) => {
+    materials.current[slot] = m;
+  };
   return (
     <group position={PLACE.galaxy}>
-      {CLUSTERS.flatMap((cluster, c) =>
-        cluster.words.map((word, w) => (
+      {words.map(({ word, index, width, at }) => (
+        <group
+          key={word}
+          position={at}
+          visible={false}
+          ref={(g) => {
+            chips.current[index] = g;
+          }}
+        >
+          <mesh geometry={plate} scale={[width, CHIP_HEIGHT + 0.36, 1]} renderOrder={1}>
+            <meshBasicMaterial ref={keep(index * 3)} color={FILM.glass} transparent opacity={0} depthWrite={false} />
+          </mesh>
+          <lineSegments geometry={edge} scale={[width, CHIP_HEIGHT + 0.36, 1]} renderOrder={1}>
+            <lineBasicMaterial ref={keep(index * 3 + 1)} color={FILM.glow} transparent opacity={0} />
+          </lineSegments>
           <Label3D
-            key={word}
             ref={(mesh) => {
-              labels.current[c * 3 + w] = mesh;
+              materials.current[index * 3 + 2] = (mesh?.material as THREE.Material) ?? null;
             }}
             text={word}
-            height={0.3}
-            billboard
+            height={CHIP_HEIGHT}
             opacity={0}
-            position={[cluster.at[0] + (w - 1) * 1.5, cluster.at[1] + (w % 2 ? 0.5 : -0.2), cluster.at[2] + (w - 1) * 0.5]}
-            style={{ fg: FILM.glow, weight: 400 }}
+            position={[0, 0, 0.01]}
+            style={{ fg: FILM.ink, weight: 500 }}
           />
-        )),
-      )}
+        </group>
+      ))}
     </group>
   );
 }
@@ -346,6 +410,24 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
   const bars = useRef<(THREE.Mesh | null)[]>([]);
   const chart = useRef<THREE.Group>(null);
   const backing = useRef<THREE.Mesh>(null);
+  // Each word sits in its own box, like the tokens did.
+  const plates = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const edges = useRef<(THREE.LineBasicMaterial | null)[]>([]);
+  const plate = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
+  const edge = useMemo(() => new THREE.EdgesGeometry(plate), [plate]);
+  useEffect(
+    () => () => {
+      plate.dispose();
+      edge.dispose();
+    },
+    [plate, edge],
+  );
+  const epoch = useFontEpoch();
+  const boxWidths = useMemo(
+    () => words.map((word) => Math.min(WORD_GAP - 0.18, labelWidth(word.slice(0, 13), 0.32, { weight: 400 }) + 0.36)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [words, epoch],
+  );
   const heights = useRef(new Float32Array(BARS).fill(0.1));
   const cols = wordColumns(compact);
   const size = compact ? 0.86 : 1;
@@ -355,7 +437,7 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
     const { t, snap } = frame.current;
     // The words step back while the statement about them is on screen.
     const limits = CHAPTERS[7].at;
-    const level = 1 - smooth(t, limits + 5.2, limits + 6.6) * 0.72;
+    const level = 1 - smooth(t, limits + 5.2, limits + 6.6) * 0.84;
     setOpacity(
       backing.current,
       smooth(t, CHAPTERS[6].at + 2.2, CHAPTERS[6].at + 4.2) * (1 - smooth(t, CHAPTERS[8].at + 0.3, CHAPTERS[8].at + 2.4)) * 0.9,
@@ -371,6 +453,14 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
       group.rotation.z = pose.spin;
       setOpacity(plain.current[i], (1 - pose.doubt) * level);
       setOpacity(doubt.current[i], pose.doubt * level);
+      const fill = plates.current[i];
+      if (fill) fill.opacity = 0.92 * level;
+      const line = edges.current[i];
+      if (line) {
+        // A doubtful word's box lights up with it.
+        line.opacity = (0.45 + pose.doubt * 0.55) * level;
+        line.color.copy(PALE).lerp(MINT, 0.55 + pose.doubt * 0.45);
+      }
     });
 
     // An illustrative probability chart: one bar is sampled for each new token.
@@ -413,6 +503,27 @@ function Answer({ frame, compact, words }: SceneProps & { words: string[] }) {
             groups.current[i] = group;
           }}
         >
+          <mesh geometry={plate} scale={[boxWidths[i], 0.6, 1]} position={[0, 0, -0.02]} renderOrder={1}>
+            <meshBasicMaterial
+              ref={(m) => {
+                plates.current[i] = m;
+              }}
+              color={FILM.glass}
+              transparent
+              opacity={0}
+              depthWrite={false}
+            />
+          </mesh>
+          <lineSegments geometry={edge} scale={[boxWidths[i], 0.6, 1]} position={[0, 0, -0.02]} renderOrder={1}>
+            <lineBasicMaterial
+              ref={(m) => {
+                edges.current[i] = m;
+              }}
+              color={FILM.glow}
+              transparent
+              opacity={0}
+            />
+          </lineSegments>
           <Label3D
             ref={(mesh) => {
               plain.current[i] = mesh;
@@ -485,6 +596,103 @@ function Statements({ frame, compact }: SceneProps) {
   );
 }
 
+/* ── Titles written into the world ─────────────────────────────────────── */
+
+const TITLE_STYLE = [
+  { fg: FILM.ink, weight: 700, tracking: -0.03 },
+  { fg: FILM.glow, weight: 700, tracking: -0.03 },
+];
+
+/**
+ * Each stop's title hangs in the space in front of the viewer, in the site's
+ * bold heading type, instead of a card laid over the picture. It sits a few
+ * steps away, low and to the left, and follows the view with a little lag, so
+ * it swings and settles as you look around and fly, the way a real thing in
+ * the room would, but never drifts out of sight.
+ */
+function WorldTitles({ frame, compact }: SceneProps) {
+  const epoch = useFontEpoch();
+  const size = useThree((st) => st.size);
+  const titles = useMemo(
+    () =>
+      CHAPTERS.map((c) =>
+        c.title.length
+          ? c.title.map((text, i) => ({ text, aspect: labelWidth(text, 1, TITLE_STYLE[Math.min(i, 1)]) }))
+          : null,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [epoch],
+  );
+  const groups = useRef<(THREE.Group | null)[]>([]);
+  const labels = useRef<(THREE.Mesh | null)[][]>([]);
+  const shownBefore = useRef<number[]>([]);
+  const goal = useMemo(() => ({ pos: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(), fwd: new THREE.Vector3() }), []);
+
+  useFrame(({ camera }, delta) => {
+    const { t } = frame.current;
+    const chapter = cinemaChapter(t);
+    const fov = (camera as THREE.PerspectiveCamera).fov;
+    const depth = 7;
+    const halfH = depth * Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+    const halfW = halfH * (size.width / Math.max(1, size.height));
+    const height = halfH * (compact ? 0.1 : 0.13);
+    goal.fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    goal.right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    goal.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    titles.forEach((lines, c) => {
+      const group = groups.current[c];
+      if (!lines || !group) return;
+      const shown = chapter === c ? cardOpacity(t) : 0;
+      group.visible = shown > 0.004;
+      const wasShown = (shownBefore.current[c] ?? 0) > 0.004;
+      shownBefore.current[c] = shown;
+      if (!group.visible) return;
+      // Low and to the left of the view, rising gently into place.
+      goal.pos
+        .copy(camera.position)
+        .addScaledVector(goal.fwd, depth)
+        .addScaledVector(goal.right, -halfW * (compact ? 0.86 : 0.8))
+        .addScaledVector(goal.up, -halfH * (compact ? 0.42 : 0.28) - (1 - shown) * height * 0.6);
+      const follow = wasShown ? 1 - Math.exp(-Math.min(delta, 0.1) * 3.5) : 1;
+      group.position.lerp(goal.pos, follow);
+      group.quaternion.slerp(camera.quaternion, follow);
+      group.scale.setScalar(height);
+      labels.current[c]?.forEach((mesh) => setOpacity(mesh, shown));
+    });
+  });
+  return (
+    <>
+      {titles.map((lines, c) =>
+        lines ? (
+          <group
+            key={c}
+            visible={false}
+            ref={(g) => {
+              groups.current[c] = g;
+            }}
+          >
+            {lines.map((line, i) => (
+              <Label3D
+                key={line.text}
+                ref={(mesh) => {
+                  (labels.current[c] ??= [])[i] = mesh;
+                }}
+                text={line.text}
+                height={1}
+                opacity={0}
+                position={[line.aspect / 2, -i * 1.08, 0]}
+                renderOrder={3}
+                depthTest={false}
+                style={TITLE_STYLE[Math.min(i, 1)]}
+              />
+            ))}
+          </group>
+        ) : null,
+      )}
+    </>
+  );
+}
+
 /* ── Impacts and the finale's halo ─────────────────────────────────────── */
 
 function Shockwave({ frame, at, hit }: { frame: RefObject<Frame>; at: Vec3; hit: number }) {
@@ -543,6 +751,7 @@ export function Scenes({
       <Tunnel frame={frame} compact={compact} count={tokens.length} />
       <Answer frame={frame} compact={compact} words={words} />
       <Statements frame={frame} compact={compact} />
+      <WorldTitles frame={frame} compact={compact} />
       <Shockwave frame={frame} at={PLACE.origin} hit={IMPACTS[0]} />
       <Shockwave frame={frame} at={PLACE.core} hit={IMPACTS[2]} />
       <Halo frame={frame} />
