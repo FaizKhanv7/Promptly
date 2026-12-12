@@ -45,11 +45,125 @@ body {
   background-color: var(--leaf);
   background-image: var(--paper-grain);
 }
-/* Footer: paper fades through light green into the deep green at the bottom. */
-.footer-fade {
-  background-color: #0B1F14;
-  background-image: var(--paper-grain),
-    linear-gradient(180deg, var(--paper) 0%, #E4F1E0 26%, #B5D8B3 44%, #5C9C63 62%, #1B4A2C 78%, #0B1F14 92%);
+/* Driftfall shows through a break in the footer's paper. */
+.footer-paper {
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
+}
+.dfoot-scene {
+  margin-top: 1.5rem;
+}
+.dfoot-landscape {
+  --tear: polygon(
+    0 91%, 7% 81%, 12% 84%, 17% 68%, 22% 69%, 27% 53%,
+    32% 54%, 36% 46%, 34% 40%, 30% 39%, 27% 27%, 24% 23%,
+    28% 25%, 31% 37%, 35% 37%, 39% 47%, 44% 42%, 48% 45%,
+    51% 40%, 55% 47%, 60% 44%, 65% 53%, 69% 51%, 73% 63%,
+    78% 61%, 82% 74%, 87% 71%, 92% 85%, 96% 83%, 100% 91%,
+    100% 100%, 0 100%
+  );
+  --cut-depth: 8px;
+  position: relative;
+  overflow: hidden;
+  height: clamp(13rem, 23vw, 26rem);
+  image-rendering: pixelated;
+}
+.dfoot-opening,
+.dfoot-world {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--tear);
+}
+.dfoot-opening {
+  background-color: #574334;
+}
+.dfoot-world {
+  inset: var(--cut-depth) 0 calc(-1 * var(--cut-depth));
+  background-color: #3d583d;
+}
+.dfoot-island {
+  position: absolute;
+  bottom: var(--cut-depth);
+  left: 50%;
+  width: max(1000px, 100%);
+  transform: translateX(-50%);
+}
+.dfoot-terrain {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dfoot-moth,
+.dfoot-beetle {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -100%);
+}
+.dfoot-pip {
+  position: absolute;
+  bottom: 18%;
+  left: 48%;
+  width: clamp(8rem, 14vw, 15rem);
+  height: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 5px 0 rgb(37 31 25 / 0.35));
+}
+.dfoot-moth {
+  top: 86%;
+  left: 23%;
+  width: clamp(3.5rem, 6vw, 7rem);
+}
+.dfoot-beetle {
+  top: 96%;
+  left: 78%;
+  width: clamp(3.5rem, 6vw, 7rem);
+}
+.dfoot-legal {
+  padding-top: 0.5rem;
+  color: #35422d;
+}
+.dfoot-landscape::before,
+.dfoot-landscape::after {
+  position: absolute;
+  z-index: 1;
+  background-color: #d3c7b4;
+  content: '';
+}
+.dfoot-landscape::before {
+  top: 40%;
+  left: 33%;
+  width: clamp(0.5rem, 1.3vw, 1.5rem);
+  height: clamp(0.35rem, 0.8vw, 1rem);
+  clip-path: polygon(0 38%, 69% 0, 100% 76%, 29% 100%);
+}
+.dfoot-landscape::after {
+  top: 54%;
+  left: 70%;
+  width: clamp(0.35rem, 0.9vw, 1.25rem);
+  height: clamp(0.3rem, 0.7vw, 0.85rem);
+  clip-path: polygon(0 0, 100% 55%, 44% 100%);
+}
+@media (max-width: 640px) {
+  .dfoot-landscape {
+    --tear: polygon(
+      0 100%, 8% 88%, 19% 89%, 26% 65%, 37% 64%, 42% 48%,
+      35% 43%, 29% 31%, 34% 38%, 39% 39%, 45% 46%, 51% 39%,
+      59% 48%, 64% 46%, 71% 64%, 79% 66%, 85% 84%, 93% 86%, 100% 100%
+    );
+    --cut-depth: 5px;
+  }
+  .dfoot-landscape::after {
+    top: 59%;
+  }
+}
+html.dark-mode .dfoot-opening {
+  background-color: #bdab96;
+}
+html.dark-mode .dfoot-world {
+  background-color: #a0ad9d;
+}
+html.dark-mode .dfoot-landscape .dfoot-pip {
+  filter: drop-shadow(0 5px 0 rgb(37 31 25 / 0.35)) invert(1) hue-rotate(180deg);
 }
 .leaf-section h2 + p {
   color: #17231A;
