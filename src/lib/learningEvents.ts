@@ -1,6 +1,9 @@
+import { canonicalQuestionId, evaluateChoice } from "./gameLogic.ts";
 import { accountStorageKey } from "./accountStorage.ts";
 
 export type LearningEvent = {
+  version?: 2;
+  choiceIndex?: number;
   id: string;
   concept: string;
   activity: string;
@@ -23,6 +26,7 @@ function isLearningEvent(value: unknown): value is LearningEvent {
   if (!value || typeof value !== "object") return false;
   const v = value as LearningEvent;
   return (
+    (v.version === undefined || v.version === 2) &&
     typeof v.id === "string" &&
     v.id.length < 80 &&
     CONCEPTS.includes(v.concept) &&
@@ -34,12 +38,25 @@ function isLearningEvent(value: unknown): value is LearningEvent {
     Number.isFinite(Date.parse(v.at))
   );
 }
+export function normalizeLearningEvents(data: unknown): LearningEvent[] {
+  if (!Array.isArray(data)) return [];
+  return data.filter(isLearningEvent).map((event): LearningEvent => {
+    if (event.version === 2) return event;
+    // The old lesson recorder compared displayed positions with the unshuffled key.
+    const correct = event.source === "lesson" ? null : event.correct;
+    const activity = event.source === "quiz" || event.source === "lesson"
+      ? canonicalQuestionId(event.concept, event.activity)
+      : event.activity;
+    return { ...event, version: 2, correct, activity };
+  }).slice(-200);
+}
+
 export function loadLearningEvents(): LearningEvent[] {
   try {
     const data = JSON.parse(
       localStorage.getItem(accountStorageKey(KEY)) || "[]",
     );
-    return Array.isArray(data) ? data.filter(isLearningEvent).slice(-200) : [];
+    return normalizeLearningEvents(data);
   } catch {
     return [];
   }
@@ -61,9 +78,10 @@ function mergeLearningEvents(incoming: LearningEvent[]) {
   }
   window.dispatchEvent(new CustomEvent(LEARNING_UPDATED));
 }
-export function recordLearning(event: Omit<LearningEvent, "id" | "at">) {
+export function recordLearning(event: Omit<LearningEvent, "id" | "at" | "version">) {
   const value = {
     ...event,
+    version: 2 as const,
     id: crypto.randomUUID(),
     at: new Date().toISOString(),
   };
@@ -72,6 +90,24 @@ export function recordLearning(event: Omit<LearningEvent, "id" | "at">) {
   window.dispatchEvent(
     new CustomEvent("promptly:learning-recorded", { detail: value }),
   );
+}
+
+export function recordQuestionAnswer(
+  source: "lesson" | "quiz",
+  moduleId: string,
+  question: Parameters<typeof evaluateChoice>[0] & { canonicalId: string },
+  displayedIndex: number,
+) {
+  const answer = evaluateChoice(question, displayedIndex);
+  if (!answer) return;
+  recordLearning({
+    source,
+    concept: moduleId,
+    activity: question.canonicalId,
+    correct: answer.correct,
+    choiceIndex: answer.canonicalIndex,
+  });
+  return answer;
 }
 
 export function recommendConcept(

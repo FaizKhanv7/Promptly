@@ -61,16 +61,32 @@ export function nextBank(state: BankRotation, available: readonly BankId[], rand
 
 export type Choice = { choices: string[]; correctIndex: number };
 
-/** Shuffles the answer order and remaps correctIndex so the right answer stays right. */
-export function shuffleChoices<T extends Choice>(q: T, rand: () => number): T {
-  const order = seededShuffle(
-    q.choices.map((_, i) => i),
-    rand,
-  );
-  return { ...q, choices: order.map((i) => q.choices[i]), correctIndex: order.indexOf(q.correctIndex) };
+export const canonicalQuestionId = (moduleId: string, questionId: string) => `${moduleId}:${questionId}`;
+
+export function questionSeed(id: string): number {
+  let seed = 2166136261;
+  for (const character of id) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619);
+  return seed >>> 0;
 }
 
-export function buildQuestionAttempt<T extends Choice & { id: string }>(questions: readonly T[], seed: number): T[] {
+/** Shuffles choices while retaining the canonical index of each displayed choice. */
+export function shuffleChoices<T extends Choice>(q: T, rand: () => number) {
+  const order = seededShuffle(q.choices.map((_, i) => i), rand);
+  return {
+    ...q,
+    choices: order.map((i) => q.choices[i]),
+    correctIndex: order.indexOf(q.correctIndex),
+    choiceOrder: order,
+  };
+}
+
+export function evaluateChoice(question: Choice & { choiceOrder: readonly number[] }, index: number) {
+  const canonicalIndex = question.choiceOrder[index];
+  if (canonicalIndex === undefined) return undefined;
+  return { canonicalIndex, correct: index === question.correctIndex };
+}
+
+export function buildQuestionAttempt<T extends Choice & { id: string }>(questions: readonly T[], seed: number) {
   const rand = mulberry32(seed);
   return seededShuffle(questions, rand).map((q) => shuffleChoices(q, rand));
 }

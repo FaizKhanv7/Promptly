@@ -16,6 +16,8 @@ import { MODULES, type InlineQuestion } from '../../data/modules';
 import { getSource } from '../../data/sources';
 import { speak, stopSpeaking } from '../../lib/speechPulse';
 import { playSfx } from '../lib/sfx';
+import { canonicalQuestionId, mulberry32, questionSeed, shuffleChoices } from '../../lib/gameLogic';
+import { recordQuestionAnswer } from '../../lib/learningEvents';
 import { cover } from './LibraryReader';
 
 export type BookOrigin = { x: number; y: number; w: number; h: number };
@@ -64,8 +66,15 @@ function layoutFor(vw: number, vh: number): Layout {
   };
 }
 
+function shuffledBookQuestion(moduleId: string, question: InlineQuestion) {
+  const canonicalId = canonicalQuestionId(moduleId, question.id);
+  return shuffleChoices({ ...question, canonicalId }, mulberry32(questionSeed(canonicalId)));
+}
+
+type BookQuestion = ReturnType<typeof shuffledBookQuestion>;
+
 /** One "Check yourself" question. Its answer lives in the book, so every copy of a page shows the same. */
-function BookCheck({ q, answer, onAnswer, live, color }: { q: InlineQuestion; answer: number | undefined; onAnswer: (i: number) => void; live: boolean; color: string }) {
+function BookCheck({ q, answer, onAnswer, live, color }: { q: BookQuestion; answer: number | undefined; onAnswer: (question: BookQuestion, index: number) => void; live: boolean; color: string }) {
   const answered = answer !== undefined;
   return (
     <div className="book-check" style={{ borderColor: color }}>
@@ -77,11 +86,11 @@ function BookCheck({ q, answer, onAnswer, live, color }: { q: InlineQuestion; an
           const picked = answer === i;
           const style: CSSProperties = answered && (right || picked) ? { background: right ? '#DCEFD9' : '#F6D9D3', borderColor: right ? '#3E7B46' : '#A6453A' } : {};
           return live && !answered ? (
-            <button key={c} type="button" className="book-check-choice" onClick={() => onAnswer(i)}>
+            <button key={i} type="button" className="book-check-choice" onClick={() => onAnswer(q, i)}>
               {c}
             </button>
           ) : (
-            <span key={c} className="book-check-choice" style={style}>
+            <span key={i} className="book-check-choice" style={style}>
               {answered && right ? '✓ ' : answered && picked ? '✗ ' : ''}
               {c}
             </span>
@@ -99,7 +108,7 @@ type FlowProps = {
   layout: Layout;
   chapterPages: number[];
   answers: Record<string, number>;
-  onAnswer: (id: string, i: number) => void;
+  onAnswer: (question: BookQuestion, index: number) => void;
   onJump: (col: number) => void;
   done: boolean;
   onFinish: () => void;
@@ -187,7 +196,7 @@ function BookFlow({ moduleId, live, layout, chapterPages, answers, onAnswer, onJ
               })}
             </p>
           )}
-          {s.checkpoint && <BookCheck q={s.checkpoint} answer={answers[s.checkpoint.id]} onAnswer={(k) => onAnswer(s.checkpoint!.id, k)} live={live} color={col} />}
+          {s.checkpoint && <BookCheck q={shuffledBookQuestion(moduleId, s.checkpoint)} answer={answers[s.checkpoint.id]} onAnswer={onAnswer} live={live} color={col} />}
         </section>
       ))}
       {/* the end */}
@@ -237,6 +246,7 @@ export default function LibraryBook({ moduleId, from, onClose, coach: coachProp 
   const [cols, setCols] = useState(8);
   const [chapterPages, setChapterPages] = useState<number[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const answeredQuestions = useRef(new Set<string>());
   const [at, setAt] = useState(firstCol);
   const [flip, setFlip] = useState<{ from: number; to: number } | null>(null);
   const [phase, setPhase] = useState<'fly' | 'opening' | 'open' | 'closing' | 'away'>(reduce ? 'open' : 'fly');
@@ -411,7 +421,16 @@ export default function LibraryBook({ moduleId, from, onClose, coach: coachProp 
   // Swipe to turn on touch screens.
   const swipe = useRef<{ x: number; y: number } | null>(null);
 
-  const flowProps = { moduleId: mod.id, layout: L, chapterPages, answers, onAnswer: (id: string, i: number) => setAnswers((a) => ({ ...a, [id]: i })), onJump: (c: number) => turnTo(c), done, onFinish: finish };
+  const flowProps = {
+    moduleId: mod.id, layout: L, chapterPages, answers,
+    onAnswer: (question: BookQuestion, index: number) => {
+      if (answeredQuestions.current.has(question.id)) return;
+      answeredQuestions.current.add(question.id);
+      recordQuestionAnswer('lesson', mod.id, question, index);
+      setAnswers((previous) => ({ ...previous, [question.id]: index }));
+    },
+    onJump: (c: number) => turnTo(c), done, onFinish: finish,
+  };
 
   /** A page's running head and number. */
   const pageChrome = (c: number, side: 'left' | 'right') => {

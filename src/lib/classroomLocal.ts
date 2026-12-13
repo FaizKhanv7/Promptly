@@ -7,6 +7,7 @@
 // into the class. Nothing leaves either device unless a person sends it.
 //
 // Kept free of React so the tests can load it.
+import { canonicalQuestionId } from './gameLogic.ts';
 import { accountStorageKey } from './accountStorage.ts';
 
 export const MODULE_IDS = ['fundamentals', 'tools', 'ethics', 'real-world', 'creativity', 'future', 'sustainability'] as const;
@@ -16,6 +17,7 @@ const DAY = 86_400_000;
 
 export type ClassAssignment = { id: string; kind: 'module' | 'lab'; ref: string; due: string | null };
 export type StudentReport = {
+  learnerId: string;
   name: string;
   classCode: string;
   xp: number;
@@ -25,8 +27,8 @@ export type StudentReport = {
   quiz: Record<string, number>;
   /** Answers per module topic: [correct, answered]. */
   topics: Record<string, [number, number]>;
-  /** The questions this student missed most: [missed, answered]. */
-  missed: Record<string, [number, number]>;
+  /** All recorded question attempts, including correct-only attempts: [missed, answered]. */
+  questionCounts: Record<string, [number, number]>;
   lastActive: string | null;
   sentAt: string;
 };
@@ -39,6 +41,24 @@ export const CLASSES_UPDATED = 'promptly:classes-updated';
 const TEACHER_KEY = 'promptly-teacher-classes-v1';
 const JOINED_KEY = 'promptly-joined-classes-v1';
 const REPORT_PREFIX = 'PR1.';
+const MAX_REPORT_LENGTH = 40_000;
+const MAX_QUESTIONS = 200;
+const learnerIds = new Map<string, string>();
+const cleanLearnerId = (id: unknown) => typeof id === 'string' && /^[\w:%.-]{1,300}$/.test(id) ? id : '';
+
+function reportLearnerId(classCode: string): string {
+  const key = accountStorageKey(`promptly-class-learner:${classCode}`);
+  try {
+    const saved = cleanLearnerId(localStorage.getItem(key));
+    if (saved) return saved;
+  } catch {
+    // Keep the same ID for this session when storage is unavailable.
+  }
+  const id = learnerIds.get(key) ?? crypto.randomUUID();
+  learnerIds.set(key, id);
+  try { localStorage.setItem(key, id); } catch { /* Session-only ID. */ }
+  return id;
+}
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 // ── Packing ────────────────────────────────────────────────────────────────
@@ -102,7 +122,7 @@ export function readInvite(text: string): ClassInvite | null {
 // ── Progress codes ─────────────────────────────────────────────────────────
 
 export function encodeReport(r: StudentReport) {
-  return REPORT_PREFIX + toBase64Url(JSON.stringify({ v: 1, c: r.classCode, n: r.name, x: r.xp, s: r.steps, q: r.quiz, t: r.topics, m: r.missed, l: r.lastActive ?? 0, at: r.sentAt }));
+  return REPORT_PREFIX + toBase64Url(JSON.stringify({ v: r.learnerId ? 2 : 1, id: r.learnerId, c: r.classCode, n: r.name, x: r.xp, s: r.steps, q: r.quiz, t: r.topics, m: r.questionCounts, l: r.lastActive ?? 0, at: r.sentAt }));
 }
 
 function cleanPairs(v: unknown, keyOk: (k: string) => boolean, limit: number) {
@@ -120,19 +140,21 @@ const isModule = (k: string) => (MODULE_IDS as readonly string[]).includes(k);
 
 /** Finds a progress code anywhere in pasted text (students may paste the whole message). */
 export function readReports(text: string): StudentReport[] {
-  const found = text.match(/PR1\.[A-Za-z0-9_-]{8,6000}/g) ?? [];
+  const found = text.match(/PR1\.[A-Za-z0-9_-]{8,}/g) ?? [];
   return found.map((code) => readReport(code)).filter((r): r is StudentReport => r !== null);
 }
 
 export function readReport(code: string): StudentReport | null {
   const trimmed = code.trim();
-  if (!trimmed.startsWith(REPORT_PREFIX)) return null;
+  if (!trimmed.startsWith(REPORT_PREFIX) || trimmed.length > MAX_REPORT_LENGTH) return null;
   const raw = unpack(trimmed.slice(REPORT_PREFIX.length));
-  if (!isRecord(raw) || raw.v !== 1) return null;
+  if (!isRecord(raw) || (raw.v !== 1 && raw.v !== 2)) return null;
   const name = cleanText(raw.n, 40);
   const classCode = cleanCode(raw.c);
   const sentAt = cleanDate(raw.at);
-  if (!name || !classCode || !sentAt) return null;
+  // Old reports had no learner ID. Keep their exact-name snapshots separate from new learner IDs.
+  const learnerId = raw.v === 2 ? cleanLearnerId(raw.id) : `legacy:${toBase64Url(name)}`;
+  if (!name || !classCode || !sentAt || !learnerId) return null;
   const steps: Record<string, number> = {};
   const quiz: Record<string, number> = {};
   for (const id of MODULE_IDS) {
@@ -142,19 +164,22 @@ export function readReport(code: string): StudentReport | null {
     if (q !== null) quiz[id] = q;
   }
   return {
+    learnerId,
     name,
     classCode,
     xp: clamp(raw.x, 0, 100_000) ?? 0,
     steps,
     quiz,
-    topics: cleanPairs(raw.t, isModule, 10),
-    missed: cleanPairs(raw.m, (k) => /^[\w:.-]{1,60}$/.test(k), 12),
+    // Legacy analytics mixed ambiguous question IDs and potentially corrupt checkpoint scores.
+    topics: raw.v === 2 ? cleanPairs(raw.t, isModule, 10) : {},
+    questionCounts: raw.v === 2 ? cleanPairs(raw.m, (k) => /^[\w:.-]{1,120}$/.test(k), MAX_QUESTIONS) : {},
     lastActive: cleanDate(raw.l),
     sentAt,
   };
 }
 
 type ProgressInput = {
+  learnerId?: string;
   name: string;
   classCode: string;
   xp: number;
@@ -165,7 +190,7 @@ type ProgressInput = {
 };
 
 /** Builds a student's progress report for one class from what's saved on their device. */
-export function buildReport({ name, classCode, xp, completedSteps, quizAttempts, events, now = new Date() }: ProgressInput): StudentReport {
+export function buildReport({ name, classCode, xp, completedSteps, quizAttempts, events, learnerId = reportLearnerId(classCode), now = new Date() }: ProgressInput): StudentReport {
   const done = new Set(completedSteps);
   const steps: Record<string, number> = {};
   const quiz: Record<string, number> = {};
@@ -177,21 +202,23 @@ export function buildReport({ name, classCode, xp, completedSteps, quizAttempts,
   }
   const topics: Record<string, [number, number]> = {};
   const byQuestion = new Map<string, [number, number]>();
-  for (const e of events) {
+  for (const e of events.slice(-MAX_QUESTIONS)) {
     if (e.correct === null || !isModule(e.concept)) continue;
     const t = (topics[e.concept] ??= [0, 0]);
     t[1] += 1;
     if (e.correct) t[0] += 1;
-    const q = byQuestion.get(e.activity) ?? [0, 0];
+    const id = e.activity.startsWith(`${e.concept}:`)
+      ? e.activity
+      : canonicalQuestionId(e.concept, e.activity);
+    if (!/^[\w:.-]{1,120}$/.test(id)) continue;
+    const q = byQuestion.get(id) ?? [0, 0];
     q[1] += 1;
     if (!e.correct) q[0] += 1;
-    byQuestion.set(e.activity, q);
+    byQuestion.set(id, q);
   }
-  const missed = Object.fromEntries(
-    [...byQuestion.entries()].filter(([id, [m]]) => m > 0 && /^[\w:.-]{1,60}$/.test(id)).sort((a, b) => b[1][0] - a[1][0]).slice(0, 12),
-  );
+  const questionCounts = Object.fromEntries(byQuestion);
   const last = events.reduce<string | null>((latest, e) => (!latest || e.at > latest ? e.at : latest), null);
-  return { name: cleanText(name, 40) || 'Student', classCode, xp: Math.max(0, Math.round(xp)), steps, quiz, topics, missed, lastActive: cleanDate(last), sentAt: now.toISOString() };
+  return { learnerId, name: cleanText(name, 40) || 'Student', classCode, xp: Math.max(0, Math.round(xp)), steps, quiz, topics, questionCounts, lastActive: cleanDate(last), sentAt: now.toISOString() };
 }
 
 // ── Teacher's classes ──────────────────────────────────────────────────────
@@ -217,7 +244,7 @@ export function addReports(cls: TeacherClass, reports: StudentReport[]): { cls: 
       results.push({ name: report.name, outcome: 'other-class' });
       continue;
     }
-    const at = students.findIndex((s) => s.name.toLowerCase() === report.name.toLowerCase());
+    const at = students.findIndex((s) => s.learnerId === report.learnerId);
     if (at === -1) {
       students.push(report);
       results.push({ name: report.name, outcome: 'added' });
@@ -335,15 +362,16 @@ export function summarize(students: StudentReport[], now = Date.now()) {
   });
   const questions = new Map<string, { missed: number; answered: number; students: number }>();
   for (const s of students) {
-    for (const [id, [missed, answered]] of Object.entries(s.missed)) {
+    for (const [id, [missed, answered]] of Object.entries(s.questionCounts)) {
       const q = questions.get(id) ?? { missed: 0, answered: 0, students: 0 };
       q.missed += missed;
       q.answered += answered;
-      q.students += 1;
+      if (missed > 0) q.students += 1;
       questions.set(id, q);
     }
   }
   const hardest = [...questions.entries()]
+    .filter(([, q]) => q.missed > 0 && q.answered > 0)
     .map(([id, q]) => ({ id, ...q, share: Math.round((q.missed / q.answered) * 100) }))
     .sort((a, b) => b.students - a.students || b.share - a.share)
     .slice(0, 5);

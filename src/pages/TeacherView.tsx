@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MODULES } from '../data/modules';
+import { getModuleQuestions } from '../lib/gameBanks';
 import { MODULE_SHORT } from '../data/moduleShort';
 import BlobAvatar from '../components/BlobAvatar';
 import StripedColumns from '../components/charts/StripedColumns';
@@ -51,11 +52,9 @@ const SHORT: Record<string, string> = {
   fundamentals: 'Basics', tools: 'Tools', ethics: 'Ethics', 'real-world': 'Real world', creativity: 'Creativity', future: 'Future', sustainability: 'Footprint',
 };
 const LAB_TITLE: Record<string, string> = Object.fromEntries(CLASSROOM_LABS.map((l) => [l.id, l.label]));
-const QUESTION_TEXT = new Map<string, string>();
-for (const m of MODULES) {
-  for (const q of m.steps.quiz.questions) QUESTION_TEXT.set(q.id, q.prompt);
-  for (const s of m.steps.article.sections) if (s.checkpoint) QUESTION_TEXT.set(s.checkpoint.id, s.checkpoint.prompt);
-}
+const QUESTION_TEXT = new Map(
+  MODULES.flatMap(getModuleQuestions).map((question) => [question.canonicalId, question.prompt]),
+);
 
 // What to do in class when a topic is where the class is weakest.
 const FOCUS: Record<string, { tip: string; to: string; action: string }> = {
@@ -375,7 +374,7 @@ function Overview({ cls, sample, onChange, onTab }: { cls: TeacherClass; sample:
             {s.checkIns.length ? (
               <ul className="divide-y-2 divide-ink/10">
                 {s.checkIns.map(({ s: st, completion, idle }) => (
-                  <li key={st.name} className="flex items-baseline justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <li key={st.learnerId} className="flex items-baseline justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                     <span className="min-w-0 truncate font-semibold text-ink">{st.name}</span>
                     <span className="flex-none text-sm text-[#4E4338]">{completion}% · {idle === null ? 'no activity' : when(st.lastActive).toLowerCase()}</span>
                   </li>
@@ -558,7 +557,7 @@ function Students({ cls, sample, onChange }: { cls: TeacherClass; sample: boolea
               const idle = daysSince(s.lastActive);
               const completion = completionOf(s);
               return (
-                <tr key={s.name} className="border-b-2 border-ink/5 last:border-0">
+                <tr key={s.learnerId} className="border-b-2 border-ink/5 last:border-0">
                   <th scope="row" className="px-6 py-3 font-semibold text-ink sm:px-7"><span className="flex items-center gap-3"><BlobAvatar name={s.name} className="h-8 w-8 flex-none" />{s.name}</span></th>
                   <td className="px-3 py-3 font-semibold text-ink">{s.xp}</td>
                   <td className="w-36 px-3 py-3">
@@ -691,7 +690,7 @@ function Insights({ cls }: { cls: TeacherClass }) {
               <li key={q.id} className="flex gap-3">
                 <span aria-hidden="true" className="w-5 flex-none text-sm font-bold text-ink">{i + 1}.</span>
                 <div className="min-w-0">
-                  <p className="text-sm leading-snug text-ink">{QUESTION_TEXT.get(q.id) ?? 'A Driftfall question'}</p>
+                  <p className="text-sm leading-snug text-ink">{QUESTION_TEXT.get(q.id) ?? 'Question text unavailable'}</p>
                   <p className="mt-1 text-xs text-[#4E4338]">Missed by {q.students} {q.students === 1 ? 'student' : 'students'} · {q.share}% of attempts wrong</p>
                 </div>
               </li>

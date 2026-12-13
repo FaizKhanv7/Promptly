@@ -2,19 +2,24 @@
 //
 // Bank "A" is always the module's existing, verified content in
 // src/data/modules.ts. Banks "B" and "C" are curated files in
-// src/data/gameBanks/<moduleId>.ts (auto-discovered, so a new file or a new
-// bank is picked up without touching any game). A module with only some banks
+// src/data/gameBanks/<moduleId>.ts. A module with only some banks
 // simply offers fewer; the games work with 1, 2 or 3.
-import type { Module, GameCard, QuizQuestion, Flashcard } from '../data/modules';
-import type { ModuleBankData } from '../data/gameBanks/types';
-import { accountStorageKey } from './accountStorage';
-import { EMPTY_ROTATION, nextBank, newSeed, mulberry32, type BankId, type BankRotation } from './gameLogic';
+import type { Module, GameCard, QuizQuestion, Flashcard } from '../data/modules.ts';
+import type { ModuleBankData } from '../data/gameBanks/types.ts';
+import { accountStorageKey } from './accountStorage.ts';
+import { canonicalQuestionId, EMPTY_ROTATION, nextBank, newSeed, mulberry32, type BankId, type BankRotation } from './gameLogic.ts';
+import { banks as fundamentals } from '../data/gameBanks/fundamentals.ts';
+import { banks as tools } from '../data/gameBanks/tools.ts';
+import { banks as ethics } from '../data/gameBanks/ethics.ts';
+import { banks as realWorld } from '../data/gameBanks/real-world.ts';
+import { banks as creativity } from '../data/gameBanks/creativity.ts';
+import { banks as future } from '../data/gameBanks/future.ts';
+import { banks as sustainability } from '../data/gameBanks/sustainability.ts';
 
-const files = import.meta.glob<{ banks?: ModuleBankData }>('../data/gameBanks/*.ts', { eager: true });
-const BANK_DATA: Record<string, ModuleBankData> = {};
-for (const [path, mod] of Object.entries(files)) {
-  if (mod.banks?.moduleId && !path.endsWith('/types.ts')) BANK_DATA[mod.banks.moduleId] = mod.banks;
-}
+// Share the curated banks between Vite and the server's native TypeScript runtime.
+const BANK_DATA: Record<string, ModuleBankData> = Object.fromEntries(
+  [fundamentals, tools, ethics, realWorld, creativity, future, sustainability].map((bank) => [bank.moduleId, bank]),
+);
 
 export type Family = 'sort' | 'mc' | 'pairs';
 export type Pair = { id: string; term: string; definition: string };
@@ -36,9 +41,19 @@ export function getSortCards(mod: Module, bank: BankId): GameCard[] {
   return (BANK_DATA[mod.id]?.sort[bank] ?? []).map((c) => ({ id: `${bank}:${c.id}`, text: c.text, bucket: c.bucket, why: c.why, sourceId: c.sourceId }));
 }
 
-export function getQuestions(mod: Module, bank: BankId): QuizQuestion[] {
-  if (bank === 'A') return mod.steps.quiz.questions;
-  return (BANK_DATA[mod.id]?.mc[bank] ?? []).map((q) => ({ id: `${bank}:${q.id}`, prompt: q.prompt, choices: q.choices, correctIndex: q.correctIndex, explanation: q.explanation, sourceId: q.sourceId }));
+export function getQuestions(mod: Module, bank: BankId): (QuizQuestion & { canonicalId: string })[] {
+  const questions = bank === 'A'
+    ? mod.steps.quiz.questions
+    : (BANK_DATA[mod.id]?.mc[bank] ?? []).map((q) => ({ ...q, id: `${bank}:${q.id}` }));
+  return questions.map((q) => ({ ...q, canonicalId: canonicalQuestionId(mod.id, q.id) }));
+}
+
+export function getModuleQuestions(mod: Module) {
+  const checkpoints = mod.steps.article.sections.flatMap(({ checkpoint }) => checkpoint
+    ? [{ ...checkpoint, canonicalId: canonicalQuestionId(mod.id, checkpoint.id) }]
+    : []);
+  const banks: BankId[] = ['A', 'B', 'C'];
+  return [...checkpoints, ...banks.flatMap((bank) => getQuestions(mod, bank))];
 }
 
 export function getPairs(mod: Module, bank: BankId): Pair[] {

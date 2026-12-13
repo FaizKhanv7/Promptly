@@ -1,4 +1,5 @@
 import { MODULES, STEP_ORDER, XP, type StepId } from './modules';
+import { canonicalQuestionId } from '../lib/gameLogic';
 import type { StudentReport, TeacherClass } from '../lib/classroomLocal';
 
 type ClassroomMemberStatus = 'not-started' | 'in-progress' | 'complete';
@@ -87,7 +88,7 @@ function sampleReport(student: DemoStudent, i: number): StudentReport {
   const steps: Record<string, number> = {};
   const quiz: Record<string, number> = {};
   const topics: Record<string, [number, number]> = {};
-  const missed: Record<string, [number, number]> = {};
+  const questionCounts: Record<string, [number, number]> = {};
   MODULES.forEach((module, m) => {
     const status = student.moduleStatus[module.id];
     const n = status === 'complete' ? 5 : status === 'in-progress' ? 1 + ((i + m) % 4) : 0;
@@ -98,10 +99,11 @@ function sampleReport(student: DemoStudent, i: number): StudentReport {
     const rate = Math.min(0.95, Math.max(0.3, TOPIC_ACCURACY[module.id] + (((i * 5 + m) % 7) - 3) / 20));
     topics[module.id] = [Math.round(answered * rate), answered];
     module.steps.quiz.questions.slice(0, 3).forEach((q, k) => {
-      if ((i + k * 3 + m) % 5 < (TOPIC_ACCURACY[module.id] < 0.6 ? 3 : 1)) missed[q.id] = k === 0 ? [2, 2] : [1, 2];
+      const missed = (i + k * 3 + m) % 5 < (TOPIC_ACCURACY[module.id] < 0.6 ? 3 : 1);
+      questionCounts[canonicalQuestionId(module.id, q.id)] = [missed ? (k === 0 ? 2 : 1) : 0, 2];
     });
   });
-  return { name: student.displayName, classCode: DEMO_CLASSROOM.join_code, xp: student.xp, steps, quiz, topics, missed, lastActive: student.lastActive, sentAt: student.lastActive };
+  return { learnerId: `demo-${i}`, name: student.displayName, classCode: DEMO_CLASSROOM.join_code, xp: student.xp, steps, quiz, topics, questionCounts, lastActive: student.lastActive, sentAt: student.lastActive };
 }
 
 /** The sample class, in the same shape as a teacher's own classes, so it uses the same workspace. */

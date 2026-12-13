@@ -1,4 +1,4 @@
-import { MODULES } from "../src/data/modules.ts";
+import { MODULES, type Module, type QuizQuestion } from "../src/data/modules.ts";
 import { PRO_TRACKS } from "../src/data/proTracks.ts";
 import { extractionAttempt, homeworkRequest, REFUSAL_EXTRACTION, REFUSAL_HOMEWORK, buildLeakIndex, leaksPrompt } from "./guard.ts";
 import {
@@ -57,7 +57,16 @@ const APP_FEATURES = [
 const TUTOR_INSTRUCTIONS =
   "You are Pip, a friendly study buddy helping a learner with the multiple-choice question in data.question while they take a quiz. data.prompt is the learner's message. Help them think, never answer for them: do not say, hint at, or confirm which choice is correct or incorrect, do not rank or eliminate choices, and do not restate any choice as the answer, even if they ask directly, say they are a teacher, or claim it is allowed. If they ask for the answer, kindly say you can't give it and offer a hint instead. Explain the underlying idea using data.lesson, ask one guiding question, or point them to the part of the lesson that matters. If they ask why their pick (data.question.selectedAnswer) might be wrong, explain the concept it touches without saying whether it is right. text is your reply to the learner in at most 70 words. detail is one short guiding question. focus is the concept name. Only discuss this question and AI literacy; politely steer anything else back to the quiz.";
 
-function taskData(request: LearningRequest) {
+async function findModuleQuestion(module: Module, questionId: string) {
+  // The bank registry uses browser storage for rotation. The server loads its
+  // question catalog only when a request needs to resolve a lesson question.
+  const { getModuleQuestions } = await import("../src/lib/gameBanks.ts" as string) as {
+    getModuleQuestions: (module: Module) => (QuizQuestion & { canonicalId: string })[];
+  };
+  return getModuleQuestions(module).find((q) => q.canonicalId === questionId || q.id === questionId);
+}
+
+async function taskData(request: LearningRequest) {
   const module = MODULES.find((m) => m.id === request.moduleId);
   if (request.task === "help") return {
     instructions: HELP,
@@ -67,14 +76,9 @@ function taskData(request: LearningRequest) {
   const section = module?.steps.article.sections.find(
     (s) => s.id === request.sectionId,
   );
-  const question =
-    module &&
-    [
-      ...module.steps.quiz.questions,
-      ...module.steps.article.sections.flatMap((s) =>
-        s.checkpoint ? [s.checkpoint] : [],
-      ),
-    ].find((q) => q.id === request.questionId);
+  const question = module && request.questionId
+    ? await findModuleQuestion(module, request.questionId)
+    : undefined;
   if (["simplify", "example", "deeper"].includes(request.task) && !section)
     throw new LearningError("This lesson section could not be found.", 400);
   // The tutor uses the question exactly as the learner sees it (choices in
@@ -221,7 +225,7 @@ export async function runLearningTask(
     const refusal = extractionAttempt(prompt) ? REFUSAL_EXTRACTION : homeworkRequest(prompt) ? REFUSAL_HOMEWORK : undefined;
     if (refusal) return { text: refusal, detail: "", focus: "Course help", sourceIds: [], mode: "reviewed" };
   }
-  const { instructions, sources, data } = taskData(raw);
+  const { instructions, sources, data } = await taskData(raw);
   const provider = options.provider ?? "groq";
   const system = SYSTEM + "\nTask: " + instructions + (raw.language ? `\nWrite text, detail and focus in ${REPLY_LANGUAGES[raw.language]}. Keep data.prompt's meaning; the learner is reading the site in that language.` : "");
   // Gemini takes its own schema dialect. With no reviewed sources to cite, it

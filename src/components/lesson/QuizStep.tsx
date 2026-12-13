@@ -8,7 +8,7 @@ import { accountStorageKey } from '../../lib/accountStorage';
 import { buildQuestionAttempt, type BankId, type BankRotation } from '../../lib/gameLogic';
 import { commitRotation, getQuestions, pickBankForNewAttempt } from '../../lib/gameBanks';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { recordLearning } from '../../lib/learningEvents';
+import { recordQuestionAnswer } from '../../lib/learningEvents';
 import PipTutor from './PipTutor';
 import LessonAssist from './LessonAssist';
 
@@ -41,12 +41,10 @@ export default function QuizStep({ module: mod, passingScore, unlocked, bestAtte
   const startQuiz = () => reset({ ...pickBankForNewAttempt(mod.id, 'mc'), mode: 'active', index: 0, selected: null, score: 0, responses: [], result: null });
   const handleCheck = (choiceIndex: number) => {
     if (state.selected !== null) return;
-    recordLearning({ source: 'quiz', concept: mod.id, activity: question.id, correct: choiceIndex === question.correctIndex });
-    const correct = choiceIndex === question.correctIndex;
-    const original = questions.find((q) => q.id === question.id);
-    const originalIndex = original?.choices.indexOf(question.choices[choiceIndex]) ?? -1;
-    setState((s) => ({ ...s, selected: choiceIndex, score: s.score + (correct ? 1 : 0),
-      responses: [...s.responses, { questionId: question.id, selectedIndex: originalIndex, isCorrect: correct }] }));
+    const answer = recordQuestionAnswer('quiz', mod.id, question, choiceIndex);
+    if (!answer) return;
+    setState((s) => ({ ...s, selected: choiceIndex, score: s.score + (answer.correct ? 1 : 0),
+      responses: [...s.responses, { questionId: question.canonicalId, selectedIndex: answer.canonicalIndex, isCorrect: answer.correct }] }));
   };
   const handleNext = () => {
     if (state.selected === null) return;
@@ -67,7 +65,7 @@ export default function QuizStep({ module: mod, passingScore, unlocked, bestAtte
   }
 
   // Pip gets the question as this learner sees it, and their pick (if any) in that same order.
-  const pickedOriginal = state.selected === null ? undefined : state.selected;
+  const displayedPick = state.selected === null ? undefined : state.selected;
   return <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,22rem)] lg:items-start">
     <div className="max-w-xl">
     <p className="mb-3 text-sm text-sky-200">Pass this quiz with at least {Math.ceil(passingScore * order.length)} of {order.length} correct.</p>
@@ -85,14 +83,14 @@ export default function QuizStep({ module: mod, passingScore, unlocked, bestAtte
       })}</div>
       {state.selected !== null && <div className="mt-5 pt-5 border-t border-white/10">
         <p className="text-white/60 text-xs font-light leading-relaxed">{question.explanation}</p>
-        <LessonAssist key={question.id} moduleId={mod.id} questionId={question.id} choiceIndex={state.selected} reviewed={question.explanation} />
+        <LessonAssist key={question.id} moduleId={mod.id} questionId={question.canonicalId} choiceIndex={question.choiceOrder[state.selected]} reviewed={question.explanation} />
         {source && <a href={source.url} target="_blank" rel="noreferrer" className="inline-block mt-2 text-sky-400/80 hover:text-sky-300 text-xs transition-colors">Source: {source.title}</a>}
         <div className="flex justify-end mt-6"><button type="button" onClick={handleNext} className="inline-flex items-center gap-2 bg-white text-black text-sm px-5 py-2 rounded-full hover:bg-white/90">{isLast ? 'Finish quiz' : 'Next question'}</button></div>
       </div>}
     </motion.div></AnimatePresence>
     </div>
     <div className="lg:sticky lg:top-24 lg:h-[560px]">
-      <PipTutor key={question.id} moduleId={mod.id} questionId={question.id} question={{ prompt: question.prompt, choices: question.choices }} choiceIndex={pickedOriginal} />
+      <PipTutor key={question.id} moduleId={mod.id} questionId={question.canonicalId} question={{ prompt: question.prompt, choices: question.choices }} choiceIndex={displayedPick} />
     </div>
   </div>;
 }
