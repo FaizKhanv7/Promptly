@@ -27,7 +27,10 @@ export type SpellId = 'spark' | 'bolt' | 'nova';
 export type Spell = {
   id: SpellId;
   name: string;
+  /** Charge it spends. Every right answer earns one, so a cost of 2 is two answers' worth. */
   cost: number;
+  /** Right answers in a row it needs, used up by casting it (Nova). */
+  streak?: number;
   damage: number;
   difficulty: Difficulty;
   blurb: string;

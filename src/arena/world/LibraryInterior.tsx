@@ -7,18 +7,21 @@
 // Finishing anything completes the same course step as the module pages, and
 // drifters outside only ask about what's been studied (../lib/knowledge.ts).
 // Walk out through the door at the bottom, or press Escape.
+//
+// Walking works like the map outside (./motion.ts): WASD or the arrow keys, moved by speed x frame time, eight ways,
+// sliding along furniture. Clicks don't walk you anywhere; clicking something you're next to uses it, and Pip's
+// "show me" and the walkthrough's "take me there" walk you over on a route.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useArena } from '../ArenaContext';
 import { MODULES } from '../../data/modules';
 import { accountStorageKey } from '../../lib/accountStorage';
-import { stageOf } from '../data/pets';
 import { newlyAskable, pipAdvice, studiedCount, type Learned, type StudyTarget } from '../lib/knowledge';
 import { playSfx } from '../lib/sfx';
 import { useLearned } from '../useLearned';
 import { NpcSvg } from '../art/WorldArt';
-import PetArt from '../art/PetArt';
+import WorldPet from '../art/WorldPet';
 import TrainerArt from '../art/TrainerArt';
 import { WORLD_SIZE_LIBRARY } from '../wizard/render';
 import FxCanvas, { type FxApi } from '../fx/FxCanvas';
@@ -32,9 +35,12 @@ import LibraryReader, { StudyMeter, cover, shortTitle, type ReaderView } from '.
 import LibraryBook, { type BookOrigin } from './LibraryBook';
 import { LibraryBanner, TargetMarker } from './LibraryCoach';
 import { TUTORIAL_MODULE, skipTutorial, tutorialSkipped, tutorialStep } from './libraryTutorial';
+import { facingFor, followStep, inputVector, moveWithCollision, pushTrail, tileOf, trailPoint, type Trail, type Vec } from './motion';
 import { DESKS, DIR_STEP, DOOR_X, FIRE_AT, PIP_AT, PIP_DESK, ROOM_H, ROOM_PIECES, ROOM_SPAWN, ROOM_W, SCONCES, STACKS, TABLES, roomBlocked, roomTileSize, routeTo, spotAt, type Dir, type RoomSpot } from './libraryMap';
 
-const STEP_MS = 170;
+/** Walking speed, in tiles a second. */
+const SPEED = 1000 / 170;
+const NEIGHBOURS = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
 const VISITED_KEY = 'promptly-library-visited-v1';
 const KEY_DIRS: Record<string, Dir> = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
 
@@ -93,6 +99,11 @@ function tileForClick(px: number, py: number, T: number): Pt {
   return { x, y };
 }
 
+/** Whether two tiles belong to the same thing (a bookcase is four tiles wide, a computer desk two). */
+function sameSpot(a: RoomSpot | null, b: RoomSpot | null): boolean {
+  return !!a && !!b && a.kind === b.kind && ('index' in a ? 'index' in b && a.index === b.index : true) && (a.kind !== 'note' || (b.kind === 'note' && a.text === b.text));
+}
+
 /** The bookcase or computer tile for a module, on the side nearest the player. */
 function targetTile(t: StudyTarget, from: Pt): Pt {
   const i = Math.max(0, MODULES.findIndex((m) => m.id === t.moduleId));
@@ -116,10 +127,14 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   const T = roomTileSize(size.w, size.h);
   const scale = T / TILE;
 
-  const [pos, setPos] = useState<Pt>(ROOM_SPAWN);
-  const [prev, setPrev] = useState<Pt>({ x: ROOM_SPAWN.x, y: ROOM_SPAWN.y });
+  // The tile you're on, as state so the labels re-render when it changes.
+  const [, setPos] = useState<Pt>(ROOM_SPAWN);
   const [facing, setFacing] = useState<Dir>('up');
   const [moving, setMoving] = useState(false);
+  const [petFacing, setPetFacing] = useState<Dir>('up');
+  const [petSide, setPetSide] = useState<'left' | 'right'>('left');
+  const [petMoving, setPetMoving] = useState(false);
+  const [walkHint, setWalkHint] = useState(false);
   const [reader, setReader] = useState<Open | null>(null);
   const [dialog, setDialog] = useState<DialogNode | null>(null);
   const [hover, setHover] = useState<Pt | null>(null);
@@ -135,10 +150,16 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   const dialogRef = useRef<DialogNode | null>(null);
   const leavingRef = useRef(false);
   const heldRef = useRef<Dir[]>([]);
-  const queueRef = useRef<Dir[]>([]);
-  const afterRef = useRef<(() => void) | null>(null);
-  const lastStep = useRef(-Infinity);
-  const moveTimer = useRef<number | null>(null);
+  // Where the feet are, in tiles (whole numbers are tile centres); posRef is the tile that's in.
+  const fposRef = useRef<Vec>({ ...ROOM_SPAWN });
+  const petRef = useRef<Vec>({ x: ROOM_SPAWN.x + 1, y: ROOM_SPAWN.y });
+  const trailRef = useRef<Trail>([{ ...ROOM_SPAWN }, { x: ROOM_SPAWN.x + 1, y: ROOM_SPAWN.y }]);
+  /** A walk Pip or the walkthrough asked for: tile centres to pass through, then which way to face and what to do. */
+  const routeRef = useRef<{ path: Pt[]; face: Dir; then: (() => void) | null } | null>(null);
+  const roomEl = useRef<HTMLDivElement>(null);
+  const playerEl = useRef<HTMLDivElement>(null);
+  const petEl = useRef<HTMLDivElement>(null);
+  const hintTimer = useRef<number | null>(null);
   readerRef.current = reader;
   dialogRef.current = dialog;
 
@@ -157,17 +178,22 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   // Where the room sits on screen: centred when it fits, otherwise it follows the player.
   const roomW = ROOM_W * T;
   const roomH = ROOM_H * T;
-  const camera = (n: number, view: number, room: number) => (room <= view ? (view - room) / 2 : Math.min(0, Math.max(view - room, view / 2 - (n + 0.5) * T)));
-  const offX = camera(pos.x, size.w, roomW);
+  const camera = (n: number, t: number, view: number, room: number) => Math.round(room <= view ? (view - room) / 2 : Math.min(0, Math.max(view - room, view / 2 - (n + 0.5) * t)));
   // On a phone the HUD gets its own strip under the room instead of covering the door.
-  const offY = camera(pos.y, size.w < 640 ? size.h - 110 : size.h, roomH);
-  const screenOf = (p: Pt) => ({ x: offX + (p.x + 0.5) * T, y: offY + (p.y + 0.4) * T });
+  const camFor = (p: Vec, t: number, w: number, h: number) => ({ x: camera(p.x, t, w, ROOM_W * t), y: camera(p.y, t, w < 640 ? h - 110 : h, ROOM_H * t) });
+  const viewRef = useRef({ T, w: size.w, h: size.h });
+  viewRef.current = { T, w: size.w, h: size.h };
+  const { x: offX, y: offY } = camFor(fposRef.current, T, size.w, size.h);
+  const screenOf = (p: Pt) => {
+    const c = camFor(fposRef.current, T, size.w, size.h);
+    return { x: c.x + (p.x + 0.5) * T, y: c.y + (p.y + 0.4) * T };
+  };
 
   const leave = useCallback(() => {
     if (leavingRef.current) return;
     leavingRef.current = true;
     heldRef.current = [];
-    queueRef.current = [];
+    routeRef.current = null;
     setLeaving(true);
     playSfx('whoosh', save.sound);
     window.setTimeout(onExit, reduce ? 0 : 340);
@@ -181,7 +207,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
 
   const openReader = (v: Open) => {
     heldRef.current = [];
-    queueRef.current = [];
+    routeRef.current = null;
     playSfx('select', save.sound);
     setReader(v);
   };
@@ -193,7 +219,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
 
   const say = (node: DialogNode) => {
     heldRef.current = [];
-    queueRef.current = [];
+    routeRef.current = null;
     playSfx('select', save.sound);
     setDialog(node);
   };
@@ -275,77 +301,148 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
     setFacing(d);
   };
 
-  /** One step. Returns false if something's in the way (or it's the door, which leaves). */
-  const step = (d: Dir): boolean => {
-    face(d);
-    const [dx, dy] = DIR_STEP[d];
-    const nx = posRef.current.x + dx;
-    const ny = posRef.current.y + dy;
-    if (ny === ROOM_H - 1 && DOOR_X.includes(nx)) {
-      leave();
-      return false;
-    }
-    if (roomBlocked(nx, ny)) return false;
-    lastStep.current = performance.now();
-    setPrev(posRef.current);
-    posRef.current = { x: nx, y: ny };
-    setPos(posRef.current);
-    setMoving(true);
-    if (moveTimer.current) window.clearTimeout(moveTimer.current);
-    moveTimer.current = window.setTimeout(() => setMoving(false), STEP_MS + 90);
-    playSfx('step', save.sound);
-    return true;
-  };
-  const stepRef = useRef(step);
-  stepRef.current = step;
-
-  /** Walk next to a tile, face it, then run `then` (or walk onto it, if it's open floor). */
+  /** Walk next to a tile on a route, face it, then run `then` (Pip's "show me" and the walkthrough's "take me there"). */
   function goTo(tile: Pt, then?: () => void) {
     const here = posRef.current;
     if (tile.x === here.x && tile.y === here.y) return;
     const route = routeTo(here, tile);
     if (!route) return;
     heldRef.current = [];
-    if (then) {
-      queueRef.current = [...route.path];
-      afterRef.current = () => {
-        face(route.face);
-        then();
-      };
-    } else {
-      queueRef.current = [...route.path, route.face];
-      afterRef.current = null;
+    const path: Pt[] = [{ ...here }];
+    for (const d of route.path) {
+      const [dx, dy] = DIR_STEP[d];
+      const last = path[path.length - 1];
+      path.push({ x: last.x + dx, y: last.y + dy });
     }
+    routeRef.current = { path, face: route.face, then: then ?? null };
   }
 
-  // The walking clock: held keys first, then a clicked route.
+  /** Writes the room camera, the player and the pet to the DOM. Called every frame by the loop and after every render. */
+  const paint = () => {
+    const { T: t, w, h } = viewRef.current;
+    const p = fposRef.current;
+    const pet = petRef.current;
+    const cam = camFor(p, t, w, h);
+    if (roomEl.current) roomEl.current.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0)`;
+    if (playerEl.current) {
+      playerEl.current.style.transform = `translate3d(${Math.round(p.x * t)}px, ${Math.round(p.y * t)}px, 0)`;
+      playerEl.current.style.zIndex = String(10 + Math.round(p.y));
+    }
+    if (petEl.current) {
+      petEl.current.style.transform = `translate3d(${Math.round(pet.x * t)}px, ${Math.round(pet.y * t)}px, 0)`;
+      petEl.current.style.zIndex = String(10 + Math.round(pet.y));
+    }
+  };
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
+  useLayoutEffect(() => paintRef.current());
+
+  // The walking loop: held keys (or a route) -> a direction, moved by speed x frame time, with collision; then the pet.
   useEffect(() => {
-    const id = window.setInterval(() => {
-      if (busy() || performance.now() - lastStep.current < STEP_MS) return;
-      const held = heldRef.current;
-      if (held.length) {
-        stepRef.current(held[held.length - 1]);
-        return;
-      }
-      const q = queueRef.current;
-      if (q.length) {
-        if (!stepRef.current(q.shift()!)) {
-          queueRef.current = [];
-          afterRef.current = null;
-          return;
+    let raf = 0;
+    let last = performance.now();
+    let walked = 0;
+    let wasMoving = false;
+    let petWasMoving = false;
+    let petDir: Dir = 'up';
+    let side: 'left' | 'right' = 'left';
+    const turn = (d: Dir) => {
+      if (d === facingRef.current) return;
+      facingRef.current = d;
+      setFacing(d);
+    };
+    const frame = (now: number) => {
+      raf = window.requestAnimationFrame(frame);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const busy = !!readerRef.current || !!dialogRef.current || leavingRef.current;
+      let v = busy ? { x: 0, y: 0 } : inputVector(heldRef.current);
+      let dist = SPEED * dt;
+      const route = routeRef.current;
+      if (v.x !== 0 || v.y !== 0) {
+        routeRef.current = null;
+        const lastKey = heldRef.current[heldRef.current.length - 1];
+        const [kx, ky] = lastKey ? DIR_STEP[lastKey] : [0, 0];
+        turn(lastKey && (kx * v.x > 0 || ky * v.y > 0) ? lastKey : facingFor(v, facingRef.current));
+      } else if (route && !busy) {
+        // Head for the next tile centre on the route; at the end, face the thing and use it.
+        const p = fposRef.current;
+        const goal = route.path[0];
+        const gap = goal ? Math.hypot(goal.x - p.x, goal.y - p.y) : 0;
+        if (!goal || gap < 1e-3) {
+          route.path.shift();
+          if (route.path.length === 0) {
+            routeRef.current = null;
+            turn(route.face);
+            route.then?.();
+          }
+        } else {
+          v = { x: (goal.x - p.x) / gap, y: (goal.y - p.y) / gap };
+          dist = Math.min(dist, gap);
+          turn(facingFor(v, facingRef.current));
         }
-        if (q.length) return;
       }
-      if (afterRef.current && performance.now() - lastStep.current >= STEP_MS) {
-        const f = afterRef.current;
-        afterRef.current = null;
-        f();
+      let moved = 0;
+      if (v.x !== 0 || v.y !== 0) {
+        const r = moveWithCollision(fposRef.current, v, dist, solidRef.current);
+        fposRef.current = r.p;
+        moved = r.moved;
+        // Pushing down into the doorway walks you out.
+        if (r.hit && v.y > 0 && r.hit.y === ROOM_H - 1 && DOOR_X.includes(r.hit.x)) leaveRef.current();
+        walked += r.moved;
+        if (walked >= 1) {
+          walked = 0;
+          playSfx('step', soundRef.current);
+        }
+        const tile = tileOf(fposRef.current);
+        if (tile.x !== posRef.current.x || tile.y !== posRef.current.y) {
+          posRef.current = tile;
+          setPos(tile);
+        }
+        trailRef.current = pushTrail(trailRef.current, fposRef.current);
       }
-    }, 30);
-    return () => window.clearInterval(id);
-    // busy() reads refs only
+      const isMoving = moved > 0;
+      if (isMoving !== wasMoving) {
+        wasMoving = isMoving;
+        setMoving(isMoving);
+      }
+
+      // The pet trots along the trail about a tile behind.
+      const before = petRef.current;
+      const pet = followStep(before, trailPoint(trailRef.current, 0.9), dt, SPEED * 1.6);
+      petRef.current = pet;
+      const pv = { x: pet.x - before.x, y: pet.y - before.y };
+      const petMovingNow = dt > 0 && Math.hypot(pv.x, pv.y) > 0.4 * dt;
+      if (petMovingNow) {
+        if (Math.abs(pv.x) > 0.3 * Math.hypot(pv.x, pv.y)) {
+          const sd = pv.x < 0 ? 'left' : 'right';
+          if (sd !== side) {
+            side = sd;
+            setPetSide(sd);
+          }
+        }
+        const d = facingFor(pv, petDir);
+        if (d !== petDir) {
+          petDir = d;
+          setPetFacing(d);
+        }
+      }
+      if (petMovingNow !== petWasMoving) {
+        petWasMoving = petMovingNow;
+        setPetMoving(petMovingNow);
+      }
+      paintRef.current();
+    };
+    raf = window.requestAnimationFrame(frame);
+    return () => window.cancelAnimationFrame(raf);
+    // The loop is made once and reaches everything else through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const solidRef = useRef((tx: number, ty: number) => roomBlocked(tx, ty));
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  const soundRef = useRef(save.sound);
+  soundRef.current = save.sound;
 
   const interactRef = useRef(interact);
   interactRef.current = interact;
@@ -371,10 +468,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
       const dir = KEY_DIRS[key];
       if (dir) {
         e.preventDefault();
-        queueRef.current = [];
-        afterRef.current = null;
         if (!heldRef.current.includes(dir)) heldRef.current.push(dir);
-        if (!e.repeat && performance.now() - lastStep.current >= STEP_MS) stepRef.current(dir);
         return;
       }
       if (key === 'enter' || key === 'e' || key === ' ') {
@@ -436,22 +530,54 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   }, [learned, save.sound]);
 
   useEffect(() => () => {
-    if (moveTimer.current) window.clearTimeout(moveTimer.current);
+    if (hintTimer.current) window.clearTimeout(hintTimer.current);
   }, []);
 
+  const showWalkHint = () => {
+    setWalkHint(true);
+    if (hintTimer.current) window.clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setWalkHint(false), 4000);
+  };
+
+  /** The tile of `spot` right beside the player, if there is one. */
+  const besideTile = (spot: RoomSpot): Pt | null => {
+    const { x, y } = posRef.current;
+    for (const [dx, dy] of NEIGHBOURS) if (sameSpot(spotAt(x + dx, y + dy), spot)) return { x: x + dx, y: y + dy };
+    return null;
+  };
+
+  // A click uses what you're standing next to. It doesn't walk you anywhere: that's the keys' job.
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (busy()) return;
     const r = e.currentTarget.getBoundingClientRect();
     const tile = tileForClick(e.clientX - r.left, e.clientY - r.top, T);
     if (tile.x < 0 || tile.y < 0 || tile.x >= ROOM_W || tile.y >= ROOM_H) return;
     const spot = spotAt(tile.x, tile.y);
-    if (spot) {
-      const f = facedTile();
-      if (f.x === tile.x && f.y === tile.y) activate(spot);
-      else goTo(tile, () => activate(spot));
-    } else if (!roomBlocked(tile.x, tile.y)) {
-      goTo(tile);
+    const near = spot && besideTile(spot);
+    if (spot && near) {
+      const { x, y } = posRef.current;
+      face(facingFor({ x: near.x - x, y: near.y - y }, facingRef.current));
+      activate(spot);
+    } else {
+      showWalkHint();
     }
+  };
+
+  /** The on-screen hand button: whatever you face, or else anything right beside you. */
+  const useNearby = () => {
+    if (busy()) return;
+    const f = facedTile();
+    const { x, y } = posRef.current;
+    const spot = spotAt(f.x, f.y) ?? NEIGHBOURS.map(([dx, dy]) => spotAt(x + dx, y + dy)).find(Boolean) ?? null;
+    activate(spot);
+  };
+
+  const dpad = (dir: Dir, down: boolean) => {
+    if (busy()) return;
+    if (down) {
+      routeRef.current = null;
+      if (!heldRef.current.includes(dir)) heldRef.current.push(dir);
+    } else heldRef.current = heldRef.current.filter((d) => d !== dir);
   };
   const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -462,9 +588,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   const faced = facedTile();
   const facedSpot = spotAt(faced.x, faced.y);
   const hoverSpot = hover ? spotAt(hover.x, hover.y) : null;
-  const sameSpot = (a: RoomSpot | null, b: RoomSpot | null) => !!a && !!b && a.kind === b.kind && ('index' in a ? 'index' in b && a.index === b.index : true) && (a.kind !== 'note' || (b.kind === 'note' && a.text === b.text));
-  const slide = reduce ? undefined : `transform ${STEP_MS}ms linear`;
-  const cam = reduce ? undefined : `transform ${STEP_MS}ms linear`;
+  const hoverNear = !!hoverSpot && !!besideTile(hoverSpot);
   const piece = (id: string) => SPRITES[id];
 
   const tag = (spot: RoomSpot, tile: Pt, prompt: boolean) => {
@@ -481,10 +605,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
             {`${d.verb}: ${d.name}`}
           </>
         ) : (
-          <>
-            <span className="mr-1.5 inline-block border border-[#241C18] bg-[#FFE9A8] px-1">Click</span>
-            {`${d.verb}: ${d.name}`}
-          </>
+          d.name
         )}
       </div>
     );
@@ -495,13 +616,14 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
       ref={rootRef}
       tabIndex={-1}
       role="application"
-      aria-label="Inside the Library. Use the arrow keys or W A S D to walk. Face a bookcase, a computer or Pip and press E. Click anything to walk to it. Press Escape or walk out of the door at the bottom to leave."
+      aria-label="Inside the Library. Use the arrow keys or W A S D to walk. Face a bookcase, a computer or Pip and press E. Press Escape or walk out of the door at the bottom to leave."
       className="absolute inset-0 z-[80] overflow-hidden bg-[#140C08] outline-none"
     >
       {/* The room */}
       <div
+        ref={roomEl}
         className="absolute left-0 top-0"
-        style={{ width: roomW, height: roomH, transform: `translate3d(${Math.round(offX)}px, ${Math.round(offY)}px, 0)`, transition: cam, cursor: hoverSpot ? 'pointer' : 'default' }}
+        style={{ width: roomW, height: roomH, cursor: hoverNear ? 'pointer' : 'default' }}
         onClick={onClick}
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}
@@ -591,18 +713,18 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
           </div>
         </div>
 
-        {/* Pet, one step behind */}
+        {/* Pet, trotting along behind (the walking loop positions it) */}
         {activePet && (
-          <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${prev.x * T}px, ${prev.y * T}px, 0)`, transition: slide, zIndex: 10 + prev.y }}>
+          <div ref={petEl} className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T }}>
             <div className="absolute bottom-0 left-1/2 rounded-[50%] bg-black/20" style={{ width: T * 0.56, height: T * 0.16, marginLeft: -T * 0.28 }} />
             <div className="absolute bottom-1 left-1/2" style={{ width: T * 1.5, height: T * 1.5, marginLeft: -T * 0.75 }}>
-              <PetArt speciesId={activePet.speciesId} stage={stageOf(activePet.level)} shiny={activePet.shiny} size={SPRITES_ON ? T * 1.5 : T * 1.15} variant="world" flip={facing === 'left'} pixelScale={scale} />
+              <WorldPet pet={activePet} T={T} facing={petFacing} side={petSide} moving={petMoving} />
             </div>
           </div>
         )}
 
         {/* You */}
-        <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${pos.x * T}px, ${pos.y * T}px, 0)`, transition: slide, zIndex: 10 + pos.y }}>
+        <div ref={playerEl} className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T }}>
           <div className="absolute bottom-0 left-1/2 rounded-[50%] bg-black/20" style={{ width: T * 0.72, height: T * 0.2, marginLeft: -T * 0.36 }} />
           <div className="absolute bottom-1 left-1/2" style={{ width: T, height: T * 1.5, marginLeft: -T / 2 }}>
             <TrainerArt equipped={save.equipped} wizard={save.wizard} worldSize={WORLD_SIZE_LIBRARY} size={T} variant="world" facing={facing} moving={moving} pixelScale={scale} />
@@ -632,8 +754,8 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
           title={tutStep === 'book' ? 'Pick up your first book' : 'Now the computer'}
           text={
             tutStep === 'book'
-              ? 'Walk to the glowing bookcase on the left and press E (or click it). The book opens so you can flip through it.'
-              : 'You’ve read the book. The computer next door has the flashcards and the video. Walk up and press E to switch it on.'
+              ? 'Walk to the glowing bookcase on the left and press E (or tap Use). The book opens so you can flip through it.'
+              : 'You’ve read the book. The computer next door has the flashcards and the video. Walk up and press E (or tap Use) to switch it on.'
           }
           goLabel={tutStep === 'book' ? 'Take me to the book' : 'Take me to the computer'}
           onGo={goTutorial}
@@ -656,7 +778,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
           <div className="flex items-end gap-2">
             <p className="hidden max-w-[15rem] border-2 border-[#241C18] bg-[#2A1C15]/95 px-2.5 py-1.5 text-[11px] leading-snug text-[#FBF1DE] lg:block">
               <span className="[@media(pointer:coarse)]:hidden">Arrows or WASD to walk. Face a bookcase, computer or Pip and press E.</span>
-              <span className="hidden [@media(pointer:coarse)]:inline">Tap a bookcase, a computer or Pip to walk over and use it.</span>
+              <span className="hidden [@media(pointer:coarse)]:inline">Walk with the pad. Tap Use next to a bookcase, a computer or Pip.</span>
             </p>
             <button type="button" onClick={leave} aria-keyshortcuts="Escape" className="pointer-events-auto border-2 border-[#241C18] bg-[#FBF1DE] px-3 py-2 text-sm font-bold text-[#241C18] hover:bg-[#FFE9B0] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#E0A93B]">
               Leave <span className="font-normal text-[#5A4A3E] [@media(pointer:coarse)]:hidden">(Esc)</span>
@@ -664,6 +786,58 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
           </div>
         </div>
       )}
+
+      {/* On-screen pad and use button for touch screens */}
+      {!dialog && !reader && !leaving && (
+        <>
+          <div className="keep-white pointer-events-auto absolute bottom-36 left-3 z-[76] hidden select-none grid-cols-3 gap-1 [@media(pointer:coarse)]:grid">
+            {([
+              { d: 'up', label: '▲', c: 'col-start-2' },
+              { d: 'left', label: '◀', c: 'col-start-1 row-start-2' },
+              { d: 'down', label: '▼', c: 'col-start-2 row-start-2' },
+              { d: 'right', label: '▶', c: 'col-start-3 row-start-2' },
+            ] as const).map(({ d, label, c }) => (
+              <button
+                key={d}
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                className={`${c} flex h-12 w-12 touch-none items-center justify-center border-2 border-[#241C18] bg-[#FBF1DE] text-sm text-[#241C18] active:bg-[#FFE9B0]`}
+                onPointerDown={() => dpad(d, true)}
+                onPointerUp={() => dpad(d, false)}
+                onPointerLeave={() => dpad(d, false)}
+                onPointerCancel={() => dpad(d, false)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={useNearby}
+            className="keep-white pointer-events-auto absolute bottom-40 right-4 z-[76] hidden h-14 w-14 items-center justify-center border-2 border-[#241C18] bg-[#F2C94C] text-sm font-bold text-[#241C18] active:translate-y-0.5 [@media(pointer:coarse)]:flex"
+          >
+            Use
+          </button>
+        </>
+      )}
+
+      <AnimatePresence>
+        {walkHint && !dialog && !reader && !leaving && (
+          <motion.p
+            role="status"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="keep-white pointer-events-none absolute inset-x-0 bottom-20 z-[90] mx-auto w-fit max-w-[90%] border-2 border-[#241C18] bg-[#2A1C15]/95 px-3 py-1.5 text-center text-xs text-[#FBF1DE] sm:text-sm"
+          >
+            <span className="[@media(pointer:coarse)]:hidden">Walk over with WASD or the arrow keys, then press E.</span>
+            <span className="hidden [@media(pointer:coarse)]:inline">Walk over with the pad, then tap Use.</span>
+          </motion.p>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {toast && (

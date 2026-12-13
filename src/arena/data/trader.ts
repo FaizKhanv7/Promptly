@@ -6,7 +6,7 @@ export const BUFF_MS = 5 * 60 * 1000;
 
 export type BuffId = 'surge' | 'haste' | 'vigor' | 'frost';
 
-export const POTION = { id: 'potion', name: 'Health Potion', price: 40, heal: 60, blurb: 'Restores 60 health. It is the only way to heal.' } as const;
+export const POTION = { id: 'potion', name: 'Health Potion', price: 40, heal: 100, blurb: 'Restores 100 health. It is the only way to heal.' } as const;
 
 export const BUFFS: { id: BuffId; name: string; price: number; blurb: string; color: string }[] = [
   { id: 'surge', name: 'Power Surge', price: 250, blurb: 'Your spells hit 50% harder.', color: '#E0603B' },

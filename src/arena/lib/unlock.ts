@@ -1,6 +1,6 @@
 import { ELITE_UNLOCK_ID, ENEMIES } from '../data/enemies';
 import type { Enemy } from '../types';
-import { studyLock, type Learned } from './knowledge';
+import { regionLock, type Learned } from './knowledge';
 
 /** How many regular glitches must be debugged before the mini-boss gate opens. */
 export const GLITCHES_FOR_DEN = 5;
@@ -10,13 +10,13 @@ export const regularsCleared = (zone: Enemy['zone'], cleared: string[]) =>
 
 /**
  * The mini-boss needs several drifters beaten, and the boss needs the mini-boss.
- * With what the player has studied passed in, a fight also needs at least one book read:
- * drifters only ask about studied modules, so before that they have nothing to ask (see knowledge.ts).
+ * With what the player has studied passed in, a fight also needs the book of the drifter's region read:
+ * each region asks about its own book (see regionBooks.ts).
  */
 export function unlockHint(enemy: Enemy, cleared: string[], learned?: Learned): string | null {
   const order = orderHint(enemy, cleared);
   if (order) return order;
-  return learned ? studyLock(learned) : null;
+  return learned ? regionLock(enemy.id, learned) : null;
 }
 
 function orderHint(enemy: Enemy, cleared: string[]): string | null {

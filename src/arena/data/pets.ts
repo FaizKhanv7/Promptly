@@ -54,10 +54,10 @@ export const SPECIES_BY_ID: Record<string, PetSpecies> = Object.fromEntries(SPEC
 export const STARTER_IDS = ['bitbug', 'datapup', 'neuron-newt'];
 
 export const ROLE_INFO: Record<PetRole, { label: string; assist: string }> = {
-  damage: { label: 'Damage', assist: 'Every 3 right answers: a free bonus attack.' },
-  tank: { label: 'Tank', assist: 'Takes 25% less damage, and every 3 right answers raise a shield that blocks the next hit.' },
-  healer: { label: 'Healer', assist: 'Every 3 right answers: heals you.' },
-  hint: { label: 'Hint-giver', assist: 'Once per battle, cross out two wrong answers.' },
+  damage: { label: 'Damage', assist: 'Fights beside you. Evolves into a quick follow-up attack, then a heavy signature attack.' },
+  tank: { label: 'Tank', assist: 'The toughest partner: draws every other hit away from you, and evolves a shield that blocks the next one.' },
+  healer: { label: 'Healer', assist: 'Fights beside you, and evolves a move that mends your health.' },
+  hint: { label: 'Hint-giver', assist: 'Fights beside you, and evolves a move that crosses out two wrong answers on your next question.' },
 };
 
 export const RARITY_STYLE: Record<Rarity, { label: string; color: string; bg: string }> = {

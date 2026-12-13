@@ -64,15 +64,39 @@ export default function Dialogue({ node, instant, onNext, onChoose, onClose }: P
     else if (!hasChoices) onNext();
   };
 
+  // When the choices appeared: an E press that was meant to skip the typing shouldn't also pick one.
+  const choicesAt = useRef(0);
   useEffect(() => {
+    if (done && hasChoices) choicesAt.current = performance.now();
+  }, [done, hasChoices]);
+
+  useEffect(() => {
+    const choiceButtons = () => Array.from(boxRef.current?.querySelectorAll<HTMLButtonElement>('[data-dialog-choice]') ?? []);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'escape') {
         e.preventDefault();
         onClose();
-      } else if (done && hasChoices && /^[1-9]$/.test(e.key)) {
-        const i = Number(e.key) - 1;
+      } else if (done && hasChoices && /^[1-9]$/.test(key)) {
+        const i = Number(key) - 1;
         if (node.choices && i < node.choices.length) onChoose(i);
-      } else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === document.body) {
+      } else if (key === 'e') {
+        // E does what the interact key does everywhere else: skip the typing, go to the next line, or pick
+        // the highlighted choice. Holding it down doesn't race through a conversation.
+        e.preventDefault();
+        if (e.repeat) return;
+        if (!done || !hasChoices) return primary();
+        if (performance.now() - choicesAt.current < 250) return;
+        const buttons = choiceButtons();
+        (buttons.find((b) => b === document.activeElement) ?? buttons[0])?.click();
+      } else if (done && hasChoices && /^arrow(up|down|left|right)$/.test(key)) {
+        e.preventDefault();
+        const buttons = choiceButtons();
+        const at = buttons.findIndex((b) => b === document.activeElement);
+        const step = key === 'arrowup' || key === 'arrowleft' ? -1 : 1;
+        buttons[(Math.max(at, 0) + step + buttons.length) % buttons.length]?.focus({ preventScroll: true });
+      } else if ((key === 'enter' || key === ' ') && document.activeElement === document.body) {
         e.preventDefault();
         primary();
       }
@@ -105,6 +129,7 @@ export default function Dialogue({ node, instant, onNext, onChoose, onClose }: P
                   type="button"
                   className={i === 0 ? btnPrimary : btnSecondary}
                   data-dialog-primary={i === 0 ? '' : undefined}
+                  data-dialog-choice=""
                   onClick={() => onChoose(i)}
                   aria-keyshortcuts={String(i + 1)}
                 >
@@ -116,7 +141,7 @@ export default function Dialogue({ node, instant, onNext, onChoose, onClose }: P
                 {!done ? 'Skip' : node.next ? 'Continue' : 'Close'}
               </button>
             )}
-            <span className="text-xs text-[#8C7C6D]">Esc to close</span>
+            <span className="text-xs text-[#8C7C6D]">{done && hasChoices ? 'Arrows to pick, E to choose · Esc to close' : 'E to continue · Esc to close'}</span>
           </div>
         </div>
       </div>

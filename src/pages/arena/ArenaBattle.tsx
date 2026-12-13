@@ -5,22 +5,28 @@
 // impacts, screen shake, floating numbers and the victory / defeat beats.
 
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import { Music, Check, Droplets, Flame, Hammer, Heart, Lightbulb, LogOut, Maximize2, Shield, ShieldHalf, Sparkles, Star, Swords, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Music, Check, Droplets, Flame, Hammer, Lightbulb, LogOut, Maximize2, ShieldHalf, Sparkles, Star, Swords, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { useArena, type BattleReward } from '../../arena/ArenaContext';
-import { ENEMY_BY_ID, MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../../arena/data/enemies';
+import { ENEMY_BY_ID, HINT_STREAK, MAX_HINTS, MAX_TOKENS, SPELLS } from '../../arena/data/enemies';
 import { SPECIES_BY_ID, stageOf } from '../../arena/data/pets';
 import { TOPICS } from '../../arena/data/topics';
 import { getSource } from '../../data/sources';
 import {
-  METER_MAX,
+  autoPetMove,
   battleReducer,
   canCast,
   difficultyFor,
   initBattle,
+  LOCK_SECONDS,
   moveFor,
+  OVERLOAD_MAX,
+  OVERLOAD_TURNS,
+  petReady,
   phaseOf,
+  targetFor,
+  upcomingMove,
   type BattleConfig,
   type BattleState,
   type Intent,
@@ -31,17 +37,20 @@ import { playSfx } from '../../arena/lib/sfx';
 import { toggleFullscreen } from '../../arena/lib/fullscreen';
 import { canElite, unlockHint } from '../../arena/lib/unlock';
 import { useLearned } from '../../arena/useLearned';
-import BattleBackdrop, { type Mood } from '../../arena/art/BattleBackdrop';
+import BattleBackdrop, { BattleForeground, useCustomArena, type Mood } from '../../arena/art/BattleBackdrop';
+import { ActorRing, Pips, PetOrders, SpellFan, UnitPlate, type Ability, type PetCard } from './BattleHud';
+import { ELEMENT_STYLE, STAGE_LEVEL, petKit, type Element, type PetMoveId } from '../../arena/data/petMoves';
 import { savedRegion } from '../../arena/world/region';
-import { isFloater } from '../../arena/art/MonsterArt';
+import { POTION } from '../../arena/data/trader';
+import { booksForEnemy } from '../../arena/data/regionBooks';
+import { hasMobSheet, isFloater } from '../../arena/art/MonsterArt';
 import FxCanvas, { type FxApi, type Pt } from '../../arena/fx/FxCanvas';
 import MonsterArt from '../../arena/art/MonsterArt';
 import PetArt from '../../arena/art/PetArt';
 import TrainerArt from '../../arena/art/TrainerArt';
 import { SPRITES_ON } from '../../arena/sprites/flag';
 import { SPRITES } from '../../arena/sprites/manifest';
-import { snapScale } from '../../arena/sprites/scale';
-import Book, { Page, Sigil, SpellDiagram, type Spread } from './BattleBook';
+import Book, { Page, Sigil, type Spread } from './BattleBook';
 import ResultPanel from './BattleSpoils';
 import { hasScene } from '../../arena/art/ArenaScene';
 import type { Enemy, EnemyMove, SpellId } from '../../arena/types';
@@ -68,15 +77,16 @@ const SPELL_STYLE: Record<SpellId, { fx: string; fx2: string; hot: string; c1: s
 };
 /** Each spell's ink in the grimoire: verdigris, ink-blue and violet. */
 const SPELL_INK: Record<SpellId, string> = { spark: '#2F7F6F', bolt: '#2D4F8F', nova: '#5B3A8C' };
-const DIFF_SHORT = { easy: 'Easy', medium: 'Med', hard: 'Hard' } as const;
 
 /** What each enemy move means, shown before the player picks an ability. */
 const MOVE_INFO: Record<EnemyMove, { label: string; verb: string; tip: string; color: string; bg: string; tint: string; Icon: typeof Zap }> = {
   strike: { label: 'Strike', verb: 'strike', tip: 'A standard hit.', color: '#4F443D', bg: '#EDE8E4', tint: '#5B4A36', Icon: Swords },
-  heavy: { label: 'Heavy', verb: 'wind up a heavy blow', tip: 'Hits hard. A right answer staggers it ×1.5.', color: '#9E3B2F', bg: '#FBE4DF', tint: '#8E2A2A', Icon: Hammer },
-  guard: { label: 'Guard', verb: 'guard', tip: 'Pulse and Arc halved. Nova breaks it.', color: '#2F5E8A', bg: '#E1EDF8', tint: '#2D4F8F', Icon: ShieldHalf },
+  heavy: { label: 'Heavy', verb: 'wind up a heavy blow', tip: 'Hits hard. A right answer staggers it ×1.5, and Guard blocks most of it.', color: '#9E3B2F', bg: '#FBE4DF', tint: '#8E2A2A', Icon: Hammer },
+  guard: { label: 'Guard', verb: 'guard', tip: 'Pulse and Arc halved, Nova soaked 88%. Build charge instead.', color: '#2F5E8A', bg: '#E1EDF8', tint: '#2D4F8F', Icon: ShieldHalf },
   drain: { label: 'Drain', verb: 'drain you', tip: 'Steals a charge. A miss heals it.', color: '#6B3E96', bg: '#EFE5F8', tint: '#5B3A8C', Icon: Droplets },
 };
+/** The Logic Lock's glass-blue. */
+const LOCK_COLOR = '#7FB0DE';
 const ELITE_AURA = 'radial-gradient(circle, rgba(138, 91, 184, 0.5), transparent 66%)';
 
 type Floater = { id: number; x: number; y: number; text: string; color: string; big?: boolean };
@@ -86,41 +96,40 @@ type Floater = { id: number; x: number; y: number; text: string; color: string; 
 const REVEAL_MS = 450;
 const CARD_DELAY_MS = 450;
 
-/** How long the on-stage exchange takes (your move, then the enemy's), so the explanation can wait for it. */
-function attackDuration(turn: TurnResult): number {
+/**
+ * How a pet's move looks. Each element has its own shots: Cinderpup breathes fireballs and a flamethrower, Voltnewt spits
+ * lightning, Glimbug and Prismferret fire light and crystal darts and beams, Shiftling lashes and phases in, Orbsnail rolls an
+ * orb and calls down stars. They start at the pet's mouth, low across the clearing, so they never read as the wizard's spells.
+ */
+type PetShot = 'ball' | 'volley' | 'beam' | 'stream' | 'bolt' | 'chain' | 'thunder' | 'lash' | 'dash' | 'rain' | 'support';
+const PET_SHOTS: Record<Element, Record<PetMoveId, PetShot>> = {
+  light: { basic: 'ball', skill: 'volley', signature: 'beam' },
+  fire: { basic: 'ball', skill: 'support', signature: 'stream' },
+  storm: { basic: 'bolt', skill: 'chain', signature: 'thunder' },
+  crystal: { basic: 'ball', skill: 'volley', signature: 'beam' },
+  shade: { basic: 'lash', skill: 'support', signature: 'dash' },
+  star: { basic: 'ball', skill: 'support', signature: 'rain' },
+};
+/** When each shot is over, damage number included. */
+const PET_SHOT_MS: Record<PetShot, number> = { ball: 700, volley: 950, beam: 1000, stream: 1250, bolt: 620, chain: 880, thunder: 1100, lash: 560, dash: 900, rain: 1200, support: 700 };
+const petShotOf = (element: Element, turn: TurnResult): PetShot | null =>
+  turn.pet ? (turn.pet.kind === 'attack' ? PET_SHOTS[element][turn.pet.move] : 'support') : null;
+
+/** How long the on-stage exchange takes (your move, your pet's, then the enemy's), so the explanation can wait for it. */
+function attackDuration(turn: TurnResult, element: Element | null): number {
   if (!turn.correct) return turn.enemyHeal > 0 ? 2400 : 1900;
+  if (turn.intent.kind === 'lock') return turn.lockBroken ? 1500 : 650;
   let main = 700;
-  if (turn.intent.kind === 'spell') {
-    main = (turn.intent.spell === 'nova' ? 1640 : turn.intent.spell === 'bolt' ? 960 : 760) + (turn.assist?.startsWith('Pet strike') ? 900 : turn.assist ? 600 : 0);
-  }
+  if (turn.intent.kind === 'spell') main = turn.intent.spell === 'nova' ? 1640 : turn.intent.spell === 'bolt' ? 960 : 760;
+  const shot = element ? petShotOf(element, turn) : null;
+  if (shot) main += 200 + PET_SHOT_MS[shot];
   return main + (turn.enemyActed ? 250 + 1300 : 200);
 }
 
-function Orbs({ filled, total, color, label }: { filled: number; total: number; color: string; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1" role="img" aria-label={`${label}: ${filled} of ${total}`}>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className="plate-stud" style={i < filled ? { background: color, borderColor: '#2A1E14' } : undefined} aria-hidden="true" />
-      ))}
-    </span>
-  );
-}
-
-/** Health as ink in a vial: the ghost segment trails the real value so a hit reads as the ink draining. */
-function HpBar({ value, max, label, kind, tall = false }: { value: number; max: number; label: string; kind: 'player' | 'enemy'; tall?: boolean }) {
-  const pct = max <= 0 ? 0 : Math.max(0, Math.min(100, (value / max) * 100));
-  const fill = kind === 'player' ? (pct > 25 ? '#2F6B4A' : '#8E2A2A') : '#8E2A2A';
-  return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)} className={`plate-track relative w-full overflow-hidden ${tall ? 'h-4' : 'h-3'}`}>
-      <div className="absolute inset-y-0 left-0 bg-[#D9B86A] transition-[width] delay-300 duration-700 ease-out motion-reduce:transition-none" style={{ width: `${pct}%` }} />
-      <div className="absolute inset-y-0 left-0 transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${pct}%`, background: fill }} />
-    </div>
-  );
-}
-
 function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onRestart: () => void }) {
-  const { save, activePet, trainer, finishBattle, toggleSound, toggleMusic } = useArena();
+  const { save, activePet, trainer, finishBattle, keepHp, toggleSound, toggleMusic } = useArena();
   const learned = useLearned();
+  const navigate = useNavigate();
   const reduce = !!useReducedMotion();
 
   const [petSnap] = useState(activePet);
@@ -139,8 +148,11 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       surge: (save.buffs?.surge ?? 0) > Date.now(),
       vigor: (save.buffs?.vigor ?? 0) > Date.now(),
       frost: (save.buffs?.frost ?? 0) > Date.now(),
+      // The partner fights too, with health and moves for its stage.
+      pet: activePet ? petKit(activePet.speciesId, activePet.level) : null,
     };
   });
+  const kit = cfg.pet ?? null;
   const [state, dispatch] = useReducer(battleReducer, cfg, initBattle);
   const [reward, setReward] = useState<BattleReward | null>(null);
 
@@ -148,7 +160,14 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   const [scene, setScene] = useState({ w: 1200, h: 720 });
   // The arena comes from where the fight started on the map, not from the drifter.
   const [region] = useState(savedRegion);
-  const [shown, setShown] = useState({ enemyHp: state.enemyHp, playerHp: state.playerHp });
+  // A drifter's own painted arena, when one has been dropped into battle_bgs/.
+  const customArena = useCustomArena(enemy.id);
+  // What the stage shows, which trails the rules until each hit lands (the lock's barrier included).
+  const [shown, setShown] = useState({ enemyHp: state.enemyHp, playerHp: state.playerHp, petHp: state.petHp, lock: false });
+  // The order the player gave the pet; when it can't be carried out (resting, or none given) the pet picks its best ready move.
+  const [petPick, setPetPick] = useState<PetMoveId | null>(null);
+  const petOrder: PetMoveId | null = petPick && petReady(state, petPick) ? petPick : autoPetMove(state);
+  const [hurtPet, setHurtPet] = useState(false);
   const [floaters, setFloaters] = useState<Floater[]>([]);
   const [hurtEnemy, setHurtEnemy] = useState(false);
   const [hurtPlayer, setHurtPlayer] = useState(false);
@@ -159,20 +178,19 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   const [flash, setFlash] = useState<{ id: number; color: string } | null>(null);
   const [petHop, setPetHop] = useState(0);
   const [petDash, setPetDash] = useState(0);
+  // The pet is mid-move (its strike or an assist), so the actor ring moves under it.
+  const [petActing, setPetActing] = useState(false);
   const [knock, setKnock] = useState({ n: 0, power: 0 });
   const [charging, setCharging] = useState(false);
   const [dim, setDim] = useState(false);
   const [reticle, setReticle] = useState<{ id: number } | null>(null);
   const [runeRing, setRuneRing] = useState<{ id: number; color: string } | null>(null);
   const [vanish, setVanish] = useState(false);
-  // The spell book stays closed until you choose to attack.
-  const [opened, setOpened] = useState(false);
-  const [previewSpell, setPreviewSpell] = useState<SpellId>('spark');
   const [showResult, setShowResult] = useState(false);
   const [intro, setIntro] = useState(true);
   const [ribbon, setRibbon] = useState<string | null>(null);
   // Hit-stop: the struck sprite holds a white impact frame while the particles freeze.
-  const [impactOn, setImpactOn] = useState<'enemy' | 'player' | null>(null);
+  const [impactOn, setImpactOn] = useState<'enemy' | 'player' | 'pet' | null>(null);
   // After an answer: reveal the result on the question card, hide the pop-up so the attack
   // is visible on the stage, then show the explanation card.
   const [fbStage, setFbStage] = useState<'reveal' | 'hidden' | 'card'>('card');
@@ -214,7 +232,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
     setFbStage('reveal');
     fbTimers.current.push(
       window.setTimeout(() => setFbStage('hidden'), REVEAL_MS),
-      window.setTimeout(() => setFbStage('card'), REVEAL_MS + (state.turn ? attackDuration(state.turn) : 1200) + CARD_DELAY_MS),
+      window.setTimeout(() => setFbStage('card'), REVEAL_MS + (state.turn ? attackDuration(state.turn, kit?.element ?? null) : 1200) + CARD_DELAY_MS),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.turnCount]);
@@ -229,39 +247,41 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   }, []);
 
   // ── Layout ──
-  // The bottom sheet covers the lower part of the screen, so the stage lives above it.
+  // A slightly raised camera: the fighters stand on the clearing in the middle of the screen, small enough that the arena reads
+  // around them, in a staggered left-vs-right formation. The wizard stands back on the left, the pet a step in front of it, and
+  // the drifter on the right. Each one has its status plate on the ground just under its feet, and the bottom-left corner is
+  // left free for the spell book.
   const boss = enemy.kind === 'boss';
-  // The stage fills the whole screen. Programs, questions and explanations all pop up over it.
-  const reserve = 0;
-  const U = Math.max(260, scene.h - reserve);
+  const U = Math.max(260, scene.h);
   const S = Math.min(U * 0.6, scene.w * 0.5);
-  // Everyone shares one pixel size, so art never mixes crisp and chunky pixels.
-  const k = snapScale(S * 0.66, 128);
-  const es = SPRITES_ON ? (enemy.kind === 'regular' ? 128 : 144) * k : S * (boss ? 0.8 : 0.66);
-  const hero = SPRITES_ON && 'hero-battle' in SPRITES;
-  const tw = SPRITES_ON ? (hero ? 108 : 64) * k : S * 0.38;
-  const th = SPRITES_ON ? (hero ? 154 : 96) * k : (tw * 124) / 104;
-  const pw = SPRITES_ON ? 64 * k : S * 0.3;
-  // Sprites stand either side of the ability menu; on tall screens they sit above it.
   const tall = scene.h > scene.w;
-  // With the region arenas, everyone's feet (bottom-centre) stand on the open ground in the lower third: groundY is 80% of the
-  // screen height. The wizard is left of centre, the enemy right (clear of the Retreat and audio buttons), and the pet a little
-  // in front and further left, so it is not clipped by the screen edge.
-  const groundY = scene.h * 0.8;
+  // Everyone shares one pixel size, so art never mixes crisp and chunky pixels. The battle art is drawn with 2×2 blocks, so
+  // half steps (1.5×, 2.5×) still land each block on whole screen pixels. The wizard (154 px tall) stands about a quarter of
+  // the screen tall, less on narrow screens so the three fighters fit side by side.
+  const k = Math.max(1, Math.round(Math.min((scene.h * (tall ? 0.2 : 0.25)) / 154, (scene.w * 0.15) / 108) * 2) / 2);
+  const es = SPRITES_ON ? (enemy.kind === 'regular' ? 128 : 144) * k : S * (boss ? 0.5 : 0.42);
+  const hero = SPRITES_ON && 'hero-battle' in SPRITES;
+  const tw = SPRITES_ON ? (hero ? 108 : 64) * k : S * 0.26;
+  const th = SPRITES_ON ? (hero ? 154 : 96) * k : (tw * 124) / 104;
+  const pw = SPRITES_ON ? 72 * k : S * 0.2;
   const arena = SPRITES_ON && (hasScene(region) || `arena-${region}` in SPRITES);
-  const enemyFeet: Pt = arena ? { x: scene.w * 0.79, y: groundY } : SPRITES_ON ? { x: scene.w * (tall ? 0.72 : 0.84), y: U * (tall ? 0.42 : 0.58) } : { x: scene.w * 0.8, y: U * 0.56 };
-  const trainerFeet: Pt = arena ? { x: scene.w * 0.19, y: groundY } : SPRITES_ON ? { x: scene.w * (tall ? 0.34 : 0.17), y: U * (tall ? 0.56 : 0.66) } : { x: scene.w * 0.22, y: U * 0.86 };
-  // The pet stands behind the trainer, on the far side from the pop-ups.
-  const petFeet: Pt = arena ? { x: scene.w * 0.1, y: scene.h * 0.83 } : { x: trainerFeet.x - tw * (SPRITES_ON ? 1.05 : 0.95), y: U * (SPRITES_ON ? (tall ? 0.57 : 0.67) : 0.89) };
+  // Feet (bottom-centre of each sprite), as shares of the screen.
+  const enemyFeet: Pt = { x: scene.w * (tall ? 0.74 : 0.73), y: scene.h * (tall ? 0.56 : 0.62) };
+  const trainerFeet: Pt = { x: scene.w * (tall ? 0.2 : 0.23), y: scene.h * (tall ? 0.58 : 0.6) };
+  const petFeet: Pt = { x: scene.w * (tall ? 0.45 : 0.35), y: scene.h * (tall ? 0.67 : 0.69) };
   // Floating and flying drifters hover above the ground; their shadow stays on it.
-  const hover = arena && isFloater(enemy.id) ? 30 : 0;
-  // The ability menu is kept between the two fighters when the screen is wide enough, so it never hides their feet.
-  const enemyBottom = SPRITES[`enemy-${enemy.id}-battle`]?.ink?.[1] ?? 0.94;       // where the drawing's feet sit in its frame
+  const hover = isFloater(enemy.id) ? 12 * k : 0;
+  // A dropped-in mob sheet stands on the bottom of its box; the built-in art says where its feet sit in its frame.
+  const mobSheet = hasMobSheet(enemy.id);
+  const enemyBottom = mobSheet ? 1 : (SPRITES[`enemy-${enemy.id}-battle`]?.ink?.[1] ?? 0.94);
   const enemyCenter: Pt = { x: enemyFeet.x, y: enemyFeet.y - es * 0.45 };
   const hand = save.wizard && hero ? { x: 0.74, y: 0.54 } : SPRITES[hero ? 'hero-battle' : 'player-battle-body'].hand;
   const wand: Pt = SPRITES_ON && hand ? { x: trainerFeet.x + tw * (hand.x - 0.5), y: trainerFeet.y - th * (1 - hand.y) } : { x: trainerFeet.x + tw * 0.41, y: trainerFeet.y - th * 0.53 };
   const trainerCenter: Pt = { x: trainerFeet.x, y: trainerFeet.y - th * 0.5 };
   const petCenter: Pt = { x: petFeet.x, y: petFeet.y - pw * 0.45 };
+  // Where a pet's shots leave from: its mouth, low and facing the drifter.
+  const petMouth: Pt = { x: petFeet.x + pw * 0.3, y: petFeet.y - pw * 0.5 };
+  const petFainted = !!kit && shown.petHp <= 0;
   const mood: Mood = boss ? 'boss' : enemy.kind === 'miniboss' ? 'dusk' : 'day';
 
   const phase = phaseOf(state);
@@ -270,6 +290,13 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   const move = MOVE_INFO[nextMove];
   const telegraph = !intro && (state.phase === 'menu' || state.phase === 'question');
   const species = petSnap ? SPECIES_BY_ID[petSnap.speciesId] : null;
+  // Whose move it is, for the ring on the ground: the drifter while it winds up and strikes, the pet during its own move,
+  // and otherwise the wizard while you choose and answer.
+  const actor: 'wizard' | 'pet' | 'enemy' | null =
+    charging || lunging ? 'enemy' : petActing ? 'pet' : casting || state.phase === 'menu' || state.phase === 'question' ? 'wizard' : null;
+  const plateW = Math.round(Math.min(190, Math.max(128, scene.w * (tall ? 0.36 : 0.13))));
+  // Drifters have no level of their own, so one is read off their toughness (Elites are a few levels up).
+  const enemyLevel = Math.max(1, Math.round(enemy.hp / 18)) + (elite ? 3 : 0);
 
   // ── Effects ──
   const addFloater = (p: Pt, text: string, color: string, big = false) => {
@@ -288,7 +315,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   };
   const doFlash = (color: string) => setFlash({ id: idRef.current++, color });
   /** Freeze for a beat on contact, then let the shake go: the hit lands instead of sliding past. */
-  const impact = (target: 'enemy' | 'player', ms: number, shake: number, zoom = 0) => {
+  const impact = (target: 'enemy' | 'player' | 'pet', ms: number, shake: number, zoom = 0) => {
     if (reduce) return;
     fxRef.current?.freeze(ms);
     setImpactOn(target);
@@ -302,7 +329,11 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
     const fx = fxRef.current;
     const snd = save.sound;
     const intent = turn.intent;
-    const petStrike = !!turn.assist?.startsWith('Pet strike');
+    const shot = kit ? petShotOf(kit.element, turn) : null;
+    // The fighter the enemy's hit lands on.
+    const onPet = turn.target === 'pet';
+    const victim = onPet ? petCenter : trainerCenter;
+    const victimH = onPet ? pw : th;
 
     // Shared bits of the choreography
     const hitEnemy = (power: number) => {
@@ -325,8 +356,9 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
      */
     const enemyTurn = (t0: number, afterMiss: boolean) => {
       const wind = afterMiss ? 380 : 0;
-      const heavy = turn.move === 'heavy';
-      const graze = turn.move === 'guard';
+      // Memory Overload's counter-blast plays as a heavy blow.
+      const heavy = turn.move === 'heavy' || turn.counter;
+      const graze = turn.move === 'guard' && !turn.counter;
       later(t0 + wind, () => {
         setCharging(true);
         playSfx(heavy ? 'windup' : 'cast', snd);
@@ -343,31 +375,43 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       later(t0 + wind + 850, () => {
         if (turn.frozen) {
           playSfx('shield', snd);
-          fx?.ring(trainerCenter, '#9FE3FF', 160, 0.7);
-          fx?.burst(trainerCenter, { color: ['#9FE3FF', '#fff'], count: 22, speed: 200, size: 4, gravity: 0 });
-          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, 'Frozen!', '#9FE3FF', true);
+          fx?.ring(victim, '#9FE3FF', 160, 0.7);
+          fx?.burst(victim, { color: ['#9FE3FF', '#fff'], count: 22, speed: 200, size: 4, gravity: 0 });
+          addFloater({ x: victim.x, y: victim.y - victimH * 0.35 }, 'Frozen!', '#9FE3FF', true);
         } else if (turn.blocked) {
           playSfx('shield', snd);
-          fx?.ring(trainerCenter, '#BBF7D2', 140, 0.7);
-          later(120, () => fx?.ring(trainerCenter, '#fff', 200, 0.6));
-          fx?.burst(trainerCenter, { color: ['#BBF7D2', '#fff'], count: 26, speed: 260, size: 4.5, gravity: 0 });
-          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, 'Blocked!', '#BBF7D2', true);
+          fx?.ring(victim, '#BBF7D2', 140, 0.7);
+          later(120, () => fx?.ring(victim, '#fff', 200, 0.6));
+          fx?.burst(victim, { color: ['#BBF7D2', '#fff'], count: 26, speed: 260, size: 4.5, gravity: 0 });
+          addFloater({ x: victim.x, y: victim.y - victimH * 0.35 }, 'Blocked!', '#BBF7D2', true);
         } else {
           const hue = heavy ? '#FF8A6B' : '#D9C2FF';
           playSfx(heavy ? 'slam' : graze ? 'clank' : 'boom', snd);
-          fx?.burst(trainerCenter, { color: [hue, '#FFE9B0', '#fff'], count: heavy ? 34 : graze ? 8 : 18, speed: heavy ? 480 : 380, size: 3.5, gravity: 200, angle: -0.7, spread: 0.9 });
-          fx?.burst(trainerCenter, { color: [hue, '#fff'], count: heavy ? 20 : 12, speed: 260, size: 3.5, gravity: 120, life: 0.8 });
-          fx?.ring(trainerCenter, hue, heavy ? 190 : 140, 0.5);
-          if (!graze) later(130, () => fx?.ring(trainerCenter, '#E7D9FF', heavy ? 300 : 220, 0.6));
-          setHurtPlayer(true);
-          later(450, () => setHurtPlayer(false));
-          impact('player', heavy ? 140 : graze ? 40 : 70, heavy ? 22 : graze ? 5 : 13, heavy ? 0.04 : 0.02);
+          fx?.burst(victim, { color: [hue, '#FFE9B0', '#fff'], count: heavy ? 34 : graze ? 8 : 18, speed: heavy ? 480 : 380, size: 3.5, gravity: 200, angle: -0.7, spread: 0.9 });
+          fx?.burst(victim, { color: [hue, '#fff'], count: heavy ? 20 : 12, speed: 260, size: 3.5, gravity: 120, life: 0.8 });
+          fx?.ring(victim, hue, heavy ? 190 : 140, 0.5);
+          if (!graze) later(130, () => fx?.ring(victim, '#E7D9FF', heavy ? 300 : 220, 0.6));
+          if (onPet) {
+            setHurtPet(true);
+            later(450, () => setHurtPet(false));
+          } else {
+            setHurtPlayer(true);
+            later(450, () => setHurtPlayer(false));
+          }
+          impact(onPet ? 'pet' : 'player', heavy ? 140 : graze ? 40 : 70, heavy ? 22 : graze ? 5 : 13, heavy ? 0.04 : 0.02);
           doFlash(heavy ? '#E8A595' : '#8F7BC9');
-          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.35 }, `-${turn.enemyDamage}`, heavy ? '#FF8A6B' : '#FFD2C8', !graze);
-          if (graze) later(140, () => addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.75 }, 'Graze', '#DCD4CE'));
-          else if (turn.braced) later(140, () => addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.75 }, 'Braced', '#84F1AE'));
+          addFloater({ x: victim.x, y: victim.y - victimH * 0.35 }, `-${turn.enemyDamage}`, heavy ? '#FF8A6B' : '#FFD2C8', !graze);
+          if (graze) later(140, () => addFloater({ x: victim.x, y: victim.y - victimH * 0.75 }, 'Graze', '#DCD4CE'));
+          else if (turn.braced) later(140, () => addFloater({ x: victim.x, y: victim.y - victimH * 0.75 }, 'Braced', '#84F1AE'));
+          if (turn.petFainted) {
+            later(420, () => {
+              playSfx('miss', snd);
+              fx?.burst(petCenter, { color: ['#8A8178', '#DCD4CE'], count: 16, speed: 120, size: 8, gravity: -20, life: 0.9, shape: 'smoke' });
+              addFloater({ x: petCenter.x, y: petCenter.y - pw * 0.9 }, 'Fainted', '#DCD4CE', true);
+            });
+          }
         }
-        setShown((sh) => ({ ...sh, playerHp: state.playerHp }));
+        setShown((sh) => ({ ...sh, playerHp: state.playerHp, petHp: state.petHp }));
       });
       // Drain: a stream of charge flows from the trainer back into the enemy.
       if (turn.move === 'drain' && (turn.enemyHeal > 0 || turn.tokenLoss > 0)) {
@@ -385,15 +429,195 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       if (turn.tokenLoss > 0) later(t0 + wind + 1100, () => addFloater({ x: scene.w * 0.5, y: U * 0.2 }, 'Charge stolen!', '#DCD4CE'));
     };
 
+    /** The pet's move: its elemental shot (or support move), from its mouth to the drifter, with a shake on the hit. */
+    const petMoveFx = (t0: number, kind: PetShot) => {
+      const pet = turn.pet!;
+      const st = ELEMENT_STYLE[kit!.element];
+      const colors = [st.core, st.glow, st.hot];
+      const trail = colors;
+      const trailShape = kit!.element === 'star' || kit!.element === 'light' ? ('star' as const) : ('dot' as const);
+      const big = pet.move === 'signature';
+      /** The hit that counts: damage number, health bar, knockback and shake. */
+      const land = () => {
+        fx?.burst(enemyCenter, { color: colors, count: big ? 60 : 26, speed: big ? 460 : 320, size: big ? 5 : 4, gravity: 180, life: big ? 0.9 : 0.6, shape: kit!.element === 'crystal' ? 'confetti' : 'star' });
+        if (kit!.element === 'fire') fx?.burst(enemyCenter, { color: ['#5A3A2A', '#8A5A3A'], count: big ? 12 : 5, speed: 90, size: 9, gravity: -40, life: 0.9, shape: 'smoke' });
+        fx?.ring(enemyCenter, st.core, big ? 200 : 110, 0.45);
+        if (big) later(100, () => fx?.ring(enemyCenter, st.hot, 280, 0.6));
+        playSfx(big ? 'boom' : 'hit', snd);
+        hitEnemy(big ? 2 : 1);
+        impact('enemy', big ? 120 : 50, big ? 16 : 7, big ? 0.035 : 0);
+        if (big) doFlash(st.glow);
+        addFloater({ x: enemyCenter.x + es * 0.22, y: enemyCenter.y + es * 0.05 }, `-${pet.damage}`, st.core, big);
+        if (big) later(120, () => addFloater({ x: enemyCenter.x, y: enemyCenter.y - es * 0.75 }, `${pet.name.toUpperCase()}!`, st.glow));
+        setShown((sh) => ({ ...sh, enemyHp: state.enemyHp }));
+      };
+      /** A lighter hit on the way to the one that counts. */
+      const chip = (p: Pt) => fx?.burst(p, { color: colors, count: 10, speed: 220, size: 3, gravity: 160, life: 0.4 });
+      const ball = (to: Pt, size: number, dur: number, arc: number, onHit: () => void) =>
+        fx?.projectile(petMouth, to, { color: st.core, size, duration: dur, arc, trail, trailShape }, onHit);
+      const jitter = (r: number): Pt => ({ x: enemyCenter.x + (Math.random() - 0.5) * es * r, y: enemyCenter.y + (Math.random() - 0.5) * es * r });
+
+      later(t0, () => {
+        setPetActing(true);
+        later(PET_SHOT_MS[kind] - 100, () => setPetActing(false));
+        if (kind !== 'dash') setPetHop((n) => n + 1);
+
+        if (kind === 'support') {
+          if (pet.kind === 'heal') {
+            playSfx('levelup', snd);
+            fx?.rise(trainerCenter, '#84F1AE', 26);
+            addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.4 }, `+${pet.heal}`, '#84F1AE', true);
+            setShown((sh) => ({ ...sh, playerHp: state.playerHp }));
+          } else if (pet.kind === 'shield') {
+            playSfx('shield', snd);
+            fx?.beam(petCenter, trainerCenter, st.glow, 0.35, 6);
+            fx?.ring(trainerCenter, st.glow, 120, 0.7);
+            fx?.ring(petCenter, st.core, 90, 0.6);
+            fx?.burst(trainerCenter, { color: [st.glow, '#fff'], count: 20, speed: 200, size: 4, gravity: 0 });
+            addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.55 }, 'Shield up', st.glow);
+          } else {
+            playSfx('select', snd);
+            fx?.rise(petCenter, st.core, 18);
+            fx?.ring(petCenter, st.glow, 80, 0.5);
+            addFloater({ x: petCenter.x, y: petCenter.y - pw * 0.8 }, '+1 hint', st.glow);
+          }
+          return;
+        }
+
+        if (kind === 'ball') {
+          playSfx('whoosh', snd);
+          fx?.burst(petMouth, { color: colors, count: 10, speed: 120, size: 3, gravity: -20, life: 0.35 });
+          ball(enemyCenter, kit!.element === 'star' ? 13 : 11, 0.38, kit!.element === 'star' ? 4 : 40, land);
+        } else if (kind === 'volley') {
+          playSfx('whoosh', snd);
+          [0, 1, 2].forEach((i) => later(i * 130, () => ball(i === 2 ? enemyCenter : jitter(0.4), 9, 0.34, 20 + i * 45, i === 2 ? land : () => chip(enemyCenter))));
+        } else if (kind === 'beam') {
+          fx?.converge(petMouth, st.glow, 20, 80, 0.34);
+          later(360, () => {
+            playSfx('zap', snd);
+            fx?.beam(petMouth, enemyCenter, st.core, 0.6, 20);
+            fx?.beam(petMouth, enemyCenter, st.hot, 0.5, 7);
+            for (let i = 1; i < 6; i += 1) {
+              const t = i / 6;
+              chip({ x: petMouth.x + (enemyCenter.x - petMouth.x) * t, y: petMouth.y + (enemyCenter.y - petMouth.y) * t });
+            }
+            later(80, land);
+          });
+        } else if (kind === 'stream') {
+          // Flamethrower: a roaring stream of fireballs, licking smoke, and the big hit at the end.
+          fx?.converge(petMouth, st.glow, 16, 60, 0.3);
+          later(300, () => {
+            playSfx('whoosh', snd);
+            for (let i = 0; i < 14; i += 1) {
+              later(i * 42, () => ball(jitter(0.35), 11 + Math.random() * 8, 0.3, 6 + Math.random() * 22, i === 13 ? land : () => chip(enemyCenter)));
+            }
+          });
+        } else if (kind === 'bolt' || kind === 'chain') {
+          const n = kind === 'chain' ? 3 : 1;
+          for (let i = 0; i < n; i += 1) {
+            later(i * 150, () => {
+              playSfx('zap', snd);
+              const to = i === n - 1 ? enemyCenter : jitter(0.5);
+              fx?.beam(petMouth, to, st.glow, 0.22, 4);
+              fx?.bolt(petMouth, to, st.core);
+              later(50, () => fx?.bolt(petMouth, enemyCenter, st.hot));
+              if (i === n - 1) later(90, land);
+              else chip(enemyCenter);
+            });
+          }
+        } else if (kind === 'thunder') {
+          fx?.converge(petMouth, st.glow, 24, 90, 0.34);
+          fx?.ring(petCenter, st.core, 70, 0.4);
+          later(340, () => {
+            playSfx('zap', snd);
+            fx?.beam(petMouth, enemyCenter, st.glow, 0.3, 6);
+            fx?.bolt(petMouth, enemyCenter, st.core);
+            [-0.2, 0, 0.18].forEach((dx, i) => later(i * 70, () => fx?.bolt({ x: enemyCenter.x + es * dx, y: -20 }, enemyCenter, i === 1 ? st.hot : st.glow)));
+            later(220, land);
+          });
+        } else if (kind === 'lash') {
+          playSfx('whoosh', snd);
+          fx?.beam(petMouth, enemyCenter, st.core, 0.2, 6);
+          later(140, land);
+        } else if (kind === 'dash') {
+          // Mirage Strike: it blurs across the clearing and strikes from the shadows.
+          setPetDash((n) => n + 1);
+          playSfx('whoosh', snd);
+          fx?.burst(petCenter, { color: [st.core, st.glow], count: 18, speed: 160, size: 8, gravity: -10, life: 0.7, shape: 'smoke' });
+          later(280, land);
+        } else if (kind === 'rain') {
+          // Starfall: stars drop on the drifter one after another.
+          fx?.rise(petCenter, st.core, 14);
+          later(250, () => {
+            for (let i = 0; i < 6; i += 1) {
+              const to = i === 5 ? enemyCenter : jitter(0.6);
+              later(i * 110, () => {
+                const from = { x: to.x + (i - 2.5) * 14, y: -30 };
+                fx?.beam(from, to, st.core, 0.3, 3);
+                fx?.projectile(from, to, { color: i % 2 ? st.core : st.glow, size: 15, duration: 0.32, arc: 0, trail: colors, trailShape: 'star' }, i === 5 ? land : () => chip(to));
+              });
+            }
+          });
+        }
+      });
+    };
+
+    /** The lock slams shut around the boss. */
+    const sealLock = () => {
+      playSfx('clank', snd);
+      fx?.ring(enemyCenter, LOCK_COLOR, es * 0.7, 0.6);
+      later(120, () => fx?.ring(enemyCenter, '#FFFFFF', es * 0.5, 0.5));
+      doFlash('#9FC7EC');
+      setShown((sh) => ({ ...sh, lock: true, enemyHp: state.enemyHp }));
+      addFloater({ x: enemyCenter.x, y: enemyCenter.y - es * 0.95 }, 'LOGIC LOCK!', '#B9D6F2', true);
+      setRibbon(`Logic Lock! ${state.lockNeed} right in a row breaks it`);
+      later(2800, () => setRibbon(null));
+    };
+    /** A right answer against the lock: a bolt of light cracks it, and the last one shatters it. */
+    const lockFx = () => {
+      const top = { x: enemyCenter.x, y: enemyCenter.y - es * 0.95 };
+      setCasting(true);
+      later(300, () => setCasting(false));
+      playSfx('cast', snd);
+      fx?.projectile(wand, enemyCenter, { color: '#DCEBFA', size: 10, duration: 0.25, arc: 0, trail: ['#B9D6F2', '#FFFFFF'] }, () => {
+        if (turn.lockBroken) {
+          playSfx('shatter', snd);
+          fx?.burst(enemyCenter, { color: ['#B9D6F2', '#FFFFFF', LOCK_COLOR], count: 44, speed: 460, size: 5, gravity: 420, life: 1, shape: 'confetti' });
+          fx?.ring(enemyCenter, '#FFFFFF', es * 0.8, 0.6);
+          doShake(16, 0.03);
+          doFlash('#DCEBFA');
+          hitEnemy(2);
+          setShown((sh) => ({ ...sh, lock: false, enemyHp: state.enemyHp }));
+          addFloater(top, 'LOCK SHATTERED!', '#B9D6F2', true);
+          later(220, () => addFloater({ x: enemyCenter.x, y: enemyCenter.y - es * 0.3 }, `-${turn.shatter}`, '#8FE8FF', true));
+          later(800, () => {
+            playSfx('windup', snd);
+            setRibbon('Memory Overload! Wrong answers now harden it');
+          });
+          later(3400, () => setRibbon(null));
+        } else {
+          playSfx('clank', snd);
+          fx?.ring(enemyCenter, LOCK_COLOR, es * 0.55, 0.4);
+          fx?.burst(enemyCenter, { color: ['#B9D6F2', '#FFFFFF'], count: 12, speed: 260, size: 3.5, gravity: 200 });
+          addFloater(top, `CRACK ${turn.lockProgress}/${state.lockNeed}`, '#B9D6F2', true);
+        }
+      });
+    };
+
     // When the wizard's own move is over (the enemy answers after this).
     let mainEnd = 0;
 
     if (turn.correct) {
-      if (intent.kind === 'spell') {
+      if (intent.kind === 'lock') {
+        lockFx();
+        mainEnd = turn.lockBroken ? 1300 : 500;
+      } else if (intent.kind === 'spell') {
         const st = SPELL_STYLE[intent.spell];
         const crit = turn.bonuses.length >= 2;
-        const baseDmg = turn.playerDamage - (petStrike ? 15 : 0);
-        const hpAfterMain = Math.max(0, state.enemyHp + (petStrike ? 15 : 0));
+        const baseDmg = turn.playerDamage;
+        // The bar drops for the spell now and for the pet's move when that lands.
+        // A hit that reaches half health stops there: the lock goes up.
+        const hpAfterMain = turn.lockUp ? Math.max(state.enemyHp, shown.enemyHp - turn.playerDamage) : Math.max(0, shown.enemyHp - turn.playerDamage);
         // Damage number, bonus callouts and the health bar, all at the moment of impact.
         const showDamage = () => {
           addFloater({ x: enemyCenter.x, y: enemyCenter.y - es * 0.25 }, `-${baseDmg}`, intent.spell === 'nova' ? '#FFD76A' : intent.spell === 'bolt' ? '#8FE8FF' : '#84F1AE', true);
@@ -403,19 +627,16 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
             doShake(7, 0.02);
           }
           turn.bonuses.forEach((b, k) =>
-            later(160 + k * 170, () => addFloater({ x: enemyCenter.x + (k % 2 ? 1 : -1) * es * 0.32, y: enemyCenter.y - es * 0.55 - k * 26 }, `${b.split(' ')[0].toUpperCase()}!`, '#3EEA80')),
+            later(160 + k * 170, () => addFloater({ x: enemyCenter.x + (k % 2 ? 1 : -1) * es * 0.32, y: enemyCenter.y - es * 0.55 - k * 26 }, `${b.split('×')[0].trim().toUpperCase()}!`, '#3EEA80')),
           );
           setShown((sh) => ({ ...sh, enemyHp: hpAfterMain }));
           const top = { x: enemyCenter.x, y: enemyCenter.y - es * 0.95 };
+          if (turn.hardened) later(60, () => addFloater({ x: top.x, y: top.y - 30 }, `HARDENED ×${(1 - 0.2 * turn.hardened).toFixed(1)}`, '#C9A8EA'));
+          if (turn.lockUp) later(turn.pet?.damage ? 900 : 320, sealLock);
           if (turn.guarded) {
             playSfx('clank', snd);
             fx?.ring(enemyCenter, MOVE_INFO.guard.color, es * 0.55, 0.5);
             later(80, () => addFloater(top, 'GUARDED', '#B9D6F2', true));
-          } else if (turn.guardBroken) {
-            playSfx('shatter', snd);
-            fx?.burst(enemyCenter, { color: ['#B9D6F2', '#fff', MOVE_INFO.guard.color], count: 36, speed: 420, size: 5, gravity: 420, life: 0.9, shape: 'confetti' });
-            fx?.ring(enemyCenter, '#B9D6F2', es * 0.7, 0.55);
-            later(80, () => addFloater(top, 'GUARD BREAK!', '#B9D6F2', true));
           } else if (turn.move === 'heavy') {
             playSfx('stagger', snd);
             later(80, () => addFloater(top, 'STAGGERED!', '#F5B7A8', true));
@@ -497,54 +718,27 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
           mainEnd = 1640;
         }
 
-        // The pet dashes in for its own strike once the main attack has landed.
-        if (petStrike) {
-          later(mainEnd + 250, () => {
-            setPetDash((n) => n + 1);
-            playSfx('whoosh', snd);
-            later(260, () => {
-              fx?.burst(enemyCenter, { color: ['#1FB85A', '#fff'], count: 24, speed: 300, size: 4, gravity: 300 });
-              fx?.ring(enemyCenter, '#1FB85A', 120, 0.5);
-              playSfx('hit', snd);
-              hitEnemy(1);
-              doShake(6);
-              addFloater({ x: enemyCenter.x + es * 0.18, y: enemyCenter.y + es * 0.02 }, '-15', '#1FB85A');
-              setShown((sh) => ({ ...sh, enemyHp: state.enemyHp }));
-            });
-          });
-          mainEnd += 900;
-        }
       } else {
-        playSfx('coin', snd);
-        fx?.converge(trainerCenter, '#3EEA80', 26, 130, 0.45);
-        later(380, () => {
-          fx?.rise(trainerCenter, '#3EEA80', 22);
-          fx?.ring(trainerCenter, '#3EEA80', 100, 0.55);
-          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.5 }, `+${turn.tokenGain} charge`, '#3EEA80');
+        // Guard: the wizard plants the staff and a ward rings them, ready for the hit.
+        playSfx('shield', snd);
+        fx?.converge(trainerCenter, '#8FC3F0', 26, 130, 0.45);
+        later(320, () => {
+          fx?.ring(trainerCenter, '#8FC3F0', th * 0.75, 0.6);
+          fx?.ring(trainerCenter, '#FFFFFF', th * 0.55, 0.45);
+          addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.55 }, 'GUARD UP', '#B9D6F2', true);
         });
         mainEnd = 700;
       }
+      // Every right answer earns a charge, and a run of three earns a hint.
+      if (turn.tokenGain > 0) later(520, () => addFloater({ x: trainerCenter.x + th * 0.35, y: trainerCenter.y - th * 0.15 }, `+${turn.tokenGain} charge`, '#F2C94C'));
+      if (turn.hintEarned) later(760, () => addFloater({ x: trainerCenter.x - th * 0.35, y: trainerCenter.y - th * 0.8 }, 'HINT EARNED', '#84F1AE', true));
 
-      if (intent.kind !== 'spell') setShown((sh) => ({ ...sh, enemyHp: state.enemyHp }));
+      if (intent.kind !== 'spell' && !turn.pet?.damage) setShown((sh) => ({ ...sh, enemyHp: state.enemyHp }));
 
-      // Non-damage pet assists
-      if (turn.assist && !petStrike) {
-        later(intent.kind === 'spell' ? 900 : 700, () => {
-          setPetHop((n) => n + 1);
-          if (turn.assist === 'Pet heal') {
-            playSfx('levelup', snd);
-            fx?.rise(trainerCenter, '#84F1AE', 26);
-            addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.4 }, `+${turn.heal}`, '#84F1AE', true);
-            setShown((sh) => ({ ...sh, playerHp: state.playerHp }));
-          } else if (turn.assist === 'Pet shield raised') {
-            playSfx('shield', snd);
-            fx?.ring(trainerCenter, '#BBF7D2', 120, 0.7);
-            fx?.burst(trainerCenter, { color: ['#BBF7D2', '#fff'], count: 20, speed: 200, size: 4, gravity: 0 });
-          } else {
-            playSfx('select', snd);
-            fx?.rise(petCenter, '#BBF7D2', 16);
-          }
-        });
+      // Then the pet carries out its order.
+      if (shot && turn.pet && kit) {
+        petMoveFx(mainEnd + 200, shot);
+        mainEnd += 200 + PET_SHOT_MS[shot];
       }
       // Then the enemy takes its turn, unless that attack just ended the fight.
       if (turn.enemyActed) enemyTurn(mainEnd + 250, false);
@@ -556,6 +750,16 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       fx?.burst(wand, { color: ['#968A81', '#DCD4CE'], count: 8, speed: 140, size: 3.5, gravity: 120, life: 0.6 });
       later(320, () => setCasting(false));
       enemyTurn(0, true);
+      const top = { x: enemyCenter.x, y: enemyCenter.y - es * 0.95 };
+      if (turn.timedOut) addFloater({ x: trainerCenter.x, y: trainerCenter.y - th * 0.6 }, 'TIME’S UP', '#F5B7A8', true);
+      if (turn.lockReset) later(200, () => addFloater(top, 'LOCK RESET', '#B9D6F2', true));
+      if (turn.counter) {
+        later(250, () => addFloater(top, 'OVERLOAD BURST!', '#FF8A6B', true));
+        doFlash('#C9A8EA');
+      } else if (turn.overload > 0) {
+        later(250, () => addFloater(top, `HARDENED ${turn.overload}/${OVERLOAD_MAX}`, '#C9A8EA', true));
+        fx?.ring(enemyCenter, '#C9A8EA', es * 0.6, 0.45);
+      }
     }
   };
 
@@ -568,9 +772,35 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.turn?.id]);
 
+  // The lock run is quick: after a right answer the next question opens on its own, with no explanation card in between.
+  const chainLock = useRef(false);
+  useEffect(() => {
+    const t = state.turn;
+    if (state.phase !== 'feedback' || !t || t.intent.kind !== 'lock' || !t.correct || t.lockBroken) return;
+    chainLock.current = true;
+    const id = window.setTimeout(() => dispatch({ type: 'next' }), reduce ? 400 : 1100);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.turn?.id]);
+  useEffect(() => {
+    if (state.phase === 'menu' && state.lock === 'up' && chainLock.current) {
+      chainLock.current = false;
+      act({ kind: 'lock' });
+    } else chainLock.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.phase]);
+  // Each lock question runs against the clock; running out counts as a miss.
+  const lockQ = state.phase === 'question' && state.intent?.kind === 'lock';
+  useEffect(() => {
+    if (!lockQ) return;
+    const id = window.setTimeout(() => dispatch({ type: 'answer', index: -1 }), LOCK_SECONDS * 1000);
+    return () => window.clearTimeout(id);
+  }, [lockQ, state.asked.length]);
+
   // Boss phase changes get a ribbon, a rumble and a flash.
   useEffect(() => {
-    if (phase > lastPhase.current && enemy.kind !== 'regular') {
+    // Half health is the Logic Lock's moment, which brings its own banner.
+    if (phase > lastPhase.current && enemy.kind !== 'regular' && !(phase === 2 && state.lock === 'up')) {
       setRibbon(phase === 3 ? 'RAGE! It hits much harder!' : boss ? 'Phase 2: tougher questions!' : 'It’s getting angry!');
       playSfx('boom', save.sound);
       doShake(14);
@@ -593,7 +823,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   useEffect(() => {
     if ((state.phase === 'won' || state.phase === 'lost') && !finished.current) {
       finished.current = true;
-      setShown({ enemyHp: state.enemyHp, playerHp: state.playerHp });
+      setShown({ enemyHp: state.enemyHp, playerHp: state.playerHp, petHp: state.petHp, lock: false });
       setReward(
         finishBattle({ enemyId: enemy.id, won: state.phase === 'won', rescued: state.rescued, history: state.history, askedIds: state.asked, elite, hp: state.playerHp }),
       );
@@ -619,36 +849,53 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   const act = (intent: Intent) => {
     if (state.phase !== 'menu') return;
     if (intent.kind === 'spell' && !canCast(state, intent.spell)) return;
-    if (intent.kind === 'recharge' && state.tokens >= MAX_TOKENS) return;
     const served = pickQuestion({
       enemy,
       difficulty: difficultyFor(intent, state),
       stats: save.topicStats,
       avoid: new Set([...state.asked, ...save.recentQuestionIds]),
       learned,
+      books: booksForEnemy(enemy.id),
     });
     playSfx('select', save.sound);
-    dispatch({ type: 'ask', intent, served });
+    dispatch({ type: 'ask', intent, served, petMove: petOrder ?? undefined });
+  };
+  const orderPet = (id: PetMoveId) => {
+    if (state.phase !== 'menu' || !petReady(state, id)) return;
+    playSfx('page', save.sound);
+    setPetPick(id);
   };
   const answer = (index: number) => {
     if (state.phase === 'question') dispatch({ type: 'answer', index });
   };
 
+  // Low health: a reminder about potions at 30%, and an urgent prompt to retreat below 15%.
+  // Potions only work on the map, so both point there. Retreating keeps the health the fight left you.
+  const fighting = state.phase !== 'won' && state.phase !== 'lost';
+  const hpShare = shown.playerHp / state.playerMaxHp;
+  const hpBand: 'ok' | 'low' | 'critical' = !fighting ? 'ok' : hpShare < 0.15 ? 'critical' : hpShare <= 0.3 ? 'low' : 'ok';
+  const retreat = () => {
+    if (fighting) keepHp(state.playerHp);
+    navigate('/arena');
+  };
+
   keyHandler.current = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (state.phase === 'menu') {
-      if (key === 'escape' && opened) {
-        setOpened(false);
-        return;
-      }
-      if (!opened && !intro && (key === 'a' || key === 'enter' || key === ' ')) {
+    if (state.phase === 'menu' && state.lock === 'up') {
+      if (key === '1' || key === 'enter') {
         e.preventDefault();
-        setOpened(true);
-      } else if (key === '1') act({ kind: 'spell', spell: 'spark' });
+        act({ kind: 'lock' });
+      }
+    } else if (state.phase === 'menu') {
+      if (key === '1') act({ kind: 'spell', spell: 'spark' });
       else if (key === '2') act({ kind: 'spell', spell: 'bolt' });
       else if (key === '3') act({ kind: 'spell', spell: 'nova' });
-      else if (key === '4') act({ kind: 'recharge' });
+      else if (key === '4') act({ kind: 'guard' });
+      else if (key === 'q') orderPet('basic');
+      else if (key === 'w') orderPet('skill');
+      else if (key === 'e') orderPet('signature');
+      else if (key === 'r' && hpBand === 'critical') retreat();
     } else if (state.phase === 'question') {
       if (['1', '2', '3', '4'].includes(key)) answer(Number(key) - 1);
       else if (key === 'h') dispatch({ type: 'hint' });
@@ -666,7 +913,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   useEffect(() => {
     const target = showResult ? document.querySelector<HTMLElement>('[data-result] [data-autofocus]') : panelRef.current?.querySelector<HTMLElement>('[data-autofocus]');
     target?.focus({ preventScroll: true });
-  }, [state.phase, state.turnCount, showResult, fbStage, opened]);
+  }, [state.phase, state.turnCount, showResult, fbStage]);
 
   // The grimoire: which spread is open, and what is written on its pages.
   const spread: Spread | null =
@@ -678,75 +925,24 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
           ? 'result'
           : null;
 
-  const preview = SPELLS.find((spell) => spell.id === previewSpell)!;
-  const menuPages = (
-    <>
-      <Page side="left">
-        <p className="grim-label">Spells</p>
-        <ul className="grim-list">
-          {SPELLS.map((spell, i) => {
-            const ok = canCast(state, spell.id);
-            const firstOk = SPELLS.findIndex((sp) => canCast(state, sp.id)) === i;
-            const ink = SPELL_INK[spell.id];
-            const note = !ok ? `needs ${spell.cost}` : nextMove === 'guard' ? (spell.id === 'nova' ? 'breaks guard' : 'guarded ×0.5') : nextMove === 'heavy' ? 'stagger ×1.5' : '';
-            return (
-              <li key={spell.id}>
-                <button
-                  type="button"
-                  disabled={!ok}
-                  data-autofocus={firstOk ? '' : undefined}
-                  aria-keyshortcuts={String(i + 1)}
-                  onClick={() => act({ kind: 'spell', spell: spell.id })}
-                  onPointerEnter={() => setPreviewSpell(spell.id)}
-                  onFocus={() => setPreviewSpell(spell.id)}
-                  className="grim-spell"
-                  style={{ '--ink': ink } as React.CSSProperties}
-                >
-                  <span className="grim-sigil"><Sigil spell={spell.id} /></span>
-                  <span className="min-w-0 text-left">
-                    <span className="grim-spell-name">{spell.name}</span>
-                    <span className="grim-meta">
-                      {spell.cost === 0 ? 'Free' : <span role="img" aria-label={`Costs ${spell.cost} charge`} className="inline-flex items-center gap-0.5">{Array.from({ length: spell.cost }, (_, k) => <span key={k} className="grim-stud" aria-hidden="true" />)}</span>}
-                      <span aria-hidden="true">·</span> {DIFF_SHORT[spell.difficulty]}{note && <span> · {note}</span>}
-                    </span>
-                  </span>
-                  <span className="grim-dmg">{spell.damage}<span className="grim-damage-label">damage</span></span>
-                  <span className="grim-key" aria-hidden="true">{i + 1}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </Page>
-      <Page side="right">
-        <div className="grim-preview" style={{ '--ink': SPELL_INK[previewSpell] } as React.CSSProperties}>
-          <SpellDiagram spell={previewSpell} />
-          <span className="grim-preview-name">{preview.name}</span>
-          <p className="grim-note">{preview.blurb}</p>
-        </div>
-        <div className="grim-rule" />
-        <p className="grim-move" style={{ color: move.tint }}><move.Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> <span>{enemy.name} · {move.label}</span></p>
-        <p className="grim-note">{move.tip}</p>
-        <div className="grim-rule" />
-        <button type="button" className="grim-btn" disabled={state.tokens >= MAX_TOKENS} aria-keyshortcuts="4" onClick={() => act({ kind: 'recharge' })}>
-          <Zap className="h-4 w-4" aria-hidden="true" /> Recharge +{RECHARGE_AMOUNT}{nextMove === 'guard' ? ' · safe now' : ''} <span className="grim-key" aria-hidden="true">4</span>
-        </button>
-        <div className="mt-2 flex items-center gap-2"><span className="grim-label !mb-0">Charge</span><Orbs filled={state.tokens} total={MAX_TOKENS} color="#B8893A" label="Charge" /></div>
-        <p className="grim-fine">Choose a spell, then answer to cast</p>
-      </Page>
-    </>
-  );
-
   const questionPages =
     spread === 'question' && state.served && state.intent ? (
       <>
         <Page side="left">
           <p className="grim-label">{TOPICS[state.served.q.topic].label} · {intentLabel(state)}</p>
           <h2 className="grim-q">{state.served.q.prompt}</h2>
-          {state.phase === 'question' && (state.hintAvailable || state.freeFifty) && state.eliminated.length === 0 && (
+          {state.intent.kind === 'lock' && state.phase === 'question' && (
+            <div className="hud-timer" key={state.asked.length} role="timer" aria-label={`${LOCK_SECONDS} seconds to answer`}>
+              <span style={{ animationDuration: `${LOCK_SECONDS}s` }} />
+            </div>
+          )}
+          {state.phase === 'question' && state.hints > 0 && state.eliminated.length === 0 && (
             <button type="button" className="grim-link" aria-keyshortcuts="h" onClick={() => dispatch({ type: 'hint' })}>
-              <Lightbulb className="h-4 w-4" aria-hidden="true" /> Cross out two wrong answers (H)
+              <Lightbulb className="h-4 w-4" aria-hidden="true" /> Use a hint: cross out two wrong answers (H) · {state.hints} left
             </button>
+          )}
+          {state.phase === 'question' && state.hints === 0 && (
+            <p className="mt-3 text-xs font-semibold text-[#6B5A44]">No hints yet. {HINT_STREAK - (state.streak % HINT_STREAK)} more right in a row earns one.</p>
           )}
           {state.phase === 'feedback' && <p className="sr-only" role="status">{feedbackHeadline(state, enemy)}</p>}
         </Page>
@@ -793,7 +989,9 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
           <p className="grim-label" style={{ color: state.turn.correct ? '#2F6B4A' : '#8E2A2A' }}>{state.turn.correct ? 'Nice' : 'Not quite'}</p>
           <h2 role="status" className="grim-q">{feedbackHeadline(state, enemy)}</h2>
           {state.turn.bonuses.length > 0 && <p className="grim-note">{state.turn.bonuses.join(' · ')}</p>}
-          {state.turn.assist && <p className="grim-note">{state.turn.assist}</p>}
+          {state.turn.pet && kit && <p className="grim-note">{petLine(kit.name, state.turn.pet)}</p>}
+          {!state.turn.correct && kit && state.petOrder && <p className="grim-note">{kit.name} held back: pets act on right answers</p>}
+          {state.turn.petFainted && kit && <p className="grim-note">{kit.name} fainted and sits out the rest of the fight</p>}
           {state.turn.tokenLoss > 0 && <p className="grim-note">{enemy.name} stole a charge</p>}
           {state.turn.enemyHeal > 0 && <p className="grim-note">It drained {state.turn.enemyHeal} health back</p>}
         </Page>
@@ -809,40 +1007,87 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       </>
     ) : null;
   const lastPages = useRef<React.ReactNode>(null);
-  if (spread) lastPages.current = spread === 'menu' ? menuPages : spread === 'question' ? questionPages : resultPages;
+  if (spread && spread !== 'menu') lastPages.current = spread === 'question' ? questionPages : resultPages;
 
-  useEffect(() => {
-    if (state.phase !== 'menu') setOpened(false);
-  }, [state.phase]);
 
   const streakOn = state.streak >= 2;
+  // Bosses and mini-bosses call their heavy blow a turn early.
+  const heavyNext = enemy.kind !== 'regular' && nextMove !== 'heavy' && upcomingMove(state) === 'heavy';
+
+  // The ability cards next to the spell book.
+  const AIM = { easy: 5, medium: 3, hard: 2 } as const;
+  const abilities: Ability[] = [
+    ...SPELLS.map((spell, i) => {
+      const diff = difficultyFor({ kind: 'spell', spell: spell.id }, state);
+      const ok = canCast(state, spell.id);
+      const needs = spell.streak ? `Streak ${Math.min(state.streak, spell.streak)}/${spell.streak}` : `Needs ${spell.cost} charge`;
+      return {
+        key: String(i + 1),
+        id: spell.id,
+        name: spell.name,
+        power: spell.damage,
+        aim: AIM[diff],
+        questions: spell.streak ?? spell.cost + 1,
+        cost: spell.cost,
+        streak: spell.streak,
+        difficulty: DIFF_LABEL[diff],
+        blurb: nextMove === 'guard' ? (spell.id === 'nova' ? `${spell.blurb} ${enemy.name}'s guard would soak 88% of it.` : `${spell.blurb} Halved by ${enemy.name}'s guard.`) : spell.blurb,
+        ink: SPELL_INK[spell.id],
+        disabled: !ok,
+        note: ok ? undefined : needs,
+      } satisfies Ability;
+    }),
+    {
+      key: '4',
+      id: 'guard',
+      name: 'Guard',
+      power: 0,
+      aim: 5,
+      questions: 1,
+      cost: 0,
+      difficulty: DIFF_LABEL.easy,
+      blurb:
+        nextMove === 'heavy'
+          ? `Answer an easy question to block most of ${enemy.name}'s heavy blow. Still earns a charge.`
+          : heavyNext
+            ? `Answer an easy question to block 70% of this hit. ${enemy.name}'s heavy blow comes next turn: you may want Guard then.`
+            : 'Answer an easy question to block 70% of the next hit. Still earns a charge and keeps your streak going.',
+      ink: '#2F5E8A',
+      disabled: false,
+    },
+  ];
+
+  // The pet's order cards: every move of its line, with the ones a later form unlocks greyed out.
+  const petCards: PetCard[] = kit
+    ? [...kit.moves, ...kit.locked].map((m) => ({
+        id: m.id,
+        key: m.id === 'basic' ? 'Q' : m.id === 'skill' ? 'W' : 'E',
+        name: m.name,
+        kind: m.kind,
+        power: m.power,
+        cooldown: m.cooldown,
+        rest: state.petCooldowns[m.id],
+        unlockAt: m.stage > kit.stage ? STAGE_LEVEL[m.stage] : undefined,
+        blurb: m.blurb,
+      }))
+    : [];
+  const target = targetFor(state);
 
   return (
     <div ref={sceneRef} className="fixed inset-0 z-40 overflow-hidden bg-[#1A1320] text-ink">
       <motion.div className="absolute inset-0" animate={shakeCtl}>
-        <BattleBackdrop mood={mood} region={region} scene={scene} />
+        <BattleBackdrop mood={mood} region={region} scene={scene} custom={customArena} />
 
         {/* Contact shadows: a soft dark-purple oval right under each fighter's feet, on the ground, even when one hovers. */}
-        {arena ? (
-          <>
-            {[
-              { p: enemyFeet, w: es * 0.62 },
-              { p: trainerFeet, w: tw * 0.5 },
-              ...(petSnap && species ? [{ p: petFeet, w: pw * 0.5 }] : []),
-            ].map(({ p, w }, i) => (
-              <div key={i} className="pointer-events-none absolute rounded-[50%]" style={{ left: p.x - w / 2, top: p.y - w * 0.1, width: w, height: w * 0.2, background: 'radial-gradient(ellipse, rgba(20, 10, 40, 0.35) 0%, rgba(20, 10, 40, 0.35) 55%, rgba(20, 10, 40, 0) 100%)' }} aria-hidden="true" />
-            ))}
-          </>
-        ) : (
-          <>
-            <div className="absolute" style={{ left: enemyFeet.x - es * 0.55, top: enemyFeet.y - es * 0.09, width: es * 1.1, height: es * 0.2 }} aria-hidden="true">
-              <div className="relative h-full w-full rounded-[50%] bg-black/15"><div className="absolute inset-[16%] rounded-[50%] border-2 border-[#BBF7D2]/60" /><div className="absolute inset-[34%] rounded-[50%] border border-[#BBF7D2]/40" /></div>
-            </div>
-            <div className="absolute" style={{ left: trainerFeet.x - S * 0.42, top: trainerFeet.y - S * 0.06, width: S * 1.2, height: S * 0.2 }} aria-hidden="true">
-              <div className="relative h-full w-full rounded-[50%] bg-black/15"><div className="absolute inset-[16%] rounded-[50%] border-2 border-[#BBF7D2]/60" /><div className="absolute inset-[34%] rounded-[50%] border border-[#BBF7D2]/40" /></div>
-            </div>
-          </>
-        )}
+        {[
+          { p: enemyFeet, w: es * 0.62 },
+          { p: trainerFeet, w: tw * 0.6 },
+          ...(petSnap && species ? [{ p: petFeet, w: pw * 0.6 }] : []),
+        ].map(({ p, w }, i) => (
+          <div key={i} className="pointer-events-none absolute rounded-[50%]" style={{ left: p.x - w / 2, top: p.y - w * 0.1, width: w, height: w * 0.2, background: 'radial-gradient(ellipse, rgba(20, 10, 40, 0.35) 0%, rgba(20, 10, 40, 0.35) 55%, rgba(20, 10, 40, 0) 100%)' }} aria-hidden="true" />
+        ))}
+        {/* The glowing ring under whoever's move it is. */}
+        {actor && <ActorRing at={actor === 'enemy' ? enemyFeet : actor === 'pet' ? petFeet : trainerFeet} width={actor === 'enemy' ? es * 0.78 : actor === 'pet' ? pw * 1.05 : tw * 0.95} color={actor === 'enemy' ? '#FF7A5C' : '#7CF0B0'} />}
 
         {/* Enemy */}
         <div className="absolute" style={{ left: enemyFeet.x, top: enemyFeet.y - hover, width: es, height: es, transform: arena ? `translate(-50%, -${(enemyBottom * 100).toFixed(1)}%)` : 'translate(-50%, -94%)' }}>
@@ -853,7 +1098,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
             transition={vanish ? { duration: 0.9, ease: 'easeIn' } : { type: 'spring', stiffness: 130, damping: 11, delay: 0.1 }}
           >
             <motion.div key={`lunge-${lunge}`} className="h-full w-full" animate={lunge > 0 && !reduce ? { x: [0, -es * 0.06, -scene.w * 0.2, -scene.w * 0.2, 0], y: [0, -es * 0.04, es * 0.3, es * 0.3, 0] } : { x: 0, y: 0 }} transition={{ duration: 0.55, times: [0, 0.2, 0.5, 0.62, 1], ease: 'easeInOut' }}>
-              <motion.div key={`knock-${knock.n}`} className={`h-full w-full ${state.phase === 'lost' || hurtEnemy || SPRITES[`enemy-${enemy.id}-battle`] ? '' : 'arena-breathe'}`} animate={knock.n > 0 && !reduce ? { x: [0, knock.power, knock.power * 0.25, 0], rotate: [0, knock.power * 0.1, -knock.power * 0.03, 0], scale: [1, 1.05, 0.98, 1] } : { x: 0, rotate: 0, scale: 1 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
+              <motion.div key={`knock-${knock.n}`} className={`h-full w-full ${state.phase === 'lost' || hurtEnemy || SPRITES[`enemy-${enemy.id}-battle`] ? '' : 'arena-breathe'}`} animate={knock.n > 0 && !reduce ? { x: [0, knock.power, knock.power * 0.25, 0], rotate: [0, knock.power * 0.1, -knock.power * 0.03, 0] } : { x: 0, rotate: 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
                 {phase === 3 && !reduce && <div className="arena-aura absolute inset-[-8%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(150, 138, 129,0.55), transparent 65%)' }} />}
                 {boss && !reduce && <div className="arena-aura absolute inset-[-12%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(62, 234, 128,0.45), transparent 66%)' }} />}
                 {elite && !reduce && <div className="arena-aura absolute inset-[-14%] rounded-full" style={{ background: ELITE_AURA }} />}
@@ -863,8 +1108,14 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
                   <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: [0, 1.3, 1], y: 0 }} className="absolute left-1/2 -top-[6%] -translate-x-1/2 rounded-full border border-black/10 bg-[#968A81] px-3 text-2xl font-semibold text-[#FFFFFF]" aria-hidden="true">!</motion.span>
                 )}
                 <div className="h-full w-full" style={impactOn === 'enemy' ? { filter: 'brightness(0) invert(1)' } : undefined}>
-                  <MonsterArt enemyId={enemy.id} size={es} hurt={hurtEnemy} charging={charging} attacking={lunging} />
+                  <MonsterArt enemyId={enemy.id} size={es} pixelScale={SPRITES_ON ? k : undefined} hurt={hurtEnemy} charging={charging} attacking={lunging} />
                 </div>
+                {shown.lock && (
+                  <div className="arena-guard pointer-events-none absolute inset-[-4%] rounded-[38%] border-[3px]" style={{ borderColor: LOCK_COLOR, background: 'repeating-linear-gradient(135deg, rgba(185,214,242,0.22) 0 6px, rgba(185,214,242,0.05) 6px 14px)', boxShadow: '0 0 28px rgba(127,176,222,0.7), inset 0 0 18px rgba(220,235,250,0.6)' }} aria-hidden="true" />
+                )}
+                {state.overload > 0 && !shown.lock && !reduce && (
+                  <div className="arena-telegraph pointer-events-none absolute inset-[-8%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(138, 91, 184, 0.4), transparent 62%)' }} aria-hidden="true" />
+                )}
                 {telegraph && nextMove === 'guard' && (
                   <div className="arena-guard pointer-events-none absolute inset-[4%] rounded-[45%] border-[3px]" style={{ borderColor: '#7FB0DE', background: 'radial-gradient(circle, rgba(127,176,222,0.05) 50%, rgba(127,176,222,0.35))', boxShadow: '0 0 24px rgba(127,176,222,0.6)' }} aria-hidden="true" />
                 )}
@@ -879,7 +1130,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
             <motion.div
               key={`intent-${state.turnCount}`}
               className="pointer-events-none absolute z-[43]"
-              style={{ left: enemyFeet.x - es * 0.5, top: enemyFeet.y - es * 0.8 }}
+              style={{ left: enemyFeet.x, top: enemyFeet.y - hover - es * (SPRITES[`enemy-${enemy.id}-battle`] && !mobSheet ? enemyBottom - (SPRITES[`enemy-${enemy.id}-battle`].ink?.[0] ?? 0.1) : 0.9) - 6 }}
               initial={reduce ? false : { y: 12, opacity: 0, scale: 0.6 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
@@ -887,10 +1138,16 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
               aria-hidden="true"
             >
               {/* The pulse lives on the inner pill so it can't undo the outer offset. */}
-              <div className="-translate-x-full">
-                <span className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-base font-semibold shadow-[0_6px_18px_-8px_rgba(0,0,0,0.6)] ${nextMove === 'heavy' && !reduce ? 'arena-telegraph' : ''}`} style={{ background: move.bg, borderColor: move.color, color: move.color }}>
+              <div className="-translate-x-1/2 -translate-y-full">
+                <span className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1 text-base font-semibold shadow-[0_6px_18px_-8px_rgba(0,0,0,0.6)] ${nextMove === 'heavy' && !reduce ? 'arena-telegraph' : ''}`} style={{ background: move.bg, borderColor: move.color, color: move.color }}>
                   <move.Icon className="h-4 w-4" /> {move.label}
+                  {kit && !petFainted && <span className="text-sm font-bold opacity-80">→ {target === 'pet' ? kit.name : 'You'}</span>}
                 </span>
+                {heavyNext && state.lock !== 'up' && (
+                  <span className="mx-auto mt-1 flex w-fit items-center gap-1 whitespace-nowrap rounded-full border-2 px-2 py-0.5 text-xs font-bold" style={{ background: MOVE_INFO.heavy.bg, borderColor: MOVE_INFO.heavy.color, color: MOVE_INFO.heavy.color }}>
+                    <Hammer className="h-3 w-3" /> Heavy next turn
+                  </span>
+                )}
               </div>
             </motion.div>
           )}
@@ -900,13 +1157,13 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
         <div className="absolute" style={{ left: trainerFeet.x, top: trainerFeet.y, width: tw, height: th, transform: arena && hero ? 'translate(-50%, -97.4%)' : 'translate(-50%, -96%)' }}>
           <motion.div
             className="h-full w-full"
-            animate={casting && !reduce ? { x: [0, tw * 0.18, 0], scale: [1, 1.06, 1], opacity: 1 } : state.phase === 'lost' && !reduce ? { x: 0, rotate: -12, y: 10, opacity: 1 } : hurtPlayer && !reduce ? { x: [0, -tw * 0.16, -tw * 0.06, -tw * 0.1, 0], y: [0, -tw * 0.03, 0, 0, 0], opacity: 1 } : { x: 0, rotate: 0, y: 0, scale: 1, opacity: 1 }}
+            animate={casting && !reduce ? { x: [0, tw * 0.18, 0], opacity: 1 } : state.phase === 'lost' && !reduce ? { x: 0, rotate: -12, y: 10, opacity: 1 } : hurtPlayer && !reduce ? { x: [0, -tw * 0.16, -tw * 0.06, -tw * 0.1, 0], y: [0, -tw * 0.03, 0, 0, 0], opacity: 1 } : { x: 0, rotate: 0, y: 0, opacity: 1 }}
             transition={{ duration: 0.4 }}
             initial={reduce ? false : { x: -scene.w * 0.3, opacity: 0 }}
           >
             <div className={`${hurtPlayer ? 'brightness-150 saturate-50' : ''} ${state.phase === 'lost' ? 'grayscale' : 'arena-breathe'}`}>
               <div style={impactOn === 'player' ? { filter: 'brightness(0) invert(1)' } : undefined}>
-                <TrainerArt equipped={save.equipped} wizard={save.wizard} size={tw} casting={casting} hurt={hurtPlayer} />
+                <TrainerArt equipped={save.equipped} wizard={save.wizard} size={tw} pixelScale={SPRITES_ON ? k : undefined} casting={casting} hurt={hurtPlayer} />
               </div>
             </div>
           </motion.div>
@@ -916,11 +1173,51 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
         {petSnap && species && (
           <div className="absolute" style={{ left: petFeet.x, top: petFeet.y, width: pw, transform: 'translate(-50%, -94%)' }}>
             <motion.div key={`pet-${petHop}-${petDash}`} animate={petDash > 0 && !reduce ? { x: [0, enemyFeet.x - petFeet.x - es * 0.5, enemyFeet.x - petFeet.x - es * 0.5, 0], y: [0, -pw * 0.5, -pw * 0.15, 0], opacity: 1 } : petHop > 0 && !reduce ? { x: 0, y: [0, -pw * 0.35, 0, -pw * 0.18, 0], opacity: 1 } : { x: 0, y: 0, opacity: 1 }} transition={petDash > 0 ? { duration: 0.75, times: [0, 0.34, 0.55, 1], ease: 'easeInOut' } : { duration: 0.6 }} initial={reduce ? false : { x: -scene.w * 0.3, opacity: 0 }}>
-              <div className={state.phase === 'lost' ? 'grayscale' : 'arena-hop'}>
-                <PetArt speciesId={petSnap.speciesId} stage={stageOf(petSnap.level)} shiny={petSnap.shiny} size={pw} />
-              </div>
+              <motion.div
+                className={state.phase === 'lost' || petFainted ? 'grayscale' : 'arena-hop'}
+                animate={petFainted && !reduce ? { rotate: -80, y: pw * 0.3, opacity: 0.55 } : hurtPet && !reduce ? { x: [0, -pw * 0.2, -pw * 0.08, -pw * 0.12, 0], rotate: 0, y: 0, opacity: 1 } : { x: 0, rotate: 0, y: 0, opacity: petFainted ? 0.55 : 1 }}
+                transition={{ duration: petFainted ? 0.6 : 0.4 }}
+                style={{ transformOrigin: '50% 90%' }}
+              >
+                <div className={hurtPet ? 'brightness-150 saturate-50' : ''} style={impactOn === 'pet' ? { filter: 'brightness(0) invert(1)' } : undefined}>
+                  <PetArt speciesId={petSnap.speciesId} stage={stageOf(petSnap.level)} shiny={petSnap.shiny} size={pw} pixelScale={SPRITES_ON ? k : undefined} />
+                </div>
+              </motion.div>
             </motion.div>
           </div>
+        )}
+
+        {/* Foliage and rocks along the edges, in front of the fighters (a painted arena brings its own). */}
+        {arena && !customArena && <BattleForeground region={region} mobId={enemy.id} scene={scene} />}
+
+        {/* Status plates on the ground under each fighter */}
+        {state.phase !== 'won' && state.phase !== 'lost' && (
+          <>
+            <UnitPlate at={{ x: trainerFeet.x, y: trainerFeet.y + 8 }} width={plateW} name={save.wizard?.name || 'You'} level={trainer.level} hp={shown.playerHp} maxHp={state.playerMaxHp} tone="ally"
+              tag={state.shield ? <span className="hud-note" style={{ color: '#2F6B4A' }}>Shield</span> : undefined}>
+              <span className="hud-stat"><span className="hud-stat-k">Charge</span><Pips filled={state.tokens} total={MAX_TOKENS} color="#B8893A" label="Charge" /></span>
+              <span className="hud-stat"><span className="hud-stat-k">Streak</span><Pips filled={Math.min(state.streak, HINT_STREAK)} total={HINT_STREAK} color="#2F8F57" label="Right answers in a row" /></span>
+              <span className="hud-note" title={`${HINT_STREAK} right answers in a row earn a hint (up to ${MAX_HINTS})`} style={{ color: state.hints ? '#2F6B4A' : undefined }}>Hints {state.hints}</span>
+            </UnitPlate>
+            {petSnap && kit && (
+              <UnitPlate at={{ x: petFeet.x, y: petFeet.y + 8 }} width={plateW * 0.9} name={kit.name} level={petSnap.level} hp={shown.petHp} maxHp={state.petMaxHp} tone="ally"
+                tag={petFainted ? <span className="hud-note" style={{ color: '#8E2A2A' }}>Fainted</span> : undefined}>
+                <span className="hud-elem" style={{ background: ELEMENT_STYLE[kit.element].core }}>{ELEMENT_STYLE[kit.element].label}</span>
+                {!petFainted && petOrder && state.phase === 'menu' && <span className="hud-note min-w-0 truncate">{kit.moves.find((m) => m.id === petOrder)?.name}</span>}
+              </UnitPlate>
+            )}
+            <UnitPlate at={{ x: enemyFeet.x, y: enemyFeet.y + 8 }} width={plateW * 1.1} name={enemy.name} level={enemyLevel} hp={shown.enemyHp} maxHp={state.enemyMaxHp} tone="foe"
+              weakness={{ topic: enemy.weakness, label: TOPICS[enemy.weakness].label }}
+              tag={boss ? <span className="hud-note" style={{ color: '#8A6A1E' }}>Boss</span> : enemy.kind === 'miniboss' ? <span className="hud-note" style={{ color: '#5B3A8C' }}>Mini-boss</span> : elite ? <span className="hud-note" style={{ color: '#8E2A2A' }}>Elite</span> : undefined}>
+              {state.lock === 'up' ? (
+                <span className="hud-note" style={{ color: '#2D4F8F' }}>Locked · {state.lockProgress}/{state.lockNeed}</span>
+              ) : (
+                <span className="hud-note" style={{ color: move.tint }}>Next: {move.label}{kit && !petFainted ? ` at ${target === 'pet' ? kit.name : 'you'}` : ''}</span>
+              )}
+              {heavyNext && state.lock !== 'up' && <span className="hud-note" style={{ color: '#8E2A2A' }}>Then: Heavy!</span>}
+              {state.overload > 0 && <span className="hud-note" style={{ color: '#5B3A8C' }}>Overload {state.overloadStacks}/{OVERLOAD_MAX} · {state.overload} {state.overload === 1 ? 'turn' : 'turns'} left</span>}
+            </UnitPlate>
+          </>
         )}
 
         {/* Floating numbers */}
@@ -993,48 +1290,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       </AnimatePresence>
       {state.phase === 'lost' && <div className="pointer-events-none absolute inset-0 z-[47] bg-[#1A1320]/45" />}
 
-      {/* HUD plates */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[52] flex items-start justify-between gap-3 p-3 sm:p-4">
-        <div className="plate pointer-events-auto flex w-[min(340px,46vw)] flex-col gap-1.5 p-2.5 sm:p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="plate-title flex items-center gap-1.5 text-sm">
-              <Heart className="h-4 w-4 fill-[#8E2A2A] text-[#8E2A2A]" aria-hidden="true" /> {save.wizard?.name || 'You'} · Lv {trainer.level}
-            </span>
-            <span className="plate-num text-xs">{shown.playerHp} / {state.playerMaxHp}</span>
-          </div>
-          <HpBar value={shown.playerHp} max={state.playerMaxHp} label="Your health" kind="player" />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-[#8A6A1E]" aria-hidden="true" /><Orbs filled={state.tokens} total={MAX_TOKENS} color="#B8893A" label="Tokens" /></span>
-            {cfg.petRole && <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-[#8A6A1E]" aria-hidden="true" /><Orbs filled={state.meter} total={METER_MAX} color="#B8893A" label="Pet meter" /></span>}
-            {state.shield && <span className="plate-chip" style={{ color: '#2F6B4A' }}><Shield className="mr-1 h-3 w-3" aria-hidden="true" />Shield</span>}
-          </div>
-        </div>
-
-        <div className="plate pointer-events-auto w-[min(360px,48vw)] p-2.5 sm:p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="plate-title flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="truncate">{enemy.name}</span>
-              {boss && <span className="plate-chip" style={{ color: '#8A6A1E' }}>Boss</span>}
-              {enemy.kind === 'miniboss' && <span className="plate-chip" style={{ color: '#5B3A8C' }}>Mini-boss</span>}
-              {elite && <span className="plate-chip" style={{ color: '#8E2A2A' }}>Elite</span>}
-            </span>
-            <span className="plate-num text-xs">{shown.enemyHp} / {state.enemyMaxHp}</span>
-          </div>
-          <div className="mt-1.5"><HpBar value={shown.enemyHp} max={state.enemyMaxHp} label={`${enemy.name} health`} kind="enemy" tall /></div>
-          <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-[#6B5A44]">
-            <span>Weak to: <span className="text-[#2A1E14]">{TOPICS[enemy.weakness].label}</span></span>
-            {state.phase !== 'won' && state.phase !== 'lost' && (
-              <span className="hidden items-center gap-1 rounded px-1.5 py-0.5 sm:flex" style={{ background: `${move.tint}1F`, color: move.tint }}>
-                <move.Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>Next: {move.label}</span>
-                {enemy.pattern && <span className="opacity-70">→ {MOVE_INFO[enemy.pattern[(state.turnCount + 1) % enemy.pattern.length]].label}</span>}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="absolute right-3 top-[8.4rem] z-[52] flex gap-2 sm:top-[8.9rem]">
+      <div className="absolute right-3 top-3 z-[52] flex gap-2">
         <button type="button" onClick={toggleSound} aria-pressed={save.sound} aria-label={save.sound ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on'} className="leather-btn flex h-9 w-9 items-center justify-center">
           {save.sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
         </button>
@@ -1044,17 +1300,36 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
         <button type="button" onClick={toggleFullscreen} aria-label="Toggle full screen" className="leather-btn flex h-9 w-9 items-center justify-center">
           <Maximize2 className="h-4 w-4" />
         </button>
-        <Link to="/arena" aria-label="Retreat to the map" className="leather-btn flex h-9 items-center gap-1.5 px-3 text-sm font-bold">
+        <button type="button" onClick={retreat} aria-label="Retreat to the map" className={`leather-btn flex h-9 items-center gap-1.5 px-3 text-sm font-bold ${hpBand === 'critical' ? 'hud-retreat-hot' : ''}`}>
           <LogOut className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">Retreat</span>
-        </Link>
+        </button>
       </div>
+
+      {hpBand !== 'ok' && state.phase === 'menu' && (
+        <div className={`hud-alert ${hpBand === 'critical' ? 'is-urgent' : ''}`} role={hpBand === 'critical' ? 'alert' : 'status'}>
+          <p className="hud-alert-k">{hpBand === 'critical' ? 'Retreat!' : 'Health low'}</p>
+          <p className="hud-alert-t">
+            {hpBand === 'critical'
+              ? `${shown.playerHp} health left. One more hit could end this fight.`
+              : `${shown.playerHp}/${state.playerMaxHp} health.`}{' '}
+            {(save.potions ?? 0) > 0
+              ? `Potions work on the map: you have ${save.potions}, each restores ${POTION.heal}.`
+              : `You have no potions. The Trader on Waystation Deck sells them for ${POTION.price} credits.`}
+          </p>
+          {hpBand === 'critical' && (
+            <button type="button" className="hud-alert-go" onClick={retreat} aria-keyshortcuts="R">
+              Retreat to the map (R)
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Streak badge + ribbons */}
       <AnimatePresence>
         {streakOn && state.phase !== 'won' && state.phase !== 'lost' && (
           <motion.div key="streak" initial={{ scale: 0, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} className="pointer-events-none absolute left-1/2 top-[6.2rem] z-[52] -translate-x-1/2 sm:top-24">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-gradient-to-b from-[#84F1AE] to-[#1FB85A] px-4 py-1 text-base font-semibold text-[#062C18] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
-              <Flame className="h-5 w-5" aria-hidden="true" /> {state.streak} in a row{state.streak >= 3 ? ' · BONUS' : ''}
+              <Flame className="h-5 w-5" aria-hidden="true" /> {state.streak} in a row{state.streak >= HINT_STREAK ? ' · Nova ready' : ' · BONUS'}
             </span>
           </motion.div>
         )}
@@ -1074,7 +1349,27 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
 
       {/* Controls: a slim program dock, plus pop-ups for questions and explanations */}
       <div ref={panelRef} className="pointer-events-none absolute inset-0 z-[54]">
-        <Book spread={spread} opened={opened} onOpen={() => { setOpened(true); playSfx('select', save.sound); }} onClose={() => setOpened(false)} sceneW={scene.w} sceneH={scene.h} label={spread === 'question' ? 'Question' : spread === 'result' ? 'Result' : 'Choose an ability'}>
+        {spread === 'menu' && !showResult && state.lock === 'up' && !chainLock.current && (
+          <div className="hud-lock" role="group" aria-label="Logic Lock">
+            <p className="hud-lock-k">Logic Lock</p>
+            <p className="hud-lock-t">
+              {enemy.name} has sealed itself. Answer {state.lockNeed} in a row, {LOCK_SECONDS} seconds each, to break it. A miss resets the run, and it hits back.
+            </p>
+            <div className="hud-lock-row">
+              <Pips filled={state.lockProgress} total={state.lockNeed} color={LOCK_COLOR} label="Lock run" />
+              <button type="button" className="hud-lock-go" data-autofocus="" aria-keyshortcuts="1 Enter" onClick={() => act({ kind: 'lock' })}>
+                Start the run <span aria-hidden="true">(1)</span>
+              </button>
+            </div>
+          </div>
+        )}
+        {spread === 'menu' && !showResult && state.lock !== 'up' && (
+          <SpellFan abilities={abilities} onCast={(id) => act(id === 'guard' ? { kind: 'guard' } : { kind: 'spell', spell: id })} compact={scene.w < 940} charge={state.tokens} maxCharge={MAX_TOKENS} />
+        )}
+        {spread === 'menu' && !showResult && kit && !petFainted && state.lock !== 'up' && (
+          <PetOrders petName={kit.name} element={kit.element} cards={petCards} order={petOrder} onOrder={orderPet} compact={scene.w < 940} stacked={scene.w < 640} />
+        )}
+        <Book spread={spread === 'menu' ? null : spread} opened onOpen={() => playSfx('select', save.sound)} onClose={() => {}} sceneW={scene.w} sceneH={scene.h} label={spread === 'question' ? 'Question' : 'Result'}>
           {lastPages.current}
         </Book>
 
@@ -1112,26 +1407,46 @@ function intentLabel(state: BattleState): string {
     const name = SPELLS.find((s) => s.id === intent.spell)?.name ?? 'Spell';
     return `${name} · ${DIFF_LABEL[state.served.q.difficulty]}`;
   }
-  return 'Recharge';
+  if (intent.kind === 'lock') return `Logic Lock ${state.lockProgress + 1}/${state.lockNeed} · ${DIFF_LABEL[state.served.q.difficulty]}`;
+  return `Guard · ${DIFF_LABEL[state.served.q.difficulty]}`;
+}
+
+function petLine(name: string, pet: NonNullable<TurnResult['pet']>): string {
+  if (pet.kind === 'attack') return `${name} used ${pet.name} for ${pet.damage} damage`;
+  if (pet.kind === 'heal') return `${name} used ${pet.name} and healed you ${pet.heal}`;
+  if (pet.kind === 'shield') return `${name} used ${pet.name}: the next hit is blocked`;
+  return `${name} used ${pet.name}: +1 hint`;
 }
 
 function feedbackHeadline(state: BattleState, enemy: Enemy): string {
+  const line = turnLine(state, enemy);
+  return state.turn?.hintEarned ? `${line} Three in a row: you earned a hint.` : line;
+}
+
+function turnLine(state: BattleState, enemy: Enemy): string {
   const t = state.turn!;
+  const total = t.playerDamage + (t.pet?.damage ?? 0);
+  const victim = t.target === 'pet' ? (state.cfg.pet?.name ?? 'your pet') : 'you';
   if (t.correct) {
-    if (t.rescued) return `${t.playerDamage} damage! ${enemy.name} ran away, and the pet it guarded joins you.`;
-    if (state.outcome === 'won') return `${t.playerDamage} damage! ${enemy.name} ran away!`;
-    if (t.intent.kind === 'recharge') return `Recharged +${t.tokenGain} charge.`;
-    if (t.guardBroken) return `Guard broken! ${t.playerDamage} damage.`;
-    if (t.guarded) return `Guarded: only ${t.playerDamage} damage. Nova breaks a guard.`;
+    if (t.lockBroken) return `The lock shattered for ${t.shatter} damage! ${enemy.name} falls into Memory Overload: for ${OVERLOAD_TURNS} turns, wrong answers harden it.`;
+    if (t.intent.kind === 'lock') return `Crack! ${t.lockProgress} of ${state.lockNeed}.`;
+    if (t.lockUp) return `${total} damage, and ${enemy.name} sealed itself in a Logic Lock. Answer ${state.lockNeed} in a row to break it.`;
+    if (t.rescued) return `${total} damage! ${enemy.name} ran away, and the pet it guarded joins you.`;
+    if (state.outcome === 'won') return `${total} damage! ${enemy.name} ran away!`;
+    if (t.intent.kind === 'guard') return t.frozen || !t.enemyActed ? 'You raised your guard.' : t.blocked ? `Guarded, and your shield took the hit.` : `Guarded! ${enemy.name} only hits ${victim} for ${t.enemyDamage}.`;
+    if (t.guarded) return t.intent.kind === 'spell' && t.intent.spell === 'nova' ? `${enemy.name}’s guard soaked your Nova: only ${t.playerDamage} damage.` : `Guarded: only ${t.playerDamage} damage.`;
     if (t.move === 'heavy') return `Staggered it mid-swing! ${t.playerDamage} damage.`;
-    if (t.enemyActed && t.enemyDamage > 0) return `Direct hit! ${t.playerDamage} damage. ${enemy.name} hits back for ${t.enemyDamage}.`;
+    if (t.enemyActed && t.enemyDamage > 0) return `Direct hit! ${t.playerDamage} damage. ${enemy.name} hits ${victim === 'you' ? 'back' : victim} for ${t.enemyDamage}.`;
     return `Direct hit! ${t.playerDamage} damage.`;
   }
+  if (t.counter) return `Memory Overload burst! ${enemy.name} hits ${victim} for ${t.enemyDamage}.`;
+  if (t.lockReset || (t.intent.kind === 'lock' && t.enemyActed)) return `${t.timedOut ? 'Time ran out' : 'Wrong'}: the lock run resets, and ${enemy.name} hits ${victim} for ${t.enemyDamage}.`;
+  if (t.overload > 0) return `Wrong, and ${enemy.name} hardens (${t.overload} of ${OVERLOAD_MAX}). It hits ${victim} for ${t.enemyDamage}.`;
   if (t.frozen) return `Your ability fizzled, but ${enemy.name} is frozen solid and can’t strike.`;
   if (t.blocked) return `Wrong, but your shield blocked ${enemy.name}’s hit.`;
-  if (t.move === 'heavy') return `It was winding up: ${enemy.name} slams you for ${t.enemyDamage}.`;
-  if (t.move === 'guard') return `Your ability fizzled, but ${enemy.name} was guarding: only ${t.enemyDamage} damage.`;
-  return `Your ability fizzled. ${enemy.name} hits you for ${t.enemyDamage}.`;
+  if (t.move === 'heavy') return `It was winding up: ${enemy.name} slams ${victim} for ${t.enemyDamage}.`;
+  if (t.move === 'guard') return `Your ability fizzled, but ${enemy.name} was guarding: only ${t.enemyDamage} damage${victim === 'you' ? '' : ` to ${victim}`}.`;
+  return `Your ability fizzled. ${enemy.name} hits ${victim} for ${t.enemyDamage}.`;
 }
 
 function SourceLine({ id }: { id?: string }) {

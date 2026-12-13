@@ -100,6 +100,8 @@ type ArenaContextValue = {
   buyGood: (id: 'potion' | BuffId) => boolean;
   /** Drinks a Health Potion on the map. */
   drinkPotion: () => boolean;
+  /** Retreating from a fight: keep the health it left you with (it only goes down; potions bring it back). */
+  keepHp: (hp: number) => void;
   equip: (itemId: string) => void;
   /** Save the wizard the player designed. */
   setWizard: (look: WizardLook) => void;
@@ -185,6 +187,14 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     setSave((s) => ({ ...s, potions: Math.max(0, (s.potions ?? 0) - 1), hp: Math.min(max, (s.hp ?? max) + POTION.heal) }));
     return true;
   }, [save.potions, save.hp, trainer.level]);
+
+  const keepHp = useCallback(
+    (hp: number) => {
+      const max = baseMaxHp(trainer.level);
+      setSave((s) => ({ ...s, hp: Math.max(1, Math.min(s.hp ?? max, Math.round(hp))) }));
+    },
+    [trainer.level],
+  );
 
   const equip = useCallback((itemId: string) => {
     setSave((s) => {
@@ -400,6 +410,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     buy,
     buyGood,
     drinkPotion,
+    keepHp,
     equip,
     setWizard,
     toggleSound,

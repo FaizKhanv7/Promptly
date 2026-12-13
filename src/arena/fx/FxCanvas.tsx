@@ -12,7 +12,7 @@ import { translateText } from '../../lib/pageTranslator';
 
 export type Pt = { x: number; y: number };
 
-type Shape = 'dot' | 'star' | 'confetti' | 'smoke' | 'leaf' | 'glyph' | 'firefly';
+export type Shape = 'dot' | 'star' | 'confetti' | 'smoke' | 'leaf' | 'glyph' | 'firefly';
 type Particle = {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number; size: number; color: string; shape: Shape;
@@ -20,7 +20,7 @@ type Particle = {
 };
 type Ring = { x: number; y: number; r: number; max: number; life: number; dur: number; color: string };
 type Bolt = { pts: Pt[]; life: number; dur: number; color: string; width?: number };
-type Proj = { from: Pt; to: Pt; ctrl: Pt; t: number; dur: number; color: string; size: number; onHit?: () => void };
+type Proj = { from: Pt; to: Pt; ctrl: Pt; t: number; dur: number; color: string; size: number; trail?: string[]; trailShape?: Shape; onHit?: () => void };
 
 type BurstOpts = {
   color: string | string[];
@@ -45,7 +45,8 @@ export type FxApi = {
   beam: (from: Pt, to: Pt, color: string, dur?: number, width?: number) => void;
   /** Particles gathering toward a point: a charge-up. */
   converge: (p: Pt, color: string, count?: number, radius?: number, dur?: number) => void;
-  projectile: (from: Pt, to: Pt, o: { color: string; size?: number; duration?: number; arc?: number }, onHit?: () => void) => void;
+  /** `trail` colours a thicker wake behind it (an elemental shot); `trailShape` picks its particles. */
+  projectile: (from: Pt, to: Pt, o: { color: string; size?: number; duration?: number; arc?: number; trail?: string[]; trailShape?: Shape }, onHit?: () => void) => void;
   confetti: () => void;
   rise: (p: Pt, color: string, count?: number) => void;
   clear: () => void;
@@ -153,6 +154,12 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
       const x = (1 - t) * (1 - t) * p.from.x + 2 * (1 - t) * t * p.ctrl.x + t * t * p.to.x;
       const y = (1 - t) * (1 - t) * p.from.y + 2 * (1 - t) * t * p.ctrl.y + t * t * p.to.y;
       add({ x: x + rnd(-3, 3), y: y + rnd(-3, 3), vx: rnd(-30, 30), vy: rnd(-30, 30), life: rnd(0.25, 0.45), max: 0.45, size: p.size * rnd(0.3, 0.7), color: p.color, shape: Math.random() < 0.3 ? 'star' : 'dot' });
+      if (p.trail) {
+        for (let k = 0; k < 2; k++) {
+          const life = rnd(0.35, 0.6);
+          add({ x: x + rnd(-p.size * 0.4, p.size * 0.4), y: y + rnd(-p.size * 0.4, p.size * 0.4), vx: rnd(-40, 40), vy: rnd(-50, 10), life, max: life, size: p.size * rnd(0.35, 0.8), color: pick(p.trail), shape: p.trailShape ?? 'dot', g: -30, grow: p.trailShape === 'smoke' ? 18 : 0 });
+        }
+      }
       ctx.save();
       ctx.fillStyle = p.color;
       ctx.globalAlpha = 0.25;
@@ -395,7 +402,7 @@ const FxCanvas = forwardRef<FxApi, Props>(function FxCanvas({ reduce, ambient = 
       }
       const arc = o.arc ?? 70;
       projs.current.push({
-        from, to, t: 0, dur: o.duration ?? 0.5, color: o.color, size: o.size ?? 11, onHit,
+        from, to, t: 0, dur: o.duration ?? 0.5, color: o.color, size: o.size ?? 11, trail: o.trail, trailShape: o.trailShape, onHit,
         ctrl: { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - arc },
       });
       start();

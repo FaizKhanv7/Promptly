@@ -9,17 +9,24 @@
 //   * Nothing on the map runs a per-element paint animation (no animated
 //     backgrounds, no backdrop blur, no blurred shadows).
 //
-// Controls: arrow keys / WASD, click or tap a spot to walk there, on-screen
-// pad on touch devices. Walking into a glitch, character, terminal, chest,
-// pad or sealed gate interacts with it (Enter / E / Space does the same for
-// what you face). M opens the world map for fast travel.
+// Controls: arrow keys / WASD walk freely in eight directions (there is no
+// click-to-walk), with an on-screen pad on touch devices. E / Enter / Space
+// uses whatever you face or stand next to, and clicking a character, drifter
+// or object within reach does the same. Pushing against a sealed gate says
+// what opens it. M opens the world map for fast travel.
+//
+// Movement runs in a requestAnimationFrame loop (see ./motion.ts): speed is
+// scaled by frame time, diagonals are normalized, and walls slide. The loop
+// writes the player, pet and camera positions straight to the DOM; React
+// state only changes when the player crosses into a new tile, so walking
+// never re-renders the map.
 //
 // Accessibility: a live region announces what's beside you, every
 // interaction is plain text in a dialog, motion effects switch off with
 // prefers-reduced-motion, and the "List" tab offers the same fights and
 // shop without walking.
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { accountStorageKey } from '../../lib/accountStorage';
 import { POS_KEY, regionAt } from './region';
@@ -30,12 +37,13 @@ import { ELITE_UNLOCK_ID, ENEMY_BY_ID } from '../data/enemies';
 import { HASTE_STEP } from '../data/trader';
 import Vitals from './Vitals';
 import { QUESTS } from '../data/quests';
-import { stageOf } from '../data/pets';
+import { dropin } from '../lib/dropins';
+import { DropWalker } from '../art/SheetSprite';
 import { unlockHint } from '../lib/unlock';
 import { playSfx } from '../lib/sfx';
 import FxCanvas, { type FxApi } from '../fx/FxCanvas';
 import MonsterArt from '../art/MonsterArt';
-import PetArt from '../art/PetArt';
+import WorldPet from '../art/WorldPet';
 import TrainerArt from '../art/TrainerArt';
 import { GrassLife, WaterGlints, WorldParticles } from './WorldAmbience';
 import { useWizardImage } from '../wizard/WizardSprite';
@@ -47,13 +55,14 @@ import { TILE, worldTileSize } from '../sprites/scale';
 import Sprite from '../sprites/Sprite';
 import { SPRITES, hasSprite, spriteLeft } from '../sprites/manifest';
 import TerrainCanvas from './TerrainCanvas';
-import { canStep } from './movement';
+import { facingFor, followStep, inputVector, moveWithCollision, pushTrail, tileOf, trailPoint, type Trail, type Vec } from './motion';
 import { Bar } from '../ui';
 import Dialogue from './Dialogue';
 import MissionOverlay from './MissionOverlay';
 import PuzzleRoom from './PuzzleRoom';
 import LibraryInterior from './LibraryInterior';
 import { useLearned } from '../useLearned';
+import { booksForRegionName, booksLabel } from '../data/regionBooks';
 import { studiedModules } from '../lib/knowledge';
 import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import QuestLog from './QuestLog';
@@ -77,7 +86,6 @@ import {
   isFrostAt,
   treeSheetAt,
   entityAt,
-  findPath,
   freeNeighbor,
   inBounds,
   tileBlocked,
@@ -447,9 +455,11 @@ type EntityLayerProps = {
   hover: string;
   /** Comma-joined ids of drifters with nothing to ask yet, because nothing has been studied. */
   locked: string;
+  /** The Trader turns to watch the player walk by. */
+  traderFacing: Dir;
 } & Range;
 
-const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, gone, chestsOpened, puzzlesDone, pads, metGuide, claimable, missionDone, hover, locked, x0, x1, y0, y1 }: EntityLayerProps) {
+const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, gone, chestsOpened, puzzlesDone, pads, metGuide, claimable, missionDone, hover, locked, traderFacing, x0, x1, y0, y1 }: EntityLayerProps) {
   const lockedSet = new Set(locked.split(','));
   const goneSet = new Set(gone.split(','));
   const nearMap = new Map<string, number>();
@@ -475,7 +485,9 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, go
         const adjacent = dist === 1 && !dialogOpen;
         const prompt = adjacent && (
           <span className="absolute inset-x-0 mx-auto w-fit whitespace-nowrap rounded-full border border-black/10 bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ top: -T * 1.05 }} aria-hidden="true">
-            Click to {e.type === 'enemy' ? (lockedSet.has(e.id) ? 'look' : 'fight') : e.type === 'chest' ? 'open' : e.type === 'pad' ? 'use' : e.type === 'sign' ? 'start a mission' : e.type === 'puzzle' ? 'fix it' : e.type === 'library' ? 'go in' : 'talk'}
+            <span className="[@media(pointer:coarse)]:hidden">E to </span>
+            <span className="hidden [@media(pointer:coarse)]:inline">Tap to </span>
+            {e.type === 'enemy' ? (lockedSet.has(e.id) ? 'look' : 'fight') : e.type === 'chest' ? 'open' : e.type === 'pad' ? 'use' : e.type === 'sign' ? 'start a mission' : e.type === 'puzzle' ? 'fix it' : e.type === 'library' ? 'go in' : 'talk'}
           </span>
         );
 
@@ -549,6 +561,10 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, go
               {e.id === 'pip' ? (
                 <Anchored w={T * 1.3} h={T * 1.3}>
                   <NpcSvg id="pip" />
+                </Anchored>
+              ) : SPRITES_ON && e.id === 'vendor' && TRADER_DROP ? (
+                <Anchored w={T * 1.5} h={T * 1.5}>
+                  <DropWalker drop={TRADER_DROP} facing={traderFacing} moving={false} height={T * 1.4} w={T * 1.5} h={T * 1.5} fallback={<Sprite id="npc-vendor" scale={T / TILE} fallback={<NpcSvg id="vendor" />} />} label="Trader" />
                 </Anchored>
               ) : SPRITES_ON ? (
                 <Anchored w={T} h={T * 1.5} className="npc-bob">
@@ -703,6 +719,9 @@ function DockButton({ label, hint, onClick, hot = false, children }: { label: st
   );
 }
 
+/** The Trader's sheet, when one has been dropped into assets/npcs/. */
+const TRADER_DROP = dropin('npcs', 'trader', 'vendor');
+
 export default function Overworld() {
   const navigate = useNavigate();
   const reduce = !!useReducedMotion();
@@ -745,10 +764,13 @@ export default function Overworld() {
   const onGroundFail = useCallback(() => setGroundFailed(true), []);
   const spriteGround = SPRITES_ON && !groundFailed;
 
+  // The tile the player stands in. The exact position is fposRef; this only changes when a new tile is entered.
   const [pos, setPos] = useState(() => loadPos(gates));
-  const [prev, setPrev] = useState(pos);
   const [facing, setFacing] = useState<Dir>('down');
   const [moving, setMoving] = useState(false);
+  const [petFacing, setPetFacing] = useState<Dir>('down');
+  const [petMoving, setPetMoving] = useState(false);
+  const [petSide, setPetSide] = useState<'left' | 'right'>('right');
   const [dialog, setDialog] = useState<DialogNode | null>(null);
   const [announce, setAnnounce] = useState('');
   const [encounter, setEncounter] = useState<string | null>(null);
@@ -765,6 +787,16 @@ export default function Overworld() {
   const [alertId, setAlertId] = useState<string | null>(null);
 
   const posRef = useRef(pos);
+  /** Exact positions, in tiles: the player, the pet, and the trail of recent player positions the pet walks along. */
+  const fposRef = useRef<Vec>({ ...pos });
+  const petRef = useRef<Vec>({ x: pos.x, y: pos.y + 0.01 });
+  const trailRef = useRef<Trail>([{ ...pos }]);
+  const camRef = useRef({ x: 0, y: 0 });
+  const worldEl = useRef<HTMLDivElement>(null);
+  const playerEl = useRef<HTMLDivElement>(null);
+  const petEl = useRef<HTMLDivElement>(null);
+  /** When a sealed gate last spoke, so pushing against it doesn't reopen its message every frame. */
+  const gateSaidAt = useRef(0);
   // Bosses that can currently see the player and have already had their chance to attack. Seeded with
   // whoever is in sight on arrival, so retreating from a fight doesn't instantly start it again.
   const aggroRef = useRef<Set<string> | null>(null);
@@ -775,17 +807,13 @@ export default function Overworld() {
   const overlayRef = useRef(false);
   const gatesRef = useRef(gates);
   const heldRef = useRef<Dir[]>([]);
-  const queueRef = useRef<Dir[]>([]);
   const leavingRef = useRef(false);
-  /** An entity the player clicked from afar: interact once they've walked up to it. */
-  const pendingRef = useRef<WorldEntity | null>(null);
-  const stepRef = useRef<(d: Dir) => void>(() => {});
-  const lastStepAt = useRef(-Infinity);
   // Latest interact(), for timers and key handlers created once (they'd otherwise see stale save data).
   const interactRef = useRef<(e: WorldEntity) => void>(() => {});
-  const moveTimer = useRef<number | null>(null);
   const navTimer = useRef<number | null>(null);
   const bannerTimer = useRef<number | null>(null);
+  const bannerBooks = banner ? booksForRegionName(banner.name) : null;
+  const bannerUnread = bannerBooks ? bannerBooks.filter((id) => !learned[id]?.article).length : 0;
   const lastDistrict = useRef<string | null>(banner?.id ?? null);
   dialogRef.current = dialog;
   overlayRef.current = mapOpen || mission !== null || puzzle !== null || library;
@@ -807,7 +835,6 @@ export default function Overworld() {
       window.clearTimeout(hint);
       if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
       if (navTimer.current) window.clearTimeout(navTimer.current);
-      if (moveTimer.current) window.clearTimeout(moveTimer.current);
       if (alertTimer.current) window.clearTimeout(alertTimer.current);
     };
   }, []);
@@ -840,18 +867,22 @@ export default function Overworld() {
     }
   }, [pos]);
 
-  // Camera
+  // Camera: centred on the player's exact position, in whole pixels only (a fractional camera makes pixel art shimmer).
   const camAxis = (p: number, view: number, mapPx: number) => (mapPx <= view ? (mapPx - view) / 2 : Math.max(0, Math.min(mapPx - view, p - view / 2)));
-  // Whole pixels only: a fractional camera makes pixel art shimmer.
-  const camX = Math.round(camAxis(pos.x * T + T / 2, size.w, MAP_W * T));
-  const camY = Math.round(camAxis(pos.y * T + T / 2, size.h, MAP_H * T));
-  // Quickstep (from the Trader) shortens every step while it runs.
+  const camFor = (p: Vec, t: number, w: number, h: number) => ({
+    x: Math.round(camAxis(p.x * t + t / 2, w, MAP_W * t)),
+    y: Math.round(camAxis(p.y * t + t / 2, h, MAP_H * t)),
+  });
+  const { x: camX, y: camY } = camFor(fposRef.current, T, size.w, size.h);
+  // Quickstep (from the Trader) shortens every step while it runs, so the player walks faster.
   const hasteOn = (save.buffs?.haste ?? 0) > Date.now();
   const stepMs = hasteOn ? Math.round(STEP_MS * HASTE_STEP) : STEP_MS;
-  const stepMsRef = useRef(stepMs);
-  stepMsRef.current = stepMs;
-  const slide = reduce ? undefined : `transform ${stepMs}ms linear`;
-  const screenOf = (tx: number, ty: number, fx = 0.5, fy = 0.5) => ({ x: (tx + fx) * T - camX, y: (ty + fy) * T - camY });
+  const speedRef = useRef(1000 / stepMs);
+  speedRef.current = 1000 / stepMs;
+  const viewRef = useRef({ T, w: size.w, h: size.h });
+  viewRef.current = { T, w: size.w, h: size.h };
+  // Effects are placed against the live camera, which moves between renders.
+  const screenOf = (tx: number, ty: number, fx = 0.5, fy = 0.5) => ({ x: (tx + fx) * T - camRef.current.x, y: (ty + fy) * T - camRef.current.y });
 
   // Only the tiles around the camera are drawn. The range is rounded to
   // 4-tile steps so the tile layers don't re-render on every single step.
@@ -883,7 +914,6 @@ export default function Overworld() {
 
   const open = (node: DialogNode) => {
     heldRef.current = [];
-    queueRef.current = [];
     playSfx('select', save.sound);
     setDialog(node);
   };
@@ -902,6 +932,16 @@ export default function Overworld() {
     fxRef.current?.ring(p, '#F2C94C', 130);
   };
 
+  /** Puts the player (and the pet, just behind) on a tile at once: teleports and stepping out of the Library. */
+  const placeAt = (spot: Vec) => {
+    heldRef.current = [];
+    fposRef.current = { ...spot };
+    petRef.current = { x: spot.x, y: spot.y - 0.01 };
+    trailRef.current = [{ ...spot }];
+    posRef.current = { x: spot.x, y: spot.y };
+    setPos({ x: spot.x, y: spot.y });
+  };
+
   /** Fast-travel to a linked pad. */
   const travelTo = (padId: string) => {
     const pad = PADS.find((p) => p.id === padId);
@@ -910,23 +950,14 @@ export default function Overworld() {
     if (!spot) return;
     fxRef.current?.burst(screenOf(posRef.current.x, posRef.current.y, 0.5, 0.6), { color: ['#9DF4BE', '#B9F5CF', '#fff'], count: 22, speed: 240, size: 4, gravity: -60, life: 0.7 });
     playSfx('levelup', save.sound);
-    setPrev(spot);
-    posRef.current = spot;
-    setPos(spot);
+    placeAt(spot);
     setMapOpen(false);
-    heldRef.current = [];
-    queueRef.current = [];
   };
 
   /** Out of the Library: you're standing at its door on Waystation Deck, whichever way you came in. */
   const leaveLibrary = () => {
     const spot = { x: LIBRARY.x, y: LIBRARY.y + 1 };
-    heldRef.current = [];
-    queueRef.current = [];
-    pendingRef.current = null;
-    setPrev(spot);
-    posRef.current = spot;
-    setPos(spot);
+    placeAt(spot);
     facingRef.current = 'down';
     setFacing('down');
     setLibrary(false);
@@ -1012,8 +1043,6 @@ export default function Overworld() {
     learned,
     openLibrary: () => {
       heldRef.current = [];
-      queueRef.current = [];
-      pendingRef.current = null;
       savePos();
       fxRef.current?.burst(screenOf(posRef.current.x, posRef.current.y, 0.5, 0.6), { color: ['#F2C94C', '#FFE9A8', '#fff'], count: 22, speed: 240, size: 4, gravity: -60, life: 0.6 });
       playSfx('whoosh', save.sound);
@@ -1058,8 +1087,6 @@ export default function Overworld() {
     asked.add(hunter.id);
     leavingRef.current = true;
     heldRef.current = [];
-    queueRef.current = [];
-    pendingRef.current = null;
     faceToward(hunter);
     setAlertId(hunter.id);
     setAnnounce(`${ENEMY_BY_ID[hunter.id].name} spotted you!`);
@@ -1090,59 +1117,140 @@ export default function Overworld() {
     return undefined;
   };
 
-  stepRef.current = (dir: Dir) => {
-    const [dx, dy] = DIRS[dir];
-    facingRef.current = dir;
-    setFacing(dir);
-    const { x, y } = posRef.current;
-    const nx = x + dx;
-    const ny = y + dy;
-    if (!inBounds(nx, ny)) return;
-    // Facing above still updates, so a refused tap turns the player instead of doing nothing.
-    const now = performance.now();
-    if (!canStep(now, lastStepAt.current, stepMsRef.current)) return;
+  /** What a tile holds for walking: solid ground, characters and objects (you walk up to them, not through them). */
+  const solidAt = (tx: number, ty: number) => !inBounds(tx, ty) || tileBlocked(tx, ty, gatesRef.current) || !!entityAt(tx, ty);
 
-    if (entityAt(nx, ny)) {
-      // Characters, glitches and objects are used by clicking (or Enter), not by bumping into them.
-      queueRef.current = [];
-      return;
+  /** Writes the player, pet and camera positions to the DOM. Called every frame by the loop and after every render. */
+  const paint = () => {
+    const { T: t, w, h } = viewRef.current;
+    const p = fposRef.current;
+    const pet = petRef.current;
+    const cam = camFor(p, t, w, h);
+    camRef.current = cam;
+    if (worldEl.current) worldEl.current.style.transform = `translate3d(${-cam.x}px, ${-cam.y}px, 0)`;
+    if (playerEl.current) {
+      playerEl.current.style.transform = `translate3d(${Math.round(p.x * t)}px, ${Math.round(p.y * t)}px, 0)`;
+      playerEl.current.style.zIndex = String(10 + Math.round(p.y));
     }
-    const kind = GRID[ny][nx];
-    if ((kind === 'gateM' || kind === 'gateB') && tileBlocked(nx, ny, gatesRef.current)) {
-      open(gateDialog(kind === 'gateM' ? 'M' : 'B', save));
-      return;
+    if (petEl.current) {
+      petEl.current.style.transform = `translate3d(${Math.round(pet.x * t)}px, ${Math.round(pet.y * t)}px, 0)`;
+      petEl.current.style.zIndex = String(10 + Math.round(pet.y));
     }
-    if (tileBlocked(nx, ny, gatesRef.current)) {
-      queueRef.current = [];
-      return;
+  };
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
+  useLayoutEffect(() => paintRef.current());
+
+  // The walking loop: held keys -> a direction, moved by speed x frame time, with collision; then the pet follows.
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    let dust = 0;
+    let wasMoving = false;
+    let petWasMoving = false;
+    let petDir: Dir = 'down';
+    let side: 'left' | 'right' = 'right';
+    const frame = (now: number) => {
+      raf = window.requestAnimationFrame(frame);
+      // A long pause (a background tab) shouldn't turn into one giant step.
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const busy = !!dialogRef.current || overlayRef.current || leavingRef.current;
+      const v = busy ? { x: 0, y: 0 } : inputVector(heldRef.current);
+      const walking = v.x !== 0 || v.y !== 0;
+      let moved = 0;
+
+      if (walking) {
+        // Face the key pressed last (so tapping a direction turns you even against a wall), or else the way you're going.
+        const lastKey = heldRef.current[heldRef.current.length - 1];
+        const dir = lastKey && (DIRS[lastKey][0] * v.x > 0 || DIRS[lastKey][1] * v.y > 0) ? lastKey : facingFor(v, facingRef.current);
+        if (dir !== facingRef.current) {
+          facingRef.current = dir;
+          setFacing(dir);
+        }
+        const r = moveWithCollision(fposRef.current, v, speedRef.current * dt, solidRef.current);
+        fposRef.current = r.p;
+        moved = r.moved;
+        if (r.hit && r.moved < 1e-4) gateRef.current(r.hit, now);
+        // A dust puff and a footstep every tile walked.
+        dust += r.moved;
+        if (dust >= 1) {
+          dust = 0;
+          stepFxRef.current();
+        }
+        const tile = tileOf(fposRef.current);
+        if (tile.x !== posRef.current.x || tile.y !== posRef.current.y) {
+          posRef.current = tile;
+          setPos(tile);
+        }
+        trailRef.current = pushTrail(trailRef.current, fposRef.current);
+      }
+      const isMoving = moved > 0;
+      if (isMoving !== wasMoving) {
+        wasMoving = isMoving;
+        setMoving(isMoving);
+      }
+
+      // The pet trots along the trail about a tile behind, and turns the way it is going.
+      const before = petRef.current;
+      const goal = trailPoint(trailRef.current, 0.9);
+      const pet = followStep(before, goal, dt, speedRef.current * 1.6);
+      petRef.current = pet;
+      const pv = { x: pet.x - before.x, y: pet.y - before.y };
+      const petMovingNow = dt > 0 && Math.hypot(pv.x, pv.y) > 0.4 * dt;
+      if (petMovingNow) {
+        // The built-in pet only has a side view: it keeps facing the way it last went left or right.
+        if (Math.abs(pv.x) > 0.3 * Math.hypot(pv.x, pv.y)) {
+          const sd = pv.x < 0 ? 'left' : 'right';
+          if (sd !== side) {
+            side = sd;
+            setPetSide(sd);
+          }
+        }
+        const d = facingFor(pv, petDir);
+        if (d !== petDir) {
+          petDir = d;
+          setPetFacing(d);
+        }
+      }
+      if (petMovingNow !== petWasMoving) {
+        petWasMoving = petMovingNow;
+        setPetMoving(petMovingNow);
+      }
+      paintRef.current();
+    };
+    raf = window.requestAnimationFrame(frame);
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+  // The loop is created once, so it reaches the latest collision, gate and footstep logic through refs.
+  const solidRef = useRef(solidAt);
+  solidRef.current = solidAt;
+  const gateRef = useRef((hit: Vec, now: number) => {
+    void hit;
+    void now;
+  });
+  gateRef.current = (hit: Vec, now: number) => {
+    const k = inBounds(hit.x, hit.y) ? GRID[hit.y][hit.x] : undefined;
+    if ((k === 'gateM' || k === 'gateB') && tileBlocked(hit.x, hit.y, gatesRef.current) && now - gateSaidAt.current > 1500) {
+      gateSaidAt.current = now;
+      open(gateDialog(k === 'gateM' ? 'M' : 'B', save));
     }
-    // A single, cheap dust puff at the feet we're leaving.
-    fxRef.current?.burst(screenOf(x, y, 0.5, 0.9), { color: ['#B9D8C4', '#8FB9A0'], count: 2, speed: 30, size: 4, gravity: -10, life: 0.35, shape: 'smoke', spread: Math.PI });
+  };
+  const stepFxRef = useRef(() => {});
+  stepFxRef.current = () => {
+    const at = fposRef.current;
+    fxRef.current?.burst(screenOf(at.x, at.y, 0.5, 0.9), { color: ['#B9D8C4', '#8FB9A0'], count: 2, speed: 30, size: 4, gravity: -10, life: 0.35, shape: 'smoke', spread: Math.PI });
     playSfx('step', save.sound);
-    lastStepAt.current = now;
-    setPrev(posRef.current);
-    posRef.current = { x: nx, y: ny };
-    setPos(posRef.current);
-    setMoving(true);
-    if (moveTimer.current) window.clearTimeout(moveTimer.current);
-    moveTimer.current = window.setTimeout(() => setMoving(false), stepMsRef.current + 90);
   };
 
-  // Movement tick: a queued click-path first, otherwise whichever direction is held.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (dialogRef.current || overlayRef.current || leavingRef.current) return;
-      const dir = queueRef.current.shift() ?? heldRef.current[heldRef.current.length - 1];
-      if (dir) {
-        stepRef.current(dir);
-      } else if (pendingRef.current) {
-        const e = pendingRef.current;
-        pendingRef.current = null;
-        if (Math.abs(e.x - posRef.current.x) + Math.abs(e.y - posRef.current.y) === 1) interactRef.current(e);
-      }
-    }, stepMs);
-    return () => window.clearInterval(id);
-  }, [stepMs]);
+  /** What E / Enter uses: the thing you face, or else anything right beside you. */
+  const reachable = (): WorldEntity | undefined => {
+    const [dx, dy] = DIRS[facingRef.current];
+    const { x, y } = posRef.current;
+    return entityAt(x + dx, y + dy) ?? ([[0, 1], [1, 0], [-1, 0], [0, -1]] as const).map(([ax, ay]) => entityAt(x + ax, y + ay)).find(Boolean);
+  };
+  const reachRef = useRef(reachable);
+  reachRef.current = reachable;
 
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
@@ -1155,7 +1263,6 @@ export default function Overworld() {
         if (!overlayRef.current) {
           e.preventDefault();
           heldRef.current = [];
-          queueRef.current = [];
           setMapOpen(true);
         }
         return;
@@ -1164,19 +1271,13 @@ export default function Overworld() {
       if (dir) {
         if (dialogRef.current || overlayRef.current) return;
         e.preventDefault();
-        queueRef.current = [];
-        pendingRef.current = null;
-        if (!heldRef.current.includes(dir)) {
-          heldRef.current.push(dir);
-          if (!leavingRef.current) stepRef.current(dir);
-        }
+        if (!heldRef.current.includes(dir)) heldRef.current.push(dir);
         return;
       }
       if ((key === 'enter' || key === 'e' || key === ' ') && !dialogRef.current && !overlayRef.current) {
         const onControl = t && (t.tagName === 'BUTTON' || t.tagName === 'A');
         if (onControl && key !== 'e') return;
-        const [dx, dy] = DIRS[facingRef.current];
-        const ent = entityAt(posRef.current.x + dx, posRef.current.y + dy);
+        const ent = reachRef.current();
         if (ent) {
           e.preventDefault();
           interactRef.current(ent);
@@ -1211,6 +1312,15 @@ export default function Overworld() {
         .join('|'),
     [pos],
   );
+  // The Trader looks at the player while they are within a few tiles, and otherwise faces the path.
+  const traderFacing = useMemo<Dir>(() => {
+    const v = ENTITIES.find((e) => e.type === 'npc' && e.id === 'vendor');
+    if (!v) return 'down';
+    const dx = pos.x - v.x;
+    const dy = pos.y - v.y;
+    if (Math.hypot(dx, dy) > 5 || (dx === 0 && dy === 0)) return 'down';
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+  }, [pos]);
   const nearby = useMemo(() => ENTITIES.filter((e) => Math.abs(e.x - pos.x) + Math.abs(e.y - pos.y) === 1 && !(e.type === 'enemy' && goneIds.split(',').includes(e.id))), [pos, goneIds]);
   useEffect(() => {
     const name = (e: WorldEntity) =>
@@ -1222,36 +1332,27 @@ export default function Overworld() {
     setAnnounce(nearby.length > 0 ? `Next to ${nearby.map(name).join(' and ')}. Press Enter to interact.` : '');
   }, [nearby]);
 
+  // No click-to-walk: you walk with the keys. A click still uses a character, drifter or object you are standing next to.
+  const hintTimer = useRef<number | null>(null);
   const onWorldClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (dialogRef.current || overlayRef.current || !viewportRef.current) return;
     const rect = viewportRef.current.getBoundingClientRect();
-    const tx = Math.floor((e.clientX - rect.left + camX) / T);
-    const ty = Math.floor((e.clientY - rect.top + camY) / T);
-    heldRef.current = [];
-    pendingRef.current = null;
-    const ent = pickEntity(tx, ty);
-    if (ent) {
-      // Click a character, glitch or object to use it: adjacent means now, otherwise walk up first.
-      if (Math.abs(ent.x - posRef.current.x) + Math.abs(ent.y - posRef.current.y) === 1) {
-        queueRef.current = [];
-        faceToward(ent);
-        interact(ent);
-        return;
-      }
-      const route = findPath(posRef.current, { x: ent.x, y: ent.y }, gatesRef.current);
-      if (route && route.length > 0) {
-        queueRef.current = route.slice(0, -1);
-        pendingRef.current = ent;
-      }
+    const ent = pickEntity(Math.floor((e.clientX - rect.left + camRef.current.x) / T), Math.floor((e.clientY - rect.top + camRef.current.y) / T));
+    if (ent && Math.abs(ent.x - posRef.current.x) + Math.abs(ent.y - posRef.current.y) <= 1) {
+      faceToward(ent);
+      interact(ent);
       return;
     }
-    queueRef.current = findPath(posRef.current, { x: tx, y: ty }, gatesRef.current) ?? [];
+    // Too far, or the ground: say how to get there.
+    setShowHint(true);
+    if (hintTimer.current) window.clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setShowHint(false), 5000);
   };
 
   const onWorldMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!viewportRef.current || dialogRef.current || overlayRef.current) return;
     const rect = viewportRef.current.getBoundingClientRect();
-    const ent = pickEntity(Math.floor((e.clientX - rect.left + camX) / T), Math.floor((e.clientY - rect.top + camY) / T));
+    const ent = pickEntity(Math.floor((e.clientX - rect.left + camRef.current.x) / T), Math.floor((e.clientY - rect.top + camRef.current.y) / T));
     const key = ent ? entKey(ent) : '';
     setHover((h) => (h === key ? h : key));
   };
@@ -1259,9 +1360,7 @@ export default function Overworld() {
   const dpad = (dir: Dir, down: boolean) => {
     if (dialogRef.current || overlayRef.current) return;
     if (down) {
-      queueRef.current = [];
       if (!heldRef.current.includes(dir)) heldRef.current.push(dir);
-      stepRef.current(dir);
     } else heldRef.current = heldRef.current.filter((d) => d !== dir);
   };
 
@@ -1341,7 +1440,7 @@ export default function Overworld() {
     <div
       ref={viewportRef}
       role="application"
-      aria-label="The Shattered Reach map. Use the arrow keys or W A S D to walk. Click a drifter, character, terminal, chest or pad to interact with it, or face it and press Enter. Press M for the world map. The List tab offers the same fights without walking."
+      aria-label="The Shattered Reach map. Use the arrow keys or W A S D to walk. Walk up to a drifter, character, terminal, chest or pad, face it and press E or Enter. Press M for the world map. The List tab offers the same fights without walking."
       className="relative h-full w-full select-none overflow-hidden bg-[#E3F5E9]"
     >
       {!reduce && SPRITES_ON && spriteGround && <WorldParticles region={regionAt(pos.x, pos.y)} T={T} />}
@@ -1349,12 +1448,11 @@ export default function Overworld() {
       {/* World. The ground is one CSS background: a checker plus a faint grid. */}
       <div
         data-arena-world
+        ref={worldEl}
         className="absolute left-0 top-0"
         style={{
           width: MAP_W * T,
           height: MAP_H * T,
-          transform: `translate3d(${-camX}px, ${-camY}px, 0)`,
-          transition: slide,
           willChange: 'transform',
           ...(spriteGround
             ? { backgroundColor: '#241C18' }
@@ -1395,15 +1493,16 @@ export default function Overworld() {
           missionDone={missionDoneToday}
           hover={hover}
           locked={lockedIds}
+          traderFacing={traderFacing}
           {...range}
         />
 
-        {/* Pet follows one step behind the engineer. */}
+        {/* The pet trots along behind the player (the walking loop positions it). */}
         {activePet && (
-          <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${prev.x * T}px, ${prev.y * T}px, 0)`, transition: slide, zIndex: 10 + prev.y }}>
+          <div ref={petEl} className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T }}>
             <GroundShadow T={T} scale={0.7} />
-            <Anchored w={T * 1.5} h={T * 1.5} className={SPRITES_ON ? '' : moving ? 'arena-walk' : 'arena-breathe'}>
-              <PetArt speciesId={activePet.speciesId} stage={stageOf(activePet.level)} shiny={activePet.shiny} size={SPRITES_ON ? T * 1.5 : T * 1.15} variant="world" flip={facing === 'left'} pixelScale={T / TILE} />
+            <Anchored w={T * 1.5} h={T * 1.5} className={SPRITES_ON ? '' : petMoving ? 'arena-walk' : 'arena-breathe'}>
+              <WorldPet pet={activePet} T={T} facing={petFacing} side={petSide} moving={petMoving} />
             </Anchored>
           </div>
         )}
@@ -1413,7 +1512,7 @@ export default function Overworld() {
             draws in front when the player stands behind it. This was 11 +
             row, which tied with the object one row down and won the tie,
             making the player look like they were standing on top of it. */}
-        <div className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T, transform: `translate3d(${pos.x * T}px, ${pos.y * T}px, 0)`, transition: slide, zIndex: 10 + pos.y }}>
+        <div ref={playerEl} className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T }}>
           <GroundShadow T={T} scale={0.9} />
           {SPRITES_ON ? (
             <Anchored w={T} h={T * 1.5}>
@@ -1452,7 +1551,7 @@ export default function Overworld() {
         {/* Player plate + quest tracker */}
         <div className="absolute left-3 top-3 w-[min(310px,72vw)] space-y-2">
           <PlayerPlate equipped={save.equipped} wizard={save.wizard} level={trainer.level} into={trainer.into} needed={trainer.needed} />
-          <Vitals />
+          <Vitals onTrader={() => { savePos(); navigate('/arena/trader'); }} />
 
           <button
             type="button"
@@ -1537,8 +1636,7 @@ export default function Overworld() {
           aria-hidden="true"
           className="pointer-events-auto absolute bottom-6 right-5 hidden h-16 w-16 items-center justify-center rounded-full border border-black/10 bg-[#36C672] text-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] active:translate-y-0.5 [@media(pointer:coarse)]:flex"
           onClick={() => {
-            const [dx, dy] = DIRS[facingRef.current];
-            const ent = entityAt(posRef.current.x + dx, posRef.current.y + dy);
+            const ent = reachable();
             if (ent && !dialogRef.current) interact(ent);
           }}
         >
@@ -1548,7 +1646,7 @@ export default function Overworld() {
         <AnimatePresence>
           {showHint && !dialog && !mapOpen && !mission && !puzzle && !library && (
             <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-4 mx-auto hidden w-fit max-w-[55%] rounded-full sm:block bg-ink/80 px-4 py-2 text-center text-xs font-semibold text-[#FFFFFF] sm:text-sm [@media(pointer:coarse)]:hidden">
-              <b>Click</b> a character, drifter or chest to interact · click the ground to walk · <b>WASD</b> to move · <b>M</b> for the map
+              <b>WASD</b> or the <b>arrow keys</b> to walk · <b>E</b> to talk, fight or open what’s beside you · <b>M</b> for the map
             </motion.p>
           )}
         </AnimatePresence>
@@ -1561,6 +1659,12 @@ export default function Overworld() {
                 {banner.name}
               </span>
               <span className="mt-2 hidden rounded-full bg-ink/70 px-4 py-1 text-sm font-semibold text-[#FFFFFF] sm:inline">{banner.blurb}</span>
+              {bannerBooks && (
+                <span className="mt-1.5 rounded-full bg-ink/70 px-4 py-1 text-xs font-semibold text-[#FFFFFF] sm:text-sm">
+                  Asks about {booksLabel(bannerBooks)}
+                  {bannerUnread > 0 && <span className="text-[#F6C177]"> · {bannerBooks.length === 1 ? 'book not read yet' : `${bannerUnread} book${bannerUnread === 1 ? '' : 's'} left to read`}</span>}
+                </span>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

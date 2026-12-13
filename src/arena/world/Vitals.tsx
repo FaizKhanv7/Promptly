@@ -10,7 +10,11 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-export default function Vitals() {
+/** Health at or under this share gets a reminder to drink or buy a potion; under CRITICAL it becomes urgent. */
+export const LOW_HP = 0.3;
+export const CRITICAL_HP = 0.15;
+
+export default function Vitals({ onTrader }: { onTrader: () => void }) {
   const { save, trainer, drinkPotion } = useArena();
   const [now, setNow] = useState(() => Date.now());
   const running = activeBuffs(save.buffs, now);
@@ -25,7 +29,8 @@ export default function Vitals() {
   const max = baseMaxHp(trainer.level);
   const hp = Math.min(max, save.hp ?? max);
   const potions = save.potions ?? 0;
-  const low = hp / max < 0.35;
+  const low = hp / max <= LOW_HP;
+  const critical = hp / max < CRITICAL_HP;
   const full = hp >= max;
 
   return (
@@ -49,8 +54,20 @@ export default function Vitals() {
         >
           <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> Potion ×{potions}
         </button>
-        {low && potions < 1 && <span className="text-[11px] font-semibold text-[#8C2F2C]">Health only returns with potions</span>}
+        {low && potions < 1 && (
+          <button type="button" onClick={onTrader} className="rounded-lg border border-black/10 bg-[#FFF4DC] px-2 py-1 text-xs font-bold text-[#7A4A0E] hover:bg-[#FBE7B0]">
+            Visit the Trader
+          </button>
+        )}
       </div>
+      {low && (
+        <p role={critical ? 'alert' : 'status'} className={`mt-2 rounded-lg border px-2 py-1.5 text-[11px] font-semibold leading-snug ${critical ? 'border-[#B5382E] bg-[#FBE3DF] text-[#7E231B]' : 'border-[#D9A23B] bg-[#FFF6E2] text-[#6B4410]'}`}>
+          {critical ? 'Badly hurt: don’t start a fight like this. ' : 'Health low. '}
+          {potions > 0
+            ? `Drink a potion (+${POTION.heal}) before your next fight.`
+            : `Health only comes back with potions. The Trader on Waystation Deck sells them for ${POTION.price} credits.`}
+        </p>
+      )}
       {running.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Spells running">
           {running.map((id) => (

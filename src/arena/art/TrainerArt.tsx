@@ -8,6 +8,8 @@ import type { Dir } from '../world/map';
 import type { Equipped } from '../types';
 import type { WizardLook } from '../wizard/look';
 import WizardSprite from '../wizard/WizardSprite';
+import { dropin } from '../lib/dropins';
+import { DropWalker } from './SheetSprite';
 import { WORLD_SIZE, WORLD_UNIT } from '../wizard/render';
 
 type Props = { /** How big the map wizard is drawn (see WORLD_SIZE); the Library passes its own. */ worldSize?: number; equipped?: Equipped; size?: number; className?: string; casting?: boolean; /** The wizard the player designed; when set it replaces the stock explorer. */ wizard?: WizardLook };
@@ -205,7 +207,19 @@ function CustomHero({ look, view, facing, moving, idle, scale, width, height, cl
   );
 }
 
-export default function TrainerArt({ variant = 'battle', facing = 'down', moving = false, hurt = false, pixelScale, ...props }: ArtProps) {
+/** The wizard's map sheet, when one has been dropped into assets/wizard/. */
+const WIZARD_DROP = dropin('wizard', 'wizard', 'wizard_world', 'world');
+
+export default function TrainerArt(props: ArtProps) {
+  // A dropped-in 4-direction sheet replaces the wizard on the map; the built-in wizard shows until it loads.
+  if (WIZARD_DROP && props.variant === 'world') {
+    const size = props.size ?? 180;
+    return <DropWalker drop={WIZARD_DROP} facing={props.facing ?? 'down'} moving={!!props.moving} height={size * 1.4} w={size} h={size * 1.5} fallback={<TrainerArtBase {...props} />} label="You" />;
+  }
+  return <TrainerArtBase {...props} />;
+}
+
+function TrainerArtBase({ variant = 'battle', facing = 'down', moving = false, hurt = false, pixelScale, ...props }: ArtProps) {
   const svg = <TrainerSvg {...props} />;
   if (!SPRITES_ON) return svg;
   const { size = 180, casting, equipped = DEFAULT_EQUIPPED, className } = props;

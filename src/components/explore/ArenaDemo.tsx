@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Coins, Flame, Gift, Hammer, Heart, KeyRound, LogOut, Map as MapIcon, Maximize2, Music, PawPrint, ScrollText, ShieldHalf, Sparkles, Star, Swords, Volume2, Zap } from 'lucide-react';
 import { BUILDINGS, DIRS, ENTITIES, GRID, MAP_H, MAP_W, PROPS, START, districtAt, findPath, type Dir } from '../../arena/world/map';
-import { ENEMIES, MAX_TOKENS, RECHARGE_AMOUNT, SPELLS } from '../../arena/data/enemies';
+import { ENEMIES, MAX_TOKENS, SPELLS } from '../../arena/data/enemies';
 import { TOPICS } from '../../arena/data/topics';
 import { TILE, worldTileSize } from '../../arena/sprites/scale';
 import { QUESTIONS } from '../../arena/data/questions';
@@ -13,6 +13,7 @@ const HEADER = 52;
 const BOSS_ENTITY = ENTITIES.find((e) => e.type === 'enemy' && e.id === 'jargon-jester')!;
 const BOSS = ENEMIES.find((e) => e.id === BOSS_ENTITY.id)!;
 const NOVA = SPELLS.find((s) => s.id === 'nova')!;
+const ARC = SPELLS.find((s) => s.id === 'bolt')!;
 // The battle screen's own styles (ArenaBattle.tsx).
 const SPELL_STYLE = {
   spark: { grad: 'linear-gradient(160deg,#BBF7D2,#3EEA80)', Icon: Sparkles },
@@ -21,20 +22,22 @@ const SPELL_STYLE = {
 } as const;
 const MOVE_INFO = {
   strike: { label: 'Strike', verb: 'strike', tip: 'A miss and it hits back.', color: '#4F443D', bg: '#EDE8E4', Icon: Swords },
-  guard: { label: 'Guard', verb: 'guard', tip: 'Pulse and Arc do half damage; Nova breaks the guard. A miss only grazes you, so it’s a safe time to recharge.', color: '#2F5E8A', bg: '#E1EDF8', Icon: ShieldHalf },
-  heavy: { label: 'Heavy', verb: 'wind up a heavy blow', tip: 'A miss hits twice as hard. Answer right to stagger it for ×1.5.', color: '#9E3B2F', bg: '#FBE4DF', Icon: Hammer },
+  guard: { label: 'Guard', verb: 'guard', tip: 'Pulse and Arc halved, Nova soaked 88%. Build charge instead.', color: '#2F5E8A', bg: '#E1EDF8', Icon: ShieldHalf },
+  heavy: { label: 'Heavy', verb: 'wind up a heavy blow', tip: 'Hits hard. A right answer staggers it ×1.5, and Guard blocks most of it.', color: '#9E3B2F', bg: '#FBE4DF', Icon: Hammer },
 } as const;
 const ANSWER_COLORS = ['#6F635B', '#1FB85A', '#188F46', '#136E37'];
-// The Warden's real opening (strike, guard, heavy) and the damage the game
-// works out for a level 6 explorer: Nova ×1.15 level, ×1.25 weakness, then
-// ×1.5 streak and ×1.5 stagger on the heavy turn.
+// The Warden's real opening (strike, guard, heavy), joined two right answers
+// in with 2 charge, and the damage the game works out for a level 6 explorer
+// (×1.15 level, ×1.25 weakness): Arc with the streak bonus, Guard while it
+// guards (a Nova would be soaked), then Nova, ready after 3 in a row, staggering
+// the heavy blow. Every right answer earns a charge.
 const ROUNDS = [
-  { move: 'strike', act: 'nova', tokens: 5, damage: Math.round(NOVA.damage * 1.15 * 1.25), floater: '' },
-  { move: 'guard', act: 'recharge', tokens: 5 - NOVA.cost, damage: 0, floater: '' },
-  { move: 'heavy', act: 'nova', tokens: 5 - NOVA.cost + RECHARGE_AMOUNT, damage: Math.round(NOVA.damage * 1.15 * 1.25 * 1.5 * 1.5), floater: 'STAGGERED!' },
+  { move: 'strike', act: 'bolt', tokens: 2, streak: 2, damage: Math.round(ARC.damage * 1.15 * 1.25 * 1.5), floater: '' },
+  { move: 'guard', act: 'guard', tokens: 2 - ARC.cost + 1, streak: 3, damage: 0, floater: '' },
+  { move: 'heavy', act: 'nova', tokens: 2 - ARC.cost + 2, streak: 4, damage: Math.round(NOVA.damage * 1.15 * 1.25 * 1.5), floater: 'STAGGERED!' },
 ] as const;
-// The game's own question bank, on the topic the boss is weak to: Nova asks a
-// hard question, a recharge an easy one.
+// The game's own question bank, on the topic the boss is weak to: a boss asks
+// its spells one tier harder (Arc and Nova are hard), and Guard is easy.
 const BOSS_QS = {
   hard: QUESTIONS.filter((q) => q.topic === BOSS.weakness && q.difficulty === 'hard'),
   easy: QUESTIONS.filter((q) => q.topic === BOSS.weakness && q.difficulty === 'easy'),
@@ -103,8 +106,8 @@ type B = 'clickGround' | 'walk' | 'toBoss' | 'fight' | 'intro'
  * A miniature of the real Driftfall Arena, played by a cursor: the actual map
  * image, trees, props, sprites and interface, at the game's own tile size.
  * The cursor clicks the ground, the explorer walks the game's shortest path to
- * the Breach Warden, and plays its real opening: Nova on a strike, a
- * recharge while it guards, and a stagger when it winds up a heavy blow.
+ * the Breach Warden, and plays its real opening: Arc on a strike, Guard
+ * while it guards, and a Nova that staggers its heavy blow.
  */
 export default function ArenaDemo() {
   const root = useRef<HTMLDivElement>(null);
@@ -239,20 +242,24 @@ export default function ArenaDemo() {
   const r = Math.max(0, Math.min(2, Math.floor((at - 1) / 5)));
   const round = ROUNDS[r];
   const stage = at <= 0 || at >= 16 ? '' : beat.replace(/\d$/, '');
-  const pool = round.act === 'nova' ? BOSS_QS.hard : BOSS_QS.easy;
+  const pool = round.act === 'guard' ? BOSS_QS.easy : BOSS_QS.hard;
   const q = pool[(Math.floor(r / 2) + loop * 2) % pool.length];
   const menu = stage === 'menu' || stage === 'pick';
   const asking = stage === 'q' || stage === 'toA';
   const hit = stage === 'hit';
   const done = (n: number) => at >= 5 * n + 5; // round n's answer has landed
   const dealt = ROUNDS.reduce((sum, rd, i) => sum + (done(i) ? rd.damage : 0), 0);
-  const bossHp = beat === 'won' ? 0 : Math.max(0, BOSS.hp - dealt);
-  // Casting spends charge as the question opens; a recharge lands with the right answer.
-  const tokens = at >= 16 ? round.tokens - NOVA.cost : round.act === 'nova' ? round.tokens - (asking || hit ? NOVA.cost : 0) : round.tokens + (hit ? RECHARGE_AMOUNT : 0);
-  const streak = [0, 1, 2].filter((i) => done(i)).length;
+  // At half health it seals itself in its Logic Lock, so the Nova stops there until the lock is broken.
+  const bossHp = beat === 'won' ? 0 : Math.max(Math.ceil(BOSS.hp / 2), BOSS.hp - dealt);
+  // Casting spends charge as the question opens; the right answer earns one back.
+  const spell = round.act === 'guard' ? null : SPELLS.find((s) => s.id === round.act)!;
+  const tokens = at >= 16 ? round.tokens + 1 : round.tokens - (asking || hit ? (spell?.cost ?? 0) : 0) + (hit ? 1 : 0);
+  // Nova spends the run; anything else adds to it. Three in a row earned a hint.
+  const streak = done(2) ? 0 : done(1) ? 4 : done(0) ? 3 : 2;
+  const hints = done(0) ? 1 : 0;
   const move = MOVE_INFO[round.move];
-  const nova = round.act === 'nova';
-  const intent = nova ? `${NOVA.name} · Hard question` : 'Recharge';
+  const nova = !!spell;
+  const intent = spell ? `${spell.name} · Hard question` : 'Guard · Easy question';
 
   const novaRef = useRef<HTMLDivElement>(null);
   const answerRef = useRef<HTMLDivElement>(null);
@@ -366,7 +373,7 @@ export default function ArenaDemo() {
             </div>
             <div className="absolute" style={{ left: '12%', bottom: '14%' }}>
               <Explorer facing="right" frame={tick} scale={trainerScale} view="battle" />
-              {hit && !nova && <span className="qb-msg absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-2xl font-bold drop-shadow-[0_2px_0_#241C18]" style={{ color: '#84F1AE' }}>+{RECHARGE_AMOUNT} charge</span>}
+              {hit && <span className="qb-msg absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-2xl font-bold drop-shadow-[0_2px_0_#241C18]" style={{ color: nova ? '#F2C94C' : '#B9D6F2' }}>{nova ? '+1 charge' : 'GUARD UP'}</span>}
             </div>
 
             {/* HUD plates */}
@@ -374,7 +381,11 @@ export default function ArenaDemo() {
               <div className="w-[min(320px,44%)] rounded-2xl border border-black/10 bg-white/95 p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
                 <div className="flex items-center justify-between text-sm"><span className="inline-flex items-center gap-1.5 font-semibold text-ink"><Heart className="h-4 w-4 fill-ink-muted text-ink-muted" /> You · Lv 6</span><span className="text-xs font-bold text-[#615448]">96 / 110</span></div>
                 <div className="mt-1.5"><HpBar value={96} max={110} /></div>
-                <div className="mt-1.5 flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-[#1FB85A]" />{Array.from({ length: MAX_TOKENS }, (_, i) => <i key={i} className={`h-2.5 w-2.5 rounded-full ${i < tokens ? 'bg-[#3EEA80]' : 'bg-surface-track'}`} />)}</div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase text-[#615448]">
+                  Charge {Array.from({ length: MAX_TOKENS }, (_, i) => <i key={i} className={`h-2.5 w-2.5 rounded-full ${i < tokens ? 'bg-[#E0A93B]' : 'bg-surface-track'}`} />)}
+                  <span className="ml-1">Streak</span> {Array.from({ length: 3 }, (_, i) => <i key={i} className={`h-2.5 w-2.5 rounded-full ${i < streak ? 'bg-[#3EEA80]' : 'bg-surface-track'}`} />)}
+                  <span className="ml-1">Hints {hints}</span>
+                </div>
               </div>
               <div className="w-[min(340px,46%)] rounded-2xl border border-black/10 bg-white/95 p-2.5 shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]">
                 <div className="flex items-center justify-between text-sm"><span className="inline-flex items-center gap-1.5 font-semibold text-ink">{BOSS.name} <span className="rounded-full bg-[#EDE8E4] px-2.5 py-1 text-xs font-semibold text-[#4F443D]">Boss</span></span><span className="text-xs font-bold text-[#615448]">{bossHp} / {BOSS.hp}</span></div>
@@ -405,31 +416,31 @@ export default function ArenaDemo() {
                   )}
                   <div className="mt-3 grid grid-cols-3 gap-2.5">
                     {SPELLS.map((sp, i) => {
-                      const ok = tokens >= sp.cost;
+                      const ok = tokens >= sp.cost && streak >= (sp.streak ?? 0);
                       const st = SPELL_STYLE[sp.id as keyof typeof SPELL_STYLE];
-                      const aimed = stage === 'pick' && nova && sp.id === 'nova';
+                      const aimed = stage === 'pick' && sp.id === round.act;
                       return (
-                        <div key={sp.id} ref={sp.id === 'nova' && nova ? novaRef : undefined} className={`relative overflow-hidden rounded-2xl border p-3 text-left shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-transform ${aimed ? '-translate-y-1 border-ink' : 'border-black/10'} ${ok ? '' : 'opacity-45'}`} style={{ background: st.grad }}>
+                        <div key={sp.id} ref={sp.id === round.act ? novaRef : undefined} className={`relative overflow-hidden rounded-2xl border p-3 text-left shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)] transition-transform ${aimed ? '-translate-y-1 border-ink' : 'border-black/10'} ${ok ? '' : 'opacity-45'}`} style={{ background: st.grad }}>
                           <span className="flex items-center justify-between">
                             <span className="flex items-center gap-2 text-base font-semibold text-ink"><st.Icon className="h-4 w-4" /> {sp.name}</span>
                             <span className="hidden rounded-md bg-ink/85 px-1.5 py-0.5 text-xs font-bold text-[#FFFFFF] sm:inline">{i + 1}</span>
                           </span>
                           <span className="mt-1 flex items-end justify-between">
                             <span className="text-2xl font-semibold leading-none text-ink">{sp.damage}<span className="ml-1 text-xs font-bold">dmg</span></span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFFFF]/85 px-2 py-0.5 text-xs font-semibold text-[#0F5230]"><Zap className="h-3.5 w-3.5" />{sp.cost}</span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFFFF]/85 px-2 py-0.5 text-xs font-semibold text-[#0F5230]">{sp.streak ? `${sp.streak} in a row` : sp.cost ? <><Zap className="h-3.5 w-3.5" />{sp.cost}</> : 'Free'}</span>
                           </span>
-                          {!ok && <span className="mt-1 block text-xs font-semibold text-[#4F443D]">Not enough charge</span>}
-                          {ok && round.move === 'guard' && <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: MOVE_INFO.guard.bg, color: MOVE_INFO.guard.color }}>{sp.id === 'nova' ? 'Breaks guard ×1.3' : 'Guarded ×0.5'}</span>}
+                          {!ok && <span className="mt-1 block text-xs font-semibold text-[#4F443D]">{sp.streak ? `${streak}/${sp.streak} in a row` : 'Not enough charge'}</span>}
+                          {ok && round.move === 'guard' && <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: MOVE_INFO.guard.bg, color: MOVE_INFO.guard.color }}>{sp.id === 'nova' ? 'Soaked ×0.12' : 'Guarded ×0.5'}</span>}
                           {ok && round.move === 'heavy' && <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: MOVE_INFO.heavy.bg, color: MOVE_INFO.heavy.color }}>Stagger ×1.5</span>}
                         </div>
                       );
                     })}
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <span ref={!nova ? novaRef : undefined} className={`inline-flex items-center justify-center gap-2 rounded-full border bg-surface px-5 py-2.5 text-sm font-medium text-ink ${stage === 'pick' && !nova ? 'border-ink bg-surface-inset' : 'border-black/10'} ${tokens >= MAX_TOKENS ? 'opacity-50' : ''}`}>
-                      <Zap className="h-4 w-4" /> 4. Recharge (+{RECHARGE_AMOUNT} charge){round.move === 'guard' ? ' · safe now' : ''}
+                    <span ref={!nova ? novaRef : undefined} className={`inline-flex items-center justify-center gap-2 rounded-full border bg-surface px-5 py-2.5 text-sm font-medium text-ink ${stage === 'pick' && !nova ? 'border-ink bg-surface-inset' : 'border-black/10'}`}>
+                      <ShieldHalf className="h-4 w-4" /> 4. Guard (block 70%)
                     </span>
-                    <span className="hidden text-xs text-[#615448] md:inline">Keys: 1–3 abilities · 4 recharge · H hint</span>
+                    <span className="hidden text-xs text-[#615448] md:inline">Keys: 1–3 abilities · 4 guard · H hint</span>
                   </div>
                 </div>
               </div>
@@ -459,7 +470,7 @@ export default function ArenaDemo() {
                 </div>
               </div>
             )}
-            {beat === 'skip' && <div className="keep-white qb-msg absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full bg-ink/85 px-4 py-2 text-sm font-semibold text-white">One more round later…</div>}
+            {beat === 'skip' && <div className="keep-white qb-msg absolute inset-x-0 bottom-8 mx-auto w-fit rounded-full bg-ink/85 px-4 py-2 text-sm font-semibold text-white">Logic Lock! Four quick answers break it, a round later…</div>}
             {beat === 'won' && (
               <div className="qb-msg absolute inset-x-0 top-[30%] flex justify-center px-4">
                 <div className="w-full max-w-md rounded-2xl border border-black/10 bg-surface px-6 py-5 text-center shadow-lg">

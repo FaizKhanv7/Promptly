@@ -2,14 +2,15 @@
 //
 // Studying happens in the Library on Waystation Deck (or on the module pages):
 // a module's book is its article, and its computer has the video and the
-// flashcards. Drifters are not tied to modules: any drifter can ask about any
-// module, but only one the player has studied:
+// flashcards. Each region of the map is bound to one book (regionBooks.ts):
+// its drifters ask only about that book, and only once it's studied:
 //   article read     -> that module's checkpoints and easy and medium questions
 //   video watched    -> plus its hard questions (the article has to be read too)
 //   flashcards done  -> its term and definition rounds
-// Until at least one book is read there is nothing to ask, so drifters wait.
+// Until a region's book is read its drifters have nothing to ask, so they wait.
 
 import { MODULES } from '../../data/modules.ts';
+import { booksForEnemy, bookTitle, regionOfEnemy, regionsForBook, REGION_NAMES } from '../data/regionBooks.ts';
 import type { Difficulty } from '../types';
 
 export type StudyStep = 'article' | 'flashcards' | 'video';
@@ -43,6 +44,20 @@ export const studiedModules = (learned: Learned): string[] => MODULES.filter((m)
 /** Why no drifter can fight yet (nothing studied means nothing to ask), or null. */
 export function studyLock(learned: Learned): string | null {
   return studiedModules(learned).length === 0 ? 'Read a book in the Library on Waystation Deck first, so it has something to ask you about' : null;
+}
+
+/**
+ * Why a drifter won't fight yet because its region's book isn't read, or null. Each region asks about its
+ * own book (see regionBooks.ts); the Sanctum wants every book read.
+ */
+export function regionLock(enemyId: string, learned: Learned): string | null {
+  const books = booksForEnemy(enemyId);
+  const missing = books.filter((id) => !learned[id]?.article);
+  if (missing.length === 0) return null;
+  const region = REGION_NAMES[regionOfEnemy(enemyId)];
+  if (books.length === 1) return `Drifters in ${region} ask about ${bookTitle(missing[0])}. Read that book in the Library first`;
+  const left = missing.length === 1 ? `the last one, ${bookTitle(missing[0])},` : `the ${missing.length} you haven’t yet`;
+  return `Drifters in ${region} ask about every book. Read ${left} in the Library first`;
 }
 
 /** What drifters can newly ask about after studying, for the Library's message. */
@@ -91,7 +106,7 @@ export function pipAdvice(learned: Learned, stats: Partial<Record<string, { righ
 
   if (studied.length === 0) {
     return {
-      text: 'Welcome to the Library! Out there, drifters only ask about what you’ve studied, and you haven’t studied anything yet. Read your first book, AI Fundamentals, and they’ll have something to ask you.',
+      text: 'Welcome to the Library! Every region out there asks about its own book, and a drifter won’t fight you until you’ve read it. Read your first book, AI Fundamentals: the drifters on Waystation Deck ask about it.',
       target,
     };
   }
@@ -102,5 +117,7 @@ export function pipAdvice(learned: Learned, stats: Partial<Record<string, { righ
   }
   if (!target) return { text: `You’ve studied every book, video and deck. ${now} Bosses will throw the hardest of it at you.`, target: null };
   const where = target.step === 'article' ? `the ${title(target.moduleId)} book on the shelf` : `the ${STEP_THING[target.step]} for ${title(target.moduleId)} on a computer`;
-  return { text: `${now} Next, try ${where}.`, target };
+  const opens = target.step === 'article' ? regionsForBook(target.moduleId) : [];
+  const why = target.step !== 'article' ? '' : opens.length > 0 ? ` Drifters in ${opens.join(' and ')} ask about it.` : ' The Sanctum asks about it, along with every other book.';
+  return { text: `${now} Next, try ${where}.${why}`, target };
 }

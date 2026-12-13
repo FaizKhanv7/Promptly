@@ -9,6 +9,7 @@ import { useArena } from '../ArenaContext';
 import { getSource } from '../../data/sources';
 import { TOPICS } from '../data/topics';
 import { pickQuestion } from '../lib/pick';
+import { REGION_BOOKS, TERMINAL_REGION } from '../data/regionBooks';
 import { useLearned } from '../useLearned';
 import { playSfx } from '../lib/sfx';
 import type { HistoryEntry, Served } from '../lib/battle';
@@ -37,7 +38,7 @@ export default function MissionOverlay({ terminalId, onClose }: { terminalId: st
   const learned = useLearned();
   const asked = useRef<string[]>([]);
   const pick = (step: number): Served => {
-    const served = pickQuestion({ enemy: MISSION_ENEMY, difficulty: TIERS[step], stats: save.topicStats, avoid: new Set([...asked.current, ...save.recentQuestionIds]), learned });
+    const served = pickQuestion({ enemy: MISSION_ENEMY, difficulty: TIERS[step], stats: save.topicStats, avoid: new Set([...asked.current, ...save.recentQuestionIds]), learned, books: REGION_BOOKS[TERMINAL_REGION[terminalId] ?? 'waystation_deck'] });
     asked.current.push(served.q.id);
     return served;
   };

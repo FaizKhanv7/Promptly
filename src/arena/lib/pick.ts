@@ -79,9 +79,21 @@ export function pickQuestion(args: {
    * topics and the player's weak spots coming up more often.
    */
   learned?: Learned;
+  /**
+   * The books (module ids) of the region the question comes from (see regionBooks.ts). With some of
+   * them studied, questions come only from those books, and term rounds only from their decks; with none studied, from any
+   * studied book (fights don't start then, but missions and puzzles still do).
+   */
+  books?: string[];
 }): Served {
-  const { enemy, difficulty, stats, avoid, learned } = args;
-  const knownDefs = learned ? DEFINITIONS.filter((d) => knowsDefinition(d, learned)) : DEFINITIONS;
+  const { enemy, difficulty, stats, avoid, learned, books } = args;
+  const inBooks = <T extends { topic: string }>(items: T[]): T[] => {
+    if (!books) return items;
+    const bound = items.filter((i) => books.includes(i.topic));
+    return bound.length > 0 ? bound : items;
+  };
+  // Term rounds stay strictly in the region's decks: with none of them done, the Warden falls back to questions.
+  const knownDefs = (learned ? DEFINITIONS.filter((d) => knowsDefinition(d, learned)) : DEFINITIONS).filter((d) => !books || books.includes(d.topic));
 
   // The Breach Warden asks term/definition rounds: from studied decks, or (with no deck done yet) it falls through to studied questions.
   if (enemy.id === 'jargon-jester' && (!learned || knownDefs.length > 0)) {
@@ -93,7 +105,7 @@ export function pickQuestion(args: {
     return serve(definitionQuestion(defs[Math.floor(Math.random() * defs.length)]));
   }
 
-  const studied = learned ? QUESTIONS.filter((q) => q.zone === enemy.zone && knowsQuestion(q, learned)) : [];
+  const studied = inBooks(learned ? QUESTIONS.filter((q) => q.zone === enemy.zone && knowsQuestion(q, learned)) : []);
   const smart = studied.length > 0;
   const inPool = smart ? studied : QUESTIONS.filter((q) => q.zone === enemy.zone && enemy.topics.includes(q.topic));
   const weight = (q: ArenaQuestion) => topicWeight(q.topic, stats, enemy.weakness) * (smart && enemy.topics.includes(q.topic) ? 1.5 : 1);

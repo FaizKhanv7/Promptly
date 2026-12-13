@@ -1,8 +1,8 @@
 // Which region of the map the player is standing in. Battles use it to pick their arena, so the arena follows where a
 // fight starts, never which drifter it is.
 
-import { accountStorageKey } from '../../lib/accountStorage';
-import { WORLD } from './overworldData';
+import { accountStorageKey } from '../../lib/accountStorage.ts';
+import { WORLD } from './overworldData.ts';
 
 /** Where the overworld saves the player's tile. The overworld writes it just before a fight starts. */
 export const POS_KEY = 'promptly-arena-pos-v2'; // v2: the world grew (the Reach moved), so old saved spots no longer apply

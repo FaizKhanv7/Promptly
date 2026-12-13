@@ -1,6 +1,7 @@
 import { Check, Lock } from 'lucide-react';
 import { useArena } from '../../arena/ArenaContext';
 import { MAX_PET_LEVEL, RARITY_STYLE, ROLE_INFO, SPECIES, petDisplayName, stageOf, xpForLevel } from '../../arena/data/pets';
+import { ELEMENT_STYLE, STAGE_LEVEL, petKit } from '../../arena/data/petMoves';
 import { TOPICS, ZONES } from '../../arena/data/topics';
 import PetArt from '../../arena/art/PetArt';
 import { Bar, Card, Chip, btnPrimary, btnSecondary } from '../../arena/ui';
@@ -90,6 +91,7 @@ export default function ArenaPets() {
                 </ol>
 
                 <p className="mt-3 text-xs leading-relaxed text-ink">{ROLE_INFO[species.role].assist}</p>
+                <PetMoveList speciesId={pet.speciesId} level={pet.level} />
                 <p className="mt-1 text-xs text-[#615448]">Bonus damage on: {TOPICS[species.topic].label}</p>
                 <p className="mt-2 flex-1 text-xs italic leading-relaxed text-[#615448]">{species.fact}</p>
 
@@ -112,6 +114,28 @@ export default function ArenaPets() {
             </li>
           );
         })}
+      </ul>
+    </div>
+  );
+}
+
+/** The pet's moves in battle: what it knows now, and what its next forms unlock. */
+function PetMoveList({ speciesId, level }: { speciesId: string; level: number }) {
+  const kit = petKit(speciesId, level);
+  if (!kit) return null;
+  return (
+    <div className="mt-2 w-full text-left text-xs">
+      <p className="font-semibold text-ink">
+        {kit.maxHp} health · {ELEMENT_STYLE[kit.element].label}
+      </p>
+      <ul className="mt-1 space-y-0.5 text-[#615448]">
+        {[...kit.moves, ...kit.locked].map((m) => (
+          <li key={m.id} className={m.stage > kit.stage ? 'opacity-60' : ''}>
+            <span className="font-semibold text-ink">{m.name}</span>
+            {m.kind === 'attack' ? ` · ${m.power} damage` : m.kind === 'heal' ? ` · heals ${m.power}` : m.kind === 'shield' ? ' · shield' : ' · hint'}
+            {m.stage > kit.stage ? ` · unlocks at level ${STAGE_LEVEL[m.stage]}` : ''}
+          </li>
+        ))}
       </ul>
     </div>
   );

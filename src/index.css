@@ -704,17 +704,18 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
 .rig-heavy .rig-top, .rig-heavy .rig-mid { animation-name: rig-heave; animation-duration: 3.6s; }
 .mob-windup .rig, .mob-strike .rig, .mob-windup .rig-band, .mob-strike .rig-band { animation-play-state: paused; }
 
+/* Wind-up and strike move the whole drawing by whole art pixels; nothing is squashed or stretched. */
 @keyframes mob-windup {
-  0% { transform: translate(0, 0) scale(1, 1); filter: none; }
-  40% { transform: translate(calc(var(--mob-u, 2px) * 2), 0) scale(1.02, 0.97); filter: brightness(1.15); }
-  70% { transform: translate(calc(var(--mob-u, 2px) * 3.5), var(--mob-u, 2px)) scale(1.04, 0.95); filter: brightness(2) saturate(0.4); }
-  100% { transform: translate(calc(var(--mob-u, 2px) * 3), calc(var(--mob-u, 2px) * 0.8)) scale(1.03, 0.96); filter: brightness(1.4) saturate(0.7); }
+  0% { transform: none; filter: none; }
+  40% { transform: translate(calc(var(--mob-u, 2px) * 2), 0); filter: brightness(1.15); }
+  70% { transform: translate(calc(var(--mob-u, 2px) * 4), var(--mob-u, 2px)); filter: brightness(2) saturate(0.4); }
+  100% { transform: translate(calc(var(--mob-u, 2px) * 3), var(--mob-u, 2px)); filter: brightness(1.4) saturate(0.7); }
 }
-.mob-windup { animation: mob-windup 0.5s ease-out forwards; }
+.mob-windup { animation: mob-windup 0.5s steps(4, end) forwards; }
 /* The lunge itself is the parent's movement; the sprite flashes as it leaves. */
 @keyframes mob-strike {
-  0% { transform: scale(1.06, 0.95); filter: brightness(1.9) saturate(0.4); }
-  100% { transform: scale(1, 1); filter: none; }
+  0% { transform: translateX(calc(var(--mob-u, 2px) * -2)); filter: brightness(1.9) saturate(0.4); }
+  100% { transform: none; filter: none; }
 }
 .mob-strike { animation: mob-strike 0.28s ease-out; }
 .mob-hurt { filter: brightness(1.4) saturate(0.6); }
@@ -742,9 +743,9 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
 
 /* Lamps and relay beacons breathe; characters shift their weight. */
 @keyframes prop-pulse { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
-@keyframes npc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes npc-bob { 0%, 50% { transform: none; } 50%, 100% { transform: translateY(-2px); } }
 .prop-pulse { animation: prop-pulse 2.8s ease-in-out infinite; pointer-events: none; }
-.npc-bob { animation: npc-bob 2.2s ease-in-out infinite; }
+.npc-bob { animation: npc-bob 2.2s steps(1, end) infinite; }
 @media (prefers-reduced-motion: reduce) { .prop-pulse, .npc-bob { animation: none; } }
 
 /* The patch a drifter guards: step inside and it attacks. */
@@ -764,11 +765,12 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
   .cache-spark { display: none; }
 }
 
+/* Idle: a two-frame rise of one art pixel, never a squash. */
 @keyframes arena-breathe {
-  0%, 100% { transform: scale(1, 1); }
-  50% { transform: scale(1.025, 0.975); }
+  0%, 50% { transform: none; }
+  50%, 100% { transform: translateY(-2px); }
 }
-.arena-breathe { transform-origin: 50% 100%; animation: arena-breathe 2.6s ease-in-out infinite; }
+.arena-breathe { animation: arena-breathe 2.6s steps(1, end) infinite; }
 
 @keyframes arena-walk {
   0%, 100% { transform: translateY(0) rotate(0deg); }

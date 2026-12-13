@@ -9,7 +9,9 @@ import { useReducedMotion } from 'framer-motion';
 import { SPRITES_ON } from '../sprites/flag';
 import { BACKDROPS, SPRITES } from '../sprites/manifest';
 import type { ArenaRegion } from '../world/region';
+import { battleBgUrl, useOptionalImage } from '../lib/assets';
 import ArenaScene, { hasScene } from './ArenaScene';
+import ArenaFraming from './ArenaFraming';
 
 export type Mood = 'day' | 'dusk' | 'boss';
 
@@ -48,10 +50,23 @@ function RegionArena({ region, scene, mood, onError }: { region: ArenaRegion; sc
   );
 }
 
+/** The whole-number scale the region arenas are drawn at (they are 256×144 art pixels), so other layers can match their pixels. */
+export const arenaScale = (scene: { w: number; h: number }) => Math.max(1, Math.ceil(Math.max(scene.w / 256, scene.h / 144)));
+
+/** A drifter's own painted arena (battle_bgs/bg_<mob_id>.png), cropped to cover the screen with its clearing kept in view. */
+function CustomArena({ img, mood }: { img: HTMLImageElement; mood: Mood }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+      <img src={img.src} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ imageRendering: 'pixelated', objectPosition: '50% 60%' }} />
+      {mood === 'boss' && <div className="absolute inset-0" style={{ background: 'linear-gradient(rgba(60,8,24,0.3), rgba(30,4,16,0.18))' }} />}
+    </div>
+  );
+}
+
 /** The animated, layered arena. Scaled by a whole number to cover the screen, centred and cropped. */
 function SceneArena({ region, scene, mood }: { region: ArenaRegion; scene: { w: number; h: number }; mood: Mood }) {
   const reduce = !!useReducedMotion();
-  const s = Math.max(1, Math.ceil(Math.max(scene.w / 256, scene.h / 144)));
+  const s = arenaScale(scene);
   const w = 256 * s;
   const h = 144 * s;
   return (
@@ -65,8 +80,23 @@ function SceneArena({ region, scene, mood }: { region: ArenaRegion; scene: { w: 
   );
 }
 
-export default function BattleBackdrop({ mood, region, scene }: { mood: Mood; region?: ArenaRegion; scene?: { w: number; h: number } }) {
+/**
+ * True when a drifter has its own painted arena on disk. The battle uses this to skip the generated foreground framing, since
+ * a painted arena brings its own.
+ */
+export function useCustomArena(mobId: string | undefined): HTMLImageElement | null {
+  const url = mobId ? battleBgUrl(mobId) : null;
+  return useOptionalImage(SPRITES_ON ? url : null);
+}
+
+/** Foliage, rocks and mushrooms along the screen's edges, in front of the fighters, for arenas without their own painting. */
+export function BattleForeground({ region, mobId, scene }: { region: ArenaRegion; mobId: string; scene: { w: number; h: number } }) {
+  return <ArenaFraming region={region} seed={mobId} scene={scene} scale={arenaScale(scene)} />;
+}
+
+export default function BattleBackdrop({ mood, region, scene, custom }: { mood: Mood; region?: ArenaRegion; scene?: { w: number; h: number }; custom?: HTMLImageElement | null }) {
   const [broken, setBroken] = useState(false);
+  if (custom) return <CustomArena img={custom} mood={mood} />;
   if (SPRITES_ON && region && scene && hasScene(region)) return <SceneArena region={region} scene={scene} mood={mood} />;
   if (SPRITES_ON && !broken && region && scene && SPRITES[`arena-${region}`]) {
     return <RegionArena region={region} scene={scene} mood={mood} onError={() => setBroken(true)} />;

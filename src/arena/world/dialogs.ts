@@ -10,7 +10,8 @@ import { canElite, unlockHint } from '../lib/unlock';
 import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import { TIPS } from '../data/tips';
 import type { WorldEntity } from './map';
-import { studiedModules, type Learned } from '../lib/knowledge';
+import type { Learned } from '../lib/knowledge';
+import { booksForEnemy, booksLabel } from '../data/regionBooks';
 
 export type Portrait = 'pip' | 'vendor' | 'tipbot' | 'sign' | 'chest' | 'gate' | 'enemy' | 'pad';
 
@@ -45,8 +46,6 @@ type DialogCtx = {
 
 // Each tip bot walks through the tips in order, one per conversation.
 const tipCursor: Record<number, number> = {};
-
-const listOf = (items: string[]) => (items.length <= 2 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
 const chain = (nodes: Omit<DialogNode, 'next'>[]): DialogNode => {
   let head: DialogNode | undefined;
@@ -96,13 +95,8 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
         ],
       };
     }
-    const studied = studiedModules(ctx.learned);
-    const smart =
-      studied.length === 0
-        ? ''
-        : enemy.kind === 'regular'
-          ? ` It only asks about what you’ve studied: ${listOf(studied)}.`
-          : ` It asks the hardest questions from what you’ve studied: ${listOf(studied)}.`;
+    const books = booksLabel(booksForEnemy(enemy.id));
+    const smart = enemy.kind === 'regular' ? ` It asks about ${books}.` : ` It asks the hardest questions from ${books}.`;
     const elite = canElite(enemy, save.cleared);
     const eliteNote = elite
       ? ` Since the Warden fell, it can come back as an Elite: tougher, harder questions, ×${ELITE.credits} credits.${save.elitesCleared.includes(enemy.id) ? ' (Elite beaten.)' : ''}`
@@ -213,8 +207,8 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
     return chain([
       { speaker: 'Pip', portrait: 'pip', text: 'You made it through! I’m Pip, your guide. This is Waystation Deck, the last safe spot in the Shattered Reach. Everything you learn in the course powers your abilities here.' },
       { speaker: 'Pip', portrait: 'pip', text: 'The Fracture tore this dimension apart and scattered the four Power Cores. Corrupted creatures, the drifters, now roam the Reach.' },
-      { speaker: 'Pip', portrait: 'pip', text: 'Click a drifter to fight it. Pick an ability and answer to charge it. Right answers hit hard, and wrong ones fizzle out.' },
-      { speaker: 'Pip', portrait: 'pip', text: 'Drifters are smart: they only ask about what you’ve studied. Read a module’s book in the Library, just up the path, and they can ask about it. Its computer has the video and flashcards, which bring harder questions and term rounds. Small drifters go easy on you. Bosses don’t.' },
+      { speaker: 'Pip', portrait: 'pip', text: 'Walk up to a drifter and press E to fight it. Pick an ability and answer to charge it. Right answers hit hard, and wrong ones fizzle out. E also skips through talk like this.' },
+      { speaker: 'Pip', portrait: 'pip', text: 'Every region asks about its own book, so you’ll need all of them. Drifters here on the Deck ask about AI Fundamentals, the Shardwood about AI tools, and so on, and none of them fight you until you’ve read their book in the Library, just up the path. Its computer has the video and flashcards, which bring harder questions and term rounds.' },
       {
         speaker: 'Pip',
         portrait: 'pip',

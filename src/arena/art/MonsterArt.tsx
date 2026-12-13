@@ -4,6 +4,8 @@ import type { CSSProperties } from 'react';
 import { SPRITES, hasSprite } from '../sprites/manifest';
 import { snapScale } from '../sprites/scale';
 import { SpriteFit } from '../sprites/Sprite';
+import { dropin } from '../lib/dropins';
+import { DropMob } from './SheetSprite';
 
 type Props = { enemyId: string; size?: number; hurt?: boolean; className?: string };
 
@@ -171,7 +173,23 @@ type ArtProps = Props & {
  * All of a mob's motion is code (see .rig-* and .mob-* in index.css). Idle is the band rig above; a wind-up pulls it
  * back with a bright flash, and the lunge itself is the parent's movement.
  */
-export default function MonsterArt({ variant = 'battle', pixelScale, attacking = false, charging = false, ...props }: ArtProps) {
+/** A drifter with its own sheet in assets/mobs/ (idle and attack rows, optionally hurt). */
+export const hasMobSheet = (enemyId: string) => SPRITES_ON && !!dropin('mobs', enemyId);
+
+export default function MonsterArt(props: ArtProps) {
+  const drop = SPRITES_ON ? dropin('mobs', props.enemyId) : null;
+  if (!drop) return <MonsterArtBase {...props} />;
+  const { size = 160, hurt = false, charging = false, attacking = false, variant = 'battle' } = props;
+  const cls = ['mob', variant === 'battle' && charging && 'mob-windup', variant === 'battle' && attacking && 'mob-strike', props.className].filter(Boolean).join(' ');
+  // The wind-up still leans back a few art pixels; the sheet's own attack frames do the rest.
+  return (
+    <div className={cls} style={{ width: size, height: size, '--mob-u': `${Math.max(1, Math.round(size / 64))}px` } as CSSProperties}>
+      <DropMob drop={drop} state={hurt ? 'hurt' : charging || attacking ? 'attack' : 'idle'} height={size * 0.92} size={size} fallback={<MonsterArtBase {...props} />} label={ENEMY_BY_ID[props.enemyId]?.name ?? props.enemyId} />
+    </div>
+  );
+}
+
+function MonsterArtBase({ variant = 'battle', pixelScale, attacking = false, charging = false, ...props }: ArtProps) {
   const svg = <MonsterSvg {...props} />;
   const { enemyId, size = 160, hurt = false } = props;
   const id = `enemy-${enemyId}-${variant}`;

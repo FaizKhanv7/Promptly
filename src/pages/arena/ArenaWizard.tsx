@@ -37,7 +37,10 @@ function Group({ title, className = '', children }: { title: string; className?:
 export default function ArenaWizard() {
   const { save, setWizard } = useArena();
   const nav = useNavigate();
-  const [look, setLook] = useState<WizardLook>(save.wizard ?? DEFAULT_LOOK);
+  // A saved wizard means this page is "Modify your wizard": changes can be saved or dropped. Otherwise it's the first-time creator.
+  const [saved] = useState<WizardLook | null>(save.wizard ?? null);
+  const editing = saved !== null;
+  const [look, setLook] = useState<WizardLook>(saved ?? DEFAULT_LOOK);
   const pageRef = useRef<HTMLDivElement>(null);
   const [u, setU] = useState(0.6);
 
@@ -53,11 +56,11 @@ export default function ArenaWizard() {
   }, []);
   useEffect(() => {
     const prev = document.title;
-    document.title = 'Create your wizard';
+    document.title = editing ? 'Modify your wizard' : 'Create your wizard';
     return () => {
       document.title = prev;
     };
-  }, []);
+  }, [editing]);
 
   const compact = u * ART_W < 860;       // narrow windows: the same page as a stacked card, with no picture to line up with
   const unit = compact ? 0.55 : u;
@@ -66,17 +69,30 @@ export default function ArenaWizard() {
   const outfit = useMemo(() => OUTFITS.find((o) => o.id === look.outfit)!, [look.outfit]);
   const vars = { ['--u' as string]: `${unit}px`, width: compact ? undefined : ART_W * u, height: compact ? undefined : ART_H * u } as CSSProperties;
 
+  const finalName = look.name.trim() || 'Wizard';
+  const dirty = editing && JSON.stringify({ ...look, name: finalName }) !== JSON.stringify(saved);
   const begin = () => {
-    setWizard({ ...look, name: look.name.trim() || 'Wizard' });
+    setWizard({ ...look, name: finalName });
     nav('/arena');
   };
+  const cancel = () => nav('/arena');
+
+  // Escape leaves without saving (only when there's a wizard to go back to).
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement)) nav('/arena');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing, nav]);
 
   return (
     <div className="wz-page" ref={pageRef}>
       <div className={`wz-book ${compact ? 'is-compact' : ''}`} style={vars}>
         <WizardDeskArt />
         <h1 className="wz-title">
-          <span className="wz-title-l">Create your</span> <span className="wz-title-r">Wizard</span>
+          <span className="wz-title-l">{editing ? 'Modify your' : 'Create your'}</span> <span className="wz-title-r">Wizard</span>
         </h1>
 
         {/* left page: the wizard, standing in the circle printed on the page */}
@@ -136,14 +152,24 @@ export default function ArenaWizard() {
             <input value={look.name} maxLength={NAME_MAX} onChange={(e) => set({ name: e.target.value })} placeholder="Wizard" spellCheck={false} autoComplete="off" />
           </label>
 
-          <div className="wz-actions">
+          <div className={`wz-actions ${editing ? 'is-edit' : ''}`}>
             <button type="button" className="wz-btn wz-btn-ghost" onClick={() => setLook(randomLook(look.name.trim() ? look.name : randomName()))}>
               <Shuffle strokeWidth={1.75} aria-hidden="true" /> Randomize
             </button>
-            <button type="button" className="wz-btn wz-btn-go" onClick={begin}>
-              Begin Journey
+            {editing && (
+              <button type="button" className="wz-btn wz-btn-ghost" onClick={dirty ? () => setLook(saved) : cancel}>
+                {dirty ? 'Undo' : 'Back'}
+              </button>
+            )}
+            <button type="button" className="wz-btn wz-btn-go" onClick={begin} disabled={editing && !dirty} aria-label={editing ? 'Save changes' : undefined}>
+              {editing ? 'Save' : 'Begin Journey'}
             </button>
           </div>
+          {editing && (
+            <p className="wz-note" role="status">
+              {dirty ? 'Unsaved changes' : 'Pick a new look, then save · Esc to go back'}
+            </p>
+          )}
         </div>
       </div>
     </div>

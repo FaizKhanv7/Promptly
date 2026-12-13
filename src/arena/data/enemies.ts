@@ -1,20 +1,25 @@
 import type { Enemy, Spell } from '../types';
 
+// What a spell costs is counted in questions. Pulse is one: the question you answer to cast it. Arc spends 2 charge, and
+// charge only comes from right answers (one each), so it is two answers' worth. Nova needs 3 right answers in a row and
+// uses the run up, so it can never open a fight and can't be cast twice running.
 export const SPELLS: Spell[] = [
   { id: 'spark', name: 'Pulse', cost: 0, damage: 30, difficulty: 'easy', blurb: 'Quick and safe. Easy question.', color: '#E0A93B' },
-  { id: 'bolt', name: 'Arc', cost: 2, damage: 45, difficulty: 'medium', blurb: 'Solid damage. Medium question.', color: '#317F4F' },
-  { id: 'nova', name: 'Nova', cost: 3, damage: 65, difficulty: 'hard', blurb: 'Huge damage. Hard question.', color: '#8A5BB8' },
+  { id: 'bolt', name: 'Arc', cost: 2, damage: 45, difficulty: 'medium', blurb: 'Solid damage. Spends 2 charge. Medium question.', color: '#317F4F' },
+  { id: 'nova', name: 'Nova', cost: 0, streak: 3, damage: 100, difficulty: 'hard', blurb: 'Huge damage. Needs 3 right answers in a row, and uses them up. Hard question.', color: '#8A5BB8' },
 ];
 
-export const MAX_TOKENS = 6;
-/** Charge at the start of a fight, and what every turn gives back. Pulse is free, so you are never stuck without a spell. */
-export const START_TOKENS = 3;
-export const REGEN_PER_TURN = 1;
+export const MAX_TOKENS = 4;
+/** Fights start empty: charge is earned, one per right answer. */
+export const START_TOKENS = 0;
+export const CHARGE_PER_RIGHT = 1;
+/** Right answers in a row that earn a hint, and the most hints you can hold. */
+export const HINT_STREAK = 3;
+export const MAX_HINTS = 3;
 
 /** Elite drifters, open once the Breach Warden falls: tougher, harder questions, bigger rewards. */
 export const ELITE = { hp: 1.5, attack: 1.35, credits: 2, xp: 1.5, crownAt: 5 } as const;
 export const ELITE_UNLOCK_ID = 'jargon-jester';
-export const RECHARGE_AMOUNT = 3;
 
 // Regular drifters (mobs) are tuned to be easy: low health and soft hits. Bosses are the hard fights.
 export const ENEMIES: Enemy[] = [

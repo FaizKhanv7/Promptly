@@ -9,6 +9,7 @@ import { useArena } from '../ArenaContext';
 import { getSource } from '../../data/sources';
 import { TOPICS } from '../data/topics';
 import { pickQuestion } from '../lib/pick';
+import { REGION_BOOKS } from '../data/regionBooks';
 import { useLearned } from '../useLearned';
 import { playSfx } from '../lib/sfx';
 import { PUZZLES, advance, blackoutCorrect, buildClaim, isSolved, litAnswers, type PuzzleId } from '../lib/puzzles';
@@ -55,7 +56,7 @@ export default function PuzzleRoom({ puzzleId, onClose }: { puzzleId: PuzzleId; 
   const asked = useRef<string[]>([]);
 
   const newRound = (progress: number): Round => {
-    const served = pickQuestion({ enemy: PUZZLE_ENEMY, difficulty: tierFor(progress, def.steps), stats: save.topicStats, avoid: new Set([...asked.current, ...save.recentQuestionIds]), learned });
+    const served = pickQuestion({ enemy: PUZZLE_ENEMY, difficulty: tierFor(progress, def.steps), stats: save.topicStats, avoid: new Set([...asked.current, ...save.recentQuestionIds]), learned, books: REGION_BOOKS.waystation_deck });
     asked.current.push(served.q.id);
     return {
       served,
