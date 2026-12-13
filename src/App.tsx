@@ -53,6 +53,7 @@ const ProLayout = lazy(() => import("./pages/pro/ProLayout"));
 const ProHub = lazy(() => import("./pages/pro/ProHub"));
 const ProExplore = lazy(() => import("./pages/pro/ProExplore"));
 const ProLabTool = lazy(() => import("./pages/pro/ProLabTool"));
+const ProLabLibrary = lazy(() => import("./pages/pro/ProLabLibrary"));
 const ProNeuralLab = lazy(() => import("./pages/pro/ProNeuralLab"));
 const ProModules = lazy(() => import("./pages/pro/ProModules"));
 const ProDashboard = lazy(() => import("./pages/pro/ProDashboard"));
@@ -177,7 +178,8 @@ function App() {
               <Route path="experiment/connections" element={<Navigate to="/pro/lab/connections" replace />} />
               <Route path="modules" element={<ProModules />} />
               <Route path="dashboard" element={<ProDashboard />} />
-              <Route path="lab" element={<Companion />} />
+              <Route path="lab" element={<ProLabLibrary />} />
+              <Route path="lab/train" element={<Companion />} />
               <Route path="lab/tools/:toolId" element={<ProLabTool />} />
               <Route path="lab/neural-network" element={<ProNeuralLab />} />
               <Route path="lab/connections" element={<NeuralConnections />} />

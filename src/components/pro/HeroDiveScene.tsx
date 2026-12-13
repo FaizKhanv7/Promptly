@@ -6,32 +6,108 @@ import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { buildBrainCloud, buildDustCloud, buildNeuronCloud, mulberry32, type Cloud } from './pixelClouds';
 
-// The professional hero: a brain that the camera dives into, through the
-// interior, and out into a field of neurons, ending on one in close-up. Like
-// the particle "AI" it is built from nothing but tiny square pixels (point
-// sprites), no meshes. Progress (0..1) comes in through a ref driven by the
-// intro timeline in ProHub. The render loop is paused whenever the hero is
-// off screen.
+// The professional hero: a brain that the camera dives into, then down a
+// winding nerve that banks left and right, and out into a field of neurons,
+// ending on one in close-up. Like the particle "AI" it is built from nothing
+// but tiny square pixels (point sprites), no meshes. Progress (0..1) comes in
+// through a ref driven by the intro timeline in ProHub. The render loop is
+// paused whenever the hero is off screen.
 
 const HERO_Z = -58;
-// camera z at a few waypoints: slow through the brain, then faster across the
-// gap to the neuron field
-const Z_KEYS: Array<[number, number]> = [
-  [0, 7.2],
-  [0.4, -2.5],
-  [0.55, -14],
-  [1, HERO_Z + 6],
-];
+const END_Z = HERO_Z + 6;
 
-function cameraZ(p: number) {
-  for (let i = 1; i < Z_KEYS.length; i++) {
-    const [p1, z1] = Z_KEYS[i];
-    if (p <= p1) {
-      const [p0, z0] = Z_KEYS[i - 1];
-      return THREE.MathUtils.lerp(z0, z1, (p - p0) / (p1 - p0));
+// The timeline, in dive progress: fly into the brain, ride the nerve, then
+// glide out of its mouth across the neuron field to the final cell.
+const ENTER_END = 0.22;
+const NERVE_END = 0.74;
+const START_Z = 7.2;
+
+// The nerve's centre line, relative to the brain's axis: it starts inside
+// the brain and swings left and right before straightening out, staying
+// inside the corridor buildField keeps clear of neurons.
+const NERVE_POINTS: Array<[number, number, number]> = [
+  [0, 0, 0.8],
+  [0, 0, -2],
+  [-1.5, 0.45, -5.5],
+  [1.35, -0.55, -9.5],
+  [-1.45, 0.7, -13.5],
+  [1.25, -0.45, -17.5],
+  [-0.8, 0.3, -21.5],
+  [0, 0, -25.5],
+  [0, 0, -30],
+];
+const NERVE_RADIUS = 0.9;
+
+function makeNerveCurve(axisX: number) {
+  return new THREE.CatmullRomCurve3(
+    NERVE_POINTS.map(([x, y, z]) => new THREE.Vector3(axisX + x, y, z)),
+    false,
+    'centripetal',
+  );
+}
+
+// Rings of pixels around the curve: myelin sheath segments (body pixels)
+// broken every couple of units by a pinched, bright node of Ranvier, plus a
+// few specks drifting inside. Arc length is the pulse phase, so bands of
+// light race down the nerve ahead of the camera.
+function buildNerveCloud(curve: THREE.CatmullRomCurve3): Cloud {
+  const rng = mulberry32(9090);
+  const length = curve.getLength();
+  const rings = Math.round(length / 0.06);
+  const perRing = 26;
+  const pos: number[] = [];
+  const dist: number[] = [];
+  const seed: number[] = [];
+  const kind: number[] = [];
+  const rand: number[] = [];
+  const frames = curve.computeFrenetFrames(rings, false);
+  const p = new THREE.Vector3();
+  const push = (v: THREE.Vector3, d: number, k: number) => {
+    pos.push(v.x, v.y, v.z);
+    dist.push(d);
+    seed.push(0.3);
+    kind.push(k);
+    rand.push(rng());
+  };
+  for (let i = 0; i <= rings; i++) {
+    const u = i / rings;
+    const d = u * length;
+    curve.getPointAt(u, p);
+    const n = frames.normals[i];
+    const b = frames.binormals[i];
+    const segment = (d % 2.2) / 2.2;
+    const node = segment > 0.9;
+    // the sheath bulges between nodes and pinches in at each one
+    const r = NERVE_RADIUS * (node ? 0.62 : 0.92 + 0.08 * Math.sin(segment * Math.PI));
+    for (let j = 0; j < perRing; j++) {
+      const a = (j / perRing) * Math.PI * 2 + rng() * 0.2 + i * 0.37;
+      const rr = r * (0.94 + rng() * 0.12);
+      const v = p.clone()
+        .addScaledVector(n, Math.cos(a) * rr)
+        .addScaledVector(b, Math.sin(a) * rr);
+      push(v, d, node ? 2 : rng() < 0.3 ? 1 : 0);
     }
   }
-  return Z_KEYS[Z_KEYS.length - 1][1];
+  // specks inside the nerve, for a sense of speed
+  for (let i = 0; i < 1400; i++) {
+    const u = rng();
+    curve.getPointAt(u, p);
+    const frame = Math.min(rings, Math.round(u * rings));
+    const a = rng() * Math.PI * 2;
+    const rr = NERVE_RADIUS * 0.75 * Math.sqrt(rng());
+    const v = p.clone()
+      .addScaledVector(frames.normals[frame], Math.cos(a) * rr)
+      .addScaledVector(frames.binormals[frame], Math.sin(a) * rr);
+    push(v, u * length, 3);
+  }
+  return {
+    count: dist.length,
+    position: new Float32Array(pos),
+    dist: new Float32Array(dist),
+    seed: new Float32Array(seed),
+    kind: new Float32Array(kind),
+    rand: new Float32Array(rand),
+  };
 }
 
 // ── pixel material ──────────────────────────────────────────────────────────
@@ -167,58 +243,86 @@ function buildField(axisX: number): FieldNeuron[] {
   return out;
 }
 
-type Fade = { current: { shell: number; core: number } };
+type Materials = { shell: THREE.ShaderMaterial; core: THREE.ShaderMaterial; nerve: THREE.ShaderMaterial };
 
 function Rig({
   progress,
-  fade,
   axisX,
   heroX,
+  curve,
   field,
   materials,
 }: {
   progress: MutableRefObject<number>;
-  fade: Fade;
   axisX: number;
   heroX: number;
+  curve: THREE.CatmullRomCurve3;
   field: MutableRefObject<THREE.Group | null>;
-  materials: { shell: THREE.ShaderMaterial; core: THREE.ShaderMaterial };
+  materials: Materials;
 }) {
   const { camera, gl } = useThree();
   const smooth = useRef(progress.current);
+  const roll = useRef(0);
   const look = useMemo(() => new THREE.Vector3(), []);
+  const pos = useMemo(() => new THREE.Vector3(), []);
+  const tanA = useMemo(() => new THREE.Vector3(), []);
+  const tanB = useMemo(() => new THREE.Vector3(), []);
+  const nerveStart = useMemo(() => curve.getPointAt(0), [curve]);
+  const nerveEnd = useMemo(() => curve.getPointAt(1), [curve]);
 
   useFrame((state, delta) => {
     // ease toward the target so the dive glides
     smooth.current += (progress.current - smooth.current) * (1 - Math.exp(-5 * delta));
     const p = smooth.current;
+    let rollTarget = 0;
 
-    const inField = THREE.MathUtils.smoothstep(p, 0.45, 0.7);
-    const settle = 1 - THREE.MathUtils.smoothstep(p, 0.85, 1);
-    const sway = inField * settle;
+    if (p <= ENTER_END) {
+      // into the brain, sliding onto its axis
+      const q = p / ENTER_END;
+      pos.set(axisX * THREE.MathUtils.smoothstep(q, 0, 0.9), 0, THREE.MathUtils.lerp(START_Z, nerveStart.z, q));
+      look.set(pos.x, 0, pos.z - 10);
+    } else if (p <= NERVE_END) {
+      // down the nerve, looking ahead along it and banking into each turn
+      const u = (p - ENTER_END) / (NERVE_END - ENTER_END);
+      curve.getPointAt(u, pos);
+      curve.getPointAt(Math.min(1, u + 0.04), look);
+      curve.getTangentAt(u, tanA);
+      curve.getTangentAt(Math.min(1, u + 0.03), tanB);
+      rollTarget = THREE.MathUtils.clamp((tanB.x - tanA.x) * -9, -0.55, 0.55);
+    } else {
+      // out of the nerve's mouth, across the field to the final cell
+      const q = (p - NERVE_END) / (1 - NERVE_END);
+      const inField = THREE.MathUtils.smoothstep(q, 0, 0.3);
+      const sway = inField * (1 - THREE.MathUtils.smoothstep(q, 0.5, 1));
+      pos.set(
+        nerveEnd.x + Math.sin(q * 6) * 0.35 * sway,
+        Math.cos(q * 5) * 0.22 * sway,
+        THREE.MathUtils.lerp(nerveEnd.z, END_Z, q),
+      );
+      look.set(pos.x + (heroX - axisX) * 0.1 * inField, pos.y * 0.5, pos.z - 10);
+    }
 
-    const x = axisX * THREE.MathUtils.smoothstep(p, 0, 0.25) + Math.sin(p * 9) * 0.35 * sway;
-    const y = Math.cos(p * 7) * 0.22 * sway;
-    const z = cameraZ(p);
-    camera.position.set(x, y, z);
-    look.set(x * 0.9 + heroX * 0.1 * inField, y * 0.5, z - 10);
+    roll.current += (rollTarget - roll.current) * (1 - Math.exp(-4 * delta));
+    camera.position.copy(pos);
+    camera.up.set(Math.sin(roll.current), Math.cos(roll.current), 0);
     camera.lookAt(look);
 
     timeU.value = state.clock.elapsedTime;
     const fov = (camera as THREE.PerspectiveCamera).fov;
     scaleU.value = gl.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
 
-    materials.shell.uniforms.uOpacity.value = 1 - THREE.MathUtils.smoothstep(p, 0.08, 0.24);
-    materials.core.uniforms.uOpacity.value = 1 - THREE.MathUtils.smoothstep(p, 0.36, 0.5);
-    fade.current.shell = materials.shell.uniforms.uOpacity.value;
-    fade.current.core = materials.core.uniforms.uOpacity.value;
+    materials.shell.uniforms.uOpacity.value = 1 - THREE.MathUtils.smoothstep(p, 0.06, 0.18);
+    materials.core.uniforms.uOpacity.value = 1 - THREE.MathUtils.smoothstep(p, 0.13, 0.26);
+    materials.nerve.uniforms.uOpacity.value =
+      THREE.MathUtils.smoothstep(p, 0.12, 0.22) * (1 - THREE.MathUtils.smoothstep(p, NERVE_END - 0.02, NERVE_END + 0.08));
 
-    // Keep the neuron field out of sight until we're inside the brain: the
-    // fog starts tight and opens up as the camera clears the far side.
-    const reveal = THREE.MathUtils.smoothstep(p, 0.3, 0.6);
-    fogNearU.value = THREE.MathUtils.lerp(4, 6, reveal);
-    fogFarU.value = THREE.MathUtils.lerp(11, 46, reveal);
-    if (field.current) field.current.visible = p > 0.28;
+    // Tight fog inside the nerve, so it glows away into the dark ahead; it
+    // opens up once the camera clears the mouth and the field comes in.
+    const inside = THREE.MathUtils.smoothstep(p, 0.15, 0.25);
+    const reveal = THREE.MathUtils.smoothstep(p, NERVE_END - 0.02, NERVE_END + 0.14);
+    fogNearU.value = THREE.MathUtils.lerp(THREE.MathUtils.lerp(4, 2.5, inside), 6, reveal);
+    fogFarU.value = THREE.MathUtils.lerp(THREE.MathUtils.lerp(11, 10, inside), 46, reveal);
+    if (field.current) field.current.visible = p > NERVE_END - 0.03;
   });
 
   return null;
@@ -234,8 +338,8 @@ function Scene({ progress }: { progress: MutableRefObject<number> }) {
   const axisX = wide ? 1.28 * aspect : 0;
   const heroX = axisX + (wide ? 1.1 : 0.4);
 
-  const fade = useRef({ shell: 1, core: 1 });
   const field = useMemo(() => buildField(axisX), [axisX]);
+  const curve = useMemo(() => makeNerveCurve(axisX), [axisX]);
   const fieldGroup = useRef<THREE.Group>(null);
   const brainGroup = useRef<THREE.Group>(null);
 
@@ -245,8 +349,9 @@ function Scene({ progress }: { progress: MutableRefObject<number> }) {
       hero: buildNeuronCloud(7, 120),
       field: field.map((n) => buildNeuronCloud(n.seed, n.detail === 'full' ? 60 : 32, n.detail)),
       dust: buildDustCloud(1800, 26, 14, 64),
+      nerve: buildNerveCloud(curve),
     }),
-    [field],
+    [field, curve],
   );
   const materials = useMemo(
     () => ({
@@ -254,6 +359,7 @@ function Scene({ progress }: { progress: MutableRefObject<number> }) {
       core: makePixelMaterial(0.03),
       neuron: makePixelMaterial(0.03),
       dust: makePixelMaterial(0.05),
+      nerve: makePixelMaterial(0.022),
     }),
     [],
   );
@@ -279,10 +385,12 @@ function Scene({ progress }: { progress: MutableRefObject<number> }) {
           <Pixels cloud={clouds.hero} material={materials.neuron} position={[heroX, 0, HERO_Z]} rotation={[0.25, 0.5, 0.1]} scale={1.15} />
         </group>
 
+        <Pixels cloud={clouds.nerve} material={materials.nerve} />
+
         <Pixels cloud={clouds.dust} material={materials.dust} position={[axisX, 0, 4]} />
       </Suspense>
 
-      <Rig progress={progress} fade={fade} axisX={axisX} heroX={heroX} field={fieldGroup} materials={materials} />
+      <Rig progress={progress} axisX={axisX} heroX={heroX} curve={curve} field={fieldGroup} materials={materials} />
 
       <EffectComposer multisampling={0}>
         {/* a soft glow around the brightest pixels; height caps the blur

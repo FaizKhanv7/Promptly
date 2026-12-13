@@ -15,9 +15,8 @@ import {
 import { useAccessibility } from '../context/AccessibilityContext';
 import { MODULES, STEP_ORDER, XP } from '../data/modules';
 import FAQ, { type FAQItem } from './FAQ';
-import WhyItMattersScroll from './WhyItMattersScroll';
+import ArenaSection from './landing/ArenaSection';
 import NewsFeedStrip from './NewsFeedStrip';
-import PhotoDrift from './PhotoDrift';
 import QuestionDemo, { type DemoQuestion } from './QuestionDemo';
 import CalendarDemo from './CalendarDemo';
 import LearningAnalytics, { exampleEvents } from './LearningAnalytics';
@@ -272,9 +271,6 @@ export default function HeroContent() {
         </div>
       </section>
 
-      {/* ── Photos, drifting on a diagonal as you scroll ─────────────────── */}
-      <PhotoDrift />
-
       {/* ── Practice, module by module ───────────────────────────────────── */}
       <section id="modules" className="scroll-mt-20 px-6 sm:px-8 md:px-12 py-20 sm:py-24 lg:py-28">
         <div className="max-w-6xl mx-auto">
@@ -340,8 +336,8 @@ export default function HeroContent() {
 
       <TeacherSection />
 
-      {/* ── Why it matters (sourced) ──────────────────────────────────────── */}
-      <WhyItMattersScroll />
+      {/* ── The Arena ─────────────────────────────────────────────────────── */}
+      <ArenaSection />
 
       {/* ── FAQ ───────────────────────────────────────────────────────────── */}
       <section className="px-6 sm:px-8 md:px-12 py-20 sm:py-24 lg:py-28">

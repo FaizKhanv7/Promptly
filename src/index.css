@@ -2363,3 +2363,39 @@ html.tab-away *, html.tab-away *::before, html.tab-away *::after { animation-pla
 /* playing sprites: one frame shows at a time, chosen by the shared clock in Sprite.tsx */
 .sp-frames > .sp-layer { visibility: hidden; }
 .sp-frames:not([data-f]) > .sp-layer:first-child, .sp-frames[data-f="0"] > .sp-layer:nth-child(1), .sp-frames[data-f="1"] > .sp-layer:nth-child(2), .sp-frames[data-f="2"] > .sp-layer:nth-child(3), .sp-frames[data-f="3"] > .sp-layer:nth-child(4), .sp-frames[data-f="4"] > .sp-layer:nth-child(5), .sp-frames[data-f="5"] > .sp-layer:nth-child(6), .sp-frames[data-f="6"] > .sp-layer:nth-child(7), .sp-frames[data-f="7"] > .sp-layer:nth-child(8), .sp-frames[data-f="8"] > .sp-layer:nth-child(9), .sp-frames[data-f="9"] > .sp-layer:nth-child(10), .sp-frames[data-f="10"] > .sp-layer:nth-child(11), .sp-frames[data-f="11"] > .sp-layer:nth-child(12) { visibility: visible; }
+
+/* ── Runnable code snippets (components/pro/CodeRunner.tsx) ───────────────────
+   The highlighted <pre> and the transparent <textarea> on top of it must share
+   every metric, or the caret drifts away from the text. */
+.code-runner .cr-text {
+  margin: 0;
+  border: 0;
+  padding: 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  tab-size: 4;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  color: var(--pro-text);
+}
+.code-runner textarea.cr-text { color: transparent; -webkit-text-fill-color: transparent; }
+.code-runner textarea.cr-text::selection { background: rgba(62, 234, 128, 0.3); -webkit-text-fill-color: transparent; }
+.code-runner .cr-comment { color: rgba(255, 255, 255, 0.42); font-style: italic; }
+.code-runner .cr-str { color: #f5c97b; }
+.code-runner .cr-kw { color: #3eea80; }
+.code-runner .cr-const { color: #c4a5ff; }
+.code-runner .cr-builtin { color: #7dd3fc; }
+.code-runner .cr-num { color: #fda07a; }
+.code-runner .cr-fn { color: #84f1ae; font-weight: 600; }
+.code-runner .cr-key { color: #84f1ae; }
+html.pro-mode.pro-light .code-runner .cr-comment { color: rgba(11, 26, 18, 0.5); }
+html.pro-mode.pro-light .code-runner .cr-str { color: #9a5b00; }
+html.pro-mode.pro-light .code-runner .cr-kw { color: #0f7a3d; }
+html.pro-mode.pro-light .code-runner .cr-const { color: #6b3fd1; }
+html.pro-mode.pro-light .code-runner .cr-builtin { color: #0b6aa8; }
+html.pro-mode.pro-light .code-runner .cr-num { color: #b3471c; }
+html.pro-mode.pro-light .code-runner .cr-fn { color: #136e37; }
+html.pro-mode.pro-light .code-runner .cr-key { color: #136e37; }

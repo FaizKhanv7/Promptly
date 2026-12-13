@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { BookOpen, ArrowRight, FlaskConical, RotateCcw } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
@@ -16,7 +16,8 @@ const HeroDiveScene = lazy(() => import('../../components/pro/HeroDiveScene'));
 
 // long enough for the "AI" particles to gather inside the brain before the dive starts
 const INTRO_HOLD_S = 2.6;
-const INTRO_DIVE_S = 6.2;
+// into the brain, down a winding nerve, then out among the neurons
+const INTRO_DIVE_S = 9;
 
 const TRACK_TABS: Record<string, string> = {
   'how-llms-work': 'How LLMs Work',
@@ -97,7 +98,18 @@ export default function ProHub() {
   const deviceReducedMotion = useReducedMotion();
   const reduced = reduceMotion || deviceReducedMotion;
   // runId 0 = settled frame, no intro. Each increment (re)plays the intro.
-  const [runId, setRunId] = useState(0);
+  // Arriving from the Standard dashboard's "Open Expert mode" plays it at once.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [runId, setRunId] = useState(() =>
+    !reduced && (location.state as { playIntro?: boolean } | null)?.playIntro ? 1 : 0,
+  );
+  // Drop the flag so a reload or Back doesn't replay it.
+  useEffect(() => {
+    if ((location.state as { playIntro?: boolean } | null)?.playIntro) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location, navigate]);
   const playIntro = runId > 0;
   const [playing, setPlaying] = useState(playIntro);
 
@@ -158,10 +170,11 @@ export default function ProHub() {
   const headlineOpacity = useTransform(dive, [0.88, 1], [0, 1]);
   const headlineShift = useTransform(dive, [0.88, 1], [28, 0]);
   const headlineEvents = useTransform(headlineOpacity, (v) => (v > 0.5 ? 'auto' : 'none'));
-  const midOpacity = useTransform(dive, [0.16, 0.26, 0.42, 0.52], [0, 1, 1, 0]);
-  const midShift = useTransform(dive, [0.16, 0.26, 0.42, 0.52], [28, 0, 0, -28]);
-  const endOpacity = useTransform(dive, [0.54, 0.62, 0.76, 0.85], [0, 1, 1, 0]);
-  const endShift = useTransform(dive, [0.54, 0.62, 0.76, 0.85], [28, 0, 0, -28]);
+  // the beats follow HeroDiveScene's timeline: inside the nerve, then among the neurons
+  const midOpacity = useTransform(dive, [0.26, 0.34, 0.5, 0.58], [0, 1, 1, 0]);
+  const midShift = useTransform(dive, [0.26, 0.34, 0.5, 0.58], [28, 0, 0, -28]);
+  const endOpacity = useTransform(dive, [0.64, 0.7, 0.8, 0.87], [0, 1, 1, 0]);
+  const endShift = useTransform(dive, [0.64, 0.7, 0.8, 0.87], [28, 0, 0, -28]);
   // dark wash behind the canvas: hides the page backdrop once we're inside,
   // but leaves enough that the drifting code still reads faintly
   const washOpacity = useTransform(dive, [0.05, 0.25, 0.45], [0, 0.5, 0.85]);
@@ -277,7 +290,7 @@ export default function ProHub() {
               style={{ opacity: midOpacity, y: midShift }}
             >
               <div className="max-w-7xl mx-auto w-full">
-                <p className="text-sky-400 text-xs tracking-widest uppercase mb-4">Zooming in</p>
+                <p className="text-sky-400 text-xs tracking-widest uppercase mb-4">Following the signal</p>
                 <h2 className="text-white text-3xl sm:text-4xl md:text-5xl font-light tracking-tight max-w-md leading-[1.15]">
                   Every model is a network.
                 </h2>

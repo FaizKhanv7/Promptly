@@ -1,11 +1,11 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
-import { toProPath, toStandardPath } from '../lib/modeRoutes';
+import { toStandardPath } from '../lib/modeRoutes';
 
 // Moves between the standard course and Expert (Pro) mode. It lives at the top
-// of each mode's dashboard and lands on the equivalent page in the other mode
-// (see lib/modeRoutes.ts).
+// of each mode's dashboard. Opening Expert mode lands on the Pro home and plays
+// its intro; going back lands on the equivalent Standard page (lib/modeRoutes.ts).
 export default function ModeSwitch({ className = '' }: { className?: string }) {
   const { setMode, isPro } = useTheme();
   const navigate = useNavigate();
@@ -31,7 +31,8 @@ export default function ModeSwitch({ className = '' }: { className?: string }) {
       type="button"
       onClick={() => {
         setMode('professional');
-        navigate(toProPath(pathname));
+        // Entering Expert mode always starts on its home, with the intro.
+        navigate('/pro', { state: { playIntro: true } });
       }}
       className={`group inline-flex items-center gap-2 rounded-2xl bg-[#241814] px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#3D2C24] ${className}`}
     >

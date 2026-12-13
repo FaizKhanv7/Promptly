@@ -8,8 +8,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
-  Check,
-  Copy,
   FlaskConical,
   RotateCcw,
   Lightbulb,
@@ -19,6 +17,8 @@ import { LESSON_FIGURES } from '../../components/pro/figures';
 import { PRO_LESSON_EXTRAS } from '../../data/proLessonExtras';
 import { PRO_TRY_IT } from '../../data/proTryIt';
 import TryIt from '../../components/pro/TryIt';
+import CodeRunner from '../../components/pro/CodeRunner';
+import { RUN_DEMOS } from '../../data/proRunnable';
 import PipTutor from '../../components/lesson/PipTutor';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { PRO_LAB_TOOLS, proLabToolPath } from '../../data/proLabTools';
@@ -43,7 +43,6 @@ export default function ProLessonPage() {
   const [proProgress, setProProgress] = useState<ProProgressMap>(loadProProgress);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [submittedCheckpoint, setSubmittedCheckpoint] = useState(false);
-  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
   // which checkpoint question Pip is helping with, if any
   const [pipQuestion, setPipQuestion] = useState<string | null>(null);
 
@@ -123,12 +122,6 @@ export default function ProLessonPage() {
   const isCompleted = !!lessonState?.completed;
   const isCheckpointPassed = !!lessonState?.checkpointPassed;
   const mastery = getMastery(lessonId, proProgress);
-
-  const handleCopyCode = (id: string, code: string) => {
-    navigator.clipboard.writeText(code);
-    setCopiedCodeId(id);
-    setTimeout(() => setCopiedCodeId(null), 2000);
-  };
 
   const handleSelectAnswer = (qId: string, idx: number) => {
     if (submittedCheckpoint && isCheckpointPassed) return;
@@ -264,32 +257,12 @@ export default function ProLessonPage() {
             </div>
 
             {section.codeSnippet && (
-              <div className="relative mt-4 group">
-                <div className="flex items-center justify-between px-3 py-1.5 bg-[var(--pro-bg-tertiary)] border border-[var(--pro-border)] border-b-0 rounded-t-lg text-xs text-[var(--pro-text-subtle)]">
-                  <span>{section.codeSnippet.language.toUpperCase()}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyCode(section.id, section.codeSnippet!.code)}
-                    className="flex items-center gap-1 text-[var(--pro-text-muted)] hover:text-[var(--pro-text)] transition-colors p-1"
-                    title="Copy code"
-                  >
-                    {copiedCodeId === section.id ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[var(--pro-success)]" />
-                        <span className="text-xs text-[var(--pro-success)]">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span className="text-xs">Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="pro-code-block overflow-x-auto rounded-b-lg border border-[var(--pro-border)] bg-[var(--pro-code-bg)] p-4 text-xs sm:text-sm font-mono text-[var(--pro-text)] leading-relaxed">
-                  <code>{section.codeSnippet.code}</code>
-                </pre>
-              </div>
+              <CodeRunner
+                key={`${lessonId}-${section.id}`}
+                language={section.codeSnippet.language}
+                code={section.codeSnippet.code}
+                demo={RUN_DEMOS[section.id]}
+              />
             )}
 
             {figure?.sectionId === section.id && (
