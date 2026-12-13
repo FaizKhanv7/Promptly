@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { HardDrive, RotateCcw, Trophy, UserCircle } from 'lucide-react';
+import { RotateCcw, Trophy, UserCircle } from 'lucide-react';
 import { PRO_TRACKS } from '../../data/proTracks';
 import { evaluateProBadges, type ProBadge } from '../../data/proBadges';
 import {
   getMastery,
   loadProProgress,
   PRO_PROGRESS_UPDATED_EVENT,
-  saveProProgress,
   type MasteryLevel,
   type ProProgressMap,
 } from '../../lib/proProgress';
@@ -15,6 +14,8 @@ import { useLearner } from '../../lib/useLearner';
 import { useProgress } from '../../context/ProgressContext';
 import ProgressBar from '../../components/ProgressBar';
 import ModeSwitch from '../../components/ModeSwitch';
+import { SaveStatus } from '../Dashboard';
+import { DEVICE_PROGRESS_CHANGED } from '../../lib/deviceData';
 import { useProOutlet } from './ProLayout';
 
 // The Standard dashboard, in the Professional look: level and XP, mastery per
@@ -57,20 +58,10 @@ function PixelIcon({ icon, color, earned }: { icon: ProBadge['icon']; color: str
   );
 }
 
-function SaveStatus() {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-white/50">
-      <HardDrive className="w-3.5 h-3.5" aria-hidden="true" />
-      Saved on this device.{' '}
-      <Link to="/profile" className="text-sky-300 underline hover:text-sky-200">Back up or move it</Link>
-    </span>
-  );
-}
-
 export default function ProDashboard() {
   const { setOutlineHeadings, setBreadcrumbs } = useProOutlet();
   const learner = useLearner();
-  const { xp, totalXpPossible, level, resetProgress } = useProgress();
+  const { proXp, proXpMax, resetProProgress } = useProgress();
   const [proProgress, setProProgress] = useState<ProProgressMap>(loadProProgress);
 
   useEffect(() => {
@@ -82,9 +73,11 @@ export default function ProDashboard() {
     const handleUpdate = () => setProProgress(loadProProgress());
     window.addEventListener(PRO_PROGRESS_UPDATED_EVENT, handleUpdate);
     window.addEventListener('storage', handleUpdate);
+    window.addEventListener(DEVICE_PROGRESS_CHANGED, handleUpdate);
     return () => {
       window.removeEventListener(PRO_PROGRESS_UPDATED_EVENT, handleUpdate);
       window.removeEventListener('storage', handleUpdate);
+      window.removeEventListener(DEVICE_PROGRESS_CHANGED, handleUpdate);
     };
   }, []);
 
@@ -96,10 +89,7 @@ export default function ProDashboard() {
   const earnedCount = badges.filter((b) => b.earned).length;
 
   const handleReset = () => {
-    if (window.confirm('Reset all progress on this device? This can’t be undone.')) {
-      resetProgress();
-      saveProProgress({});
-    }
+    if (window.confirm('Reset Pro lessons and lab XP on this device? This can’t be undone.')) resetProProgress();
   };
 
   const stats = [
@@ -116,7 +106,7 @@ export default function ProDashboard() {
         <p className="text-sky-400 text-xs tracking-widest uppercase mb-4">Dashboard</p>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-white text-4xl sm:text-5xl font-light leading-[1.1] tracking-tight">{learner ? `${learner.name}’s progress` : 'Your progress'}</h1>
-          <SaveStatus />
+          <SaveStatus pro />
         </div>
 
 
@@ -131,15 +121,9 @@ export default function ProDashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
           <div className="rounded-2xl liquid-glass p-6 lg:col-span-1">
-            <p className="text-white/60 text-xs uppercase tracking-widest mb-2">Level</p>
-            <p className="text-white text-2xl font-light mb-4">{level.name}</p>
-            <ProgressBar
-              percent={level.xpForNext ? (level.xpIntoLevel / level.xpForNext) * 100 : 100}
-              trailing={level.xpForNext ? `${level.xpIntoLevel}/${level.xpForNext} XP` : 'Max level'}
-            />
-            <p className="text-white/60 text-xs mt-4">
-              {xp} / {totalXpPossible} total XP earned
-            </p>
+            <p className="text-white/60 text-xs uppercase tracking-widest mb-2">Pro lessons and labs</p>
+            <p className="text-white text-2xl font-light mb-4">{proXp} / {proXpMax} XP</p>
+            <ProgressBar percent={proXp / proXpMax * 100} />
 
             <div className="flex flex-col mt-4 pt-4 border-t border-white/10">
               <Link to="/leaderboard" className="inline-flex min-h-9 items-center gap-2 text-sky-300 hover:text-sky-200 text-sm transition-colors">
@@ -231,7 +215,7 @@ export default function ProDashboard() {
 
         <button onClick={handleReset} className="inline-flex min-h-8 items-center gap-2 mt-8 text-white/60 hover:text-white text-xs transition-colors">
           <RotateCcw className="w-3.5 h-3.5" />
-          Reset progress on this device
+          Reset Pro progress
         </button>
       </div>
     </div>

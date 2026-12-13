@@ -45,11 +45,125 @@ body {
   background-color: var(--leaf);
   background-image: var(--paper-grain);
 }
-/* Footer: paper fades through light green into the deep green at the bottom. */
-.footer-fade {
-  background-color: #0B1F14;
-  background-image: var(--paper-grain),
-    linear-gradient(180deg, var(--paper) 0%, #E4F1E0 26%, #B5D8B3 44%, #5C9C63 62%, #1B4A2C 78%, #0B1F14 92%);
+/* Driftfall shows through a break in the footer's paper. */
+.footer-paper {
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
+}
+.dfoot-scene {
+  margin-top: 1.5rem;
+}
+.dfoot-landscape {
+  --tear: polygon(
+    0 91%, 7% 81%, 12% 84%, 17% 68%, 22% 69%, 27% 53%,
+    32% 54%, 36% 46%, 34% 40%, 30% 39%, 27% 27%, 24% 23%,
+    28% 25%, 31% 37%, 35% 37%, 39% 47%, 44% 42%, 48% 45%,
+    51% 40%, 55% 47%, 60% 44%, 65% 53%, 69% 51%, 73% 63%,
+    78% 61%, 82% 74%, 87% 71%, 92% 85%, 96% 83%, 100% 91%,
+    100% 100%, 0 100%
+  );
+  --cut-depth: 8px;
+  position: relative;
+  overflow: hidden;
+  height: clamp(13rem, 23vw, 26rem);
+  image-rendering: pixelated;
+}
+.dfoot-opening,
+.dfoot-world {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--tear);
+}
+.dfoot-opening {
+  background-color: #574334;
+}
+.dfoot-world {
+  inset: var(--cut-depth) 0 calc(-1 * var(--cut-depth));
+  background-color: #3d583d;
+}
+.dfoot-island {
+  position: absolute;
+  bottom: var(--cut-depth);
+  left: 50%;
+  width: max(1000px, 100%);
+  transform: translateX(-50%);
+}
+.dfoot-terrain {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dfoot-moth,
+.dfoot-beetle {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -100%);
+}
+.dfoot-pip {
+  position: absolute;
+  bottom: 18%;
+  left: 48%;
+  width: clamp(8rem, 14vw, 15rem);
+  height: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 5px 0 rgb(37 31 25 / 0.35));
+}
+.dfoot-moth {
+  top: 86%;
+  left: 23%;
+  width: clamp(3.5rem, 6vw, 7rem);
+}
+.dfoot-beetle {
+  top: 96%;
+  left: 78%;
+  width: clamp(3.5rem, 6vw, 7rem);
+}
+.dfoot-legal {
+  padding-top: 0.5rem;
+  color: #35422d;
+}
+.dfoot-landscape::before,
+.dfoot-landscape::after {
+  position: absolute;
+  z-index: 1;
+  background-color: #d3c7b4;
+  content: '';
+}
+.dfoot-landscape::before {
+  top: 40%;
+  left: 33%;
+  width: clamp(0.5rem, 1.3vw, 1.5rem);
+  height: clamp(0.35rem, 0.8vw, 1rem);
+  clip-path: polygon(0 38%, 69% 0, 100% 76%, 29% 100%);
+}
+.dfoot-landscape::after {
+  top: 54%;
+  left: 70%;
+  width: clamp(0.35rem, 0.9vw, 1.25rem);
+  height: clamp(0.3rem, 0.7vw, 0.85rem);
+  clip-path: polygon(0 0, 100% 55%, 44% 100%);
+}
+@media (max-width: 640px) {
+  .dfoot-landscape {
+    --tear: polygon(
+      0 100%, 8% 88%, 19% 89%, 26% 65%, 37% 64%, 42% 48%,
+      35% 43%, 29% 31%, 34% 38%, 39% 39%, 45% 46%, 51% 39%,
+      59% 48%, 64% 46%, 71% 64%, 79% 66%, 85% 84%, 93% 86%, 100% 100%
+    );
+    --cut-depth: 5px;
+  }
+  .dfoot-landscape::after {
+    top: 59%;
+  }
+}
+html.dark-mode .dfoot-opening {
+  background-color: #bdab96;
+}
+html.dark-mode .dfoot-world {
+  background-color: #a0ad9d;
+}
+html.dark-mode .dfoot-landscape .dfoot-pip {
+  filter: drop-shadow(0 5px 0 rgb(37 31 25 / 0.35)) invert(1) hue-rotate(180deg);
 }
 .leaf-section h2 + p {
   color: #17231A;
@@ -140,10 +254,7 @@ html.dark-mode .page-scroll-thumb {
   --thumb: rgba(230, 247, 236, 0.2);
   --thumb-hover: rgba(230, 247, 236, 0.38);
 }
-html.pro-mode.pro-light .page-scroll-thumb {
-  --thumb: rgba(11, 26, 18, 0.22);
-  --thumb-hover: rgba(11, 26, 18, 0.4);
-}
+
 @media (pointer: coarse) {
   .page-scroll-thumb { display: none; }
 }
@@ -552,7 +663,6 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
 }
 .arena-tuft { transform-origin: 50% 100%; animation: arena-tuft 3.4s ease-in-out infinite; }
 
-
 /* ── Mobs: one picture each, all motion in code ─────────────────── */
 /* --mob-u is one art pixel in screen pixels, so the motion scales with the sprite. */
 .mob { transform-origin: 50% 100%; will-change: transform; }
@@ -766,7 +876,7 @@ html.pro-mode {
 
   /* Surface colors */
   --pro-bg: #1f1f1e;
-  --pro-bg-secondary: rgba(38, 38, 37, 0.72);
+  --pro-bg-secondary: #262625;
   --pro-bg-tertiary: #2a2a29;
   --pro-surface: #262625;
   --pro-border: rgba(255, 255, 255, 0.12);
@@ -815,49 +925,20 @@ html.pro-mode ::-webkit-scrollbar-thumb:hover {
   background-color: rgba(230, 247, 236, 0.3);
 }
 
-/* Frosted glass, neuron-style: every panel that uses the secondary surface
-   token gets the blur, and .liquid-glass gets neuron's full treatment
-   (translucent fill, inset glow, hairline gradient border). */
-html.pro-mode [class*='bg-[var(--pro-bg-secondary)]'] {
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-  backdrop-filter: blur(16px) saturate(1.3);
-}
-
+/* Expert mode has no glass: panels are solid, with a plain hairline edge. */
 html.pro-mode .liquid-glass {
-  background: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.045) 0%,
-    rgba(255, 255, 255, 0.02) 45%,
-    rgba(255, 255, 255, 0.01) 100%
-  );
-  backdrop-filter: blur(18px) saturate(1.4) brightness(1.05);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4) brightness(1.05);
-  border: none;
-  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.12);
+  background: var(--pro-surface);
+  border: 1px solid var(--pro-border);
+  box-shadow: none;
   position: relative;
   overflow: hidden;
 }
-html.pro-mode .liquid-glass::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.05) 15%,
-    rgba(255, 255, 255, 0.01) 40%,
-    rgba(255, 255, 255, 0.01) 60%,
-    rgba(255, 255, 255, 0.05) 85%,
-    rgba(255, 255, 255, 0.12) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+html.pro-mode,
+html.pro-mode *,
+html.pro-mode *::before,
+html.pro-mode *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Inputs in pro mode */
@@ -902,151 +983,19 @@ html.pro-mode textarea:not(footer textarea):not(.bg-transparent):not([class*='bg
   background: linear-gradient(to bottom, transparent, #1f1f1e);
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
-   Professional Mode: light
-   Same green, white instead of black. The --pro-* tokens carry most of it;
-   the rest are the hard-coded white-on-black utilities, flipped to
-   ink-on-white. Small accent-colored text uses a deeper step of the same
-   green ramp, because #3EEA80 text on white is too faint to read; fills,
-   borders, icons and glows keep #3EEA80 itself.
-   ────────────────────────────────────────────────────────────────────────── */
-html.pro-mode.pro-light {
-  color-scheme: light;
-
-  --pro-bg: #ffffff;
-  --pro-bg-secondary: rgba(255, 255, 255, 0.82);
-  --pro-bg-tertiary: #f1fbf5;
-  --pro-surface: #f7fcf9;
-  --pro-border: rgba(6, 44, 24, 0.13);
-  --pro-border-subtle: rgba(6, 44, 24, 0.07);
-
-  --pro-text: #0b1a12;
-  --pro-text-muted: rgba(11, 26, 18, 0.68);
-  --pro-text-subtle: rgba(11, 26, 18, 0.48);
-
-  --pro-accent: #3EEA80;
-  --pro-accent-muted: #26d46b;
-  --pro-accent-bg: rgba(62, 234, 128, 0.16);
-  --pro-accent-text: #136E37;
-
-  --pro-success: #1FB85A;
-  --pro-success-bg: rgba(62, 234, 128, 0.14);
-  --pro-warning: #188f46;
-  --pro-warning-bg: rgba(62, 234, 128, 0.16);
-
-  --pro-code-bg: #f4faf6;
-  --pro-code-border: rgba(6, 44, 24, 0.12);
-
-  --pro-hover: rgba(11, 26, 18, 0.04);
-  --pro-selected: rgba(11, 26, 18, 0.07);
-}
-
-html.pro-mode.pro-light ::selection {
-  background: rgba(62, 234, 128, 0.35);
-  color: #0b1a12;
-}
-html.pro-mode.pro-light ::-webkit-scrollbar-thumb {
-  background-color: rgba(11, 26, 18, 0.2);
-}
-html.pro-mode.pro-light ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(11, 26, 18, 0.36);
-}
-html.pro-mode.pro-light select option {
-  background-color: #ffffff;
-  color: #0b1a12;
-}
-
-html.pro-mode.pro-light .liquid-glass {
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 4px 20px -4px rgba(6, 44, 24, 0.08), inset 0 0 0 1px rgba(6, 44, 24, 0.1);
-}
-html.pro-mode.pro-light .liquid-glass::before {
-  display: none;
-}
-
 /* Accent-colored text */
-html.pro-mode.pro-light :is([class*='text-[var(--pro-accent)]'], [class*='text-sky-'], [class*='text-cyan-'], [class*='text-emerald-'], [class*='text-green-']) {
-  color: var(--pro-accent-text) !important;
-}
 
 /* White text -> ink */
-html.pro-mode.pro-light :is([class^='text-white'], [class*=' text-white']) {
-  color: #0b1a12;
-}
-html.pro-mode.pro-light :is([class*='text-white/9'], [class*='text-white/8']) {
-  color: rgba(11, 26, 18, 0.85);
-}
-html.pro-mode.pro-light :is([class*='text-white/7'], [class*='text-white/6']) {
-  color: rgba(11, 26, 18, 0.7);
-}
-html.pro-mode.pro-light :is([class*='text-white/5'], [class*='text-white/4']) {
-  color: rgba(11, 26, 18, 0.56);
-}
-html.pro-mode.pro-light :is([class*='text-white/3'], [class*='text-white/2'], [class*='text-white/1']) {
-  color: rgba(11, 26, 18, 0.42);
-}
-html.pro-mode.pro-light [class*='hover:text-white']:hover {
-  color: #0b1a12;
-}
 
 /* Hairlines and faint fills */
-html.pro-mode.pro-light [class*='border-white/'] {
-  border-color: rgba(6, 44, 24, 0.13) !important;
-}
-html.pro-mode.pro-light :is([class*='bg-white/5'], [class*='bg-white/10'], [class*='bg-white/15'], [class*='bg-white/['], [class*='hover:bg-white/5']:hover, [class*='hover:bg-white/10']:hover) {
-  background-color: rgba(6, 44, 24, 0.05) !important;
-}
 
 /* Black glass (header, sidebar, scrims) -> white glass */
-html.pro-mode.pro-light :is([class*='bg-black/']) {
-  background-color: rgba(255, 255, 255, 0.82) !important;
-}
-html.pro-mode.pro-light [class*='bg-black/60'] {
-  background-color: rgba(10, 30, 18, 0.3) !important;
-}
 
 /* White pill buttons would vanish on white: make them ink pills. */
-html.pro-mode.pro-light :is([class*='bg-white'][class*='text-black']) {
-  background-color: #0b1a12 !important;
-  color: #ffffff !important;
-}
-html.pro-mode.pro-light :is([class*='bg-white'][class*='text-black']) * {
-  color: inherit;
-}
 
 /* The inline gradients */
-html.pro-mode.pro-light .pro-footer {
-  background: linear-gradient(to bottom, #f1fbf5 0%, #ffffff 70%);
-}
-html.pro-mode.pro-light .pro-hero-wash {
-  background-color: #ffffff;
-}
-html.pro-mode.pro-light .pro-hero-legibility {
-  background: linear-gradient(to right, rgba(255, 255, 255, 0.75), transparent 55%);
-}
-html.pro-mode.pro-light .pro-hero-fade {
-  background: linear-gradient(to bottom, transparent 0%, rgba(255, 255, 255, 0.6) 60%, #ffffff 100%);
-}
-html.pro-mode.pro-light .pro-cta-bg {
-  background:
-    radial-gradient(60% 90% at 100% 15%, rgba(132, 241, 174, 0.45), transparent 60%),
-    radial-gradient(45% 65% at 92% 60%, rgba(62, 234, 128, 0.35), transparent 65%),
-    radial-gradient(35% 45% at 78% 88%, rgba(62, 234, 128, 0.25), transparent 70%),
-    linear-gradient(155deg, #ffffff 0%, #f6fdf9 40%, #e9faf0 70%, #ddfbe8 100%) !important;
-}
-html.pro-mode.pro-light .pro-cta-fade {
-  background: linear-gradient(to bottom, transparent, #ffffff);
-}
-html.pro-mode.pro-light .letter-glitch-vignette {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 1) 100%) !important;
-}
-html.pro-mode.pro-light .letter-glitch-vignette--center {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 60%) !important;
-}
+
 /* The drifting-code backdrop is meant to be barely there. */
-html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
-  color: rgba(31, 184, 90, 0.14) !important;
-}
 
 /* Blast game field */
 .blast-arena {
@@ -1255,7 +1204,6 @@ html.pro-mode.pro-light .decorative-backdrop [class*='text-sky-'] {
 .rc-feedback-bad { color: #8a1f1f; }
 .rc-tip { margin-top: 6px; font-size: 12px; color: #5f8a70; }
 @media (prefers-reduced-motion: reduce) { .rc-card, .rc-choice, .rc-question { transition: none; animation: none; } }
-
 
 /* ──────────────────────────────────────────────────────────────────────────
    Landing page demos (QuestionDemo, CalendarDemo, LearningAnalytics).
@@ -1551,10 +1499,6 @@ html.pro-mode {
   --pro-outline: var(--pro-border);
   --pro-marker: #3EEA80;
   --pro-marker-text: #04140A;
-}
-html.pro-mode.pro-light {
-  --pro-marker: #D7EBDD;
-  --pro-marker-text: #0B1A12;
 }
 
 html.pro-mode main h1 {
@@ -1896,27 +1840,6 @@ html.pro-mode {
   --input: 147 13% 17%; /* #25302A */
   --ring: 143 80% 58%; /* #3EEA80 */
 }
-html.pro-mode.pro-light {
-  --background: 0 0% 100%; /* #FFFFFF */
-  --foreground: 148 41% 7%; /* #0B1A12 */
-  --card: 144 45% 98%; /* #F7FCF9 */
-  --card-foreground: 148 41% 7%; /* #0B1A12 */
-  --popover: 0 0% 100%; /* #FFFFFF */
-  --popover-foreground: 148 41% 7%; /* #0B1A12 */
-  --primary: 148 41% 7%; /* #0B1A12 */
-  --primary-foreground: 0 0% 100%; /* #FFFFFF */
-  --secondary: 142 31% 95%; /* #EEF6F1 */
-  --secondary-foreground: 148 41% 7%; /* #0B1A12 */
-  --muted: 142 31% 95%; /* #EEF6F1 */
-  --muted-foreground: 148 8% 34%; /* #4F5C55 */
-  --accent: 143 32% 92%; /* #E4F1E9 */
-  --accent-foreground: 148 41% 7%; /* #0B1A12 */
-  --destructive: 4 76% 40%; /* #B42318 */
-  --destructive-foreground: 0 0% 100%; /* #FFFFFF */
-  --border: 142 16% 87%; /* #D8E3DC */
-  --input: 142 16% 87%; /* #D8E3DC */
-  --ring: 143 71% 42%; /* #1FB85A */
-}
 
 /* Avatar icon picker (components/learner/LearnerFields.tsx): the icons pop in
    one after another, like the analytics cells, and the chosen one bounces. */
@@ -1952,7 +1875,7 @@ html.reduce-motion [data-spawn='wait'] {
 /* Shared keyboard feedback, independent of each component's hover styles. */
 :root { --focus-ink: #136E37; }
 html.pro-mode { --focus-ink: #84F1AE; }
-html.pro-mode.pro-light { --focus-ink: #136E37; }
+
 :is(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--focus-ink);
   outline-offset: 4px;
@@ -1969,7 +1892,6 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
-
 
 /* ── Battle interface: a grimoire ───────────────────────────────────────────────────────────────────────────────
    Parchment pages, oxblood ink for the one action, brass for the small hardware. Surfaces are flat; the richness is the
@@ -2133,7 +2055,6 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 .b3-strip-shade { position: absolute; inset: 0; background: #2A1E14; }
 .b3-ribbon { position: absolute; top: 18px; left: -6px; width: 12px; height: 34px; background: #8E2A2A; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); transform: translateZ(6px); transition: opacity 0.2s; pointer-events: none; }
 
-
 /* pages: a hairline margin frame and small corner marks, like a printed grimoire page */
 .grim-page::before { content: ''; position: absolute; inset: 7px; border: 1px solid rgba(42, 30, 20, 0.16); pointer-events: none; }
 .grim-page::after { content: ''; position: absolute; left: 7px; top: 7px; width: 5px; height: 5px; background: var(--g-brass); opacity: 0.75; box-shadow: calc(100% + 0px) 0 0 0 transparent; pointer-events: none; }
@@ -2275,7 +2196,6 @@ html.pro-mode.pro-light { --focus-ink: #136E37; }
 }
 
 /* Sprite animation frames: each layer is visible for 1/N of the loop (see Sprite.tsx) */
-
 
 /* ── Library tutorial (LibraryCoach.tsx, LibraryInterior.tsx, LibraryBook.tsx, LibraryReader.tsx) ─────────────────────────────────────── */
 .tut-banner { position: absolute; left: 50%; top: 12px; z-index: 76; width: min(94%, 34rem); transform: translateX(-50%); padding: 12px 16px 14px; border: 2px solid #241c18; background: #2a1c15; color: #fbf1de; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }

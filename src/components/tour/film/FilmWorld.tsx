@@ -15,16 +15,14 @@ import { GlitchMode, type ChromaticAberrationEffect } from "postprocessing";
 import * as THREE from "three";
 import {
   CHAPTERS,
-  TUNNEL,
   cinemaChapter,
-  easeOutBack,
   heroTime,
   impactAt,
   smooth,
   stationCamera,
   type CinemaClock,
 } from "./timeline";
-import { MORPH, SHAPE_COUNT, SHAPE_OF, TUNNEL_LENGTH, orbPose, seed, shapePoint, tokenColumns } from "./layout";
+import { orbPose, seed, tokenColumns } from "./layout";
 import { glowTexture } from "./labelKit";
 import { Scenes } from "./Scenes";
 import { CanvasSizeGuard } from '../../../lib/useWebglRecovery';
@@ -34,6 +32,7 @@ import { useInVr, vrStore } from "./vr";
 import { GATE_RADIUS, type Explore, type ExploreMode } from "./explore";
 import { Label3D } from "./Label3D";
 import { BrainShell } from "./BrainShell";
+import { Swarm } from "./Swarm";
 import { Fibers, NeuronForest } from "./Neurons";
 
 export type FilmToken = { id: number; text: string };
@@ -75,10 +74,6 @@ export type Frame = { t: number; snap: boolean; warp: number };
 const POSTER_TIME = 0.3;
 // The film happens in deep space; the light comes from the model itself.
 const FILM_BG = FILM.space;
-// Only greens: the film is black space and green light.
-const PALETTE = ["#3EEA80", "#26D46B", "#1FB85A", "#5CF294", "#2FDB72"];
-// Lower wherever text sits in front of the swarm, so the words stay readable.
-const PARTICLE_OPACITY = [0.35, 1, 0.32, 0.85, 0.6, 1, 0.3, 0.42, 1];
 // In a headset the viewer's eyes sit about this far above the rig's floor.
 const EYE_HEIGHT = 1.6;
 
@@ -260,13 +255,28 @@ function CameraDirector({ frame, reduced, compact, look, rig, poster, explore }:
     const yaw = aim.yaw + (poster ? POSTER_AIM.yaw : 0);
     const pitch = aim.pitch + (poster ? POSTER_AIM.pitch * (compact ? 1.6 : 1) : 0);
     const ease = 1 - Math.exp(-step * 6);
-    gaze.current.yaw += (yaw - gaze.current.yaw) * ease;
+    // The short way round: after spinning in shift lock, letting go
+    // shouldn't unwind every turn.
+    const turnBy = Math.atan2(Math.sin(yaw - gaze.current.yaw), Math.cos(yaw - gaze.current.yaw));
+    gaze.current.yaw += turnBy * ease;
     gaze.current.pitch += (pitch - gaze.current.pitch) * ease;
     camera.rotateY(gaze.current.yaw);
     camera.rotateX(gaze.current.pitch);
-    // Entering: plunge straight ahead into the swarm as the view stretches wide.
+    // Entering: plunge into the brain as the view stretches wide. The start
+    // screen looks slightly down, so the dive turns to face the brain's
+    // center first and flies straight through it, not underneath it.
     const dive = frame.current.warp;
-    if (dive > 0) camera.translateZ(-dive * 30);
+    if (dive > 0) {
+      // Aimed from the resting spot, not the moving camera, so the heading
+      // doesn't flip round once the camera passes the center.
+      goal.set(0, 0, 0);
+      aimAt.lookAt(pos, goal, camera.up);
+      pathQuat.setFromRotationMatrix(aimAt);
+      camera.quaternion.slerp(pathQuat, smooth(dive, 0, 0.25));
+      forward.subVectors(goal, pos).normalize();
+      // Far enough to end deep inside, near the far wall, never out the back.
+      camera.position.addScaledVector(forward, dive * 11.5);
+    }
     setFov(Math.min(120, filmFov + dive * 62));
   }, -1);
   return null;
@@ -388,147 +398,6 @@ function VrClock({ onVrFrame }: { onVrFrame: (delta: number) => void }) {
     if (inVr) onVrFrame(Math.min(0.08, dt));
   }, -3);
   return null;
-}
-
-/** One swarm of light for the whole film. It flies between places and reshapes itself at each stop. */
-function ParticleField({ frame, reduced, count, poster }: { frame: RefObject<Frame>; reduced: boolean; count: number; poster: boolean }) {
-  const geometry = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    const shapes = Array.from({ length: SHAPE_COUNT }, () => new Float32Array(count * 3));
-    const colors = new Float32Array(count * 3);
-    const rand = new Float32Array(count);
-    const palette = PALETTE.map((hex) => new THREE.Color(hex));
-    for (let k = 0; k < count; k++) {
-      shapes.forEach((array, shape) => array.set(shapePoint(shape, k, count), k * 3));
-      const tint = palette[Math.floor(seed(k, 8) * palette.length)];
-      const level = 0.75 + seed(k, 9) * 0.45;
-      colors.set([tint.r * level, tint.g * level, tint.b * level], k * 3);
-      rand[k] = seed(k, 11);
-    }
-    g.setAttribute("position", new THREE.BufferAttribute(shapes[0], 3));
-    shapes.forEach((array, i) => g.setAttribute(`aS${i}`, new THREE.BufferAttribute(array, 3)));
-    g.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
-    g.setAttribute("aRand", new THREE.BufferAttribute(rand, 1));
-    return g;
-  }, [count]);
-
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        // Light adds up on the dark, so dense parts of the swarm glow.
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-          uFrom: { value: [1, 0, 0, 0, 0, 0] },
-          uTo: { value: [1, 0, 0, 0, 0, 0] },
-          uMix: { value: 1 },
-          uTime: { value: 0 },
-          uBurst: { value: 0.03 },
-          uScatter: { value: 0 },
-          uOpacity: { value: 1 },
-          uPixel: { value: 1000 },
-          uVel: { value: new THREE.Vector3() },
-        },
-        vertexShader: /* glsl */ `
-          attribute vec3 aS0; attribute vec3 aS1; attribute vec3 aS2;
-          attribute vec3 aS3; attribute vec3 aS4; attribute vec3 aS5;
-          attribute vec3 aColor; attribute float aRand;
-          uniform float uFrom[6]; uniform float uTo[6];
-          uniform float uMix; uniform float uTime; uniform float uBurst;
-          uniform float uScatter; uniform float uOpacity; uniform float uPixel;
-          uniform vec3 uVel;
-          varying vec3 vColor; varying float vAlpha;
-          void main() {
-            vec3 s0 = aS0 * uBurst;
-            // The tunnel shape is a stream that keeps flowing past the camera.
-            vec3 s3 = vec3(aS3.xy, ${(TUNNEL.z0 + 4 - TUNNEL_LENGTH).toFixed(1)} + mod(aS3.z + uTime * 5.0, ${TUNNEL_LENGTH.toFixed(1)}));
-            vec3 a = s0 * uFrom[0] + aS1 * uFrom[1] + aS2 * uFrom[2] + s3 * uFrom[3] + aS4 * uFrom[4] + aS5 * uFrom[5];
-            vec3 b = s0 * uTo[0] + aS1 * uTo[1] + aS2 * uTo[2] + s3 * uTo[3] + aS4 * uTo[4] + aS5 * uTo[5];
-            // Each particle leaves at its own moment, so the swarm arrives as a wave.
-            float m = smoothstep(0.0, 1.0, clamp(uMix * 1.6 - aRand * 0.6, 0.0, 1.0));
-            vec3 p = mix(a, b, m);
-            float travel = sin(m * 3.14159);
-            p += vec3(sin(aRand * 40.0) * 2.0, cos(aRand * 53.0) * 2.0 + 1.2, sin(aRand * 71.0)) * travel;
-            p += vec3(sin(uTime * 0.41 + aRand * 40.0), cos(uTime * 0.33 + aRand * 31.0), sin(uTime * 0.27 + aRand * 17.0)) * 0.1;
-            p += (vec3(fract(aRand * 91.7), fract(aRand * 57.3), fract(aRand * 33.1)) - 0.5) * uScatter * 7.0;
-            // Being inside it: particles near the viewer move out of the way,
-            // and get dragged a little behind them as they fly.
-            vec3 away = p - cameraPosition;
-            float near = 1.0 - smoothstep(0.0, 4.0, length(away));
-            p += normalize(away + vec3(0.0001)) * near * near * 1.6;
-            p -= uVel * (0.18 + aRand * 0.2) * (1.0 - smoothstep(0.0, 9.0, length(away)));
-            vec4 mv = modelViewMatrix * vec4(p, 1.0);
-            float dist = max(0.001, -mv.z);
-            gl_Position = projectionMatrix * mv;
-            gl_PointSize = clamp(uPixel * (0.03 + aRand * 0.06) / dist, 1.0, uPixel * 0.011);
-            vAlpha = uOpacity * (1.0 - smoothstep(46.0, 96.0, dist)) * smoothstep(0.8, 4.5, dist);
-            vColor = aColor;
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          varying vec3 vColor; varying float vAlpha;
-          void main() {
-            float d = length(gl_PointCoord - 0.5);
-            float a = smoothstep(0.5, 0.05, d);
-            gl_FragColor = vec4(vColor * 1.25, min(1.0, a * vAlpha * 0.9));
-          }
-        `,
-      }),
-    [],
-  );
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(() => () => material.dispose(), [material]);
-  const lastCam = useRef<THREE.Vector3 | null>(null);
-  const camVel = useMemo(() => new THREE.Vector3(), []);
-
-  const points = useRef<THREE.Points>(null);
-  useFrame(({ size, gl, camera }, dt) => {
-    const u = material.uniforms;
-    // Outside the brain, the swarm doesn't exist yet.
-    if (points.current) points.current.visible = !poster && frame.current.warp === 0;
-    // The viewer's velocity, smoothed, so the swarm can trail behind them.
-    if (!lastCam.current) lastCam.current = camera.position.clone();
-    const step = Math.max(1e-3, Math.min(dt, 0.1));
-    const moved = camera.position.clone().sub(lastCam.current).divideScalar(step);
-    // A cut or seek jumps the camera; that isn't motion.
-    if (moved.length() > 40 || frame.current.snap) moved.set(0, 0, 0);
-    camVel.lerp(moved, 1 - Math.exp(-step * 4));
-    lastCam.current.copy(camera.position);
-    (u.uVel.value as THREE.Vector3).copy(reduced ? moved.set(0, 0, 0) : camVel);
-    const { t } = frame.current;
-    const chapter = cinemaChapter(t);
-    const local = t - CHAPTERS[chapter].at;
-    const from = SHAPE_OF[Math.max(0, chapter - 1)];
-    const to = SHAPE_OF[chapter];
-    for (let i = 0; i < SHAPE_COUNT; i++) {
-      u.uFrom.value[i] = i === from ? 1 : 0;
-      u.uTo.value[i] = i === to ? 1 : 0;
-    }
-    u.uMix.value = MORPH[chapter] ? smooth(local, 0, MORPH[chapter]) : 1;
-    u.uTime.value = reduced ? 0 : t;
-
-    // A tiny seed of light that draws in, then bursts on the title hit.
-    const hit = t - CHAPTERS[1].at - 0.6;
-    u.uBurst.value = chapter > 1 ? 1 : hit < 0 ? 0.03 * (1 - smooth(hit, -0.6, 0) * 0.7) : Math.max(0.01, easeOutBack(hit / 1.7));
-    const limits = CHAPTERS[7].at;
-    u.uScatter.value = reduced ? 0 : smooth(t, limits + 0.2, limits + 2) * (1 - smooth(t, CHAPTERS[8].at, CHAPTERS[8].at + 3));
-    const before = PARTICLE_OPACITY[Math.max(0, chapter - 1)];
-    // Packed into the seed, every particle adds up on one spot and the glow
-    // floods the frame, so the swarm stays dim until it bursts open.
-    const seedDim = 0.02 + 0.98 * smooth(u.uBurst.value, 0.05, 0.7);
-    u.uOpacity.value = (before + (PARTICLE_OPACITY[chapter] - before) * smooth(local, 0, 2)) * seedDim;
-    const fov = (camera as THREE.PerspectiveCamera).fov;
-    u.uPixel.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
-    // The dive: light flares as you fall into it.
-    const dive = frame.current.warp;
-    if (dive > 0) {
-      u.uOpacity.value *= 1 + dive * 1.4;
-      u.uPixel.value *= 1 + dive * 2;
-    }
-  });
-
-  return <points ref={points} geometry={geometry} material={material} frustumCulled={false} />;
 }
 
 /** Faint dust along the whole route, so the flights have something to pass. */
@@ -656,9 +525,9 @@ export default function FilmWorld(props: WorldProps) {
         <Gate explore={explore} guide={guide} label={gateLabel} />
         <Stars />
         <BrainShell frame={frame} poster={poster} />
-        <NeuronForest frame={frame} poster={poster} compact={compact} />
+        <NeuronForest frame={frame} explore={explore} poster={poster} compact={compact} />
+        <Swarm frame={frame} reduced={reduced} compact={compact} poster={poster} />
         <Fibers explore={explore} poster={poster} />
-        <ParticleField frame={frame} reduced={reduced} count={compact ? 9000 : 24000} poster={poster} />
         <Orb frame={frame} count={tokens.length} compact={compact} poster={poster} />
         {/* Until the tour starts there are only particles: no words or labels. */}
         {!poster && <Scenes frame={frame} tokens={tokens} words={words} prompt={prompt} compact={compact} />}

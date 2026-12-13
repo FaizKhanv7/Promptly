@@ -1,303 +1,362 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MODULES, STEP_ORDER, XP, stepId, type StepId } from '../data/modules';
 import { BADGES, type ModuleProgress } from '../data/badges';
 import { accountStorageKey } from '../lib/accountStorage';
-import { getLevel, type Level } from '../lib/level';
+import { earnedOptionalXp, getLevel, isProAward, OPTIONAL_XP_MAX, PRO_XP_MAX, STANDARD_XP_MAX, type Level } from '../lib/level';
 import { markStudyDay } from '../lib/studyDays';
 import { TRAINING_CATEGORIES } from '../data/training';
 import { COMPANION_UPDATED_EVENT, getMasteredCompanionCount } from '../lib/companion';
 import { ARENA_SAVE_KEY, ARENA_UPDATED_EVENT } from '../arena/lib/saveEvents';
+import { trainerLevel } from '../arena/data/pets';
+import { PRO_PROGRESS_UPDATED_EVENT } from '../lib/proProgress';
+import {
+  BADGE_DATES_KEY, BONUS_XP_KEY, clearCourseSessions, COURSE_PROGRESS_KEY,
+  decodeCourseProgress, DEVICE_PROGRESS_CHANGED, downloadBackupWithProgress, emptyCourseProgress,
+  mergeCourseProgress, nextCourseGeneration, persistenceFailure, PRO_PROGRESS_KEY, replaceStorageEntries,
+  saveCourseProgressWithStatus, withCourseStep, withQuizAttempt,
+  type CourseProgress, type PersistenceStatus, type StepStatus,
+} from '../lib/deviceData';
 import type { QuizResponse } from '../components/lesson/QuizStep';
 
-const BADGE_DATES_STORAGE_KEY = 'neuron-badge-dates-v1';
-const BONUS_XP_STORAGE_KEY = 'neuron-bonus-xp-v1';
-const GUEST_PROGRESS_KEY = 'promptly-guest-progress-v1';
-
+export type { QuizAttempt } from '../lib/deviceData';
 export type XpCelebration = { id: string; amount: number; label: string };
 type BonusXpAwards = Record<string, number>;
-
-export type QuizAttempt = { score: number; total: number; passed: boolean; attemptedAt: string };
-type QuizAttempts = Record<string, QuizAttempt>; // keyed by moduleId, latest passing (or latest) attempt
+type WriteTarget = 'course' | 'optional' | 'badges' | 'pro';
 
 type ProgressContextValue = {
   completedSteps: Set<string>;
+  getStepStatus: (moduleId: string, step: StepId) => StepStatus;
   isStepComplete: (moduleId: string, step: StepId) => boolean;
   completeStep: (moduleId: string, step: StepId) => boolean;
-  isModuleUnlocked: (moduleId: string) => boolean; // quiz gate: other 4 steps done
-  quizAttempts: QuizAttempts;
-  /** testOut: a pass also completes the module's other four steps (for learners who already know the material). */
+  isModuleUnlocked: (moduleId: string) => boolean;
+  quizAttempts: CourseProgress['quizzes'];
+  quizHistory: CourseProgress['history'];
   submitQuiz: (moduleId: string, score: number, total: number, passingScore: number, responses?: QuizResponse[], testOut?: boolean) => boolean;
   xp: number;
   totalXpPossible: number;
-  /** Awards one-time XP for an activity outside the five module steps. */
+  courseCompletion: number;
+  bestAssessmentAccuracy: number | null;
+  optionalXp: number;
+  optionalXpMax: number;
+  proXp: number;
+  proXpMax: number;
+  explorerXp: number;
+  explorerLevel: ReturnType<typeof trainerLevel>;
+  courseGeneration: number;
+  persistenceStatus: PersistenceStatus;
+  backupProgress: () => void;
   awardXp: (awardId: string, amount: number, label: string) => boolean;
   xpCelebration: XpCelebration | null;
   dismissXpCelebration: (id: string) => void;
   level: Level;
   moduleProgress: ModuleProgress;
   earnedBadgeIds: string[];
-  /** First-earned ISO timestamp per badge id, recorded the moment each badge's check first passes. */
   badgeEarnedAt: Record<string, string>;
   resetProgress: () => void;
+  resetProProgress: () => void;
 };
 
-function readArenaCleared(): string[] {
-  try {
-    const raw = window.localStorage.getItem(accountStorageKey(ARENA_SAVE_KEY));
-    const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed?.cleared) ? parsed.cleared.filter((x: unknown) => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
+function readRecord<T>(key: string, valid: (value: unknown) => value is T, storage = window.localStorage) {
+  const raw: unknown = JSON.parse(storage.getItem(key) ?? '{}');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, T] => valid(entry[1])));
 }
 
-function loadBadgeDates(): Record<string, string> {
-  if (typeof window === 'undefined') return {};
+function readBonusXp(storage?: Storage) {
+  return readRecord(BONUS_XP_KEY, (amount): amount is number =>
+    typeof amount === 'number' && Number.isSafeInteger(amount) && amount > 0, storage);
+}
+
+function readBadgeDates() {
+  return readRecord(BADGE_DATES_KEY, (date): date is string =>
+    typeof date === 'string' && Number.isFinite(Date.parse(date)));
+}
+
+function readArenaProgress() {
   try {
-    const raw = window.localStorage.getItem(accountStorageKey(BADGE_DATES_STORAGE_KEY));
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null ? parsed : {};
-  } catch {
-    return {};
-  }
+    const arena = JSON.parse(window.localStorage.getItem(accountStorageKey(ARENA_SAVE_KEY)) ?? '{}');
+    return {
+      cleared: Array.isArray(arena?.cleared) ? arena.cleared.filter((id: unknown) => typeof id === 'string') as string[] : [],
+      xp: typeof arena?.xp === 'number' && Number.isFinite(arena.xp) ? Math.max(0, arena.xp) : 0,
+    };
+  } catch { return { cleared: [], xp: 0 }; }
+}
+
+function readInitialProgress() {
+  try {
+    const raw = window.localStorage.getItem(COURSE_PROGRESS_KEY);
+    return { progress: decodeCourseProgress(raw), status: 'saved' } as const;
+  } catch { return { progress: emptyCourseProgress(), status: 'unavailable' } as const; }
+}
+
+function readOrEmpty<T>(read: () => Record<string, T>): Record<string, T> {
+  try { return read(); } catch { return {}; }
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
-function loadBonusXp(): BonusXpAwards {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(accountStorageKey(BONUS_XP_STORAGE_KEY));
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null) return {};
-    const awards: BonusXpAwards = {};
-    for (const [id, amount] of Object.entries(parsed)) {
-      if (typeof amount === 'number' && Number.isFinite(amount) && amount > 0) awards[id] = amount;
-    }
-    return awards;
-  } catch {
-    return {};
-  }
-}
-
 export function ProgressProvider({ children }: { children: ReactNode }) {
-  // There are no accounts: progress is saved in this browser only.
-  const [guestSave] = useState(() => {
-    try {
-      const value = JSON.parse(localStorage.getItem(accountStorageKey(GUEST_PROGRESS_KEY)) || '{}');
-      const validSteps = new Set(MODULES.flatMap(m => STEP_ORDER.map(s => stepId(m.id, s))));
-      return { steps: Array.isArray(value.steps) ? value.steps.filter((id: unknown) => typeof id === 'string' && validSteps.has(id)) : [], quizzes: value.quizzes && typeof value.quizzes === 'object' ? value.quizzes : {} };
-    } catch { return { steps: [], quizzes: {} }; }
-  });
-  const [completedSteps, setCompletedSteps] = useState<Set<string>>(() => new Set(guestSave.steps));
-  const [quizAttempts, setQuizAttempts] = useState<QuizAttempts>(guestSave.quizzes);
-  const [bonusXp, setBonusXp] = useState<BonusXpAwards>(loadBonusXp);
+  const [initial] = useState(readInitialProgress);
+  const [course, setCourse] = useState(initial.progress);
+  const courseRef = useRef(course);
+  const [bonusXp, setBonusXp] = useState<BonusXpAwards>(() => readOrEmpty(readBonusXp));
+  const bonusRef = useRef(bonusXp);
+  const [badgeEarnedAt, setBadgeEarnedAt] = useState(() => readOrEmpty(readBadgeDates));
+  const dateRef = useRef(badgeEarnedAt);
   const [xpCelebration, setXpCelebration] = useState<XpCelebration | null>(null);
-  useEffect(() => {
-    try { localStorage.setItem(accountStorageKey(GUEST_PROGRESS_KEY), JSON.stringify({ steps: [...completedSteps], quizzes: quizAttempts })); } catch { /* Optional device persistence. */ }
-  }, [completedSteps, quizAttempts]);
+  const [writeStatus, setWriteStatus] = useState<Partial<Record<WriteTarget, PersistenceStatus>>>({ course: initial.status });
+  const [arena, setArena] = useState(readArenaProgress);
+  const [companionMasteredCount, setCompanionMasteredCount] = useState(() => getMasteredCompanionCount(TRAINING_CATEGORIES));
 
-  // Companion training state lives in its own localStorage keys (see
-  // lib/companion.ts), written directly by the Companion page rather than
-  // through this context. So this listens for its "something changed"
-  // event to know when to re-derive companionMasteredCount below, instead
-  // of that value silently going stale until some unrelated state change
-  // happened to re-render this provider.
-  const [companionVersion, setCompanionVersion] = useState(0);
+  function setStatus(target: WriteTarget, status: PersistenceStatus) {
+    setWriteStatus((previous) => previous[target] === status ? previous : { ...previous, [target]: status });
+  }
+
+  function write(target: WriteTarget, persist: () => void) {
+    setStatus(target, 'saving');
+    try {
+      persist();
+      setStatus(target, 'saved');
+      return true;
+    } catch (error) {
+      setStatus(target, persistenceFailure(error));
+      return false;
+    }
+  }
+
+  function adoptCourse(next: CourseProgress) {
+    if (next.generation !== courseRef.current.generation) {
+      try { clearCourseSessions(window.sessionStorage); } catch { /* Also invalidated by generation. */ }
+      setXpCelebration(null);
+    }
+    if (JSON.stringify(next) !== JSON.stringify(courseRef.current)) {
+      courseRef.current = next;
+      setCourse(next);
+    }
+  }
+
+  function commitCourse(candidate: CourseProgress) {
+    setStatus('course', 'saving');
+    const result = saveCourseProgressWithStatus(() => window.localStorage, candidate);
+    adoptCourse(result.progress);
+    setStatus('course', result.status);
+    return result;
+  }
+
+  function adoptBonus(next: BonusXpAwards) {
+    bonusRef.current = next;
+    setBonusXp(next);
+  }
+
+  function adoptDates(next: Record<string, string>) {
+    dateRef.current = next;
+    setBadgeEarnedAt(next);
+  }
+
   useEffect(() => {
-    const bump = () => setCompanionVersion((v) => v + 1);
-    window.addEventListener(COMPANION_UPDATED_EVENT, bump);
-    window.addEventListener(ARENA_UPDATED_EVENT, bump);
-    window.addEventListener('storage', bump);
-    return () => {
-      window.removeEventListener(COMPANION_UPDATED_EVENT, bump);
-      window.removeEventListener(ARENA_UPDATED_EVENT, bump);
-      window.removeEventListener('storage', bump);
+    const refreshOtherProgress = () => {
+      setArena(readArenaProgress());
+      setCompanionMasteredCount(getMasteredCompanionCount(TRAINING_CATEGORIES));
     };
+    const synchronize = (event: StorageEvent) => {
+      if (event.key === COURSE_PROGRESS_KEY || event.key === null) {
+        try {
+          // The event may carry a concurrent write already replaced on disk.
+          const incoming = decodeCourseProgress(event.newValue);
+          commitCourse(mergeCourseProgress(courseRef.current, incoming));
+        } catch { setStatus('course', 'unavailable'); }
+      }
+      if (event.key === BONUS_XP_KEY || event.key === null) adoptBonus(readOrEmpty(readBonusXp));
+      if (event.key === BADGE_DATES_KEY || event.key === null) adoptDates(readOrEmpty(readBadgeDates));
+      refreshOtherProgress();
+    };
+    const replace = () => {
+      const replacement = readInitialProgress();
+      if (replacement.status === 'saved') {
+        adoptCourse(mergeCourseProgress(courseRef.current, replacement.progress));
+        adoptBonus(readOrEmpty(readBonusXp));
+        adoptDates(readOrEmpty(readBadgeDates));
+        setStatus('course', 'saved');
+        setStatus('optional', 'saved');
+        setStatus('badges', 'saved');
+        setStatus('pro', 'saved');
+      }
+      refreshOtherProgress();
+    };
+    window.addEventListener('storage', synchronize);
+    window.addEventListener(DEVICE_PROGRESS_CHANGED, replace);
+    window.addEventListener(COMPANION_UPDATED_EVENT, refreshOtherProgress);
+    window.addEventListener(ARENA_UPDATED_EVENT, refreshOtherProgress);
+    return () => {
+      window.removeEventListener('storage', synchronize);
+      window.removeEventListener(DEVICE_PROGRESS_CHANGED, replace);
+      window.removeEventListener(COMPANION_UPDATED_EVENT, refreshOtherProgress);
+      window.removeEventListener(ARENA_UPDATED_EVENT, refreshOtherProgress);
+    };
+    // The listeners use refs for the latest in-memory progress and write state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const companionMasteredCount = useMemo(
-    () => getMasteredCompanionCount(TRAINING_CATEGORIES),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [companionVersion],
-  );
 
-  // The arena keeps its own save; badges only need which enemies it has beaten.
-  const arenaCleared = useMemo(
-    () => readArenaCleared(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [companionVersion],
-  );
+  const completedSteps = new Set(course.steps);
+  const getStepStatus = (moduleId: string, step: StepId) => course.stepStatuses[stepId(moduleId, step)] ?? 'pending';
+  const isStepComplete = (moduleId: string, step: StepId) => getStepStatus(moduleId, step) !== 'pending';
+  const isModuleUnlocked = (moduleId: string) => STEP_ORDER.every((step) => step === 'quiz' || isStepComplete(moduleId, step));
 
-  useEffect(() => {
-    window.localStorage.setItem(accountStorageKey(BONUS_XP_STORAGE_KEY), JSON.stringify(bonusXp));
-  }, [bonusXp]);
-
-  const isStepComplete = (moduleId: string, step: StepId) => completedSteps.has(stepId(moduleId, step));
-
-  const completeStep = (moduleId: string, step: StepId) => {
+  function completeStep(moduleId: string, step: StepId) {
+    const previous = courseRef.current;
     const id = stepId(moduleId, step);
-    if (completedSteps.has(id)) return false;
+    if (previous.steps.includes(id)) return false;
+    const { progress } = commitCourse(withCourseStep(previous, moduleId, step));
+    if (progress.generation !== previous.generation || !progress.steps.includes(id)) return false;
     markStudyDay();
-
-    const completesModule =
-      step === 'quiz' &&
-      (['article', 'flashcards', 'video', 'game'] as StepId[]).every((previousStep) => completedSteps.has(stepId(moduleId, previousStep)));
-
-    setCompletedSteps((prev) => {
-      if (prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
-
-    setXpCelebration({
-      id: `${id}-${Date.now()}`,
-      amount: XP[step] + (completesModule ? XP.moduleBonus : 0),
-      label: completesModule ? 'Module mastered!' : `${step === 'quiz' ? 'Quiz passed' : 'Lesson complete'}`,
-    });
+    setXpCelebration({ id: `${id}-${Date.now()}`, amount: XP[step], label: 'Lesson complete' });
     return true;
-  };
+  }
 
-  const awardXp = (awardId: string, amount: number, label: string) => {
-    if (amount <= 0 || bonusXp[awardId]) return false;
+  function submitQuiz(moduleId: string, score: number, total: number, _passingScore: number, responses?: QuizResponse[], testOut = false) {
+    const threshold = MODULES.find((module) => module.id === moduleId)?.steps.quiz.passingScore;
+    if (threshold === undefined || !Number.isSafeInteger(score) || !Number.isSafeInteger(total) ||
+        total < 1 || score < 0 || score > total) return false;
+    const previous = courseRef.current;
+    const passed = score / total >= threshold;
+    const attempt = { moduleId, score, total, passed, responses, attemptedAt: new Date().toISOString(), id: crypto.randomUUID() };
+    const { progress } = commitCourse(withQuizAttempt(previous, attempt, testOut));
+    if (progress.generation !== previous.generation) return false;
     markStudyDay();
+    const newSteps = STEP_ORDER.filter((step) => progress.steps.includes(stepId(moduleId, step)) &&
+      !previous.steps.includes(stepId(moduleId, step)));
+    if (passed && newSteps.length) {
+      const mastered = STEP_ORDER.every((step) => progress.steps.includes(stepId(moduleId, step)));
+      setXpCelebration({
+        id: attempt.id,
+        amount: newSteps.reduce((sum, step) => sum + XP[step], 0) + (mastered ? XP.moduleBonus : 0),
+        label: testOut ? 'Tested out! Module mastered' : mastered ? 'Module mastered!' : 'Quiz passed',
+      });
+    }
+    return passed;
+  }
 
-    setBonusXp((prev) => {
-      if (prev[awardId]) return prev;
-      return { ...prev, [awardId]: amount };
+  function awardXp(awardId: string, amount: number, label: string) {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || Object.hasOwn(bonusRef.current, awardId)) return false;
+    let next = { ...bonusRef.current, [awardId]: amount };
+    let duplicate = false;
+    write('optional', () => {
+      const saved = readBonusXp();
+      duplicate = Object.hasOwn(saved, awardId);
+      next = duplicate ? { ...next, ...saved } : { ...saved, ...next };
+      window.localStorage.setItem(BONUS_XP_KEY, JSON.stringify(next));
     });
+    adoptBonus(next);
+    if (duplicate) return false;
+    markStudyDay();
     setXpCelebration({ id: `${awardId}-${Date.now()}`, amount, label });
     return true;
-  };
+  }
 
-  const dismissXpCelebration = (id: string) => {
-    setXpCelebration((current) => (current?.id === id ? null : current));
-  };
+  const moduleProgress: ModuleProgress = {};
+  let xp = 0;
+  let courseSteps = 0;
+  for (const module of MODULES) {
+    const steps = STEP_ORDER.filter((step) => isStepComplete(module.id, step) &&
+      (step !== 'quiz' || course.quizzes[module.id]?.passed));
+    const isComplete = steps.length === STEP_ORDER.length;
+    moduleProgress[module.id] = { completed: steps.length, total: STEP_ORDER.length,
+      percent: Math.round(steps.length / STEP_ORDER.length * 100), isComplete };
+    courseSteps += steps.length;
+    xp += steps.reduce((sum, step) => sum + XP[step], 0) + (isComplete ? XP.moduleBonus : 0);
+  }
 
-  const isModuleUnlocked = (moduleId: string) =>
-    (['article', 'flashcards', 'video', 'game'] as StepId[]).every((s) => isStepComplete(moduleId, s));
-
-  const submitQuiz = (moduleId: string, score: number, total: number, passingScore: number, _responses?: QuizResponse[], testOut = false) => {
-    const passed = total > 0 && score / total >= passingScore;
-    markStudyDay();
-    const attempt: QuizAttempt = { score, total, passed, attemptedAt: new Date().toISOString() };
-
-    setQuizAttempts((prev) => {
-      const existing = prev[moduleId];
-      if (existing) {
-        // Keep whichever attempt is "better": a pass beats a fail; among
-        // two passes or two fails, the higher score ratio wins.
-        if (existing.passed && !passed) return prev;
-        if (!existing.passed && passed) return { ...prev, [moduleId]: attempt };
-        const existingRatio = existing.total > 0 ? existing.score / existing.total : 0;
-        const newRatio = total > 0 ? score / total : 0;
-        if (existingRatio >= newRatio) return prev;
-      }
-      return { ...prev, [moduleId]: attempt };
-    });
-
-    if (passed && testOut) {
-      const steps = STEP_ORDER.map((step) => stepId(moduleId, step)).filter((id) => !completedSteps.has(id));
-      if (steps.length) {
-        setCompletedSteps((prev) => new Set([...prev, ...steps]));
-        setXpCelebration({
-          id: `${moduleId}-test-out-${Date.now()}`,
-          amount: STEP_ORDER.reduce((sum, step) => sum + (steps.includes(stepId(moduleId, step)) ? XP[step] : 0), 0) + XP.moduleBonus,
-          label: 'Tested out! Module mastered',
-        });
-      }
-    } else if (passed) completeStep(moduleId, 'quiz');
-    return passed;
-  };
-
-  const moduleProgress = useMemo<ModuleProgress>(() => {
-    const result: ModuleProgress = {};
-    for (const mod of MODULES) {
-      const total = STEP_ORDER.length;
-      const completed = STEP_ORDER.filter((s) => completedSteps.has(stepId(mod.id, s))).length;
-      result[mod.id] = {
-        completed,
-        total,
-        percent: total === 0 ? 0 : Math.round((completed / total) * 100),
-        isComplete: completed === total,
-      };
-    }
-    return result;
-  }, [completedSteps]);
-
-  const xp = useMemo(() => {
-    let total = 0;
-    for (const mod of MODULES) {
-      for (const step of STEP_ORDER) {
-        if (completedSteps.has(stepId(mod.id, step))) total += XP[step];
-      }
-      if (moduleProgress[mod.id]?.isComplete) total += XP.moduleBonus;
-    }
-    return total + Object.values(bonusXp).reduce((sum, amount) => sum + amount, 0);
-  }, [completedSteps, moduleProgress, bonusXp]);
-
-  const totalXpPossible = useMemo(
-    () => MODULES.reduce((sum) => sum + STEP_ORDER.reduce((s, step) => s + XP[step], 0) + XP.moduleBonus, 0) + 50,
-    [],
-  );
-
-  const level = useMemo<Level>(() => getLevel(xp), [xp]);
-
-  const earnedBadgeIds = useMemo(
-    () =>
-      BADGES.filter((b) => b.check({ completedSteps, xp, moduleProgress, companionMasteredCount, arenaCleared })).map((b) => b.id),
-    [completedSteps, xp, moduleProgress, companionMasteredCount, arenaCleared],
-  );
-
-  const [badgeEarnedAt, setBadgeEarnedAt] = useState<Record<string, string>>(loadBadgeDates);
-
-  // Records the moment a badge first appears in earnedBadgeIds. A plain
-  // derived boolean has no memory of "when", so this is the one place
-  // that needs its own persisted state rather than being computed live.
+  const assessed = Object.values(course.quizzes);
+  const earnedBadgeIds = BADGES.filter((badge) => badge.check({
+    completedSteps, moduleProgress, companionMasteredCount, arenaCleared: arena.cleared,
+  })).map(({ id }) => id);
+  const earnedSignature = earnedBadgeIds.join(',');
   useEffect(() => {
-    setBadgeEarnedAt((prev) => {
-      const newlyEarned = earnedBadgeIds.filter((id) => !prev[id]);
-      if (newlyEarned.length === 0) return prev;
-      const next = { ...prev };
-      const now = new Date().toISOString();
-      for (const id of newlyEarned) next[id] = now;
-      window.localStorage.setItem(accountStorageKey(BADGE_DATES_STORAGE_KEY), JSON.stringify(next));
-      return next;
+    const newlyEarned = earnedBadgeIds.filter((id) => !dateRef.current[id]);
+    if (!newlyEarned.length) return;
+    const now = new Date().toISOString();
+    const next = { ...dateRef.current, ...Object.fromEntries(newlyEarned.map((id) => [id, now])) };
+    write('badges', () => window.localStorage.setItem(BADGE_DATES_KEY, JSON.stringify(next)));
+    adoptDates(next);
+    // Only changes in earned badges require a timestamp write.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [earnedSignature]);
+
+  function resetProgress() {
+    const stored = readInitialProgress();
+    const generation = nextCourseGeneration(Math.max(courseRef.current.generation, stored.progress.generation));
+    const result = commitCourse(emptyCourseProgress(generation));
+    if (result.progress.generation !== generation) return;
+    const retained = Object.fromEntries(Object.entries(dateRef.current).filter(([id]) =>
+      id === 'model-trainer' || id === 'glitch-buster'));
+    write('badges', () => window.localStorage.setItem(BADGE_DATES_KEY, JSON.stringify(retained)));
+    adoptDates(retained);
+  }
+
+  function resetProProgress() {
+    let remaining = Object.fromEntries(Object.entries(bonusRef.current).filter(([id]) => !isProAward(id)));
+    const saved = write('pro', () => {
+      const storage = window.localStorage;
+      remaining = Object.fromEntries(Object.entries({ ...readBonusXp(), ...bonusRef.current }).filter(([id]) => !isProAward(id)));
+      const keys = [BONUS_XP_KEY, PRO_PROGRESS_KEY, accountStorageKey('promptly-neural-lab-v1')];
+      const before = Object.fromEntries(keys.flatMap((key) => {
+        const value = storage.getItem(key);
+        return value === null ? [] : [[key, value]];
+      }));
+      replaceStorageEntries(storage, before, { [BONUS_XP_KEY]: JSON.stringify(remaining) });
+      window.dispatchEvent(new Event(PRO_PROGRESS_UPDATED_EVENT));
     });
-  }, [earnedBadgeIds]);
+    if (saved) adoptBonus(remaining);
+  }
 
-  const resetProgress = () => {
-    setCompletedSteps(new Set());
-    setQuizAttempts({});
-    setBonusXp({});
-    setXpCelebration(null);
-    setBadgeEarnedAt({});
-    window.localStorage.removeItem(accountStorageKey(BADGE_DATES_STORAGE_KEY));
-    window.localStorage.removeItem(accountStorageKey(BONUS_XP_STORAGE_KEY));
-  };
+  function backupProgress() {
+    const error = downloadBackupWithProgress({
+      [COURSE_PROGRESS_KEY]: JSON.stringify(courseRef.current),
+      [BONUS_XP_KEY]: JSON.stringify(bonusRef.current),
+      [BADGE_DATES_KEY]: JSON.stringify(dateRef.current),
+    });
+    if (error) window.alert(error);
+  }
 
-  const value: ProgressContextValue = {
-    completedSteps,
-    isStepComplete,
-    completeStep,
-    isModuleUnlocked,
-    quizAttempts,
-    submitQuiz,
-    xp,
-    totalXpPossible,
-    awardXp,
-    xpCelebration,
-    dismissXpCelebration,
-    level,
-    moduleProgress,
-    earnedBadgeIds,
-    badgeEarnedAt,
-    resetProgress,
-  };
+  const statuses = Object.values(writeStatus);
+  const persistenceStatus = (['unavailable', 'unsaved', 'saving', 'saved'] as const).find((status) =>
+    statuses.includes(status)) ?? 'saved';
 
-  return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
+  return <ProgressContext.Provider value={{
+    completedSteps, getStepStatus, isStepComplete, completeStep, isModuleUnlocked,
+    quizAttempts: course.quizzes, quizHistory: course.history, submitQuiz, xp, totalXpPossible: STANDARD_XP_MAX,
+    courseCompletion: Math.round(courseSteps / (MODULES.length * STEP_ORDER.length) * 100),
+    bestAssessmentAccuracy: assessed.length
+      ? Math.round(assessed.reduce((sum, attempt) => sum + attempt.score / attempt.total, 0) / assessed.length * 100)
+      : null,
+    optionalXp: earnedOptionalXp(bonusXp), optionalXpMax: OPTIONAL_XP_MAX,
+    proXp: earnedOptionalXp(bonusXp, true), proXpMax: PRO_XP_MAX,
+    explorerXp: arena.xp, explorerLevel: trainerLevel(arena.xp),
+    courseGeneration: course.generation, persistenceStatus, backupProgress,
+    awardXp, xpCelebration, dismissXpCelebration: (id) => setXpCelebration((current) => current?.id === id ? null : current),
+    level: getLevel(MODULES.filter(({ id }) => moduleProgress[id].isComplete).map(({ id }) => id)),
+    moduleProgress, earnedBadgeIds, badgeEarnedAt, resetProgress, resetProProgress,
+  }}>{children}</ProgressContext.Provider>;
+}
+
+export function courseProgressMeters(progress: ProgressContextValue) {
+  const { xp, totalXpPossible, courseCompletion, bestAssessmentAccuracy, optionalXp,
+    optionalXpMax, explorerXp, explorerLevel } = progress;
+  return [
+    { label: 'Standard course completion', percent: courseCompletion, detail: `${courseCompletion}% of course requirements met` },
+    { label: 'Standard course XP', percent: xp / totalXpPossible * 100, detail: `${xp} / ${totalXpPossible} XP` },
+    { label: 'Best assessment accuracy', percent: bestAssessmentAccuracy, detail: bestAssessmentAccuracy === null
+      ? 'No quizzes attempted yet' : `${bestAssessmentAccuracy}% average across each module’s best attempt` },
+    { label: 'Optional labs, Pro and challenges', percent: optionalXp / optionalXpMax * 100, detail: `${optionalXp} / ${optionalXpMax} XP` },
+    { label: 'Driftfall Explorer XP', percent: explorerLevel.needed ? explorerLevel.into / explorerLevel.needed * 100 : 100,
+      detail: explorerLevel.needed
+        ? `${explorerXp} XP · ${explorerLevel.into} / ${explorerLevel.needed} XP toward level ${explorerLevel.level + 1}`
+        : `${explorerXp} XP · maximum Explorer level` },
+  ];
+}
+
+export function useCourseGeneration() {
+  return useContext(ProgressContext)?.courseGeneration ?? 0;
 }
 
 export function useProgress() {

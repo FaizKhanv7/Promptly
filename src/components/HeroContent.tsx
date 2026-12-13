@@ -28,7 +28,7 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'Is this course actually free?',
     answer:
-      'Yes. Every module, article, flashcard deck, mini-game, and quiz is free, and there’s no account to create. Open a module and start.',
+      'Yes. The modules and practice activities are free. Preview the course, then set up a learner profile in this browser to begin. No account is required.',
   },
   {
     question: 'Do I need any coding or AI experience?',
@@ -38,27 +38,27 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'How does XP and leveling work?',
     answer:
-      'Each module has five steps: article, flashcards, video, mini-game, and quiz. Completing a step earns XP; passing a module’s quiz at 80% or higher unlocks that module’s badge and a completion bonus. Your level is based on total XP earned.',
+      'Standard course steps earn XP. Reaching 80% on the quiz and meeting the other module requirements earns a mastery badge and a completion bonus. Your rank depends on the modules you’ve mastered. Optional activities and Driftfall track XP separately.',
   },
   {
     question: 'What are the 3D badges?',
     answer:
-      'Each badge is a unique, procedurally generated 3D shape you earn by mastering a module or hitting an XP milestone. They’re shown on your dashboard and public profile.',
+      'The 3D shapes represent achievements such as mastering a module or completing a Driftfall milestone. You can see your badges on your dashboard.',
   },
   {
     question: 'How do the AI learning features help me?',
     answer:
-      'Inline explanations, prompt experiments, and feedback help you understand the concept you are working on. Check AI explanations against the lesson sources, and follow your teacher’s AI policy for assignments.',
+      'Pip and the lesson helpers can explain a concept or give feedback. Optional AI requests go to the site’s server and can include your prompt or selected learner details. Check replies against the lesson sources and follow your assignment’s AI policy.',
   },
   {
     question: 'Where do the facts in this course come from?',
     answer:
-      'Every factual claim is tied to a specific, citable source: government agencies like NIST and the U.S. Copyright Office, standards bodies like SAE International, peer-reviewed papers, and established AI-education nonprofits like AI4K12. The full bibliography is on the Reference page.',
+      'The Reference page lists research, official publications, teaching materials and secondary reporting used across the course. Some activities link to individual sources. Alternate question banks also draw on lesson video excerpts.',
   },
   {
     question: 'How is my progress saved?',
     answer:
-      'In your browser, on your device. There are no accounts or passwords. To move your progress to another computer, download a backup from your profile and load it there.',
+      'Core course progress is saved in this browser when device storage is available. To move it to another device, download a backup from your profile and restore it in the other browser.',
   },
   {
     question: 'Is the leaderboard public? Does it show my real name?',

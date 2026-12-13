@@ -76,6 +76,7 @@ const brain = (k: number, n: number): Vec3 => {
 
 /** World position of particle `k` in shape `shape`. */
 export function shapePoint(shape: number, k: number, n: number): Vec3 {
+  // The swarm replaces this with points on the real brain's surface (see Swarm).
   if (shape === 0) return shell(k, n, 3.1 + seed(k, 5) * 1.9);
   if (shape === 1)
     return add(PLACE.tokens, [(seed(k, 41) - 0.5) * 60, (seed(k, 42) - 0.5) * 28, -5 - seed(k, 43) * 34]);
@@ -111,10 +112,13 @@ function tokenSlot(i: number, n: number, cols: number): Vec3 {
   ]);
 }
 
-/** A token's place in the space of meaning. */
+/** A token's place in the space of meaning: spread evenly around the
+ *  galaxy's center (a sunflower spiral), so no two tokens' cards overlap. */
 function tokenHome(i: number): Vec3 {
-  const p = tilt(spiral(i * 13 + 5, 4.3));
-  return add(PLACE.galaxy, [p[0], p[1] + (seed(i, 71) - 0.5) * 1.4, p[2]]);
+  const r = 2.4 * Math.sqrt(i + 0.6);
+  const angle = i * 2.39996323 + 0.4;
+  const p = tilt([Math.cos(angle) * r, 0, Math.sin(angle) * r]);
+  return add(PLACE.galaxy, [p[0], p[1] + (seed(i, 71) - 0.5) * 0.8, p[2]]);
 }
 
 const TUNNEL_MOUTH: Vec3 = [0, 0, TUNNEL.z0 + 3];

@@ -4,10 +4,15 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 // its path; this adds where the viewer is looking, and where they've flown,
 // on top of it.
 //  - W A S D fly forward, left, back and right; E and Q rise and sink;
-//    Shift goes faster.
+//    holding Shift while flying goes faster.
+//  - Shift lock: tap Shift and the mouse locks to the middle of the screen;
+//    moving it turns the view all the way round, no click needed. Tap Shift
+//    again (or Esc) to let go.
 //  - Between places, clicking takes the mouse so it steers like a game.
 //  - Drag (mouse or touch) to turn the view; it stays where you leave it.
-//  - The mouse alone tilts the view a little, so the world feels deep.
+//  - One finger on a trackpad is enough: just moving the cursor turns your
+//    head towards it, no click needed. Between places, holding it near an
+//    edge keeps turning you that way, like steering.
 //  - On a phone, "Tilt to look" turns the view as you move the phone.
 // After a few seconds without input the view drifts back to center, so the
 // next stop is in front of you when it arrives. Double-click recenters at once.
@@ -31,6 +36,15 @@ const MAX_YAW = 1.3; // about 75°
 const MAX_PITCH = 0.7; // about 40°
 const DRAG_SPEED = 0.0045; // radians per pixel
 const RECENTER_AFTER = 3500;
+// A Shift press shorter than this, with no other key during it, is a tap.
+const SHIFT_TAP = 300;
+const LOCK_SPEED = 0.0024; // radians per pixel of mouse movement
+// How far the cursor alone turns your head at the edge of the screen.
+const HOVER_YAW = 0.62; // about 35°
+const HOVER_PITCH = 0.36; // about 20°
+// Between places: past this much of the way to an edge, the view keeps turning.
+const EDGE = 0.45;
+const EDGE_SPEED = 1.5; // radians per second at the very edge
 const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
 
 // Drags that start on the tour's own controls are clicks, not looks.
@@ -42,13 +56,20 @@ export function useLookAround(root: RefObject<HTMLElement | null>, enabled: bool
   const state = useRef({
     drag: { yaw: 0, pitch: 0 },
     hover: { yaw: 0, pitch: 0 },
+    /** Where the cursor is, -1..1 each way, and the eased head turn that follows it. */
+    cursor: { x: 0, y: 0, on: false },
+    eased: { yaw: 0, pitch: 0 },
     tilt: { yaw: 0, pitch: 0 },
     lastInput: 0,
     lastTick: 0,
     keys: new Set<string>(),
     lastKey: 0,
     free: false,
+    /** When Shift went down, and whether another key was used while it was held. */
+    shiftAt: 0,
+    shiftUsed: false,
   });
+  const [locked, setLocked] = useState(false);
   const [moved, setMoved] = useState(false);
   const [tilting, setTilting] = useState(false);
   const tiltBase = useRef<Orientation | null>(null);
@@ -72,8 +93,8 @@ export function useLookAround(root: RefObject<HTMLElement | null>, enabled: bool
     };
     const move = (e: PointerEvent) => {
       if (document.pointerLockElement === el) {
-        s.drag.yaw -= e.movementX * 0.0024;
-        s.drag.pitch = clamp(s.drag.pitch - e.movementY * 0.0024, 1.45);
+        s.drag.yaw -= e.movementX * LOCK_SPEED;
+        s.drag.pitch = clamp(s.drag.pitch - e.movementY * LOCK_SPEED, 1.45);
         s.lastInput = performance.now();
         setMoved(true);
         return;
@@ -84,12 +105,22 @@ export function useLookAround(root: RefObject<HTMLElement | null>, enabled: bool
         s.drag.pitch = clamp(dragging.pitch + (e.clientY - dragging.y) * DRAG_SPEED, s.free ? 1.45 : MAX_PITCH);
         s.lastInput = performance.now();
         setMoved(true);
-      } else if (e.pointerType === "mouse" && !s.free) {
+      } else if (e.pointerType === "mouse") {
+        // Over the tour's own buttons the view holds still, so you can reach them.
+        if ((e.target as Element | null)?.closest?.(INTERACTIVE)) {
+          s.cursor.on = false;
+          return;
+        }
         const nx = (e.clientX / window.innerWidth - 0.5) * 2;
         const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-        s.hover.yaw = -nx * 0.07;
-        s.hover.pitch = -ny * 0.045;
+        s.cursor = { x: nx, y: ny, on: true };
+        s.hover.yaw = -nx * HOVER_YAW;
+        s.hover.pitch = -ny * HOVER_PITCH;
+        if (Math.abs(nx) > 0.2 || Math.abs(ny) > 0.2) setMoved(true);
       }
+    };
+    const leave = () => {
+      s.cursor.on = false;
     };
     const up = (e: PointerEvent) => {
       if (!dragging || e.pointerId !== dragging.id) return;
@@ -108,17 +139,40 @@ export function useLookAround(root: RefObject<HTMLElement | null>, enabled: bool
     const keyDown = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
       if (key === "shift") {
+        if (!e.repeat) {
+          s.shiftAt = performance.now();
+          s.shiftUsed = false;
+        }
         s.keys.add("shift");
         return;
       }
+      s.shiftUsed = true;
       if (!"wasdqe".includes(key) || key.length !== 1 || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
       s.keys.add(key);
       s.lastKey = performance.now();
       setMoved(true);
     };
     const keyUp = (e: KeyboardEvent) => {
-      s.keys.delete(e.key.toLowerCase());
+      const key = e.key.toLowerCase();
+      s.keys.delete(key);
       s.lastKey = performance.now();
+      // A quick tap of Shift on its own toggles shift lock.
+      if (key === "shift" && !s.shiftUsed && performance.now() - s.shiftAt < SHIFT_TAP && !typing(e.target)) {
+        if (document.pointerLockElement === el) document.exitPointerLock();
+        else void el.requestPointerLock?.()?.catch?.(() => undefined);
+      }
+    };
+    const lockChange = () => {
+      const on = document.pointerLockElement === el;
+      setLocked(on);
+      if (on) {
+        // Carry on from wherever the cursor had turned the head, so locking doesn't jolt the view.
+        s.drag.yaw += s.eased.yaw;
+        s.drag.pitch = clamp(s.drag.pitch + s.eased.pitch, 1.45);
+        s.eased.yaw = s.eased.pitch = 0;
+        s.cursor.on = false;
+        setMoved(true);
+      } else s.lastInput = performance.now();
     };
     const clearKeys = () => s.keys.clear();
     window.addEventListener("keydown", keyDown);
@@ -129,7 +183,12 @@ export function useLookAround(root: RefObject<HTMLElement | null>, enabled: bool
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     el.addEventListener("dblclick", recenter);
+    document.addEventListener("mouseleave", leave);
+    document.addEventListener("pointerlockchange", lockChange);
     return () => {
+      document.removeEventListener("pointerlockchange", lockChange);
+      if (document.pointerLockElement === el) document.exitPointerLock();
+      document.removeEventListener("mouseleave", leave);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
       window.removeEventListener("blur", clearKeys);
@@ -190,24 +249,42 @@ export function useLookAround(root: RefObject<HTMLElement | null>, enabled: bool
       // Drift back to center once the viewer lets go for a while.
       const dt = s.lastTick ? Math.min(0.1, (now - s.lastTick) / 1000) : 0;
       s.lastTick = now;
+      const lockedNow = document.pointerLockElement !== null;
+      // Shift lock: the mouse alone decides where you look, all the way round.
+      if (lockedNow && !s.free) return { yaw: s.drag.yaw + s.tilt.yaw, pitch: clamp(s.drag.pitch + s.tilt.pitch, 1.45) };
       if (!s.free && now - s.lastInput > RECENTER_AFTER) {
         const k = 1 - Math.exp(-dt * 0.9);
         s.drag.yaw -= s.drag.yaw * k;
         s.drag.pitch -= s.drag.pitch * k;
       }
-      if (s.free) return { yaw: s.drag.yaw + s.tilt.yaw, pitch: clamp(s.drag.pitch + s.tilt.pitch, 1.45) };
+      // The head follows the cursor with a little weight, never snapping.
+      const follow = 1 - Math.exp(-dt * 3.2);
+      const aimYaw = s.cursor.on ? s.hover.yaw : 0;
+      const aimPitch = s.cursor.on ? s.hover.pitch : 0;
+      s.eased.yaw += (aimYaw - s.eased.yaw) * follow;
+      s.eased.pitch += (aimPitch - s.eased.pitch) * follow;
+      if (s.free) {
+        // Steering with the cursor alone: hold it towards an edge to keep turning.
+        if (s.cursor.on && document.pointerLockElement === null) {
+          const push = (v: number) => (Math.abs(v) > EDGE ? (Math.sign(v) * (Math.abs(v) - EDGE)) / (1 - EDGE) : 0);
+          s.drag.yaw -= push(s.cursor.x) * EDGE_SPEED * dt;
+          s.drag.pitch = clamp(s.drag.pitch - push(s.cursor.y) * EDGE_SPEED * 0.6 * dt, 1.2);
+        }
+        return { yaw: s.drag.yaw + s.tilt.yaw + s.eased.yaw * 0.5, pitch: clamp(s.drag.pitch + s.tilt.pitch + s.eased.pitch * 0.5, 1.45) };
+      }
       return {
-        yaw: clamp(s.drag.yaw + s.hover.yaw + s.tilt.yaw, MAX_YAW),
-        pitch: clamp(s.drag.pitch + s.hover.pitch + s.tilt.pitch, MAX_PITCH),
+        yaw: clamp(s.drag.yaw + s.eased.yaw + s.tilt.yaw, MAX_YAW),
+        pitch: clamp(s.drag.pitch + s.eased.pitch + s.tilt.pitch, MAX_PITCH),
       };
     },
     setFree(free) {
+      // Shift lock stays on across places; it's the viewer's to turn off.
       state.current.free = free;
-      if (!free && document.pointerLockElement) document.exitPointerLock();
     },
     reset() {
       const s = state.current;
       s.drag.yaw = s.drag.pitch = s.hover.yaw = s.hover.pitch = 0;
+      s.eased.yaw = s.eased.pitch = 0;
       tiltBase.current = null;
     },
     hold(key, down) {
@@ -231,5 +308,5 @@ export function useLookAround(root: RefObject<HTMLElement | null>, enabled: bool
     },
   });
 
-  return { look, moved, tilting, toggleTilt };
+  return { look, moved, tilting, toggleTilt, locked };
 }

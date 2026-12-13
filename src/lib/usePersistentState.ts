@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { parseStored, type Stored } from './gameLogic';
+import { useCourseGeneration } from '../context/ProgressContext';
+import { COURSE_PROGRESS_KEY, isCourseSessionKey, readProgressSession } from './deviceData';
+import type { Stored } from './gameLogic';
 
 /**
  * useState that survives tab switches, remounts and refreshes for the length of
@@ -16,30 +18,53 @@ export function usePersistentState<S>(
   validate: (value: unknown) => value is S,
   maxAgeMs?: number,
 ): readonly [S, React.Dispatch<React.SetStateAction<S>>, (next?: S) => void, number | null] {
-  // savedAt of the entry restored at mount (null when we started fresh)
+  const courseGeneration = useCourseGeneration();
+  const generation = isCourseSessionKey(key) ? courseGeneration : 0;
   const restoredAt = useRef<number | null>(null);
-  const [state, setState] = useState<S>(() => {
+  const [session, setSession] = useState(() => {
     try {
-      const stored = parseStored<unknown>(window.sessionStorage.getItem(key), Date.now(), maxAgeMs);
+      const stored = readProgressSession(window.sessionStorage.getItem(key), generation, Date.now(), maxAgeMs);
       if (stored && validate(stored.state)) {
         restoredAt.current = stored.savedAt;
-        return stored.state;
+        return { generation, state: stored.state, shouldSave: true };
       }
     } catch {
-      // sessionStorage unavailable: fall through to a fresh state
+      // Session storage unavailable: fall through to a fresh state.
     }
-    return init();
+    return { generation, state: init(), shouldSave: generation === 0 };
   });
 
-  const keyRef = useRef(key);
-  keyRef.current = key;
-  const stateRef = useRef(state);
-  stateRef.current = state;
+  let current = session;
+  if (session.generation !== generation) {
+    restoredAt.current = null;
+    current = { generation, state: init(), shouldSave: false };
+    setSession(current);
+  }
+
+  const latest = useRef({ key, init, ...current });
+  latest.current = { key, init, ...current };
+  const setState: React.Dispatch<React.SetStateAction<S>> = useCallback((action) => {
+    const generationAtCall = latest.current.generation;
+    setSession((previous) => {
+      if (previous.generation !== generationAtCall) return previous;
+      const state = typeof action === 'function' ? (action as (value: S) => S)(previous.state) : action;
+      return Object.is(state, previous.state) ? previous : { ...previous, state, shouldSave: true };
+    });
+  }, []);
 
   const write = useCallback(() => {
     try {
-      const payload: Stored<S> = { v: 1, savedAt: Date.now(), state: stateRef.current };
-      window.sessionStorage.setItem(keyRef.current, JSON.stringify(payload));
+      const { key, generation, state, shouldSave } = latest.current;
+      if (!shouldSave) return;
+      if (isCourseSessionKey(key)) {
+        const raw = window.localStorage.getItem(COURSE_PROGRESS_KEY);
+        const saved = raw ? JSON.parse(raw).generation ?? 0 : 0;
+        if (saved !== generation) return;
+      }
+      const payload: Stored<S> & { courseGeneration: number } = {
+        v: 1, savedAt: Date.now(), state, courseGeneration: generation,
+      };
+      window.sessionStorage.setItem(key, JSON.stringify(payload));
     } catch {
       // Quota / private mode: persistence is best-effort.
     }
@@ -47,7 +72,7 @@ export function usePersistentState<S>(
 
   useEffect(() => {
     write();
-  }, [state, write]);
+  }, [current, write]);
 
   // Flush on the way out too (tab hidden, bfcache, refresh) in case a change is still queued.
   useEffect(() => {
@@ -62,10 +87,9 @@ export function usePersistentState<S>(
 
   const reset = useCallback((next?: S) => {
     restoredAt.current = null;
-    setState(next ?? init());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setState(next ?? latest.current.init());
+  }, [setState]);
 
-  return [state, setState, reset, restoredAt.current] as const;
+  return [current.state, setState, reset, restoredAt.current] as const;
 }
 

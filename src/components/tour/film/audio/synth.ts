@@ -88,14 +88,47 @@ function noise(
   source.stop(t + length + 0.05);
 }
 
+/**
+ * A glassy FM bell: a sine carrier whose pitch is wobbled by a second sine at
+ * an inharmonic ratio. The wobble dies away faster than the note, so each hit
+ * starts bright and metallic and settles into a pure tone, like struck glass.
+ */
+export function bell(
+  out: Out,
+  t: number,
+  options: { freq: number; ratio?: number; index?: number; decay: number; gain: number; wet?: number; pan?: number; attack?: number },
+) {
+  const { ctx } = out;
+  const { freq, ratio = 3.51, index = 2.2, decay, gain, wet = 0.6, pan = 0, attack = 0.002 } = options;
+  const carrier = ctx.createOscillator();
+  carrier.frequency.value = freq;
+  const mod = ctx.createOscillator();
+  mod.frequency.value = freq * ratio;
+  const depth = ctx.createGain();
+  depth.gain.setValueAtTime(freq * index, t);
+  depth.gain.exponentialRampToValueAtTime(Math.max(0.01, freq * 0.04), t + attack + decay * 0.45);
+  mod.connect(depth).connect(carrier.frequency);
+  const env = envelope(ctx, t, attack, 0, decay, gain);
+  carrier.connect(env);
+  const panner = ctx.createStereoPanner();
+  panner.pan.value = pan;
+  env.connect(panner);
+  send(out, panner, wet);
+  for (const o of [carrier, mod]) {
+    o.start(t);
+    o.stop(t + attack + decay + 0.05);
+  }
+}
+
 const SOUNDS: Record<Cue["kind"], (out: Out, t: number, cue: Cue) => void> = {
   heart(out, t) {
     tone(out, t, { from: 62, to: 36, release: 0.22, gain: 0.5, wet: 0.1 });
     tone(out, t + 0.19, { from: 54, to: 34, release: 0.26, gain: 0.34, wet: 0.1 });
   },
   key(out, t, cue) {
-    noise(out, t, { type: "bandpass", from: 2600 + (cue.pitch ?? 0) * 260, q: 2.5, attack: 0.002, release: 0.035, gain: 0.07, wet: 0.08 });
-    tone(out, t, { from: 1500 + (cue.pitch ?? 0) * 90, release: 0.03, gain: 0.018, wet: 0.05 });
+    // Typing: a soft wooden tap, each key a step of the scale.
+    bell(out, t, { freq: midi(SCALE[(cue.pitch ?? 0) % SCALE.length] + 12), ratio: 1, index: 1.4, decay: 0.09, gain: 0.08, wet: 0.15, pan: ((cue.pitch ?? 0) % 5) * 0.15 - 0.3 });
+    noise(out, t, { type: "bandpass", from: 3200, q: 3, attack: 0.001, release: 0.015, gain: 0.025, wet: 0.05 });
   },
   riser(out, t, cue) {
     const dur = cue.dur ?? 2.4;
@@ -130,18 +163,21 @@ const SOUNDS: Record<Cue["kind"], (out: Out, t: number, cue: Cue) => void> = {
     noise(out, t, { type: "bandpass", from: 340, to: 2600, q: 0.9, attack: 0.75, release: 0.85, gain: 0.2, wet: 0.4, pan: [-0.7 * side, 0.7 * side] });
   },
   shatter(out, t) {
-    noise(out, t, { type: "highpass", from: 3400, attack: 0.003, release: 0.42, gain: 0.16, wet: 0.5 });
-    for (let i = 0; i < 12; i++)
-      tone(out, t + i * 0.026 + Math.random() * 0.02, { from: 1900 + Math.random() * 4600, release: 0.2 + Math.random() * 0.5, gain: 0.03, wet: 0.7 });
+    // Glass breaking into pieces: a bright crack, then a rain of tiny bells.
+    noise(out, t, { type: "highpass", from: 4200, attack: 0.002, release: 0.3, gain: 0.1, wet: 0.5 });
+    for (let i = 0; i < 14; i++)
+      bell(out, t + i * 0.03 + Math.random() * 0.03, { freq: midi(SCALE[Math.floor(Math.random() * SCALE.length)] + 24), ratio: 4.77, index: 1.6, decay: 0.3 + Math.random() * 0.6, gain: 0.018, wet: 0.8, pan: Math.random() * 1.6 - 0.8 });
   },
   blip(out, t, cue) {
+    // A token lands: one clear glass note, in key, with a quiet octave above.
     const note = SCALE[(cue.pitch ?? 0) % SCALE.length];
-    tone(out, t, { from: midi(note), type: "triangle", release: 0.5, gain: 0.11, wet: 0.6 });
-    tone(out, t, { from: midi(note + 12), release: 0.28, gain: 0.04, wet: 0.6 });
+    const pan = (((cue.pitch ?? 0) * 0.37) % 1.2) - 0.6;
+    bell(out, t, { freq: midi(note + 12), decay: 1.1, gain: 0.13, wet: 0.65, pan });
+    bell(out, t + 0.012, { freq: midi(note + 24), ratio: 2.01, index: 0.8, decay: 0.5, gain: 0.03, wet: 0.8, pan: -pan });
   },
   shimmer(out, t) {
     for (const [i, note] of [86, 89, 93, 96, 98].entries())
-      tone(out, t + i * 0.13, { from: midi(note), attack: 0.7, hold: 0.2, release: 2.6, gain: 0.014, wet: 0.9, detune: i * 4 - 8 });
+      bell(out, t + i * 0.11, { freq: midi(note), ratio: 3.51, index: 1.2, attack: 0.03, decay: 2.4, gain: 0.016, wet: 0.95, pan: i * 0.35 - 0.7 });
   },
   swell(out, t, cue) {
     const root = [50, 53, 55, 57, 60, 62, 65][(cue.pitch ?? 0) % 7];
@@ -158,8 +194,7 @@ const SOUNDS: Record<Cue["kind"], (out: Out, t: number, cue: Cue) => void> = {
   },
   tick(out, t, cue) {
     const note = SCALE[((cue.pitch ?? 0) * 2 + 3) % SCALE.length] + 12;
-    tone(out, t, { from: midi(note), release: 0.16, gain: 0.05, wet: 0.5 });
-    noise(out, t, { type: "highpass", from: 5200, attack: 0.001, release: 0.025, gain: 0.03, wet: 0.1 });
+    bell(out, t, { freq: midi(note), ratio: 2.76, index: 1.8, decay: 0.35, gain: 0.07, wet: 0.55, pan: ((cue.pitch ?? 0) % 3) * 0.4 - 0.4 });
   },
   glitch(out, t, cue) {
     const dur = cue.dur ?? 0.5;
@@ -211,7 +246,8 @@ export const STEP = 0.15;
 export function playStep(out: Out, t: number, step: number, chapter: number, progress: number) {
   const chord = CHORDS[chapter];
   const top = (n: number) => midi(chord[2 + (n % 3)] + 12 + (n % 5 === 4 ? 12 : 0));
-  if (chapter === 3 && step % 4 === 0) tone(out, t, { from: top(step / 4), release: 0.9, gain: 0.03, wet: 0.9 });
+  const pan = ((step * 0.61) % 1.4) - 0.7;
+  if (chapter === 3 && step % 4 === 0) bell(out, t, { freq: top(step / 4), ratio: 3.51, index: 1.4, decay: 1.4, gain: 0.03, wet: 0.9, pan });
   if (chapter === 5) {
     // A driving pulse that tightens as the signal moves deeper.
     if (step % 2 === 0) {
@@ -219,23 +255,35 @@ export function playStep(out: Out, t: number, step: number, chapter: number, pro
       tone(out, t, { from: midi(chord[0] - 12), release: 0.2, gain: 0.16 + progress * 0.14, wet: 0 });
     }
     if (step % 4 === 2) noise(out, t, { type: "highpass", from: 7000, attack: 0.001, release: 0.04, gain: 0.02 + progress * 0.03, wet: 0.1 });
-    if (progress > 0.45 && step % 8 === 0) tone(out, t, { from: top(step / 8) * 0.5, type: "triangle", release: 0.5, gain: 0.035, wet: 0.7 });
+    if (progress > 0.45 && step % 8 === 0) bell(out, t, { freq: top(step / 8) * 0.5, ratio: 2.01, index: 2.4, decay: 0.6, gain: 0.04, wet: 0.7, pan });
   }
-  if (chapter === 6 && step % 8 === 0) tone(out, t, { from: midi(chord[step % 16 ? 1 : 0] + 12), type: "triangle", release: 1.1, gain: 0.04, wet: 0.6 });
+  if (chapter === 6 && step % 8 === 0) bell(out, t, { freq: midi(chord[step % 16 ? 1 : 0] + 24), ratio: 1, index: 1.1, decay: 1.4, gain: 0.04, wet: 0.6, pan });
   if (chapter === 7 && step % 14 === 0) tone(out, t, { from: midi(chord[3] + 12), to: midi(chord[3] + 11), release: 1.6, gain: 0.02, wet: 0.9 });
   if (chapter === 8 && progress > 0.08) {
-    if (step % 4 === 0) tone(out, t, { from: top(step / 4), release: 1.2, gain: 0.032, wet: 0.9 });
+    if (step % 4 === 0) bell(out, t, { freq: top(step / 4), decay: 1.6, gain: 0.03, wet: 0.9, pan });
     if (step % 16 === 0) tone(out, t, { from: midi(chord[0]), release: 2.2, gain: 0.12, wet: 0.2 });
   }
 }
 
-/** A generated reverb tail, so no impulse-response file is needed. */
-export function makeReverb(ctx: AudioContext, seconds = 3.2) {
+/**
+ * A generated reverb tail, so no impulse-response file is needed. A short
+ * pre-delay keeps notes clear, the two channels differ so the space is wide,
+ * and the tail darkens as it fades (highs die first, like a real hall).
+ */
+export function makeReverb(ctx: AudioContext, seconds = 4.2) {
   const length = Math.floor(ctx.sampleRate * seconds);
+  const pre = Math.floor(ctx.sampleRate * 0.025);
   const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
     const data = impulse.getChannelData(channel);
-    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2.6;
+    let low = 0;
+    for (let i = pre; i < length; i++) {
+      const u = (i - pre) / (length - pre);
+      // A one-pole lowpass whose cutoff falls over the tail.
+      const k = 0.85 - u * 0.75;
+      low += k * (Math.random() * 2 - 1 - low);
+      data[i] = low * (1 - u) ** 2.2 * (1 + (1 - u) * 0.4);
+    }
   }
   const convolver = ctx.createConvolver();
   convolver.buffer = impulse;

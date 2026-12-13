@@ -93,7 +93,7 @@ function TrackTabs() {
 // the modules themselves on /pro/modules, and the lab call-to-action.
 // Full-bleed: ProLayout drops the docs sidebars for this route.
 export default function ProHub() {
-  const { t: tr, proLightMode, reduceMotion } = useAccessibility();
+  const { t: tr, reduceMotion } = useAccessibility();
 
   const deviceReducedMotion = useReducedMotion();
   const reduced = reduceMotion || deviceReducedMotion;
@@ -266,7 +266,7 @@ export default function ProHub() {
                 key={runId}
                 text="AI"
                 trigger="mount"
-                color={proLightMode ? '#1FB85A' : '#f0fdf5'}
+                color="#f0fdf5"
                 highlightColor="#3EEA80"
                 fontSize="clamp(4rem, 16vw, 11rem)"
                 fontWeight={700}

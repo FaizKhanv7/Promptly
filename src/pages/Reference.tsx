@@ -74,7 +74,7 @@ const MEDIA_AND_CODE: Credit[] = [
   },
   {
     label: 'Resurrect 64 palette by Kerrie Lake',
-    detail: 'The fixed color palette every Driftfall sprite is drawn in.',
+    detail: 'Used by the procedural sprite tools. Other exports use artwork processed through separate pipelines, including per-image palette reduction for monster sprites.',
     url: 'https://lospec.com/palette-list/resurrect-64',
   },
   {
@@ -89,7 +89,7 @@ const MEDIA_AND_CODE: Credit[] = [
   },
 ];
 
-// Drop the finished PDFs in public/docs/ and fill in the href.
+// Add links here once the completed team PDFs are present in public/.
 const DOCUMENTS: { label: string; limit: string; href: string | null }[] = [
   { label: 'Student Copyright Checklist', limit: '1 page', href: null },
   { label: 'Resources and AI Reflection', limit: 'up to 4 pages', href: null },
@@ -117,7 +117,7 @@ function CreditList({ items }: { items: Credit[] }) {
 
 export default function Reference() {
   const [query, setQuery] = useState('');
-  const matchingGroups = SOURCE_GROUPS.map(group => ({ ...group, sources: group.sources.filter(source => conceptMatches(`${group.module} ${source.title} ${source.publisher} ${source.note || ''}`, query)) })).filter(group => group.sources.length);
+  const matchingGroups = SOURCE_GROUPS.map(group => ({ ...group, sources: group.sources.filter(source => conceptMatches(`${group.module} ${source.title} ${source.publisher} ${source.category} ${source.note || ''}`, query)) })).filter(group => group.sources.length);
   return (
     <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
       <div className="max-w-5xl mx-auto">
@@ -126,15 +126,16 @@ export default function Reference() {
           Sources & required forms
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          Every factual claim in this course's articles, flashcards, mini-games, and quizzes comes from a
-          specific source cited below. The site includes team-created materials, open-source tools, and AI-assisted development. Live AI explanations are labeled and should be checked against the reviewed lesson and its sources.
+          The bibliography lists research and teaching materials used across the course. Some activities link
+          to individual sources, and alternate question banks also draw on excerpts from the lesson videos.
+          Check live AI explanations against the reviewed lesson and its references.
         </p>
 
         <div className="mt-10 pt-8 border-t border-white/10">
-          <h2 className="text-white text-base font-normal mb-1">Course content bibliography</h2>
+          <h2 className="text-white text-base font-normal mb-1" data-tour="bibliography">Course content bibliography</h2>
           <p className="text-white/40 text-xs font-light mb-6">
-            Grouped by module. Each entry links to the primary source: a government agency, standards body,
-            peer-reviewed paper, or established educational nonprofit.
+            Grouped by module and labeled by source type. The list includes original research, official publications,
+            teaching resources and secondary reporting.
           </p>
           <div className="resource-search"><label htmlFor="source-search">Find a source by topic, title, or publisher</label><input id="source-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try attention, copyright, or data centers" /></div>
           {!matchingGroups.length && <p className="text-sm text-[#64705b]">No sources match that search. Try a topic or publisher.</p>}
@@ -154,7 +155,7 @@ export default function Reference() {
                         {source.title}
                       </a>
                       <p className="text-white/40 text-xs mt-0.5">
-                        {source.publisher} · {source.year}
+                        {source.publisher} · {source.year} · {source.category}
                       </p>
                       {source.note && <p className="text-white/35 text-xs mt-1 font-light leading-relaxed">{source.note}</p>}
                     </li>
@@ -178,18 +179,15 @@ export default function Reference() {
           <h2 className="text-white text-base font-normal mb-3">Copyright & permissions</h2>
           <div className="flex flex-col gap-4 text-white/60 text-sm font-light leading-relaxed">
             <p>
-              The lesson articles, quizzes, flashcards, mini-games, Driftfall sprites, and the tour’s
-              soundscape were made for this project. Facts in the lessons come from the sources above and are
-              written in our own words; articles and headlines are linked, not copied.
+              This project includes custom course materials, illustrations and game assets, alongside
+              third-party code, fonts, tools and media. The credits on this page identify known contributors
+              and tools. For third-party material, consult the linked project or publisher for applicable terms.
             </p>
             <p>
-              Every third-party library, component, font, and tool on this page is used under its published
-              license (MIT, ISC, and the SIL Open Font License, among others). Those licenses already grant
-              permission to use the material, so no separate written permission was required. Authors are credited
-              here and in the source code where their work was adapted.
-            </p>
-            <p>
-              The completed Student Copyright Checklist is linked under Required forms below.
+              Creator, origin and reuse terms are unverified for the six homepage images in
+              <code> public/images/</code>. The files are <code>classroom.jpg</code>, <code>laptop-lap.jpg</code>,
+              <code> student-laptop.jpg</code>, <code>students-reading.jpg</code>, <code>study-floor.jpg</code>
+              and <code>teacher-whiteboard.jpg</code>.
             </p>
           </div>
         </div>
@@ -204,9 +202,8 @@ export default function Reference() {
             </p>
             <p>
               <span className="text-white/80">Progress, XP, and levels</span> are computed live from which lesson
-              steps a student has completed, stored in the browser with no account (a backup file moves it between devices). Every number
-              shown (XP, module percent, quiz history) is derived from that one source of truth rather than tracked
-              separately in multiple places.
+              steps a student has completed and the quizzes they have passed. Standard course progress is stored in
+              the browser and can be moved with a backup. Optional activities and Driftfall have separate XP totals.
             </p>
             <p>
               <span className="text-white/80">Train Your Companion</span> is a real classifier that runs in the
@@ -220,7 +217,11 @@ export default function Reference() {
               <span className="text-white/80">Badges</span> are 3D shapes generated procedurally from Three.js primitives.
             </p>
             <p>
-              <span className="text-white/80">AI learning experiments</span> use server-side Groq calls for a learner’s question, response comparisons, inline explanations, and feedback. Prompts are bounded and outputs are checked before display. Lesson examples use the reviewed section text and can cite only source IDs from that section. The cinematic tour’s tokenization is real GPT-family tokenization; its pixel worlds illustrate context, layers, and generation rather than measuring a hosted model’s internals. Reviewed examples are labeled separately from live outputs. Its optional ambient score is generated in the browser from original oscillator arrangements; no third-party music is used.
+              <span className="text-white/80">Optional AI assistance</span> sends requests to the site’s
+              <code> /api/learning</code> endpoint. Depending on the feature, a request can include a question,
+              recent chat turns or selected profile details. The endpoint uses configured model providers to
+              generate replies. The AI tour uses GPT-family tokenization and illustrates how models process text.
+              Its optional ambient score is synthesized in the browser.
             </p>
           </div>
         </div>
@@ -229,8 +230,8 @@ export default function Reference() {
           <h2 className="text-white text-base font-normal mb-3">Technologies & frameworks</h2>
           <p className="text-white/60 text-sm font-light leading-relaxed mb-6">
             This website is built with React and TypeScript on Vite, styled with Tailwind CSS. No pre-built website
-            template or theme was used. AI assistance was used during development, review, and in the live
-            explanation features; the Resources and AI Reflection describes how.
+            template or theme was used. AI assistance was used during development, review and in the live
+            explanation features.
           </p>
           <div className="flex flex-col gap-8">
             {TECHNOLOGIES.map(({ group, items }) => (
@@ -248,8 +249,7 @@ export default function Reference() {
             <h2 className="text-white text-base font-normal">Required forms</h2>
           </div>
           <p className="text-white/50 text-xs font-light leading-relaxed mb-5">
-            Per competition rules, this page links to the team’s completed Student Copyright Checklist (one page)
-            and Resources and AI Reflection (up to four pages) as PDFs.
+            Status of the team’s competition documents. A download appears when its completed PDF is published.
           </p>
           <div className="flex flex-col gap-3">
             {DOCUMENTS.map((doc) =>
@@ -268,10 +268,10 @@ export default function Reference() {
                 <div
                   key={doc.label}
                   role="note"
-                  className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 px-4 py-3 text-white/40 text-sm hover:border-white/30 hover:text-white/60 transition-colors"
+                  className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 px-4 py-3 text-white/50 text-sm"
                 >
                   <FileText className="w-4 h-4 shrink-0" />
-                  {doc.label} · awaiting completed team PDF
+                  {doc.label} · {doc.limit} · Pending publication
                 </div>
               ),
             )}

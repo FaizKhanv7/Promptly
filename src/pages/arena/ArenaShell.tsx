@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ArrowLeft, Coins, KeyRound, Maximize2, Minimize2, Music, Volume2, VolumeX } from 'lucide-react';
 import { ArenaProvider, useArena } from '../../arena/ArenaContext';
-import { isFullscreen, toggleFullscreen } from '../../arena/lib/fullscreen';
+import { enterFullscreen, exitFullscreen, isFullscreen, setWantsFullscreen, toggleFullscreen, wantsFullscreen } from '../../arena/lib/fullscreen';
 import { setMusicMood, startMusic, stopMusic, type MusicMood } from '../../arena/lib/music';
 import { ENEMY_BY_ID } from '../../arena/data/enemies';
 
@@ -59,11 +59,37 @@ function Frame() {
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onFs = () => setFs(isFullscreen());
-    document.addEventListener('fullscreenchange', onFs);
     return () => {
       document.body.style.overflow = prev;
+    };
+  }, []);
+
+  // Driftfall plays full screen. Browsers only allow that from a click, tap or
+  // key press, so the player's first one in the game takes it. Leaving full
+  // screen (Esc or the button) is remembered for the rest of the visit, and
+  // leaving Driftfall gives the screen back.
+  useEffect(() => {
+    const take = (e: Event) => {
+      if (isFullscreen() || !wantsFullscreen()) return;
+      if (e instanceof KeyboardEvent && (e.key === 'Escape' || e.key === 'Tab' || e.metaKey || e.ctrlKey || e.altKey)) return;
+      // The Exit button leaves the game; it shouldn't flash full screen on the way out.
+      if ((e.target as Element | null)?.closest?.('[data-no-fullscreen]')) return;
+      void enterFullscreen();
+    };
+    const onFs = () => {
+      const now = isFullscreen();
+      setFs(now);
+      // The player left full screen themselves: don't pull them back in.
+      if (!now) setWantsFullscreen(false);
+    };
+    window.addEventListener('pointerup', take, true);
+    window.addEventListener('keydown', take, true);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => {
+      window.removeEventListener('pointerup', take, true);
+      window.removeEventListener('keydown', take, true);
       document.removeEventListener('fullscreenchange', onFs);
+      exitFullscreen();
     };
   }, []);
 
@@ -75,6 +101,7 @@ function Frame() {
         <header className="px-header relative z-[70] flex shrink-0 items-center gap-3 px-3 py-2 sm:px-6">
           <Link
             to="/"
+            data-no-fullscreen
             aria-label="Exit the arena"
             className="px-btn inline-flex h-9 items-center gap-1.5 px-3 text-sm text-ink"
           >

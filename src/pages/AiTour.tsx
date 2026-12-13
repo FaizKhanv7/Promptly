@@ -21,7 +21,6 @@ import {
   TOKEN_LIMIT,
   buildCues,
   captionAt,
-  cardOpacity,
   cinemaChapter,
   smooth,
   typedCount,
@@ -231,7 +230,6 @@ export default function AiTour() {
   const brain = useRef<BrainSound | null>(null);
   const progress = useRef<HTMLSpanElement>(null);
   const timeLabel = useRef<HTMLSpanElement>(null);
-  const card = useRef<HTMLDivElement>(null);
   const coldOpen = useRef<HTMLDivElement>(null);
   const typedText = useRef<HTMLSpanElement>(null);
   const { awardXp } = useProgress();
@@ -268,7 +266,6 @@ export default function AiTour() {
       }),
     [tokens, words.length, typed.length],
   );
-  const copy = CHAPTERS[chapter];
 
   const [webgl] = useState(() => {
     try {
@@ -291,13 +288,6 @@ export default function AiTour() {
     if (timeLabel.current) {
       const label = `${formatTime(time)} / ${TOTAL}`;
       if (timeLabel.current.textContent !== label) timeLabel.current.textContent = label;
-    }
-    if (card.current) {
-      const shown = live ? cardOpacity(time) : 0;
-      card.current.style.opacity = String(shown);
-      card.current.style.visibility = shown > 0.01 ? "visible" : "hidden";
-      card.current.style.transform = still ? "none" : `translateY(${(1 - shown) * 14}px)`;
-      card.current.style.filter = still || shown > 0.98 ? "none" : `blur(${(1 - shown) * 7}px)`;
     }
     if (coldOpen.current && typedText.current) {
       const title = CHAPTERS[1].at;
@@ -603,7 +593,7 @@ export default function AiTour() {
 
   // Looking around: drag, the mouse, or the phone's tilt turn the view.
   const root = useRef<HTMLDivElement>(null);
-  const { look, moved, tilting, toggleTilt } = useLookAround(root, !reduced);
+  const { look, moved, tilting, toggleTilt, locked } = useLookAround(root, !reduced);
   const [touch] = useState(() => window.matchMedia?.("(pointer: coarse)").matches && "DeviceOrientationEvent" in window);
   const vrAvailable = useVrAvailable();
   const fullscreen = useFullscreen(root);
@@ -709,8 +699,17 @@ export default function AiTour() {
 
       {started && !reduced && !inVr && travelTo === null && (
         <p className={`cinema-look-hint ${moved ? "is-done" : ""}`} aria-hidden="true">
-          {touch ? "Drag to look around" : "W A S D move · drag to look"}
+          {touch ? "Drag to look around" : "W A S D move · tap Shift to lock the mouse"}
         </p>
+      )}
+      {locked && (
+        <>
+          {/* Shift lock, as in games: the cursor sits in the middle and the mouse turns the view. */}
+          <div className="cinema-shiftlock-aim" aria-hidden="true" />
+          <p className="cinema-shiftlock-note" role="status">
+            Shift lock on · tap <kbd>Shift</kbd> to let go
+          </p>
+        </>
       )}
 
       <header className="cinema-header">
@@ -739,7 +738,7 @@ export default function AiTour() {
           >
             {quietMotion ? "Full motion" : "Gentler motion"}
           </button>
-          <Link to="/pro" className="cinema-exit">
+          <Link to="/modules" className="cinema-exit">
             Exit <span aria-hidden="true">↗</span>
           </Link>
         </div>
@@ -769,28 +768,6 @@ export default function AiTour() {
       <div ref={coldOpen} className="cinema-coldopen" aria-hidden="true">
         <span ref={typedText} />
         <i />
-      </div>
-
-      <div
-        ref={card}
-        className="cinema-card"
-        aria-hidden={!started}
-      >
-        {copy.title.length > 0 && (
-          <>
-            <p className="cinema-kicker">
-              <span />
-              {`Stop ${String(chapter + 1).padStart(2, "0")} / ${copy.label}`}
-            </p>
-            <h2>
-              {copy.title.map((line, i) => (
-                <span key={line} className={i ? "cinema-title-soft" : ""}>
-                  {line}
-                </span>
-              ))}
-            </h2>
-          </>
-        )}
       </div>
 
       {!started && (
@@ -905,8 +882,8 @@ export default function AiTour() {
               <kbd>W</kbd>
               <kbd>A</kbd>
               <kbd>S</kbd>
-              <kbd>D</kbd> fly <kbd>Shift</kbd> faster <kbd>E</kbd>
-              <kbd>Q</kbd> up, down · click to steer with the mouse
+              <kbd>D</kbd> fly <kbd>E</kbd>
+              <kbd>Q</kbd> up, down · hold <kbd>Shift</kbd> faster · tap <kbd>Shift</kbd> to lock the mouse
             </p>
           )}
           <div className="cinema-travel-actions">
@@ -1031,7 +1008,7 @@ export default function AiTour() {
                 replayed for the scene. It still needs fact-checking.
               </p>
               <p>Music and sound effects are generated in your browser. Space plays and pauses, the arrow keys move between stops, and M mutes.</p>
-              <p>Between places you fly yourself: W A S D move, E and Q rise and sink, Shift goes faster, click to steer with the mouse (Esc lets go), and F flies there for you.</p>
+              <p>Between places you fly yourself: W A S D move, E and Q rise and sink, holding Shift goes faster, and F flies there for you. Tap Shift any time for shift lock: the mouse locks to the middle and turns the view; tap Shift again or press Esc to let go.</p>
               {error && <p>{error}</p>}
               <Link to="/reference">Sources & credits ↗</Link>
             </div>

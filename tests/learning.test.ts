@@ -1,3 +1,4 @@
+import { getQuestions } from "../src/lib/gameBanks.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -622,4 +623,30 @@ test('a request may ask for replies in the site language, and only in one it has
   assert.equal(validLearningRequest({ ...base, language: 'hi' }), true);
   assert.equal(validLearningRequest({ ...base, language: 'fr' }), false);
   assert.equal(validLearningRequest({ ...base, language: 'toString' }), false);
+});
+
+test("feedback resolves both alternate banks and uses the canonical selected choice", async () => {
+  const module = MODULES.find((item) => item.id === "ethics")!;
+  for (const bank of ["B", "C"] as const) {
+    const question = getQuestions(module, bank)[0];
+    const shuffled = buildQuestionAttempt([question], 7)[0];
+    const choiceIndex = shuffled.choiceOrder[(shuffled.correctIndex + 1) % shuffled.choices.length];
+    let called = false;
+    for (const questionId of [question.canonicalId, question.id]) {
+      await runLearningTask({ task: "feedback", moduleId: module.id, questionId, choiceIndex }, {
+        apiKey: "test",
+        model: "test",
+        fetcher: async (_url, options) => {
+          const request = JSON.parse(options!.body as string);
+          const resolved = JSON.parse(request.messages[1].content).question;
+          assert.equal(resolved.prompt, question.prompt);
+          assert.equal(resolved.selectedAnswer, question.choices[choiceIndex]);
+          called = true;
+          return mock()();
+        },
+      });
+      assert.ok(called);
+      called = false;
+    }
+  }
 });
