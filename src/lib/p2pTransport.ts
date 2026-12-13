@@ -1,11 +1,22 @@
 // Multiplayer rooms over WebRTC, with no server or account of our own. Players
-// find each other through public Nostr relays (trystero's default), then talk
+// find each other through a few public Nostr relays (RELAYS below), then talk
 // browser to browser. Anyone with the room code can join.
 import { joinRoom } from 'trystero';
 import type { RoomPlayer } from './gameLogic';
 import type { RoomTransport } from './roomClient';
 
 const APP_ID = 'promptly-tsa-webmaster';
+
+// Trystero's own list rotates through about 30 public relays, and several are
+// usually down, which fills the console with failed connections. Every player
+// uses all of these long-running relays, so two players always share one.
+const RELAYS = [
+  'wss://nos.lol',
+  'wss://relay.primal.net',
+  'wss://nostr.mom',
+  'wss://offchain.pub',
+  'wss://relay.snort.social',
+];
 
 type Envelope = { event: string; payload: unknown };
 
@@ -25,7 +36,7 @@ function isPlayer(value: unknown): value is RoomPlayer {
 
 export const p2pTransport: RoomTransport = {
   join(name, handlers) {
-    const room = joinRoom({ appId: APP_ID }, name);
+    const room = joinRoom({ appId: APP_ID, relayConfig: { urls: RELAYS } }, name);
     // Latest state from each connected browser, by its connection id.
     const peers = new Map<string, RoomPlayer>();
     let self: RoomPlayer | null = null;

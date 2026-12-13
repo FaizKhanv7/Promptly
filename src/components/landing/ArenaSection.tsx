@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import MonsterArt from '../../arena/art/MonsterArt';
 import { ENEMIES } from '../../arena/data/enemies';
 import BattleDemo from './BattleDemo';
+import './landing.css';
 
 const LINEUP = ['data-gremlin', 'bit-blob', 'gloom-moth', 'facet-beetle'];
 

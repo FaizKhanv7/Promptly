@@ -201,7 +201,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   /** Walk to a bookcase or computer, then open it. */
   const walkToStudy = (t: StudyTarget) => {
     const goal = targetTile(t, posRef.current);
-    goTo(goal, () => use(spotAt(goal.x, goal.y)));
+    goTo(goal, () => activate(spotAt(goal.x, goal.y)));
   };
 
   const tutTarget: StudyTarget = { moduleId: TUTORIAL_MODULE.id, step: tutStep === 'book' ? 'article' : 'video' };
@@ -244,7 +244,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
     };
   };
 
-  const use = (spot: RoomSpot | null) => {
+  const activate = (spot: RoomSpot | null) => {
     if (!spot) return;
     if (spot.kind === 'shelf') {
       const m = moduleAt(spot.index);
@@ -267,7 +267,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   };
   const interact = () => {
     const t = facedTile();
-    use(spotAt(t.x, t.y));
+    activate(spotAt(t.x, t.y));
   };
 
   const face = (d: Dir) => {
@@ -447,8 +447,8 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
     const spot = spotAt(tile.x, tile.y);
     if (spot) {
       const f = facedTile();
-      if (f.x === tile.x && f.y === tile.y) use(spot);
-      else goTo(tile, () => use(spot));
+      if (f.x === tile.x && f.y === tile.y) activate(spot);
+      else goTo(tile, () => activate(spot));
     } else if (!roomBlocked(tile.x, tile.y)) {
       goTo(tile);
     }

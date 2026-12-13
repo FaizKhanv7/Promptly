@@ -134,10 +134,12 @@ export default function CodeRunner({ language, code, demo }: { language: string;
     escaped.current = false;
   };
 
+  // Says "Copied" only when the browser allowed it; a blocked clipboard is not an error.
   const copy = () => {
-    void navigator.clipboard.writeText(source);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    navigator.clipboard?.writeText(source).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    }, () => {});
   };
 
   const busy = status !== 'idle';

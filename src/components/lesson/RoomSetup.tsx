@@ -20,7 +20,7 @@ export default function RoomSetup({ room, title }: { room: ReturnType<typeof use
       navigator.clipboard.writeText(room.roomCode!).then(() => {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
-      });
+      }, () => {});
     };
 
     return (

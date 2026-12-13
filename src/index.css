@@ -2311,11 +2311,3 @@ html.tab-away *, html.tab-away *::before, html.tab-away *::after { animation-pla
 .code-runner .cr-num { color: #fda07a; }
 .code-runner .cr-fn { color: #84f1ae; font-weight: 600; }
 .code-runner .cr-key { color: #84f1ae; }
-html.pro-mode.pro-light .code-runner .cr-comment { color: rgba(11, 26, 18, 0.5); }
-html.pro-mode.pro-light .code-runner .cr-str { color: #9a5b00; }
-html.pro-mode.pro-light .code-runner .cr-kw { color: #0f7a3d; }
-html.pro-mode.pro-light .code-runner .cr-const { color: #6b3fd1; }
-html.pro-mode.pro-light .code-runner .cr-builtin { color: #0b6aa8; }
-html.pro-mode.pro-light .code-runner .cr-num { color: #b3471c; }
-html.pro-mode.pro-light .code-runner .cr-fn { color: #136e37; }
-html.pro-mode.pro-light .code-runner .cr-key { color: #136e37; }
