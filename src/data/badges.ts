@@ -1,4 +1,5 @@
-import { MODULES } from './modules';
+import { MODULES } from './modules.ts';
+import { CORE_MODULE_IDS } from '../lib/level.ts';
 
 export type ModuleProgress = Record<
   string,
@@ -7,7 +8,6 @@ export type ModuleProgress = Record<
 
 type BadgeCheckContext = {
   completedSteps: Set<string>;
-  xp: number;
   moduleProgress: ModuleProgress;
   /** How many Train Your Companion categories have reached "Mastered" (held-out accuracy, not click count). */
   companionMasteredCount: number;
@@ -50,7 +50,7 @@ export const BADGES: Badge[] = [
   {
     id: 'fundamentals-master',
     title: 'Fundamentals Master',
-    description: 'Master every step in AI Fundamentals.',
+    description: 'Demonstrate mastery in AI Fundamentals.',
     shape: 'brain-mini',
     color: '#7C5CFC',
     check: ({ moduleProgress }) => moduleProgress.fundamentals?.isComplete ?? false,
@@ -58,7 +58,7 @@ export const BADGES: Badge[] = [
   {
     id: 'toolsmith',
     title: 'Toolsmith',
-    description: 'Master every step in Practical AI Tools & Techniques.',
+    description: 'Demonstrate mastery in Practical AI Tools & Techniques.',
     shape: 'torus-knot',
     color: '#2F7BEA',
     check: ({ moduleProgress }) => moduleProgress.tools?.isComplete ?? false,
@@ -66,7 +66,7 @@ export const BADGES: Badge[] = [
   {
     id: 'ethics-advocate',
     title: 'Ethics Advocate',
-    description: 'Master every step in Ethical AI Usage.',
+    description: 'Demonstrate mastery in Ethical AI Usage.',
     shape: 'gyroscope',
     color: '#E5487A',
     check: ({ moduleProgress }) => moduleProgress.ethics?.isComplete ?? false,
@@ -74,7 +74,7 @@ export const BADGES: Badge[] = [
   {
     id: 'world-explorer',
     title: 'World Explorer',
-    description: 'Master every step in AI in the Real World.',
+    description: 'Demonstrate mastery in AI in the Real World.',
     shape: 'wire-globe',
     color: '#0E9F9A',
     check: ({ moduleProgress }) => moduleProgress['real-world']?.isComplete ?? false,
@@ -82,7 +82,7 @@ export const BADGES: Badge[] = [
   {
     id: 'creative-collaborator',
     title: 'Creative Collaborator',
-    description: 'Master every step in AI & Creativity.',
+    description: 'Demonstrate mastery in AI & Creativity.',
     shape: 'crystal',
     color: '#F2762E',
     check: ({ moduleProgress }) => moduleProgress.creativity?.isComplete ?? false,
@@ -90,7 +90,7 @@ export const BADGES: Badge[] = [
   {
     id: 'future-ready',
     title: 'Future Ready',
-    description: 'Master every step in The Future of AI.',
+    description: 'Demonstrate mastery in The Future of AI.',
     shape: 'tetra-lattice',
     color: '#4F55E3',
     check: ({ moduleProgress }) => moduleProgress.future?.isComplete ?? false,
@@ -106,10 +106,10 @@ export const BADGES: Badge[] = [
   {
     id: 'neuron-activated',
     title: 'Promptly Activated',
-    description: 'Earn 500 XP.',
+    description: 'Master AI Fundamentals, Practical AI Tools and Ethical AI Usage.',
     shape: 'node-cluster',
     color: '#F472B6',
-    check: ({ xp }) => xp >= 500,
+    check: ({ moduleProgress }) => CORE_MODULE_IDS.every((id) => moduleProgress[id]?.isComplete),
   },
   {
     id: 'model-trainer',
@@ -130,7 +130,7 @@ export const BADGES: Badge[] = [
   {
     id: 'green-computing',
     title: 'Green Computing',
-    description: 'Master every step in Sustainable & Efficient AI.',
+    description: 'Demonstrate mastery in Sustainable & Efficient AI.',
     shape: 'gyroscope',
     color: '#22A35A',
     check: ({ moduleProgress }) => moduleProgress.sustainability?.isComplete ?? false,

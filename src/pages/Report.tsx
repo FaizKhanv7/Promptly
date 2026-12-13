@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FileDown } from 'lucide-react';
-import { useProgress } from '../context/ProgressContext';
+import { courseProgressMeters, useProgress } from '../context/ProgressContext';
+import { SaveStatus } from './Dashboard';
 import { TRAINING_CATEGORIES } from '../data/training';
 import { COMPANION_UPDATED_EVENT, evaluateAccuracy, loadCompanionState } from '../lib/companion';
 
-// Five measures, each computed from data the site already tracks. They're
-// drawn as labeled bars rather than a radar chart, which makes the axes
-// hard to compare.
-type ReportRow = { label: string; percent: number; detail: string };
-
 export default function Report() {
-  const { moduleProgress, quizAttempts } = useProgress();
+  const progress = useProgress();
 
   const [companionVersion, setCompanionVersion] = useState(0);
   useEffect(() => {
@@ -24,43 +20,18 @@ export default function Report() {
     };
   }, []);
 
-  const rows = useMemo<ReportRow[]>(() => {
-    const modulePercents = Object.values(moduleProgress).map((m) => m.percent);
-    const courseProgress = modulePercents.length
-      ? modulePercents.reduce((a, b) => a + b, 0) / modulePercents.length
-      : 0;
-
-    const quizList = Object.values(quizAttempts);
-    const quizPerformance = quizList.length
-      ? (quizList.reduce((sum, q) => sum + (q.total > 0 ? q.score / q.total : 0), 0) / quizList.length) * 100
-      : 0;
-
-    const companionRows = TRAINING_CATEGORIES.map((category) => {
-      const state = loadCompanionState(category.id);
-      const accuracy = state.labelsCount >= 5 ? evaluateAccuracy(state.weights, category) : 0;
-      return {
-        label: category.title,
-        percent: Math.round(accuracy * 100),
-        detail:
-          state.labelsCount < 5
-            ? 'Not enough training yet'
-            : `${Math.round(accuracy * 100)}% held-out accuracy after ${state.labelsCount} labels`,
-      };
-    });
-
-    return [
-      { label: 'Course progress', percent: Math.round(courseProgress), detail: `${Math.round(courseProgress)}% across all modules` },
-      {
-        label: 'Quiz performance',
-        percent: Math.round(quizPerformance),
-        detail: quizList.length ? `Average across ${quizList.length} module quiz${quizList.length === 1 ? '' : 'zes'}` : 'No quizzes attempted yet',
-      },
-      ...companionRows,
-    ];
+  const companionRows = useMemo(() => TRAINING_CATEGORIES.map((category) => {
+    const state = loadCompanionState(category.id);
+    const percent = state.labelsCount >= 5 ? Math.round(evaluateAccuracy(state.weights, category) * 100) : null;
+    return {
+      label: category.title,
+      percent,
+      detail: percent === null ? 'Not enough training yet' : `${percent}% held-out accuracy after ${state.labelsCount} labels`,
+    };
+    // The version changes when companion storage is updated.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moduleProgress, quizAttempts, companionVersion]);
-
-  const overall = rows.length ? Math.round(rows.reduce((a, b) => a + b.percent, 0) / rows.length) : 0;
+  }), [companionVersion]);
+  const rows = [...courseProgressMeters(progress), ...companionRows];
 
   return (
     <section className="px-6 sm:px-8 md:px-12 pt-28 md:pt-36 pb-24 min-h-screen">
@@ -70,13 +41,11 @@ export default function Report() {
           Your progress, broken down
         </h1>
         <p className="text-white/50 text-sm mt-4 max-w-xl font-light">
-          Course progress, quiz scores, and how well your trained companions handle examples they never saw
-          in training. Clicking through pages alone won't raise these.
+          Course completion, best quiz results, optional practice, and Explorer progress.
         </p>
 
         <div className="mt-10 pt-8 border-t border-white/10">
-          <p className="text-white/40 text-xs uppercase tracking-widest mb-1">Overall</p>
-          <p className="text-white text-5xl font-light tracking-tight">{overall}%</p>
+          <SaveStatus />
         </div>
 
         <div className="mt-10 pt-8 border-t border-white/10">
@@ -86,16 +55,16 @@ export default function Report() {
               <div key={row.label}>
                 <div className="flex items-baseline justify-between mb-1.5">
                   <span className="text-white text-sm">{row.label}</span>
-                  <span className="text-white/60 text-sm tabular-nums">{row.percent}%</span>
+
                 </div>
-                <div className="h-2.5 w-full rounded-full bg-white/8 overflow-hidden">
+                {row.percent !== null && <div className="h-2.5 w-full rounded-full bg-white/8 overflow-hidden">
                   <motion.div
                     className="h-full rounded-full bg-sky-400"
                     initial={{ width: 0 }}
-                    animate={{ width: `${row.percent}%` }}
+                    animate={{ width: `${Math.min(100, Math.max(0, row.percent))}%` }}
                     transition={{ duration: 0.6, ease: 'easeOut' }}
                   />
-                </div>
+                </div>}
                 <p className="text-white/30 text-xs mt-1.5">{row.detail}</p>
               </div>
             ))}

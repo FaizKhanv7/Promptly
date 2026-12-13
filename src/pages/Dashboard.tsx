@@ -2,14 +2,14 @@ import LearningPlan from '../components/LearningPlan';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RotateCcw, Brain, Wrench, Scale, Globe, Palette, Rocket, Leaf, HardDrive, Trophy, UserCircle, Award } from 'lucide-react';
-import { MODULES } from '../data/modules';
+import { STEP_ORDER, MODULES } from '../data/modules';
 import { BADGES, type Badge } from '../data/badges';
 import { useLearner } from '../lib/useLearner';
 import PathCard from '../components/learner/PathCard';
 import WeeklyGoal from '../components/learner/WeeklyGoal';
 import StudySkyline from '../components/StudySkyline';
 import { useStudyActivity } from '../lib/studyDays';
-import { useProgress } from '../context/ProgressContext';
+import { courseProgressMeters, useProgress } from '../context/ProgressContext';
 import { getMasteryLevel } from '../lib/mastery';
 import ProgressBar from '../components/ProgressBar';
 import ModeSwitch from '../components/ModeSwitch';
@@ -22,12 +22,23 @@ import { useLearningEvents } from '../lib/useLearningEvents';
 
 const ICONS = { brain: Brain, wrench: Wrench, scale: Scale, globe: Globe, palette: Palette, rocket: Rocket, leaf: Leaf };
 
-function SaveStatus() {
+export function SaveStatus({ pro = false }: { pro?: boolean }) {
+  const { persistenceStatus, backupProgress } = useProgress();
+  const warning = persistenceStatus === 'unsaved' || persistenceStatus === 'unavailable';
+  const message = {
+    saved: 'Saved on this device.',
+    saving: 'Saving on this device…',
+    unsaved: 'Device storage is full. Recent changes are unsaved.',
+    unavailable: 'Device storage is unavailable. Recent changes may be unsaved.',
+  }[persistenceStatus];
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-[#75675A]">
+    <span role="status" className={`inline-flex flex-wrap items-center gap-1.5 text-xs ${warning
+      ? (pro ? 'font-semibold text-amber-200' : 'font-semibold text-amber-800') : pro ? 'text-white/60' : 'text-[#75675A]'}`}>
       <HardDrive className="w-3.5 h-3.5" aria-hidden="true" />
-      Saved on this device.{' '}
-      <Link to="/profile" className="font-medium text-brand-deep underline hover:text-[#0F5230]">Back up or move it</Link>
+      {message}
+      {warning
+        ? <button type="button" onClick={backupProgress} className="underline">Download backup</button>
+        : <Link to="/profile" className={`underline ${pro ? 'text-sky-300' : 'text-brand-deep'}`}>Back up or move it</Link>}
     </span>
   );
 }
@@ -38,12 +49,12 @@ export default function Dashboard() {
   const events = useLearningEvents();
 
   const learner = useLearner();
-  const { xp, totalXpPossible, level, moduleProgress, earnedBadgeIds, badgeEarnedAt, completedSteps, resetProgress } =
-    useProgress();
+  const progress = useProgress();
+  const { level, moduleProgress, earnedBadgeIds, badgeEarnedAt, completedSteps, resetProgress } = progress;
   const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
 
   const handleReset = () => {
-    if (window.confirm('Reset all progress on this device? This can’t be undone.')) {
+    if (window.confirm('Reset Standard course steps and quiz attempts on this device? This can’t be undone.')) {
       resetProgress();
     }
   };
@@ -79,11 +90,15 @@ export default function Dashboard() {
           <div className="md:col-span-1 md:pr-8">
             <p className="text-ink-muted text-sm font-medium mb-2">Level</p>
             <p className="text-white text-2xl font-light mb-4">{level.name}</p>
-            <ProgressBar
-              percent={level.xpForNext ? (level.xpIntoLevel / level.xpForNext) * 100 : 100}
-              trailing={level.xpForNext ? `${level.xpIntoLevel}/${level.xpForNext} XP` : 'Max level'}
-            />
-            <p className="text-white/40 text-xs mt-4">{xp} / {totalXpPossible} total XP earned</p>
+            <div className="flex flex-col gap-3">
+              {courseProgressMeters(progress).map(({ label, percent, detail }) => (
+                <div key={label}>
+                  <p className="text-sm text-ink mb-1">{label}</p>
+                  {percent !== null && <ProgressBar percent={percent} />}
+                  <p className="text-xs text-ink-muted mt-1">{detail}</p>
+                </div>
+              ))}
+            </div>
 
             <div className="flex flex-col mt-4 pt-4 border-t border-white/10">
               <Link
@@ -115,8 +130,9 @@ export default function Dashboard() {
             <div className="flex flex-col gap-5">
               {MODULES.map((mod) => {
                 const Icon = ICONS[mod.icon];
-                const progress = moduleProgress[mod.id];
+                const moduleStatus = moduleProgress[mod.id];
                 const mastery = getMasteryLevel(mod.id, completedSteps);
+                const exempted = STEP_ORDER.filter((step) => progress.getStepStatus(mod.id, step) === 'exempted').length;
                 return (
                   <Link key={mod.id} to={`/modules/${mod.id}`} className="group">
                     <div className="flex items-center gap-3 mb-2">
@@ -127,11 +143,12 @@ export default function Dashboard() {
                       <span className="flex items-center gap-2 ml-auto shrink-0">
                         <MasteryPill level={mastery} />
                         <span className="text-white/30 text-xs">
-                          {progress?.completed ?? 0}/{progress?.total ?? 5}
+                          {moduleStatus?.completed ?? 0}/{moduleStatus?.total ?? 5}
                         </span>
                       </span>
                     </div>
-                    <ProgressBar percent={progress?.percent ?? 0} />
+                    <ProgressBar percent={moduleStatus?.percent ?? 0} />
+                    {exempted > 0 && <p className="mt-1 text-xs text-ink-muted">Mastered by assessment · {exempted} activities exempted</p>}
                   </Link>
                 );
               })}
@@ -172,7 +189,7 @@ export default function Dashboard() {
           className="inline-flex min-h-8 items-center gap-2 mt-8 text-white/60 hover:text-white text-xs transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          Reset progress on this device
+          Reset Standard course progress
         </button>
       </div>
 
