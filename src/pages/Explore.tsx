@@ -292,8 +292,8 @@ const FEATURES: Record<string, Feature> = {
   calendar: {
     eyebrow: 'Study planner',
     title: 'Know what to study next',
-    text: 'A full calendar built into Promptly. Add a study session on any day and it goes into your Google Calendar too.',
-    points: ['Month and week calendar views inside Promptly', 'Every session you add is also added to your Google Calendar', 'Suggested sessions for your next steps, plus your daily streak'],
+    text: 'Plan study sessions in Promptly, then download an .ics file to import into Google Calendar or another calendar app.',
+    points: ['Month and week calendar views inside Promptly', 'Manual calendar import from an .ics file. Where Google Calendar is configured, you can also connect it and add events directly.', 'Suggested sessions for your next steps, plus your daily streak'],
     icon: CalendarDays,
     Preview: CalendarDemo,
     Detail: CalendarDetail,

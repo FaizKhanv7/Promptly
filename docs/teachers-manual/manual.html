@@ -83,7 +83,7 @@
   <ul>
     <li><strong>Standard mode</strong> is the core course: seven modules, a lab library, challenges and a game world (the Arena). This is where most classes live.</li>
     <li><strong>Pro mode</strong> is an optional technical track for students ready to go further: how large language models work, how they're trained and evaluated, and how to build with them.</li>
-    <li><strong>No accounts.</strong> Students make a profile (a name and a few preferences) that is saved only in their browser. Nothing is sent to a server, so there's nothing to collect or delete. A student who switches devices starts fresh, so encourage one device per student where you can.</li>
+    <li><strong>No accounts.</strong> A learner profile and core course progress are saved in the browser. Students can move progress using a backup file. Optional Pip and lesson-help requests go to the site’s <code>/api/learning</code> endpoint and can include a prompt, recent chat turns and selected profile details such as nickname, grade or interests. Ask students to keep private information out of prompts.</li>
   </ul>
 
   <h2 style="margin-top:12pt">2. The curriculum at a glance</h2>
@@ -106,15 +106,15 @@
 <!-- 3 + 4 -->
 <section class="page">
   <h2>3. How a module works</h2>
-  <p>Every module follows the same five steps, so students learn the routine once. Progress saves automatically and a step is ticked off when it's done.</p>
+  <p>Every module follows the same five steps. The dashboard shows which requirements are met when browser storage is available, including exemptions earned by passing a test-out quiz.</p>
   <ol>
     <li><strong>Article.</strong> A short reading with quick check-in questions between sections. Good for silent reading or a read-aloud.</li>
     <li><strong>Flashcards.</strong> The module's key terms. Useful as a warm-up the next day.</li>
     <li><strong>Video.</strong> A short explainer. Play it for the whole class to start a discussion.</li>
     <li><strong>Mini-game.</strong> Sorting, matching or racing games built on the module's ideas. Some can be played live against classmates.</li>
-    <li><strong>Quiz.</strong> A short scored quiz. Missed questions come back with an explanation and a pointer to the part of the article that covers it.</li>
+    <li><strong>Quiz.</strong> A short scored quiz. After each answer, the quiz shows a reviewed explanation and a source link when available.</li>
   </ol>
-  <div class="tip"><strong>Pip, the tutor.</strong> Students can ask Pip for a hint or a simpler explanation inside lessons. Pip nudges toward the answer rather than giving it away, which makes it a safe example of "AI as a study partner" (Module 2).</div>
+  <div class="tip"><strong>Pip, the tutor.</strong> Students can request a hint or a simpler explanation inside lessons. Ask them to check the reply against the reviewed lesson.</div>
 
   <h2 style="margin-top:12pt">4. Teaching with each part of the site</h2>
   <div class="grid">
@@ -124,8 +124,8 @@
     <div class="card"><div class="where">AI Tour</div><h3>The guided tour</h3><p>An animated, 3D walk through how a model turns a prompt into an answer. A strong hook before Module 1.</p></div>
     <div class="card"><div class="where">Arena</div><h3>Review game</h3><p>A role-playing world where battles are won by answering curriculum questions. Use it for review days or as an earned reward.</p></div>
     <div class="card"><div class="where">Glossary</div><h3>Shared vocabulary</h3><p>Every key term with a plain definition. Point students here before writing tasks.</p></div>
-    <div class="card"><div class="where">Calendar &amp; Dashboard</div><h3>Planning and progress</h3><p>Students set a weekly goal, plan study days and see their XP, streaks and badges. Finishing every module earns a certificate.</p></div>
-    <div class="card"><div class="where">Teachers</div><h3>Teacher workspace</h3><p>Roster, assignments, class insights (common misconceptions, hardest questions, where students stall) and suggested labs. It currently runs as a preview with sample learners.</p></div>
+    <div class="card"><div class="where">Calendar &amp; Dashboard</div><h3>Planning and progress</h3><p>Students set a weekly goal, plan study days and see their XP, streaks and badges. A printable certificate tracks mastered modules, starting with the first.</p></div>
+    <div class="card"><div class="where">Teachers</div><h3>Teacher workspace</h3><p>Create a class in your browser or explore the sample class. Send students an invite link. Students share progress codes from their dashboards, and teachers paste them into the workspace to update the roster and insights.</p></div>
   </div>
 </section>
 
@@ -172,8 +172,8 @@
 
   <h2 style="margin-top:14pt">7. Assessment and differentiation</h2>
   <ul>
-    <li><strong>Formative:</strong> the check-ins inside articles and the module quizzes. In the Teachers workspace, the Insights view groups the most-missed questions and common misconceptions so you can reteach one idea to the whole class.</li>
-    <li><strong>Summative:</strong> finishing all seven modules earns a certificate. For a written task, ask students to fact-check an AI answer on a topic from Module 4 and cite two sources.</li>
+    <li><strong>Formative:</strong> Use article check-ins and module quizzes. The teacher workspace summarizes topic accuracy and frequently missed questions from the latest imported codes. Codes include the class display name, class code, learner ID, Standard XP, module step counts, best quiz scores, answer counts and activity and report timestamps. Have students send codes through your approved class channel.</li>
+    <li><strong>Summative:</strong> the printable certificate reflects mastery across all seven modules once the course is complete. For a written task, ask students to fact-check an AI answer on a topic from Module 4 and cite two sources.</li>
     <li><strong>For students who need more support:</strong> use the Adaptive Challenge, which gets easier after a miss, and let them work through labs in pairs.</li>
     <li><strong>For students ready for more:</strong> switch them to Pro mode. Its four tracks (How LLMs Work, Training and Data, Using AI Responsibly, Building with AI) read like technical docs and have their own interactive lab tools.</li>
   </ul>
@@ -185,7 +185,7 @@
 <section class="page">
   <h2>8. Classroom norms for AI use</h2>
   <ol>
-    <li><strong>Be open about it.</strong> Say when and how you used AI, the same way you'd cite a source.</li>
+    <li><strong>Be open about it.</strong> Follow the assignment’s AI policy, describe permitted assistance, and cite any AI-generated material you incorporate when the required citation style calls for it.</li>
     <li><strong>Check before you trust.</strong> AI can sound sure and still be wrong. Verify facts, numbers and quotes against a real source.</li>
     <li><strong>Protect people's information.</strong> Don't paste in personal details about yourself or anyone else.</li>
     <li><strong>Keep the thinking yours.</strong> Use AI to brainstorm, explain and give feedback, not to do the assignment for you.</li>
@@ -198,9 +198,9 @@
   <ol class="sources small">
     <li>MIT RAISE (Responsible AI for Social Empowerment and Education). <em>Day of AI curriculum</em>. Massachusetts Institute of Technology. <a href="https://raise.mit.edu/resources/curricula/day-of-ai/">raise.mit.edu/resources/curricula/day-of-ai</a> · <a href="https://www.dayofai.net/curriculum">dayofai.net/curriculum</a></li>
     <li>Touretzky, D., Gardner-McCune, C., Martin, F. &amp; Seehorn, D. (2019). <em>Envisioning AI for K-12: What Should Every Child Know about AI?</em> AAAI. The AI4K12 Five Big Ideas. <a href="https://ai4k12.org">ai4k12.org</a></li>
-    <li>U.S. Department of Education, Office of Educational Technology (2023). <em>Artificial Intelligence and the Future of Teaching and Learning.</em> <a href="https://www.ed.gov/sites/ed/files/documents/ai-report/ai-report.pdf">ed.gov AI report (PDF)</a></li>
+    <li>U.S. Department of Education, Office of Educational Technology (2023). <em>Artificial Intelligence and the Future of Teaching and Learning.</em> <a href="https://www2.ed.gov/documents/ai-report/ai-report.pdf">ed.gov AI report (PDF)</a></li>
   </ol>
-  <p class="small muted">Every module also lists its own sources on the site's Reference page.</p>
+  <p class="small muted">The site’s Reference page groups research, official publications and other materials by module.</p>
 </section>
 
 </body>

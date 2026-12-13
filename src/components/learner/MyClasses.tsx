@@ -99,7 +99,7 @@ export function ClassCard({ cls, onLeave }: { cls: JoinedClass; onLeave?: () => 
 
       <div className="mt-6 rounded-2xl bg-[#D4EDCF] p-4 sm:p-5">
         <p className="font-semibold text-ink">Send your progress to your teacher</p>
-        <p className="mt-1 text-sm text-ink">Copy your progress code and send it to them however your class shares things. It holds your name, XP, steps and quiz scores, and which questions you missed. Nothing else.</p>
+        <p className="mt-1 text-sm text-ink">Your progress code includes your class display name, class code and a learner ID for that class. It also contains Standard XP, module step counts, best quiz scores, topic and question answer counts, and timestamps for the report and your latest recorded activity. Share it with your teacher through your class’s usual channel.</p>
         <button type="button" onClick={copy} className={`${BUTTON} mt-3`}><span aria-live="polite">{copied ? 'Copied. Now send it to your teacher' : 'Copy my progress code'}</span></button>
         {shown && (
           <>
