@@ -10,7 +10,7 @@ import { canElite, unlockHint } from '../lib/unlock';
 import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import { TIPS } from '../data/tips';
 import type { WorldEntity } from './map';
-import type { Learned } from '../lib/knowledge';
+import { missingBooks, regionLock, type Learned } from '../lib/knowledge';
 import { booksForEnemy, booksLabel } from '../data/regionBooks';
 
 export type Portrait = 'pip' | 'vendor' | 'tipbot' | 'sign' | 'chest' | 'gate' | 'enemy' | 'pad';
@@ -41,7 +41,8 @@ type DialogCtx = {
   missionDoneToday: (terminalId: string) => boolean;
   /** What the player has studied: drifters only ask about that, and need enough INT to fight. */
   learned: Learned;
-  openLibrary: () => void;
+  /** Opens the Library; with a book id, a trail of footprints leads to that book's shelf. */
+  openLibrary: (bookId?: string) => void;
 };
 
 // Each tip bot walks through the tips in order, one per conversation.
@@ -81,23 +82,21 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
           : rescue && !owned
             ? ` Beat it and it runs away, and ${rescue.name} joins you.`
             : '';
-    const lock = unlockHint(enemy, save.cleared, ctx.learned);
+    const lock = unlockHint(enemy, save.cleared);
     if (lock) {
-      const studyLock = lock.includes('Library');
       return {
         speaker: enemy.name,
         portrait: 'enemy',
         enemyId: enemy.id,
         text: `${enemy.tagline} It won’t fight you yet. ${lock}.`,
-        choices: [
-          ...(studyLock ? [{ label: 'Go to the Library', run: () => ctx.openLibrary() }] : []),
-          { label: 'Not yet', run: () => null },
-        ],
+        choices: [{ label: 'Not yet', run: () => null }],
       };
     }
+    const bookLock = regionLock(enemy.id, ctx.learned);
     const books = booksLabel(booksForEnemy(enemy.id));
     const smart = enemy.kind === 'regular' ? ` It asks about ${books}.` : ` It asks the hardest questions from ${books}.`;
     const elite = canElite(enemy, save.cleared);
+    const lockNote = bookLock ? ` Your spellbook will be locked in this fight. ${bookLock}.` : '';
     const eliteNote = elite
       ? ` Since the Warden fell, it can come back as an Elite: tougher, harder questions, ×${ELITE.credits} credits.${save.elitesCleared.includes(enemy.id) ? ' (Elite beaten.)' : ''}`
       : '';
@@ -105,9 +104,10 @@ export function dialogFor(entity: WorldEntity, ctx: DialogCtx): DialogNode {
       speaker: enemy.name,
       portrait: 'enemy',
       enemyId: enemy.id,
-      text: `${enemy.tagline}${extra}${smart}${cleared ? ' (You’ve beaten it before.)' : ''}${eliteNote}`,
+      text: `${enemy.tagline}${extra}${smart}${cleared ? ' (You’ve beaten it before.)' : ''}${eliteNote}${lockNote}`,
       choices: [
-        { label: cleared ? 'Fight again' : 'Battle!', run: () => ctx.fight(enemy.id) },
+        { label: cleared ? 'Fight again' : bookLock ? 'Battle (book locked)' : 'Battle!', run: () => ctx.fight(enemy.id) },
+        ...(bookLock ? [{ label: 'Go to the Library', run: () => ctx.openLibrary(missingBooks(enemy.id, ctx.learned)[0]) }] : []),
         ...(elite ? [{ label: 'Fight the Elite', run: () => ctx.fight(enemy.id, true) }] : []),
         { label: 'Not yet', run: () => null },
       ],

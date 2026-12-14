@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { ArrowLeft, Coins, KeyRound, Maximize2, Minimize2, Music, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, CircleHelp, Coins, KeyRound, Maximize2, Minimize2, Music, Volume2, VolumeX } from 'lucide-react';
 import { ArenaProvider, useArena } from '../../arena/ArenaContext';
 import { enterFullscreen, exitFullscreen, isFullscreen, setWantsFullscreen, toggleFullscreen, wantsFullscreen } from '../../arena/lib/fullscreen';
 import { setMusicMood, startMusic, stopMusic, type MusicMood } from '../../arena/lib/music';
 import { ENEMY_BY_ID } from '../../arena/data/enemies';
+import { accountStorageKey } from '../../lib/accountStorage';
+import ArenaGuide from './ArenaGuide';
+
+const GUIDE_KEY = 'arena-field-guide-seen-v1';
 
 const TABS = [
   { to: '/arena', label: 'World', end: true },
@@ -39,6 +43,15 @@ function Frame() {
     };
   }, []);
   const isMap = pathname === '/arena' || pathname === '/arena/';
+  const [guideOpen, setGuideOpen] = useState(false);
+  const closeGuide = () => {
+    try { window.localStorage.setItem(accountStorageKey(GUIDE_KEY), '1'); } catch { /* guide still closes */ }
+    setGuideOpen(false);
+  };
+  useEffect(() => {
+    if (!isMap || !save.wizard || save.pets.length === 0) return;
+    try { if (!window.localStorage.getItem(accountStorageKey(GUIDE_KEY))) setGuideOpen(true); } catch { /* guide can still be opened manually */ }
+  }, [isMap, save.wizard, save.pets.length]);
   const [fs, setFs] = useState(isFullscreen());
   const needsWizard = !save.wizard && isMap;   // first visit: design your wizard before entering the world
 
@@ -135,6 +148,9 @@ function Frame() {
           )}
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button type="button" onClick={() => (guideOpen ? closeGuide() : setGuideOpen(true))} aria-expanded={guideOpen} className={`px-btn inline-flex h-9 items-center gap-1.5 px-3 text-sm text-ink ${guideOpen ? 'bg-[#F2EE9C]' : ''}`}>
+              <CircleHelp className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">Guide</span>
+            </button>
             <span className="px-chip hidden bg-[#DDFBE8] px-2.5 py-1 text-sm text-brand-deep sm:inline" aria-label={`Explorer level ${trainer.level}`}>
               Lv {trainer.level}
             </span>
@@ -170,6 +186,12 @@ function Frame() {
           </div>
         )}
       </div>
+      {inBattle && (
+        <button type="button" onClick={() => (guideOpen ? closeGuide() : setGuideOpen(true))} aria-expanded={guideOpen} className="leather-btn fixed right-3 top-[60px] z-[90] inline-flex h-9 items-center gap-1.5 px-3 text-sm font-bold">
+          <CircleHelp className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">Guide</span>
+        </button>
+      )}
+      {guideOpen && <ArenaGuide onClose={closeGuide} />}
     </div>
   );
 }

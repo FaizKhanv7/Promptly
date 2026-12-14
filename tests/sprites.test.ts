@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TILE, snapScale, worldTileSize } from '../src/arena/sprites/scale.ts';
 import { ENEMIES } from '../src/arena/data/enemies.ts';
+import { SPECIES } from '../src/arena/data/pets.ts';
 import { SHOP_ITEMS } from '../src/arena/data/shop.ts';
 
 const load = (f: string) => JSON.parse(readFileSync(new URL(`../src/arena/sprites/${f}`, import.meta.url), 'utf8'));
@@ -38,19 +39,30 @@ test('every enemy has its own artwork', () => {
   assert.equal(new Set(files).size, ENEMIES.length);
 });
 
-test('every enemy has idle, attack and hurt states, in battle and in the world', () => {
+test('every enemy has idle, walk, attack and hurt states, in battle and in the world', () => {
   for (const e of ENEMIES) {
-    for (const view of ['battle', 'world']) assert.deepEqual(Object.keys(manifest.sprites[`enemy-${e.id}-${view}`].anims), ['idle', 'attack', 'hurt'], `${e.id} ${view}`);
+    for (const view of ['battle', 'world']) assert.deepEqual(Object.keys(manifest.sprites[`enemy-${e.id}-${view}`].anims), ['idle', 'walk', 'attack', 'hurt'], `${e.id} ${view}`);
   }
 });
 
-test('mobs are single images (the motion is code), at the sizes the battle and map expect', () => {
+test('every mob and boss has idle, walk, attack and hurt frames', () => {
   for (const e of ENEMIES) {
     const big = e.kind !== 'regular';
     const b = manifest.sprites[`enemy-${e.id}-battle`];
     const w = manifest.sprites[`enemy-${e.id}-world`];
-    assert.deepEqual([b.frameW, b.frameH, b.sheetW, b.sheetH], big ? [144, 144, 144, 144] : [128, 128, 128, 128], `${e.id} battle frame`);
-    assert.deepEqual([w.frameW, w.frameH, w.sheetW, w.sheetH], big ? [40, 40, 40, 40] : [24, 24, 24, 24], `${e.id} world frame`);
+    assert.deepEqual([b.frameW, b.frameH, b.sheetW, b.sheetH], big ? [144, 144, 576, 576] : [128, 128, 512, 512], `${e.id} battle sheet`);
+    assert.deepEqual([w.frameW, w.frameH, w.sheetW, w.sheetH], big ? [40, 40, 160, 160] : [24, 24, 96, 96], `${e.id} world sheet`);
+    for (const def of [b, w]) assert.deepEqual(Object.values(def.anims).map((a: { row: number; frames: number }) => [a.row, a.frames]), [[0, 4], [1, 4], [2, 4], [3, 3]], e.id);
+  }
+});
+
+test('every pet evolution has battle motion and four directional map views', () => {
+  for (const species of SPECIES) for (const stage of [0, 1, 2]) for (const view of ['battle', 'world']) {
+    const def = manifest.sprites[`pet-${species.id}-${stage}-${view}`];
+    const frame = view === 'battle' ? 64 : 48;
+    assert.deepEqual([def.frameW, def.frameH, def.sheetW, def.sheetH], [frame, frame, frame * 4, frame * 4]);
+    assert.deepEqual(Object.keys(def.anims), view === 'battle' ? ['idle', 'walk', 'attack', 'hurt'] : ['down', 'left', 'right', 'up']);
+    assert.deepEqual(Object.values(def.anims).map((a: { row: number; frames: number }) => [a.row, a.frames]), view === 'battle' ? [[0, 4], [1, 4], [2, 4], [3, 3]] : [[0, 4], [1, 4], [2, 4], [3, 4]]);
   }
 });
 

@@ -61,7 +61,7 @@ export const ENTITIES: WorldEntity[] = [
   // The Library's door. The building itself stands over the tiles around it (see LIBRARY_FOOTPRINT). It stands where the old Waystation house was,
   // right by the start, so the first thing to do (study) is the first thing you see.
   { type: 'library', id: 'library', x: 9, y: 31 },
-  { type: 'npc', id: 'vendor', x: 14, y: 35 },
+  { type: 'npc', id: 'vendor', x: 13, y: 35 },
   { type: 'npc', id: 'tipbot', x: 22, y: 12, tip: 0 },
   { type: 'npc', id: 'tipbot', x: 42, y: 28, tip: 1 },
   { type: 'sign', id: 'term-plaza', x: 11, y: 36 },
@@ -380,8 +380,9 @@ for (const p of WORLD.pads) {
 }
 for (const d of WORLD.districts) DISTRICTS.push({ ...d });
 
-// Drifters for the biomes beyond the old Reach (world coordinates). Frostspire's mobs aren't drawn yet, so it has none.
+// Drifters for the biomes beyond the old Reach (world coordinates).
 const NEW_MOBS: [id: string, x: number, y: number][] = [
+  ['frostling', 36, 8], ['rime-hound', 48, 12], ['whiteout-owl', 80, 7], // Frostspire
   ['facet-beetle', 21, 31],                                  // Shardwood
   ['slag-crawler', 66, 22], ['ash-hound', 95, 29],           // Ember Reach
   ['fracture-wraith', 95, 46], ['sentry-drone', 95, 66], ['void-maw', 90, 69],   // The Breach
@@ -418,12 +419,26 @@ for (let dx = -1; dx <= 1; dx++) if (GRID[LIBRARY.y - 2][LIBRARY.x + dx] === 'ro
 const ENTITY_AT = new Map<string, WorldEntity>(ENTITIES.map((e) => [`${e.x},${e.y}`, e]));
 // Drifters that have been beaten leave the map: they stop blocking the way and can't be clicked. The game tells us which (see Overworld).
 let GONE: ReadonlySet<string> = new Set();
+let ROAMING = new Map<string, { x: number; y: number }>();
+let ROAM_AT = new Map<string, Extract<WorldEntity, { type: 'enemy' }>>();
+export const setRoamingEnemies = (positions: Record<string, { x: number; y: number }> | null) => {
+  ROAMING = new Map(Object.entries(positions ?? {}));
+  ROAM_AT = new Map();
+  for (const e of ENTITIES) if (e.type === 'enemy') {
+    const p = ROAMING.get(e.id);
+    if (p) ROAM_AT.set(`${p.x},${p.y}`, { ...e, ...p });
+  }
+};
+export const enemyPosition = (e: Extract<WorldEntity, { type: 'enemy' }>) => ROAMING.get(e.id) ?? e;
 export const setGoneEnemies = (ids: ReadonlySet<string>) => {
   GONE = ids;
 };
 export const entityAt = (x: number, y: number) => {
+  const moving = ROAM_AT.get(`${x},${y}`);
+  if (moving) return GONE.has(moving.id) ? undefined : moving;
   const e = ENTITY_AT.get(`${x},${y}`);
-  return e && e.type === 'enemy' && GONE.has(e.id) ? undefined : e;
+  if (e?.type === 'enemy') return GONE.has(e.id) || ROAMING.has(e.id) ? undefined : e;
+  return e;
 };
 
 export const inBounds = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;

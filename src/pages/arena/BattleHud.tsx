@@ -2,10 +2,12 @@
 // acting, the spell book in the bottom-left corner with its ability cards fanned out beside it, and the pet's order cards in
 // the bottom-right corner.
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Brain, Globe, Leaf, Palette, Rocket, Scale, ShieldHalf, Star, Wrench, Zap, type LucideIcon } from 'lucide-react';
+import { Brain, FlaskConical, Globe, Leaf, Library, Lightbulb, Lock, Palette, Rocket, Scale, ShieldHalf, Sparkles, Star, Wrench, Zap, type LucideIcon } from 'lucide-react';
 import { MODULES } from '../../data/modules';
+import { ITEMS, type ItemId } from '../../arena/data/items';
+import { BUFFS, type BuffId } from '../../arena/data/trader';
 import type { TopicId } from '../../arena/types';
 import { ELEMENT_STYLE, type Element, type PetMoveId, type PetMoveKind } from '../../arena/data/petMoves';
 import { SPRITES } from '../../arena/sprites/manifest';
@@ -175,15 +177,28 @@ export function SpellFan({
   compact,
   charge,
   maxCharge,
+  locked,
+  nudge = 0,
+  onLibrary,
 }: {
   abilities: Ability[];
   onCast: (id: Ability['id']) => void;
   compact: boolean;
   charge: number;
   maxCharge: number;
+  /** Why the book is locked (its region's book is unread). While set, the cards stay shut and the book explains itself. */
+  locked?: string;
+  /** Bumps when the player tries to cast while locked, so the explanation shows again. */
+  nudge?: number;
+  onLibrary?: () => void;
 }) {
   const reduce = !!useReducedMotion();
-  const [open, setOpen] = useState(true);
+  const [openState, setOpen] = useState(true);
+  const [notice, setNotice] = useState(false);
+  const open = !locked && openState;
+  useEffect(() => {
+    if (locked && nudge > 0) setNotice(true);
+  }, [locked, nudge]);
   const [focus, setFocus] = useState<Ability['id'] | null>(null);
   const book = SPRITES['book-closed'];
   const n = abilities.length;
@@ -192,13 +207,29 @@ export function SpellFan({
       <button
         type="button"
         className="hud-book"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (locked ? setNotice((n) => !n) : setOpen((o) => !o))}
         aria-expanded={open}
-        aria-label={open ? 'Close the spell book' : 'Open the spell book'}
+        aria-label={locked ? 'Spell book (locked)' : open ? 'Close the spell book' : 'Open the spell book'}
+        data-locked={locked ? '' : undefined}
       >
         {book ? <img src={book.src} alt="" draggable={false} style={{ imageRendering: 'pixelated' }} /> : <span className="hud-book-fallback" />}
-        <span className="hud-book-charge"><Zap className="h-3 w-3" aria-hidden="true" /> {charge}/{maxCharge}</span>
+        {locked ? (
+          <span className="hud-book-lock"><Lock className="h-4 w-4" aria-hidden="true" /> Locked</span>
+        ) : (
+          <span className="hud-book-charge"><Zap className="h-3 w-3" aria-hidden="true" /> {charge}/{maxCharge}</span>
+        )}
       </button>
+      {locked && notice && (
+        <div className="hud-locknote" role="alert">
+          <p className="hud-locknote-title"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> Spellbook locked</p>
+          <p>{locked}.</p>
+          {onLibrary && (
+            <button type="button" className="hud-locknote-go" onClick={onLibrary}>
+              <Library className="h-3.5 w-3.5" aria-hidden="true" /> Go to the Library
+            </button>
+          )}
+        </div>
+      )}
       <ul className="hud-cards" data-open={open || undefined}>
         {abilities.map((a, i) => {
           const tilt = compact ? 0 : (i - (n - 1) / 2) * 5;
@@ -316,7 +347,9 @@ export function PetOrders({
   return (
     <div className={`hud-pets ${compact ? 'is-compact' : ''} ${stacked ? 'is-stacked' : ''}`} style={{ '--el': style.core, '--el-glow': style.glow } as CSSProperties}>
       <p className="hud-pets-label">
-        {petName}’s order <span>· acts when you answer right</span>
+        {order
+          ? <>{cards.find((c) => c.id === order)?.name ?? 'Move'} ready <span>· now cast a spell (1–4) and answer right: {petName} attacks too</span></>
+          : <>{petName}’s attack <span>· 1) pick a move (Q/W/E)  2) cast a spell  3) answer right</span></>}
       </p>
       <div className="hud-pets-row" role="radiogroup" aria-label={`${petName}’s order for this turn`}>
         {cards.map((c, i) => {
@@ -367,5 +400,119 @@ export function PetOrders({
         })}
       </div>
     </div>
+  );
+}
+
+const ITEM_ICON: Record<ItemId, LucideIcon> = { potion: FlaskConical, mega: FlaskConical, cell: Zap, scroll: Lightbulb, charm: ShieldHalf };
+
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** A leather rucksack drawn in pixels: flap, two buckled straps, a zipped front pocket and a pocket on each side. */
+function Backpack() {
+  return (
+    <svg viewBox="0 0 32 36" className="hud-pack-art" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="11" y="1" width="10" height="2" fill="#2A1A10" />
+      <rect x="10" y="2" width="2" height="4" fill="#2A1A10" />
+      <rect x="20" y="2" width="2" height="4" fill="#2A1A10" />
+      <rect x="2" y="14" width="4" height="12" fill="#2A1A10" />
+      <rect x="26" y="14" width="4" height="12" fill="#2A1A10" />
+      <rect x="3" y="15" width="2" height="10" fill="#9A6234" />
+      <rect x="27" y="15" width="2" height="10" fill="#9A6234" />
+      <rect x="5" y="4" width="22" height="30" fill="#2A1A10" />
+      <rect x="6" y="5" width="20" height="28" fill="#8B5A2B" />
+      <rect x="6" y="5" width="20" height="11" fill="#A06A36" />
+      <rect x="8" y="15" width="16" height="1" fill="#5E3A1B" />
+      <rect x="9" y="6" width="2" height="1" fill="#C48A52" />
+      <rect x="9" y="17" width="14" height="14" fill="#2A1A10" />
+      <rect x="10" y="18" width="12" height="12" fill="#7A4D24" />
+      <rect x="11" y="21" width="10" height="1" fill="#2A1A10" />
+      <rect x="14" y="22" width="4" height="1" fill="#D9A441" />
+      <rect x="9" y="5" width="2" height="14" fill="#5E3A1B" />
+      <rect x="21" y="5" width="2" height="14" fill="#5E3A1B" />
+      <rect x="8" y="11" width="4" height="4" fill="#2A1A10" />
+      <rect x="20" y="11" width="4" height="4" fill="#2A1A10" />
+      <rect x="9" y="12" width="2" height="2" fill="#E3B455" />
+      <rect x="21" y="12" width="2" height="2" fill="#E3B455" />
+      <rect x="6" y="33" width="20" height="1" fill="#5E3A1B" />
+    </svg>
+  );
+}
+
+/**
+ * The Items tab: a leather backpack button, and when open a horizontal inventory of what you bought from the Trader.
+ * `usable` says which items would do something right now. Timed spells show their clock; they run on their own once bought.
+ */
+export function ItemsBar({
+  bag,
+  usable,
+  open,
+  onToggle,
+  onUse,
+  buffs,
+  high,
+}: {
+  bag: Record<ItemId, number>;
+  usable: Record<ItemId, boolean>;
+  open: boolean;
+  onToggle: () => void;
+  onUse: (id: ItemId) => void;
+  buffs: Partial<Record<BuffId, number>> | undefined;
+  /** Lift the strip above the ability cards on narrow screens. */
+  high: boolean;
+}) {
+  const total = ITEMS.reduce((n, i) => n + (bag[i.id] ?? 0), 0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!open) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [open]);
+  const spells = BUFFS.filter((b) => b.id !== 'haste');
+  return (
+    <>
+      <button type="button" className={`hud-pack ${open ? 'is-open' : ''}`} aria-expanded={open} aria-keyshortcuts="I" aria-label={`Items, ${total} in the bag`} onClick={onToggle}>
+        <Backpack />
+        <span className="hud-pack-n">{total}</span>
+        <span className="hud-pack-label">Items · I</span>
+      </button>
+      {open && (
+        <div className={`hud-items ${high ? 'is-high' : ''}`} role="group" aria-label="Items">
+          <p className="hud-items-head"><b>Backpack</b><span>Free to use: it doesn't take your turn. Restock at the Trader.</span></p>
+          <ul className="hud-items-row">
+            {ITEMS.map((it) => {
+              const Icon = ITEM_ICON[it.id];
+              const n = bag[it.id] ?? 0;
+              return (
+                <li key={it.id}>
+                  <button type="button" className="hud-slot" disabled={n < 1 || !usable[it.id]} onClick={() => onUse(it.id)} style={{ '--ink': it.color } as CSSProperties} title={it.long}>
+                    <span className="hud-slot-n">×{n}</span>
+                    <Icon className="hud-slot-ico" aria-hidden="true" />
+                    <span className="hud-slot-name">{it.name}</span>
+                    <span className="hud-slot-fx">{n < 1 ? 'None left' : usable[it.id] ? it.blurb : 'No use right now'}</span>
+                  </button>
+                </li>
+              );
+            })}
+            {spells.map((b) => {
+              const left = (buffs?.[b.id] ?? 0) - now;
+              return (
+                <li key={b.id}>
+                  <div className={`hud-slot hud-slot-spell ${left > 0 ? 'is-on' : ''}`} style={{ '--ink': b.color } as CSSProperties} title={b.blurb}>
+                    <span className="hud-slot-n">{left > 0 ? clock(left) : 'Off'}</span>
+                    <Sparkles className="hud-slot-ico" aria-hidden="true" />
+                    <span className="hud-slot-name">{b.name}</span>
+                    <span className="hud-slot-fx">{left > 0 ? 'Running' : 'Buy at the Trader'}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }

@@ -13,7 +13,8 @@ function PortraitArt({ node }: { node: DialogNode }) {
   const p: Portrait = node.portrait;
   // Pip is the real mascot art, never a sprite.
   if (p === 'pip') return <NpcSvg id="pip" />;
-  if (p === 'vendor' || p === 'tipbot') return portraitSprite(`npc-${p}`, <NpcSvg id={p} />, 0);
+  if (p === 'vendor') return <img src="/assets/arena/trader-head.png" alt="" draggable={false} className="h-[84px] w-[84px] object-contain [image-rendering:pixelated]" />;
+  if (p === 'tipbot') return portraitSprite(`npc-${p}`, <NpcSvg id={p} />, 0);
   if (p === 'pad') return portraitSprite('pad', <PadSvg active />, 1);
   if (p === 'sign') return portraitSprite('terminal', <TerminalSvg />);
   if (p === 'chest') return portraitSprite('chest', <CacheSvg open />, 1);

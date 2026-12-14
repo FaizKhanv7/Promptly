@@ -1,15 +1,20 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useArena } from '../../arena/ArenaContext';
+import { useProgress } from '../../context/ProgressContext';
 import { TOPICS } from '../../arena/data/topics';
-import { Bar, Card, btnSecondary } from '../../arena/ui';
+import { Bar, Card, btnPrimary, btnSecondary } from '../../arena/ui';
 import type { TopicId } from '../../arena/types';
 
 const MIN_ANSWERS = 3;
 
 export default function ArenaStats() {
   const { save, resetArena } = useArena();
+  const { resetProgress } = useProgress();
+  const [alsoReading, setAlsoReading] = useState(false);
+  const nav = useNavigate();
   const [confirming, setConfirming] = useState(false);
+  const [erased, setErased] = useState(false);
 
   const rows = (Object.keys(TOPICS) as TopicId[])
     .filter((t) => TOPICS[t].zone === 'basics' || (save.topicStats[t]?.total ?? 0) > 0)
@@ -88,7 +93,14 @@ export default function ArenaStats() {
       </Card>
 
       <div className="flex flex-wrap items-center gap-3">
-        {confirming ? (
+        {erased ? (
+          <>
+            <span className="text-sm font-semibold text-[#4F443D]">Progress erased. Next, design your wizard, then pick a pet partner.</span>
+            <button type="button" className={btnPrimary} onClick={() => nav('/arena/wizard')}>
+              Go to the wizard page
+            </button>
+          </>
+        ) : confirming ? (
           <>
             <span className="text-sm font-semibold text-[#4F443D]">Erase all Arena progress (pets, credits, stats)?</span>
             <button
@@ -96,7 +108,9 @@ export default function ArenaStats() {
               className={btnSecondary}
               onClick={() => {
                 resetArena();
+                if (alsoReading) resetProgress();
                 setConfirming(false);
+                setErased(true);
               }}
             >
               Yes, erase it
@@ -104,6 +118,12 @@ export default function ArenaStats() {
             <button type="button" className={btnSecondary} onClick={() => setConfirming(false)}>
               Cancel
             </button>
+            <label className="flex w-full items-start gap-2 text-sm text-[#4F443D]">
+              <input type="checkbox" className="mt-0.5 h-4 w-4" checked={alsoReading} onChange={(e) => setAlsoReading(e.target.checked)} />
+              <span>
+                <span className="font-semibold">Also reset my reading progress.</span> This clears your course progress on the main site too, and locks the drifters until you read their books again.
+              </span>
+            </label>
           </>
         ) : (
           <button type="button" className={btnSecondary} onClick={() => setConfirming(true)}>

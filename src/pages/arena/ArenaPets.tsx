@@ -126,7 +126,7 @@ function PetMoveList({ speciesId, level }: { speciesId: string; level: number })
   return (
     <div className="mt-2 w-full text-left text-xs">
       <p className="font-semibold text-ink">
-        {kit.maxHp} health · {ELEMENT_STYLE[kit.element].label}
+        {ELEMENT_STYLE[kit.element].label}
       </p>
       <ul className="mt-1 space-y-0.5 text-[#615448]">
         {[...kit.moves, ...kit.locked].map((m) => (

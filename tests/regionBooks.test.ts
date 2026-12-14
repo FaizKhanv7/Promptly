@@ -6,6 +6,8 @@ import { WORLD } from '../src/arena/world/overworldData.ts';
 import { ARENA_BY_BIOME } from '../src/arena/world/region.ts';
 import { ALL_BOOKS, ENEMY_REGION, REGION_BOOKS, TERMINAL_REGION, booksForEnemy } from '../src/arena/data/regionBooks.ts';
 import { pipAdvice, regionLock, type Learned } from '../src/arena/lib/knowledge.ts';
+import { unlockHint } from '../src/arena/lib/unlock.ts';
+import { ENEMY_BY_ID } from '../src/arena/data/enemies.ts';
 
 const regionAt = (x: number, y: number) => ARENA_BY_BIOME[Number(WORLD.biomes[y]?.[x] ?? 0)];
 
@@ -28,13 +30,17 @@ test('every book is asked about by a region of its own, and the Sanctum asks abo
 });
 
 test('a drifter waits until its own region’s book is read', () => {
-  const read = (...ids: string[]): Learned => Object.fromEntries(ids.map((id) => [id, { article: true }]));
+  const read = (...ids: string[]): Learned => Object.fromEntries(ids.map((id) => [id, { article: true, flashcards: true, video: true }]));
   assert.deepEqual(booksForEnemy('cache-gremlin'), ['tools']);
   assert.match(regionLock('cache-gremlin', {}) ?? '', /Shardwood.*Practical AI Tools.*Library/);
   assert.match(regionLock('cache-gremlin', read('fundamentals', 'ethics')) ?? '', /Library/, 'other books do not count');
   assert.equal(regionLock('cache-gremlin', read('tools')), null);
-  assert.equal(regionLock('cache-gremlin', { tools: { flashcards: true, video: true } }) === null, false, 'only the book itself opens it');
+  assert.equal(regionLock('cache-gremlin', { tools: { flashcards: true, video: true } }) === null, false, 'the book itself is needed');
+  assert.match(regionLock('cache-gremlin', { tools: { article: true } }) ?? '', /flashcards.*video/, 'the book alone is not enough: flashcards and video are needed too');
+  assert.equal(regionLock('cache-gremlin', { tools: { article: true, flashcards: true } }) === null, false, 'the video is needed too');
   assert.equal(regionLock('overflow-gremlin', read('fundamentals')), null);
+  assert.match(regionLock('frostling', {}) ?? '', /Frostspire.*The Future of AI.*Library/);
+  assert.equal(regionLock('frostling', read('future')), null);
   const allButOne = read(...ALL_BOOKS.slice(1));
   assert.match(regionLock('mirror-hydra', allButOne) ?? '', /every book/);
   assert.equal(regionLock('mirror-hydra', read(...ALL_BOOKS)), null);
@@ -43,4 +49,10 @@ test('a drifter waits until its own region’s book is read', () => {
 test('Pip says which region the next book opens', () => {
   const { text } = pipAdvice({ fundamentals: { article: true, flashcards: true, video: true } }, {});
   assert.match(text, /Practical AI Tools.*Shardwood/);
+});
+
+test('an unread book locks the spellbook but does not block entering the fight', () => {
+  const enemy = ENEMY_BY_ID['cache-gremlin'];
+  assert.equal(unlockHint(enemy, []), null, 'the fight can be entered');
+  assert.match(regionLock('cache-gremlin', {}) ?? '', /Practical AI Tools/, 'but the spellbook is locked');
 });

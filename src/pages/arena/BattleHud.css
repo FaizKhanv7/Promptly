@@ -221,3 +221,71 @@ html.reduce-motion .hud-ring::before { animation: none; }
 .hud-retreat-hot { outline: 3px solid #B5382E; outline-offset: 1px; }
 @keyframes hud-alert-pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.025); } }
 @media (prefers-reduced-motion: reduce) { .hud-alert.is-urgent { animation: none; } }
+
+/* The Items tab: a button top-left and a horizontal inventory strip along the bottom */
+.hud-pack {
+  position: absolute; left: 12px; top: 10px; z-index: 56; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: auto;
+  width: 88px; padding: 0; background: none; border: 0; cursor: pointer; filter: drop-shadow(0 4px 0 rgba(20, 12, 6, 0.45));
+  transition: transform 0.12s;
+}
+.hud-pack:hover { transform: translateY(-2px) rotate(-2deg); }
+.hud-pack:active { transform: translateY(1px); }
+.hud-pack:focus-visible { outline: 3px solid var(--g-brass); outline-offset: 3px; border-radius: 6px; }
+.hud-pack.is-open { transform: translateY(1px); filter: drop-shadow(0 2px 0 rgba(20, 12, 6, 0.45)) brightness(1.08); }
+.hud-pack-art { display: block; width: 80px; height: 90px; }
+.hud-pack-n {
+  position: absolute; top: 2px; right: 0; min-width: 22px; padding: 0 5px; font-size: 12px; font-weight: 800; line-height: 18px;
+  color: #FBE7B0; background: var(--g-leather); border: 1px solid var(--g-brass); border-radius: 4px;
+}
+.hud-pack-label {
+  padding: 1px 8px; font-size: 11px; font-weight: 800; color: #FBE7B0; white-space: nowrap;
+  background: var(--g-leather); border: 1px solid var(--g-brass); border-radius: 4px;
+}
+.hud-items {
+  position: absolute; left: 50%; bottom: 14px; z-index: 57; transform: translateX(-50%); pointer-events: auto;
+  max-width: min(94vw, 640px); padding: 8px 10px 10px; color: var(--g-ink);
+  background: var(--g-paper); border: 3px solid var(--g-leather); border-radius: 8px;
+  box-shadow: 0 5px 0 rgba(20, 12, 6, 0.45), inset 0 0 0 2px var(--g-paper-deep);
+}
+.hud-items.is-high { bottom: 170px; }
+.hud-items-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 11px; font-weight: 800; color: var(--g-ink-2); }
+.hud-items-head b { font-family: var(--px-display, inherit); font-size: 13px; color: var(--g-ink); }
+.hud-items-row { display: flex; gap: 6px; margin: 0; padding: 2px 2px 6px; overflow-x: auto; list-style: none; }
+.hud-slot {
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 92px; padding: 8px 4px 6px;
+  color: var(--g-ink); text-align: center; cursor: pointer; background: #F3EAD3;
+  border: 2px solid var(--g-leather); border-radius: 6px; box-shadow: 0 3px 0 rgba(20, 12, 6, 0.4);
+}
+.hud-slot:hover:not(:disabled) { background: #FBF3DD; transform: translateY(-2px); }
+.hud-slot:focus-visible { outline: 3px solid var(--g-brass); outline-offset: 2px; }
+.hud-slot:disabled { cursor: not-allowed; filter: grayscale(0.8); opacity: 0.55; }
+.hud-slot-ico { width: 28px; height: 28px; color: var(--ink, #4A2E16); }
+.hud-slot-name { font-size: 11px; font-weight: 800; line-height: 1.15; }
+.hud-slot-fx { font-size: 10px; font-weight: 700; color: var(--g-ink-2); line-height: 1.2; }
+.hud-slot-n { position: absolute; top: -7px; right: -5px; min-width: 20px; padding: 0 4px; font-size: 11px; font-weight: 800; line-height: 17px; color: #FBE7B0; background: var(--g-leather); border: 1px solid var(--g-brass); border-radius: 4px; }
+.hud-slot-spell { cursor: default; background: var(--g-paper-deep); opacity: 0.8; }
+.hud-slot-spell.is-on { opacity: 1; background: #F3EAD3; border-color: var(--ink); }
+.hud-slot-spell .hud-slot-n { min-width: 30px; }
+
+/* Locked spellbook: dimmed, with a padlock tag, and a note that says which book to read. */
+.hud-book[data-locked] img { filter: grayscale(0.85) brightness(0.65); }
+.hud-book-lock {
+  position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+  padding: 1px 6px; font-size: 11px; font-weight: 800; color: #F3D9D3;
+  background: #4a2420; border: 1px solid #b4574c; border-radius: 4px;
+}
+.hud-locknote {
+  position: absolute; left: 100px; bottom: 6px; width: 250px; pointer-events: auto;
+  padding: 10px 12px; font-size: 12px; line-height: 1.35; color: #F6E9CF;
+  background: var(--g-leather); border: 2px solid var(--g-brass); border-radius: 8px;
+  box-shadow: 0 6px 0 rgba(20, 12, 6, 0.4);
+}
+.hud-locknote p { margin: 0; }
+.hud-locknote-title { display: flex; align-items: center; gap: 5px; margin-bottom: 4px !important; font-weight: 800; color: #FBE7B0; }
+.hud-locknote-go {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 4px 10px;
+  font-size: 12px; font-weight: 800; color: #2a1a0a; background: #F2C94C; border: 0; border-radius: 6px; cursor: pointer;
+}
+.hud-locknote-go:hover { background: #FFE08A; }
+.hud-fan.is-compact .hud-locknote { left: 60px; width: 200px; }

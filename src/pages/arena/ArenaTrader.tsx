@@ -1,10 +1,11 @@
-// The Trader's counter: Health Potions (the only way to heal) and five-minute spells, at prices that make you earn them.
+// The Trader's counter: Health Potions, battle items and five-minute spells, at prices that make you earn them.
 // One card per item: what it does, how much it heals or boosts, what it costs, and what you can afford right now.
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useArena } from '../../arena/ArenaContext';
+import { ITEMS, type ExtraItemId, type ItemId } from '../../arena/data/items';
 import { BUFFS, BUFF_MS, FROST_TURNS, POTION, SURGE_MULT, VIGOR_HP, activeBuffs, baseMaxHp, type BuffId } from '../../arena/data/trader';
 import { Bar, btnPrimary, btnSecondary } from '../../arena/ui';
 
@@ -61,7 +62,7 @@ export default function ArenaTrader() {
   const running = activeBuffs(save.buffs, now);
   const low = hp / max <= 0.3;
 
-  const buy = (id: 'potion' | BuffId, name: string) => {
+  const buy = (id: ItemId | BuffId, name: string) => {
     setMessage(buyGood(id) ? `Bought ${name}.` : `Not enough credits for ${name}.`);
   };
   const drink = () => setMessage(drinkPotion() ? `You feel better: +${Math.min(POTION.heal, max - hp)} health.` : 'Nothing to heal.');
@@ -73,11 +74,14 @@ export default function ArenaTrader() {
       </Link>
 
       <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-        <div>
+        <div className="flex items-end gap-4">
+          <img src="/assets/arena/trader.png" alt="The Trader, a bearded merchant in a wide-brimmed hat" draggable={false} className="h-36 w-auto shrink-0 [image-rendering:pixelated]" />
+          <div>
           <h1 className="text-2xl font-bold text-ink">The Trader</h1>
           <p className="mt-1 max-w-xl text-sm text-[#615448]">
             Health doesn’t grow back by itself out here. Potions mend you, and every spell lasts {BUFF_MS / 60000} minutes from the moment you buy it. Buy one while it’s still running and the time stacks.
           </p>
+          </div>
         </div>
         {/* The wallet: what you can spend and what you're carrying. */}
         <dl className="grid w-full grid-cols-3 gap-px overflow-hidden rounded-2xl border-2 border-[#241814] bg-[#241814] sm:w-[360px]">
@@ -116,7 +120,7 @@ export default function ArenaTrader() {
                 <h3 className="text-base font-bold text-ink">{POTION.name}</h3>
                 <span className="rounded-full bg-[#FBE3DF] px-2.5 py-0.5 text-[11px] font-bold text-[#8C2F2C]">+{POTION.heal} health</span>
               </div>
-              <p className="mt-1 text-sm text-[#615448]">{POTION.blurb} Drink it on the map, before a fight: potions can’t be used mid-battle.</p>
+              <p className="mt-1 text-sm text-[#615448]">{POTION.blurb} Drink it here or on the map, or use it from your Items backpack in a fight.</p>
               <div className="mt-3 max-w-sm">
                 <Bar value={hp} max={max} color={low ? '#B5382E' : '#D9534F'} label="Your health" height="h-2.5" />
                 <p className="mt-1 text-xs font-semibold text-[#615448]">
@@ -138,6 +142,47 @@ export default function ArenaTrader() {
             </div>
           </div>
         </article>
+      </section>
+
+      <section aria-labelledby="trader-items">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="trader-items" className="text-xl font-bold text-ink">
+            Battle items
+          </h2>
+          <p className="text-xs font-semibold text-[#615448]">Use them from the backpack in a fight · free, no turn used</p>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {ITEMS.filter((i) => i.id !== 'potion').map((it) => {
+            const have = save.items?.[it.id as ExtraItemId] ?? 0;
+            const short = credits < it.price;
+            return (
+              <li key={it.id}>
+                <article className="flex h-full flex-col rounded-2xl border-2 border-[#241814] bg-surface p-4 shadow-[0_4px_0_rgba(36,24,20,0.25)]" aria-label={it.name}>
+                  <div className="flex items-start gap-3">
+                    <Bottle color={it.color} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-bold text-ink">{it.name}</h3>
+                        <span className="rounded-full bg-surface-inset px-2 py-0.5 text-[11px] font-bold text-[#615448]">You carry {have}</span>
+                      </div>
+                      <p className="mt-1 text-sm font-bold text-ink">{it.blurb}</p>
+                      <p className="text-xs text-[#615448]">{it.long}</p>
+                    </div>
+                  </div>
+                  <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+                    <p className="text-base font-bold tabular-nums text-ink">{it.price} credits</p>
+                    <div className="flex flex-col items-end gap-1">
+                      <button type="button" className={btnPrimary} disabled={short} onClick={() => buy(it.id, it.name)}>
+                        Buy
+                      </button>
+                      {short && <span className="text-xs font-semibold text-[#8C2F2C]">Need {it.price - credits} more</span>}
+                    </div>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <section aria-labelledby="trader-spells">

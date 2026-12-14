@@ -3,24 +3,29 @@
     python scripts/pets/build_pets.py            # writes public/assets/arena/pet-*.png and src/arena/sprites/manifest.pets.json
     python scripts/pets/build_pets.py --preview  # also writes art-src/pets/preview.png
 
-Per species and stage: a battle sheet (4 x 2 frames of 64 x 64) and a map sheet (4 x 2 frames of 48 x 48, drawn at half-size pixels on the map). Row 0 is a four-frame idle (a breath
-and a bob), row 1 is the hurt frame. Each stage is scaled to a set size, so a pet visibly grows as it evolves. The art faces right.
+Per species and stage: a battle sheet (4 x 4 frames of 64 x 64) and a map sheet (4 x 4 frames of 48 x 48). Battle rows are idle, walk, attack, hurt. Map rows are front, left, right, back. Each stage is scaled to a set size, so a pet visibly grows as it evolves. The source art faces right.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sprite_motion import directional_sheet, sheet as motion_sheet
+from supplied_sheets import SOURCE as SUPPLIED_SOURCE, animations as supplied_animations, world_sheets
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art-src" / "pets"
 OUT = ROOT / "public" / "assets" / "arena"
 MANIFEST = ROOT / "src" / "arena" / "sprites" / "manifest.pets.json"
 SPECIES = ["bitbug", "datapup", "neuron-newt", "format-ferret", "role-chameleon", "step-snail"]
+FLYING = {"bitbug"}
+CRAWLING = {"step-snail"}
 BATTLE = dict(frame=64, sizes=[40, 52, 62], margin=1)      # frame, the longest side at each stage
 WORLD = dict(frame=48, sizes=[28, 36, 44], margin=2)
 OUTLINE = (35, 22, 48)
@@ -124,32 +129,12 @@ def place(sprite: np.ndarray, frame: int, margin: int, dy: int = 0, dx: int = 0)
     return out
 
 
-def squash(sprite: np.ndarray, k: float) -> np.ndarray:
-    h, w = sprite.shape[:2]
-    nh = max(1, round(h * k))
-    rows = np.minimum(h - 1, (np.arange(nh) * h / nh).astype(int))
-    return sprite[rows]
-
-
-def flash(sprite: np.ndarray) -> np.ndarray:
-    out = sprite.copy()
-    m = out[..., 3] > 0
-    out[m, :3] = (out[m, :3].astype(float) * 0.45 + 255 * 0.55).astype(np.uint8)
-    return out
-
-
-def sheet(sprite: np.ndarray, spec: dict) -> np.ndarray:
+def sheet(sprite: np.ndarray, spec: dict, species: str, view: str, stage: int) -> tuple[np.ndarray, dict]:
     f, m = spec["frame"], spec["margin"]
-    bob = 2 if f == 48 else 1
-    idle = [
-        place(sprite, f, m),
-        place(sprite, f, m, dy=-bob),
-        place(sprite, f, m),
-        place(squash(sprite, 0.94), f, m),
-    ]
-    hurt = place(flash(sprite), f, m, dx=-1 if f <= 32 else -2)
-    row1 = [hurt, np.zeros_like(hurt), np.zeros_like(hurt), np.zeros_like(hurt)]
-    return np.concatenate([np.concatenate(idle, axis=1), np.concatenate(row1, axis=1)], axis=0)
+    base = Image.fromarray(place(sprite, f, m), 'RGBA')
+    motion = "fly" if species in FLYING else "crawl" if species in CRAWLING else "walk"
+    image, anims = directional_sheet(base, step=2, motion=motion, species=species, stage=stage) if view == 'world' else motion_sheet(base, step=2, fps=4, motion=motion, creature=species)
+    return np.asarray(image), anims
 
 
 def main():
@@ -162,16 +147,20 @@ def main():
     for sid in SPECIES:
         a = np.array(Image.open(SRC / f"{sid}.webp").convert("RGBA"))
         stages = split_stages(a)
+        supplied_world = world_sheets(sid) if (SUPPLIED_SOURCE / f'{sid}.png').exists() else None
         prev = []
         for st, cr in enumerate(stages):
             for view, spec in (("battle", BATTLE), ("world", WORLD)):
-                spr = add_outline(fit(cr, spec["sizes"][st]))
-                sh = sheet(spr, spec)
+                if view == 'world' and supplied_world is not None:
+                    sh, anims = np.asarray(supplied_world[st]), supplied_animations()
+                else:
+                    spr = add_outline(fit(cr, spec["sizes"][st]))
+                    sh, anims = sheet(spr, spec, sid, view, st)
                 name = f"pet-{sid}-{st}-{view}"
                 Image.fromarray(sh).save(OUT / f"{name}.png")
                 f = spec["frame"]
-                manifest["sprites"][name] = {"src": f"/assets/arena/{name}.png", "frameW": f, "frameH": f, "sheetW": f * 4, "sheetH": f * 2,
-                                              "anims": {"idle": {"row": 0, "frames": 4, "fps": 4}, "hurt": {"row": 1, "frames": 1, "fps": 0}}}
+                manifest["sprites"][name] = {"src": f"/assets/arena/{name}.png", "frameW": f, "frameH": f, "sheetW": f * 4, "sheetH": f * 4,
+                                              "anims": anims}
                 if view == "battle":
                     prev.append(sh[:64, :64])
                 else:

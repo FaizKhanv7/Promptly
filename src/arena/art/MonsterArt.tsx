@@ -139,14 +139,13 @@ function MonsterSvg({ enemyId, size = 160, hurt = false, className }: Props) {
 }
 
 /**
- * How each mob moves when idle. Every mob is one picture, so the motion is a small rig built from it: the drawing is
- * cut into a top and a middle band that move in whole art pixels, out of step with each other, while the body shuffles,
- * hops, drifts or slithers as one. Whole pixels only, so it stays crisp.
+ * Legacy movement groups still identify floating creatures and provide a
+ * fallback rig if a sheet with motion frames is missing.
  */
 type Idle = 'walk' | 'float' | 'hop' | 'scuttle' | 'slither' | 'heavy';
 const IDLE: Record<string, Idle> = {
-  'echo-sprite': 'float', 'static-sprite': 'float', 'fracture-wraith': 'float', 'sentry-drone': 'float', 'void-maw': 'float', 'gloom-moth': 'float', 'mirror-shade': 'float', 'pillar-sentinel': 'float',
-  'bit-blob': 'hop', 'crate-mimic': 'hop', 'facet-beetle': 'scuttle', 'data-gremlin': 'scuttle', 'slag-crawler': 'scuttle', 'noise-sprite': 'slither',
+  'echo-sprite': 'float', 'static-sprite': 'float', 'fracture-wraith': 'float', 'sentry-drone': 'float', 'void-maw': 'float', 'gloom-moth': 'float', 'mirror-shade': 'float', 'pillar-sentinel': 'float', 'whiteout-owl': 'float',
+  'bit-blob': 'hop', 'frostling': 'hop', 'crate-mimic': 'hop', 'facet-beetle': 'scuttle', 'data-gremlin': 'scuttle', 'slag-crawler': 'scuttle', 'noise-sprite': 'slither',
   'iron-golem': 'heavy', 'mossbound-sloth': 'heavy', 'veil-pangolin': 'heavy', 'mirror-hydra': 'heavy', 'jargon-jester': 'heavy',
 };
 
@@ -170,8 +169,8 @@ type ArtProps = Props & {
 };
 
 /**
- * All of a mob's motion is code (see .rig-* and .mob-* in index.css). Idle is the band rig above; a wind-up pulls it
- * back with a bright flash, and the lunge itself is the parent's movement.
+ * Sheet-backed mobs use drawn pixel poses; the old band rig below remains as
+ * the fallback for a legacy single-frame sprite.
  */
 /** A drifter with its own sheet in assets/mobs/ (idle and attack rows, optionally hurt). */
 export const hasMobSheet = (enemyId: string) => SPRITES_ON && !!dropin('mobs', enemyId);
@@ -199,6 +198,14 @@ function MonsterArtBase({ variant = 'battle', pixelScale, attacking = false, cha
   const cls = ['mob', variant === 'battle' && charging && 'mob-windup', variant === 'battle' && attacking && 'mob-strike', hurt && 'mob-hurt', props.className]
     .filter(Boolean)
     .join(' ');
+  if (def.anims.attack?.frames > 1) {
+    const anim = hurt ? 'hurt' : charging || attacking ? 'attack' : variant === 'world' ? 'walk' : 'idle';
+    return (
+      <div className={cls} style={{ width: size, height: size, '--mob-u': `${scale}px` } as CSSProperties}>
+        <SpriteFit id={id} anim={anim} width={size} pixelScale={pixelScale} fallback={svg} label={ENEMY_BY_ID[enemyId]?.name ?? enemyId} />
+      </div>
+    );
+  }
   const [top, bottom] = def.ink?.length === 2 ? def.ink : [0.1, 1];
   const h = bottom - top;
   const cut = (from: number, to: number) => `inset(${((top + h * from) * 100).toFixed(2)}% 0 ${((1 - top - h * to) * 100).toFixed(2)}% 0)`;

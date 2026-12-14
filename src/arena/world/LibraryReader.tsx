@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Layers, Play, X } from "lucide-react";
 import { useProgress } from "../../context/ProgressContext";
 import { MODULES } from "../../data/modules";
-import FlashcardsStep from "../../components/lesson/FlashcardsStep";
+import GameFlashcards from "../../components/lesson/GameFlashcards";
 import VideoStep from "../../components/lesson/VideoStep";
 import { STUDY_TOTAL, type Learned, type StudyStep } from "../lib/knowledge";
 
@@ -148,7 +148,7 @@ export default function LibraryReader({
                     {app === "cards" ? "Flashcards: finish the deck and drifters can ask you these terms" : "Video: watch it and drifters can ask harder questions"}
                   </p>
                   {app === "cards" ? (
-                    <FlashcardsStep key={mod.id} cards={mod.steps.flashcards.cards} complete={done("flashcards")} onComplete={() => completeStep(mod.id, "flashcards")} />
+                    <GameFlashcards key={mod.id} moduleId={mod.id} cards={mod.steps.flashcards.cards} complete={done("flashcards")} onComplete={() => completeStep(mod.id, "flashcards")} />
                   ) : (
                     <VideoStep
                       title={mod.steps.video.title}

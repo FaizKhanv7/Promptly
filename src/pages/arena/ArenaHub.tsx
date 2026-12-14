@@ -5,6 +5,7 @@ import { ENEMIES } from '../../arena/data/enemies';
 import { ROLE_INFO, SPECIES_BY_ID, STARTER_IDS, petDisplayName, stageOf, xpForLevel, MAX_PET_LEVEL } from '../../arena/data/pets';
 import { TOPICS, ZONES } from '../../arena/data/topics';
 import { canElite, unlockHint } from '../../arena/lib/unlock';
+import { regionLock } from '../../arena/lib/knowledge';
 import { useLearned } from '../../arena/useLearned';
 import PetArt from '../../arena/art/PetArt';
 import MonsterArt from '../../arena/art/MonsterArt';
@@ -88,7 +89,7 @@ function ListIndex({ basics }: { basics: typeof ENEMIES }) {
       </div>
       <ol aria-labelledby="arena-index" className="mt-4 grid gap-x-6 gap-y-1 sm:grid-cols-2">
         {basics.map((enemy, i) => {
-          const locked = unlockHint(enemy, save.cleared, learned);
+          const locked = unlockHint(enemy, save.cleared);
           const cleared = save.cleared.includes(enemy.id);
           return (
             <li key={enemy.id}>
@@ -116,6 +117,10 @@ function ListIndex({ basics }: { basics: typeof ENEMIES }) {
                 ) : locked ? (
                   <span className="inline-flex w-16 shrink-0 items-center justify-end gap-1 text-xs font-bold text-[#615448]">
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Locked
+                  </span>
+                ) : regionLock(enemy.id, learned) ? (
+                  <span className="inline-flex w-16 shrink-0 items-center justify-end gap-1 text-xs font-bold text-[#615448]" title={regionLock(enemy.id, learned) ?? undefined}>
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Book
                   </span>
                 ) : (
                   <span className="w-16 shrink-0 text-right text-xs font-bold text-brand-deep">Ready</span>
@@ -206,7 +211,7 @@ export function ListView() {
 
         <ul className="grid gap-4 sm:grid-cols-2">
           {basics.map((enemy) => {
-            const locked = unlockHint(enemy, save.cleared, learned);
+            const locked = unlockHint(enemy, save.cleared);
             const cleared = save.cleared.includes(enemy.id);
             const rescue = enemy.rescueSpeciesId ? SPECIES_BY_ID[enemy.rescueSpeciesId] : null;
             const rescueOwned = rescue ? save.pets.some((p) => p.speciesId === rescue.id) : false;
@@ -260,11 +265,16 @@ export function ListView() {
                           <Lock className="h-4 w-4" aria-hidden="true" /> {locked}
                         </span>
                       ) : (
-                        <span className="flex flex-wrap gap-2">
+                        <span className="flex flex-wrap items-center gap-2">
                           <Link to={`/arena/battle/${enemy.id}`} className={cleared ? btnSecondary : btnPrimary}>
                             <Swords className="h-4 w-4" aria-hidden="true" />
                             {cleared ? 'Fight again' : 'Battle'}
                           </Link>
+                          {regionLock(enemy.id, learned) && (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#615448]">
+                              <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Spellbook locked: {regionLock(enemy.id, learned)}
+                            </span>
+                          )}
                           {canElite(enemy, save.cleared) && (
                             <Link to={`/arena/battle/${enemy.id}?elite=1`} className={btnPrimary}>
                               <Crown className="h-4 w-4" aria-hidden="true" />

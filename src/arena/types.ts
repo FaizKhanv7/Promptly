@@ -131,6 +131,8 @@ export type ArenaSave = {
   hp?: number;
   /** Health Potions in the bag. */
   potions?: number;
+  /** Battle items in the bag (Mega Potion, Pet Treat, Charge Cell, Hint Scroll, Ward Charm). */
+  items?: Partial<Record<'mega' | 'cell' | 'scroll' | 'charm', number>>;
   /** Trader spells running, by the time (ms) each runs out. */
   buffs?: Partial<Record<'surge' | 'haste' | 'vigor' | 'frost', number>>;
   keys: ZoneId[];

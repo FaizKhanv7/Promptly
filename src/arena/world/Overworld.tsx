@@ -45,7 +45,8 @@ import FxCanvas, { type FxApi } from '../fx/FxCanvas';
 import MonsterArt from '../art/MonsterArt';
 import WorldPet from '../art/WorldPet';
 import TrainerArt from '../art/TrainerArt';
-import { GrassLife, WaterGlints, WorldParticles } from './WorldAmbience';
+import { GrassLife, TreeFall, WaterGlints, WorldParticles } from './WorldAmbience';
+import { treeFallAt } from './treeFall';
 import { useWizardImage } from '../wizard/WizardSprite';
 import type { WizardLook } from '../wizard/look';
 import { AntennaPulse, BuildingSvg, CacheSvg, CircuitBit, CrateSvg, GateSvg, LedsSvg, NpcSvg, PadSvg, RackSvg, TerminalSvg } from '../art/WorldArt';
@@ -55,7 +56,7 @@ import { TILE, worldTileSize } from '../sprites/scale';
 import Sprite from '../sprites/Sprite';
 import { SPRITES, hasSprite, spriteLeft } from '../sprites/manifest';
 import TerrainCanvas from './TerrainCanvas';
-import { facingFor, followStep, inputVector, moveWithCollision, pushTrail, tileOf, trailPoint, type Trail, type Vec } from './motion';
+import { facingFor, followStep, inputVector, moveWithCollision, PET_TRAIL_GAP, pushTrail, seedPetTrail, tileOf, trailPoint, type Trail, type Vec } from './motion';
 import { Bar } from '../ui';
 import Dialogue from './Dialogue';
 import MissionOverlay from './MissionOverlay';
@@ -63,7 +64,7 @@ import PuzzleRoom from './PuzzleRoom';
 import LibraryInterior from './LibraryInterior';
 import { useLearned } from '../useLearned';
 import { booksForRegionName, booksLabel } from '../data/regionBooks';
-import { studiedModules } from '../lib/knowledge';
+import { bookDone, regionLock, studiedModules } from '../lib/knowledge';
 import { PUZZLES, type PuzzleId } from '../lib/puzzles';
 import QuestLog from './QuestLog';
 import WorldMapOverlay from './WorldMapOverlay';
@@ -86,6 +87,7 @@ import {
   isFrostAt,
   treeSheetAt,
   entityAt,
+  enemyPosition,
   freeNeighbor,
   inBounds,
   tileBlocked,
@@ -95,7 +97,9 @@ import {
   type TileKind,
   type WorldEntity,
   setGoneEnemies,
+  setRoamingEnemies,
 } from './map';
+import { advanceRoaming, initialRoaming } from './roaming';
 import type { Equipped } from '../types';
 
 type Daylight = 'day' | 'dusk' | 'night';
@@ -147,8 +151,9 @@ const isGone = (id: string, cleared: string[], defeatedAt: Record<string, number
 /** Drifters with a clear line of sight to the player: bosses and mini-bosses from afar, regulars only up close. */
 function watchers(p: { x: number; y: number }, gates: Gates): EnemyEntity[] {
   const out: EnemyEntity[] = [];
-  for (const e of ENTITIES) {
-    if (e.type !== 'enemy') continue;
+  for (const home of ENTITIES) {
+    if (home.type !== 'enemy') continue;
+    const e = { ...home, ...enemyPosition(home) };
     const dx = p.x - e.x;
     const dy = p.y - e.y;
     if (Math.hypot(dx, dy) > (ENEMY_BY_ID[e.id].kind === 'regular' ? AGGRO_RADIUS : SIGHT_RANGE)) continue;
@@ -271,9 +276,9 @@ const TileLayer = memo(function TileLayer({ T, gateM, gateB, sprite, x0, x1, y0,
   return <>{tiles}</>;
 });
 
-function Slot({ x, y, T, z, children, w = 1, h = 1 }: { x: number; y: number; T: number; z: number; children: React.ReactNode; w?: number; h?: number }) {
+function Slot({ x, y, T, z, children, w = 1, h = 1, className = '' }: { x: number; y: number; T: number; z: number; children: React.ReactNode; w?: number; h?: number; className?: string }) {
   return (
-    <div className="pointer-events-none absolute" style={{ left: x * T, top: y * T, width: w * T, height: h * T, zIndex: z }}>
+    <div className={`pointer-events-none absolute ${className}`} style={{ left: x * T, top: y * T, width: w * T, height: h * T, zIndex: z }}>
       {children}
     </div>
   );
@@ -399,12 +404,15 @@ const ObjectLayer = memo(function ObjectLayer({ T, sprite, x0, x1, y0, y1 }: { T
       const frames = sheet ? SPRITES[sheet]?.anims.idle.frames ?? 0 : 0;
       const h = hash(x, y, 15);
       const tree = kind === 'tree' && frames > 0;
+      const frame = tree ? Math.floor(h * frames) : 0;
+      const falling = tree ? treeFallAt(sheet, frame) : null;
       out.push(
         <div key={`${x},${y}`} className="pointer-events-none absolute" style={{ left: x * T, top: y * T, width: T, height: T, zIndex: 10 + y }}>
           {sprite ? (
+            <>
             <Sprite
               id={tree ? sheet : kind === 'tree' ? 'tree' : frost ? 'boulder-snow' : 'boulder'}
-              frame={tree ? Math.floor(h * frames) : kind === 'tree' ? biomeIndex(x, y) * 2 + Math.floor(h * 2) : frost ? Math.floor(h * TUNDRA_ROCKS) : biomeIndex(x, y)}
+              frame={tree ? frame : kind === 'tree' ? biomeIndex(x, y) * 2 + Math.floor(h * 2) : frost ? Math.floor(h * TUNDRA_ROCKS) : biomeIndex(x, y)}
               scale={T / TILE}
               className={`absolute bottom-0 ${tree ? (SHIMMER.has(sheet) ? 'tree-sway tree-shimmer' : 'tree-sway') : ''}`}
               style={{
@@ -413,6 +421,8 @@ const ObjectLayer = memo(function ObjectLayer({ T, sprite, x0, x1, y0, y1 }: { T
               }}
               fallback={kind === 'tree' ? <RackSvg variant={0} /> : <CrateSvg />}
             />
+            {falling && <TreeFall T={T} x={x} y={y} recipe={falling} />}
+            </>
           ) : kind === 'tree' ? (
             <RackSvg variant={Math.floor(h * 8)} />
           ) : (
@@ -439,6 +449,7 @@ const PropLayer = memo(function PropLayer({ T, x0, x1, y0, y1 }: { T: number } &
 
 type EntityLayerProps = {
   T: number;
+  roamTick: number;
   /** "key:distance" pairs for entities within a few tiles of the player. */
   near: string;
   dialogOpen: boolean;
@@ -467,19 +478,23 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, go
     const i = part.lastIndexOf('=');
     nearMap.set(part.slice(0, i), Number(part.slice(i + 1)));
   }
-  const inView = (e: WorldEntity) => e.x >= x0 - 2 && e.x <= x1 + 2 && e.y >= y0 - 2 && e.y <= y1 + 2;
+  const inView = (e: WorldEntity) => {
+    const p = e.type === 'enemy' ? enemyPosition(e) : e;
+    return p.x >= x0 - 2 && p.x <= x1 + 2 && p.y >= y0 - 2 && p.y <= y1 + 2;
+  };
 
   const hovered = hover ? ENTITIES.find((e) => entKey(e) === hover) : undefined;
 
   return (
     <>
       {hovered && (
-        <Slot x={hovered.x} y={hovered.y} T={T} z={9 + hovered.y}>
+        <Slot x={hovered.type === 'enemy' ? enemyPosition(hovered).x : hovered.x} y={hovered.type === 'enemy' ? enemyPosition(hovered).y : hovered.y} T={T} z={9 + hovered.y}>
           <div className="absolute left-1/2 rounded-[50%] border-[3px] border-[#F2C94C] bg-[#F2C94C]/20" style={{ width: T * 1.3, height: T * 0.55, marginLeft: -T * 0.65, bottom: -T * 0.08 }} aria-hidden="true" />
         </Slot>
       )}
-      {ENTITIES.filter(inView).map((e) => {
-        const key = entKey(e);
+      {ENTITIES.filter(inView).map((home) => {
+        const e: WorldEntity = home.type === 'enemy' ? { ...home, ...enemyPosition(home) } : home;
+        const key = entKey(home);
         const z = 10 + e.y;
         const dist = nearMap.get(key) ?? 99;
         const adjacent = dist === 1 && !dialogOpen;
@@ -501,7 +516,7 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, go
           const aura = enemy.kind === 'boss' ? '#F2C94C' : enemy.kind === 'miniboss' ? '#B07AE6' : '#F2766B';
           const isLocked = !done && lockedSet.has(e.id);
           return (
-            <Slot key={key} x={e.x} y={e.y} T={T} z={z}>
+            <Slot key={key} x={e.x} y={e.y} T={T} z={z} className="enemy-roam">
               <GroundShadow T={T} scale={big ? 1.8 : 1.3} />
               {!done && !isLocked && enemy.kind === 'regular' && dist <= 9 && (
                 <div className="aggro-ring absolute left-1/2 rounded-full" style={{ width: AGGRO_RADIUS * 2 * T, height: AGGRO_RADIUS * 2 * T, marginLeft: -AGGRO_RADIUS * T, top: T / 2 - AGGRO_RADIUS * T }} aria-hidden="true" />
@@ -562,7 +577,11 @@ const EntityLayer = memo(function EntityLayer({ T, near, dialogOpen, cleared, go
                 <Anchored w={T * 1.3} h={T * 1.3}>
                   <NpcSvg id="pip" />
                 </Anchored>
-              ) : SPRITES_ON && e.id === 'vendor' && TRADER_DROP ? (
+              ) : e.id === 'vendor' ? (
+                <Anchored w={T * 1.2} h={T * 1.7} className="npc-bob">
+                  <img src="/assets/arena/trader.png" alt="Trader" draggable={false} className="h-full w-full object-contain object-bottom [image-rendering:pixelated]" />
+                </Anchored>
+              ) : SPRITES_ON && (e.id as string) === 'vendor' && TRADER_DROP ? (
                 <Anchored w={T * 1.5} h={T * 1.5}>
                   <DropWalker drop={TRADER_DROP} facing={traderFacing} moving={false} height={T * 1.4} w={T * 1.5} h={T * 1.5} fallback={<Sprite id="npc-vendor" scale={T / TILE} fallback={<NpcSvg id="vendor" />} />} label="Trader" />
                 </Anchored>
@@ -743,6 +762,10 @@ export default function Overworld() {
   // Beaten regulars respawn after RESPAWN_MS: a clock wakes the map at the next one.
   const [clock, setClock] = useState(() => Date.now());
   const goneIds = useMemo(() => save.cleared.filter((id) => ENEMY_BY_ID[id] && isGone(id, save.cleared, save.defeatedAt, clock)).join(','), [save.cleared, save.defeatedAt, clock]);
+  const goneRef = useRef(new Set(goneIds.split(',').filter(Boolean)));
+  goneRef.current = new Set(goneIds.split(',').filter(Boolean));
+  const [roamTick, setRoamTick] = useState(0);
+  const roamRef = useRef(initialRoaming());
   useMemo(() => setGoneEnemies(new Set(goneIds.split(',').filter(Boolean))), [goneIds]);
   useEffect(() => {
     const now = Date.now();
@@ -768,7 +791,6 @@ export default function Overworld() {
   const [pos, setPos] = useState(() => loadPos(gates));
   const [facing, setFacing] = useState<Dir>('down');
   const [moving, setMoving] = useState(false);
-  const [petFacing, setPetFacing] = useState<Dir>('down');
   const [petMoving, setPetMoving] = useState(false);
   const [petSide, setPetSide] = useState<'left' | 'right'>('right');
   const [dialog, setDialog] = useState<DialogNode | null>(null);
@@ -781,6 +803,17 @@ export default function Overworld() {
   const [mission, setMission] = useState<string | null>(null);
   const [puzzle, setPuzzle] = useState<PuzzleId | null>(null);
   const [library, setLibrary] = useState(false);
+  /** The book whose shelf the footprints in the Library lead to (set when a locked fight sends the player to read it). */
+  const [libraryBook, setLibraryBook] = useState<string | null>(null);
+  // A locked battle spellbook sends the player here with ?library=1&book=<id> to go and read the book.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('library') !== '1') return;
+    navigate(window.location.pathname, { replace: true });
+    setLibraryBook(q.get('book'));
+    setLibrary(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [hover, setHover] = useState('');
   /** The boss that just spotted the player (shows the alert before the fight starts). */
@@ -789,8 +822,8 @@ export default function Overworld() {
   const posRef = useRef(pos);
   /** Exact positions, in tiles: the player, the pet, and the trail of recent player positions the pet walks along. */
   const fposRef = useRef<Vec>({ ...pos });
-  const petRef = useRef<Vec>({ x: pos.x, y: pos.y + 0.01 });
-  const trailRef = useRef<Trail>([{ ...pos }]);
+  const petRef = useRef<Vec>(seedPetTrail(pos)[1]);
+  const trailRef = useRef<Trail>(seedPetTrail(pos));
   const camRef = useRef({ x: 0, y: 0 });
   const worldEl = useRef<HTMLDivElement>(null);
   const playerEl = useRef<HTMLDivElement>(null);
@@ -813,11 +846,28 @@ export default function Overworld() {
   const navTimer = useRef<number | null>(null);
   const bannerTimer = useRef<number | null>(null);
   const bannerBooks = banner ? booksForRegionName(banner.name) : null;
-  const bannerUnread = bannerBooks ? bannerBooks.filter((id) => !learned[id]?.article).length : 0;
+  const bannerUnread = bannerBooks ? bannerBooks.filter((id) => !bookDone(learned, id)).length : 0;
   const lastDistrict = useRef<string | null>(banner?.id ?? null);
   dialogRef.current = dialog;
   overlayRef.current = mapOpen || mission !== null || puzzle !== null || library;
   gatesRef.current = gates;
+
+  useEffect(() => {
+    setRoamingEnemies(roamRef.current);
+    let tick = 0;
+    const timer = window.setInterval(() => {
+      if (dialogRef.current || overlayRef.current || leavingRef.current) return;
+      const next = advanceRoaming(roamRef.current, ++tick, tileOf(fposRef.current), goneRef.current);
+      if (Object.keys(next).every((id) => next[id].x === roamRef.current[id].x && next[id].y === roamRef.current[id].y)) return;
+      roamRef.current = next;
+      setRoamingEnemies(next);
+      setRoamTick((n) => n + 1);
+    }, 900);
+    return () => {
+      window.clearInterval(timer);
+      setRoamingEnemies(null);
+    };
+  }, []);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -936,8 +986,8 @@ export default function Overworld() {
   const placeAt = (spot: Vec) => {
     heldRef.current = [];
     fposRef.current = { ...spot };
-    petRef.current = { x: spot.x, y: spot.y - 0.01 };
-    trailRef.current = [{ ...spot }];
+    trailRef.current = seedPetTrail(spot, facingRef.current === 'up' ? 'down' : facingRef.current === 'down' ? 'up' : facingRef.current === 'left' ? 'right' : 'left');
+    petRef.current = trailRef.current[1];
     posRef.current = { x: spot.x, y: spot.y };
     setPos({ x: spot.x, y: spot.y });
   };
@@ -956,6 +1006,7 @@ export default function Overworld() {
 
   /** Out of the Library: you're standing at its door on Waystation Deck, whichever way you came in. */
   const leaveLibrary = () => {
+    setLibraryBook(null);
     const spot = { x: LIBRARY.x, y: LIBRARY.y + 1 };
     placeAt(spot);
     facingRef.current = 'down';
@@ -1041,7 +1092,9 @@ export default function Overworld() {
     startPuzzle: (id: PuzzleId) => setPuzzle(id),
     missionDoneToday,
     learned,
-    openLibrary: () => {
+    openLibrary: (bookId?: string) => {
+      setLibraryBook(typeof bookId === 'string' ? bookId : null);
+      window.dispatchEvent(new CustomEvent('arena-guide-action', { detail: 'library' }));
       heldRef.current = [];
       savePos();
       fxRef.current?.burst(screenOf(posRef.current.x, posRef.current.y, 0.5, 0.6), { color: ['#F2C94C', '#FFE9A8', '#fff'], count: 22, speed: 240, size: 4, gravity: -60, life: 0.6 });
@@ -1082,7 +1135,7 @@ export default function Overworld() {
     const asked = aggroRef.current!;
     for (const id of [...asked]) if (!seenIds.has(id)) asked.delete(id);
     if (dialog || mapOpen || mission !== null || puzzle !== null || library) return;
-    const hunter = seen.find((e) => !asked.has(e.id) && !save.cleared.includes(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared, learned));
+    const hunter = seen.find((e) => !asked.has(e.id) && !save.cleared.includes(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared) && !regionLock(e.id, learned));
     if (!hunter) return;
     asked.add(hunter.id);
     leavingRef.current = true;
@@ -1102,7 +1155,7 @@ export default function Overworld() {
       reduce ? 150 : 900,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, dialog, mapOpen, mission, puzzle, library]);
+  }, [pos, roamTick, dialog, mapOpen, mission, puzzle, library]);
 
   /** The entity at a clicked tile. Sprites rise above their tile, so a click on a head counts too. */
   const pickEntity = (tx: number, ty: number): WorldEntity | undefined => {
@@ -1148,7 +1201,6 @@ export default function Overworld() {
     let dust = 0;
     let wasMoving = false;
     let petWasMoving = false;
-    let petDir: Dir = 'down';
     let side: 'left' | 'right' = 'right';
     const frame = (now: number) => {
       raf = window.requestAnimationFrame(frame);
@@ -1191,26 +1243,21 @@ export default function Overworld() {
         setMoving(isMoving);
       }
 
-      // The pet trots along the trail about a tile behind, and turns the way it is going.
+      // The pet follows far enough behind to keep its sprite clear of the wizard.
       const before = petRef.current;
-      const goal = trailPoint(trailRef.current, 0.9);
+      const goal = trailPoint(trailRef.current, PET_TRAIL_GAP);
       const pet = followStep(before, goal, dt, speedRef.current * 1.6);
       petRef.current = pet;
       const pv = { x: pet.x - before.x, y: pet.y - before.y };
       const petMovingNow = dt > 0 && Math.hypot(pv.x, pv.y) > 0.4 * dt;
       if (petMovingNow) {
-        // The built-in pet only has a side view: it keeps facing the way it last went left or right.
+        // Keep the fallback side view pointed in the direction of travel.
         if (Math.abs(pv.x) > 0.3 * Math.hypot(pv.x, pv.y)) {
           const sd = pv.x < 0 ? 'left' : 'right';
           if (sd !== side) {
             side = sd;
             setPetSide(sd);
           }
-        }
-        const d = facingFor(pv, petDir);
-        if (d !== petDir) {
-          petDir = d;
-          setPetFacing(d);
         }
       }
       if (petMovingNow !== petWasMoving) {
@@ -1306,11 +1353,14 @@ export default function Overworld() {
   // Kept as a string so the memoized entity layer only re-renders when it changes.
   const near = useMemo(
     () =>
-      ENTITIES.map((e) => [entKey(e), Math.abs(e.x - pos.x) + Math.abs(e.y - pos.y)] as const)
+      ENTITIES.map((e) => {
+        const p = e.type === 'enemy' ? enemyPosition(e) : e;
+        return [entKey(e), Math.abs(p.x - pos.x) + Math.abs(p.y - pos.y)] as const;
+      })
         .filter(([, d]) => d <= 4)
         .map(([k, d]) => `${k}=${d}`)
         .join('|'),
-    [pos],
+    [pos, roamTick],
   );
   // The Trader looks at the player while they are within a few tiles, and otherwise faces the path.
   const traderFacing = useMemo<Dir>(() => {
@@ -1321,7 +1371,7 @@ export default function Overworld() {
     if (Math.hypot(dx, dy) > 5 || (dx === 0 && dy === 0)) return 'down';
     return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
   }, [pos]);
-  const nearby = useMemo(() => ENTITIES.filter((e) => Math.abs(e.x - pos.x) + Math.abs(e.y - pos.y) === 1 && !(e.type === 'enemy' && goneIds.split(',').includes(e.id))), [pos, goneIds]);
+  const nearby = useMemo(() => ENTITIES.map((e): WorldEntity => e.type === 'enemy' ? { ...e, ...enemyPosition(e) } : e).filter((e) => Math.abs(e.x - pos.x) + Math.abs(e.y - pos.y) === 1 && !(e.type === 'enemy' && goneIds.split(',').includes(e.id))), [pos, goneIds, roamTick]);
   useEffect(() => {
     const name = (e: WorldEntity) =>
       e.type === 'enemy'
@@ -1371,12 +1421,15 @@ export default function Overworld() {
   // Where the current quest wants you to go.
   const target = useMemo(() => {
     if (!activeQuest) return null;
-    const at = (id: string) => ENTITIES.find((e) => e.type === 'enemy' && e.id === id)!;
+    const at = (id: string) => {
+      const e = ENTITIES.find((entry) => entry.type === 'enemy' && entry.id === id)! as EnemyEntity;
+      return { ...e, ...enemyPosition(e) };
+    };
     const pipE = ENTITIES.find((e) => e.type === 'npc' && e.id === 'pip')!;
     if (claimable || !save.metGuide) return { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
     const nearest = (list: WorldEntity[]) => list.slice().sort((a, b) => Math.abs(a.x - pos.x) + Math.abs(a.y - pos.y) - (Math.abs(b.x - pos.x) + Math.abs(b.y - pos.y)))[0];
     const locked = new Set(lockedIds.split(','));
-    const glitches = ENTITIES.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].kind === 'regular' && !save.cleared.includes(e.id) && !locked.has(e.id));
+    const glitches = ENTITIES.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].kind === 'regular' && !save.cleared.includes(e.id) && !locked.has(e.id)).map((e) => e.type === 'enemy' ? { ...e, ...enemyPosition(e) } : e);
     if (activeQuest.id === 'q-pals') {
       const wanted = glitches.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].rescueSpeciesId && !save.pets.some((p) => p.speciesId === ENEMY_BY_ID[e.id].rescueSpeciesId));
       const n = nearest(wanted.length ? wanted : glitches);
@@ -1394,7 +1447,7 @@ export default function Overworld() {
       return { x: at('jargon-jester').x, y: at('jargon-jester').y, label: 'Breach Warden' };
     }
     // Once an area's drifters are beaten the boss gates open: point at the nearest mini-boss or boss that is open and still standing.
-    const dens = ENTITIES.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].kind !== 'regular' && !save.cleared.includes(e.id) && !locked.has(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared));
+    const dens = ENTITIES.filter((e) => e.type === 'enemy' && ENEMY_BY_ID[e.id].kind !== 'regular' && !save.cleared.includes(e.id) && !locked.has(e.id) && !unlockHint(ENEMY_BY_ID[e.id], save.cleared)).map((e) => e.type === 'enemy' ? { ...e, ...enemyPosition(e) } : e);
     const den = nearest(dens);
     if (den) return { x: den.x, y: den.y, label: ENEMY_BY_ID[den.id as string].kind === 'miniboss' ? `Mini-boss: ${ENEMY_BY_ID[den.id as string].name}` : `Boss: ${ENEMY_BY_ID[den.id as string].name}` };
     const n = nearest(glitches);
@@ -1402,7 +1455,7 @@ export default function Overworld() {
     // Nothing studied yet, so no drifter has anything to ask: the Library first.
     if (!studiedAny) return { x: LIBRARY.x, y: LIBRARY.y, label: 'Study in the Library' };
     return { x: pipE.x, y: pipE.y, label: 'Talk to Pip' };
-  }, [activeQuest, claimable, save.cleared, save.metGuide, save.pets, gates, pos, lockedIds, studiedAny]);
+  }, [activeQuest, claimable, save.cleared, save.metGuide, save.pets, gates, pos, roamTick, lockedIds, studiedAny]);
 
   // Edge-of-screen arrow pointing at the quest target when it's off-screen.
   const arrow = (() => {
@@ -1481,6 +1534,7 @@ export default function Overworld() {
         <BuildingLayer T={T} {...range} />
         <EntityLayer
           T={T}
+          roamTick={roamTick}
           near={near}
           dialogOpen={!!dialog}
           cleared={save.cleared}
@@ -1500,9 +1554,9 @@ export default function Overworld() {
         {/* The pet trots along behind the player (the walking loop positions it). */}
         {activePet && (
           <div ref={petEl} className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T }}>
-            <GroundShadow T={T} scale={0.7} />
+            <GroundShadow T={T} scale={0.95} />
             <Anchored w={T * 1.5} h={T * 1.5} className={SPRITES_ON ? '' : petMoving ? 'arena-walk' : 'arena-breathe'}>
-              <WorldPet pet={activePet} T={T} facing={petFacing} side={petSide} moving={petMoving} />
+              <WorldPet pet={activePet} T={T} facing={facing} side={petSide} moving={petMoving} />
             </Anchored>
           </div>
         )}
@@ -1584,7 +1638,7 @@ export default function Overworld() {
           <DockButton label="Map" hint="M" onClick={() => setMapOpen(true)}>
             <MapIcon className="h-6 w-6" aria-hidden="true" />
           </DockButton>
-          <DockButton label="Library" onClick={ctx.openLibrary} hot={!studiedAny && save.metGuide}>
+          <DockButton label="Library" onClick={() => ctx.openLibrary()} hot={!studiedAny && save.metGuide}>
             <LibraryIcon className="h-6 w-6" aria-hidden="true" />
           </DockButton>
           <DockButton label="Daily" onClick={openDaily} hot={dailyReady && save.metGuide}>
@@ -1597,12 +1651,13 @@ export default function Overworld() {
 
         {/* Quest direction arrow */}
         {arrow && (
-          <div className="absolute z-[56] flex flex-col items-center" style={{ left: arrow.x, top: arrow.y, transform: 'translate(-50%, -50%)' }} aria-hidden="true">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-[#F2C94C] shadow-[0_8px_24px_-12px_rgba(36,28,24,0.3)]" style={{ transform: `rotate(${arrow.deg}deg)` }}>
-              <Navigation2 className="h-5 w-5 fill-ink text-ink" />
+          <div className="quest-pointer pointer-events-none absolute z-[56] flex flex-col items-center" style={{ left: arrow.x, top: arrow.y, transform: 'translate(-50%, -50%)' }} aria-hidden="true">
+            <span className="quest-pointer-frame flex h-12 w-12 items-center justify-center border-[3px] border-[#2E222F] bg-[#F9C22B]">
+              <span className="flex h-8 w-8 items-center justify-center border-2 border-[#7A3045] bg-[#FFF0B5]" style={{ transform: `rotate(${arrow.deg}deg)` }}><Navigation2 className="h-5 w-5 fill-[#6B3E75] text-[#2E222F]" /></span>
             </span>
-            <span className="mt-1 whitespace-nowrap rounded-full bg-ink/85 px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]">
-              {arrow.label} · {arrow.tiles}
+            <span className="mt-2 max-w-40 border-2 border-[#2E222F] bg-[#FFF9EA] px-2 py-1 text-center text-[10px] font-bold leading-tight text-[#2E222F] shadow-[3px_3px_0_#2E222F]">
+              <span className="block text-[8px] uppercase tracking-[0.15em] text-[#9E4539]">Quest · {arrow.tiles} tiles</span>
+              {arrow.label}
             </span>
           </div>
         )}
@@ -1662,7 +1717,7 @@ export default function Overworld() {
               {bannerBooks && (
                 <span className="mt-1.5 rounded-full bg-ink/70 px-4 py-1 text-xs font-semibold text-[#FFFFFF] sm:text-sm">
                   Asks about {booksLabel(bannerBooks)}
-                  {bannerUnread > 0 && <span className="text-[#F6C177]"> · {bannerBooks.length === 1 ? 'book not read yet' : `${bannerUnread} book${bannerUnread === 1 ? '' : 's'} left to read`}</span>}
+                  {bannerUnread > 0 && <span className="text-[#F6C177]"> · {bannerBooks.length === 1 ? 'book not finished yet' : `${bannerUnread} book${bannerUnread === 1 ? '' : 's'} left to finish`}</span>}
                 </span>
               )}
             </motion.div>
@@ -1706,7 +1761,7 @@ export default function Overworld() {
       )}
       {mission && <MissionOverlay terminalId={mission} onClose={() => setMission(null)} />}
       {puzzle && <PuzzleRoom puzzleId={puzzle} onClose={() => setPuzzle(null)} />}
-      {library && <LibraryInterior onExit={leaveLibrary} />}
+      {library && <LibraryInterior onExit={leaveLibrary} guideBook={libraryBook} />}
 
       {/* A boss spotted you */}
       <AnimatePresence>

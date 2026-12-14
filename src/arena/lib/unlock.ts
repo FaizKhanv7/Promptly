@@ -1,6 +1,5 @@
-import { ELITE_UNLOCK_ID, ENEMIES } from '../data/enemies';
+import { ELITE_UNLOCK_ID, ENEMIES } from '../data/enemies.ts';
 import type { Enemy } from '../types';
-import { regionLock, type Learned } from './knowledge';
 
 /** How many regular glitches must be debugged before the mini-boss gate opens. */
 export const GLITCHES_FOR_DEN = 5;
@@ -9,14 +8,11 @@ export const regularsCleared = (zone: Enemy['zone'], cleared: string[]) =>
   ENEMIES.filter((e) => e.zone === zone && e.kind === 'regular' && cleared.includes(e.id)).length;
 
 /**
- * The mini-boss needs several drifters beaten, and the boss needs the mini-boss.
- * With what the player has studied passed in, a fight also needs the book of the drifter's region read:
- * each region asks about its own book (see regionBooks.ts).
+ * Why a fight can't be entered yet: the mini-boss needs several drifters beaten, and the boss needs the mini-boss.
+ * An unread region book does NOT block entry; it locks the spellbook inside the fight instead (see regionLock in knowledge.ts).
  */
-export function unlockHint(enemy: Enemy, cleared: string[], learned?: Learned): string | null {
-  const order = orderHint(enemy, cleared);
-  if (order) return order;
-  return learned ? regionLock(enemy.id, learned) : null;
+export function unlockHint(enemy: Enemy, cleared: string[]): string | null {
+  return orderHint(enemy, cleared);
 }
 
 function orderHint(enemy: Enemy, cleared: string[]): string | null {

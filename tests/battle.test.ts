@@ -336,19 +336,15 @@ test('a pet move rests after use, and an order for a resting move falls back to 
   assert.ok(petReady(state, 'signature'));
 });
 
-test('a tank pet draws every other hit, and a pet at 0 health faints and stops fighting', () => {
-  let state = initBattle(config({ pet: petKit('datapup', 1), enemy: { ...enemy, hp: 900, attack: 40 } }));
-  assert.equal(targetFor(state), 'wizard');
-  state = petTurn(state, 'basic', 1);
-  assert.equal(targetFor(state), 'pet');
-  const hpBefore = state.playerHp;
-  state = petTurn(state, 'basic', 1);
-  assert.equal(state.playerHp, hpBefore);
-  assert.ok(state.petHp < state.petMaxHp);
-  while (state.petHp > 0 && state.phase === 'menu') state = petTurn(state, 'basic', 1);
-  assert.equal(state.petHp, 0);
-  assert.equal(targetFor(state), 'wizard');
-  assert.equal(autoPetMove(state), null);
+test('the pet has no health: every hit lands on the wizard and the pet keeps fighting', () => {
+  let state = initBattle(config({ pet: petKit('datapup', 1), enemy: { ...enemy, hp: 900, attack: 8 } }));
+  for (let i = 0; i < 4; i++) {
+    assert.equal(targetFor(state), 'wizard');
+    const hpBefore = state.playerHp;
+    state = petTurn(state, 'basic', 1);
+    assert.ok(state.playerHp < hpBefore);
+  }
+  assert.ok(autoPetMove(state));
 });
 
 test('a tank pet’s shield blocks the next hit', () => {

@@ -12,6 +12,9 @@ export const ASSET_ROOT = '/assets/arena';
 
 export const battleBgUrl = (mobId: string) => `${ASSET_ROOT}/battle_bgs/bg_${mobId}.png`;
 
+/** The full-resolution painting of a region's arena (scripts/arenas/export_hd.py writes these). */
+export const hdArenaUrl = (region: string) => `${ASSET_ROOT}/arena-${region}-hd.webp`;
+
 /**
  * Loads an image that may not exist. Returns null until it has loaded, and stays null if it is missing.
  * Failures are not remembered between mounts, so a file dropped in while the game is open shows up at the next battle.

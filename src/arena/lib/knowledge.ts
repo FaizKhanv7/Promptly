@@ -46,18 +46,32 @@ export function studyLock(learned: Learned): string | null {
   return studiedModules(learned).length === 0 ? 'Read a book in the Library on Waystation Deck first, so it has something to ask you about' : null;
 }
 
+/** A book counts as finished for unlocking fights only when all three steps are done: the book, its flashcards and its video. */
+export const bookDone = (learned: Learned, id: string): boolean => STUDY_STEPS.every((s) => !!learned[id]?.[s]);
+
+/** What is left on one book, in the order to do it: the book first, then its flashcards and video at the computer. */
+export const bookLeft = (learned: Learned, id: string): StudyStep[] => STUDY_STEPS.filter((s) => !learned[id]?.[s]);
+
+/** The books of this drifter's region that aren't finished yet. */
+export const missingBooks = (enemyId: string, learned: Learned): string[] => booksForEnemy(enemyId).filter((id) => !bookDone(learned, id));
+
+/** "read it, do its flashcards and watch its video", whichever of those are still to do. */
+function leftToDo(left: StudyStep[]): string {
+  const parts = left.map((s) => (s === 'article' ? 'read it' : s === 'flashcards' ? 'do its flashcards' : 'watch its video'));
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+}
+
 /**
- * Why a drifter won't fight yet because its region's book isn't read, or null. Each region asks about its
- * own book (see regionBooks.ts); the Sanctum wants every book read.
+ * Why a drifter's spellbook is locked, or null. Each region asks about its own book (see regionBooks.ts); the book has to be
+ * finished in the Library (read, flashcards and video) before the spells open. The Sanctum wants every book finished.
  */
 export function regionLock(enemyId: string, learned: Learned): string | null {
-  const books = booksForEnemy(enemyId);
-  const missing = books.filter((id) => !learned[id]?.article);
+  const missing = missingBooks(enemyId, learned);
   if (missing.length === 0) return null;
   const region = REGION_NAMES[regionOfEnemy(enemyId)];
-  if (books.length === 1) return `Drifters in ${region} ask about ${bookTitle(missing[0])}. Read that book in the Library first`;
+  if (booksForEnemy(enemyId).length === 1) return `Drifters in ${region} ask about ${bookTitle(missing[0])}. Finish that book in the Library first: ${leftToDo(bookLeft(learned, missing[0]))}`;
   const left = missing.length === 1 ? `the last one, ${bookTitle(missing[0])},` : `the ${missing.length} you haven’t yet`;
-  return `Drifters in ${region} ask about every book. Read ${left} in the Library first`;
+  return `Drifters in ${region} ask about every book. Finish ${left} in the Library first (book, flashcards and video)`;
 }
 
 /** What drifters can newly ask about after studying, for the Library's message. */

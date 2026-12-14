@@ -5,17 +5,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -24,17 +34,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -43,17 +63,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -62,17 +92,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -81,17 +121,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -100,17 +150,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -119,17 +179,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -138,17 +208,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -157,17 +237,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -176,17 +266,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -195,17 +295,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -214,17 +324,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -233,17 +353,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -252,17 +382,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -271,17 +411,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -290,17 +440,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -309,17 +469,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -328,17 +498,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -347,17 +527,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -366,17 +556,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -385,17 +585,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -404,17 +614,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -423,17 +643,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -442,17 +672,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -461,17 +701,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -480,17 +730,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -499,17 +759,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -518,17 +788,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -537,17 +817,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -556,17 +846,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -575,17 +875,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -594,17 +904,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -613,17 +933,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -632,17 +962,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   },
@@ -651,17 +991,27 @@
    "frameW": 64,
    "frameH": 64,
    "sheetW": 256,
-   "sheetH": 128,
+   "sheetH": 256,
    "anims": {
     "idle": {
      "row": 0,
      "frames": 4,
      "fps": 4
     },
-    "hurt": {
+    "walk": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "attack": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8
+    },
+    "hurt": {
+     "row": 3,
+     "frames": 3,
+     "fps": 8
     }
    }
   },
@@ -670,17 +1020,27 @@
    "frameW": 48,
    "frameH": 48,
    "sheetW": 192,
-   "sheetH": 96,
+   "sheetH": 192,
    "anims": {
-    "idle": {
+    "down": {
      "row": 0,
      "frames": 4,
-     "fps": 4
+     "fps": 6
     },
-    "hurt": {
+    "left": {
      "row": 1,
-     "frames": 1,
-     "fps": 0
+     "frames": 4,
+     "fps": 6
+    },
+    "right": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6
+    },
+    "up": {
+     "row": 3,
+     "frames": 4,
+     "fps": 6
     }
    }
   }

@@ -2,11 +2,20 @@
 // Free overworld movement: speed, diagonals, wall sliding and the pet following along.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { facingFor, followStep, inputVector, moveWithCollision, overlaps, pushTrail, tileOf, trailPoint, type Trail } from '../src/arena/world/motion.ts';
+import { facingFor, followStep, inputVector, moveWithCollision, overlaps, PET_TRAIL_GAP, pushTrail, seedPetTrail, tileOf, trailPoint, type Trail } from '../src/arena/world/motion.ts';
 
 /** A map from rows of text: '#' is solid, anything else is open. Outside the map is solid. */
 const grid = (rows: string[]) => (x: number, y: number) => y < 0 || y >= rows.length || x < 0 || x >= rows[0].length || rows[y][x] === '#';
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
+
+test('the pet starts clear of the wizard and keeps that spacing while idle', () => {
+  for (const behind of ['up', 'down', 'left', 'right'] as const) {
+    const trail = seedPetTrail({ x: 8, y: 6 }, behind);
+    const pet = trail[1];
+    assert.ok(near(Math.hypot(pet.x - 8, pet.y - 6), PET_TRAIL_GAP));
+    assert.deepEqual(trailPoint(trail, PET_TRAIL_GAP), pet);
+  }
+});
 
 test('a diagonal is normalized, so it is no faster than walking straight', () => {
   const v = inputVector(['up', 'right']);

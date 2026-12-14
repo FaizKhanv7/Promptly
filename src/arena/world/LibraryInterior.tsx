@@ -12,12 +12,12 @@
 // sliding along furniture. Clicks don't walk you anywhere; clicking something you're next to uses it, and Pip's
 // "show me" and the walkthrough's "take me there" walk you over on a route.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useArena } from '../ArenaContext';
 import { MODULES } from '../../data/modules';
 import { accountStorageKey } from '../../lib/accountStorage';
-import { newlyAskable, pipAdvice, studiedCount, type Learned, type StudyTarget } from '../lib/knowledge';
+import { bookDone, newlyAskable, pipAdvice, studiedCount, type Learned, type StudyTarget } from '../lib/knowledge';
 import { playSfx } from '../lib/sfx';
 import { useLearned } from '../useLearned';
 import { NpcSvg } from '../art/WorldArt';
@@ -35,7 +35,8 @@ import LibraryReader, { StudyMeter, cover, shortTitle, type ReaderView } from '.
 import LibraryBook, { type BookOrigin } from './LibraryBook';
 import { LibraryBanner, TargetMarker } from './LibraryCoach';
 import { TUTORIAL_MODULE, skipTutorial, tutorialSkipped, tutorialStep } from './libraryTutorial';
-import { facingFor, followStep, inputVector, moveWithCollision, pushTrail, tileOf, trailPoint, type Trail, type Vec } from './motion';
+import { facingFor, followStep, inputVector, moveWithCollision, PET_TRAIL_GAP, pushTrail, seedPetTrail, tileOf, trailPoint, type Trail, type Vec } from './motion';
+import LibraryPath, { type PathPt } from './LibraryPath';
 import { DESKS, DIR_STEP, DOOR_X, FIRE_AT, PIP_AT, PIP_DESK, ROOM_H, ROOM_PIECES, ROOM_SPAWN, ROOM_W, SCONCES, STACKS, TABLES, roomBlocked, roomTileSize, routeTo, spotAt, type Dir, type RoomSpot } from './libraryMap';
 
 /** Walking speed, in tiles a second. */
@@ -115,7 +116,7 @@ function targetTile(t: StudyTarget, from: Pt): Pt {
   return { x: d.x + (i % 2) * 2 + (from.x > d.x + (i % 2) * 2 ? 1 : 0), y: d.row };
 }
 
-export default function LibraryInterior({ onExit }: { onExit: () => void }) {
+export default function LibraryInterior({ onExit, guideBook }: { onExit: () => void; guideBook?: string | null }) {
   const { save, activePet } = useArena();
   const learned = useLearned();
   const count = studiedCount(learned);
@@ -128,10 +129,9 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   const scale = T / TILE;
 
   // The tile you're on, as state so the labels re-render when it changes.
-  const [, setPos] = useState<Pt>(ROOM_SPAWN);
+  const [pos, setPos] = useState<Pt>(ROOM_SPAWN);
   const [facing, setFacing] = useState<Dir>('up');
   const [moving, setMoving] = useState(false);
-  const [petFacing, setPetFacing] = useState<Dir>('up');
   const [petSide, setPetSide] = useState<'left' | 'right'>('left');
   const [petMoving, setPetMoving] = useState(false);
   const [walkHint, setWalkHint] = useState(false);
@@ -144,6 +144,24 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   const tutStep = tutorialStep(learned);
   const tutOn = !skipped && tutStep !== 'done';
 
+  // A locked fight sent you here for a book: a path leads from your tile to its bookcase, then to its computer, until it's finished.
+  const guideIndex = guideBook ? MODULES.findIndex((m) => m.id === guideBook) : -1;
+  const guiding = guideIndex >= 0 && !bookDone(learned, MODULES[guideIndex].id);
+  const guideAtShelf = guiding && !learned[MODULES[guideIndex].id]?.article;
+  const pathSteps = useMemo<PathPt[]>(() => {
+    if (!guiding) return [];
+    const route = routeTo(pos, targetTile({ moduleId: MODULES[guideIndex].id, step: guideAtShelf ? 'article' : 'video' }, pos));
+    if (!route) return [];
+    const out: PathPt[] = [];
+    let at = { ...pos };
+    for (const dir of route.path) {
+      const [dx, dy] = DIR_STEP[dir];
+      at = { x: at.x + dx, y: at.y + dy };
+      out.push(at);
+    }
+    return out;
+  }, [guiding, guideAtShelf, guideIndex, pos]);
+
   const posRef = useRef<Pt>(ROOM_SPAWN);
   const facingRef = useRef<Dir>('up');
   const readerRef = useRef<Open | null>(null);
@@ -152,8 +170,8 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
   const heldRef = useRef<Dir[]>([]);
   // Where the feet are, in tiles (whole numbers are tile centres); posRef is the tile that's in.
   const fposRef = useRef<Vec>({ ...ROOM_SPAWN });
-  const petRef = useRef<Vec>({ x: ROOM_SPAWN.x + 1, y: ROOM_SPAWN.y });
-  const trailRef = useRef<Trail>([{ ...ROOM_SPAWN }, { x: ROOM_SPAWN.x + 1, y: ROOM_SPAWN.y }]);
+  const petRef = useRef<Vec>(seedPetTrail(ROOM_SPAWN, 'right')[1]);
+  const trailRef = useRef<Trail>(seedPetTrail(ROOM_SPAWN, 'right'));
   /** A walk Pip or the walkthrough asked for: tile centres to pass through, then which way to face and what to do. */
   const routeRef = useRef<{ path: Pt[]; face: Dir; then: (() => void) | null } | null>(null);
   const roomEl = useRef<HTMLDivElement>(null);
@@ -344,7 +362,6 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
     let walked = 0;
     let wasMoving = false;
     let petWasMoving = false;
-    let petDir: Dir = 'up';
     let side: 'left' | 'right' = 'left';
     const turn = (d: Dir) => {
       if (d === facingRef.current) return;
@@ -407,9 +424,9 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
         setMoving(isMoving);
       }
 
-      // The pet trots along the trail about a tile behind.
+      // The pet stays far enough behind to keep its sprite clear of the wizard.
       const before = petRef.current;
-      const pet = followStep(before, trailPoint(trailRef.current, 0.9), dt, SPEED * 1.6);
+      const pet = followStep(before, trailPoint(trailRef.current, PET_TRAIL_GAP), dt, SPEED * 1.6);
       petRef.current = pet;
       const pv = { x: pet.x - before.x, y: pet.y - before.y };
       const petMovingNow = dt > 0 && Math.hypot(pv.x, pv.y) > 0.4 * dt;
@@ -420,11 +437,6 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
             side = sd;
             setPetSide(sd);
           }
-        }
-        const d = facingFor(pv, petDir);
-        if (d !== petDir) {
-          petDir = d;
-          setPetFacing(d);
         }
       }
       if (petMovingNow !== petWasMoving) {
@@ -718,7 +730,7 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
           <div ref={petEl} className="pointer-events-none absolute left-0 top-0" style={{ width: T, height: T }}>
             <div className="absolute bottom-0 left-1/2 rounded-[50%] bg-black/20" style={{ width: T * 0.56, height: T * 0.16, marginLeft: -T * 0.28 }} />
             <div className="absolute bottom-1 left-1/2" style={{ width: T * 1.5, height: T * 1.5, marginLeft: -T * 0.75 }}>
-              <WorldPet pet={activePet} T={T} facing={petFacing} side={petSide} moving={petMoving} />
+              <WorldPet pet={activePet} T={T} facing={facing} side={petSide} moving={petMoving} />
             </div>
           </div>
         )}
@@ -730,6 +742,16 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
             <TrainerArt equipped={save.equipped} wizard={save.wizard} worldSize={WORLD_SIZE_LIBRARY} size={T} variant="world" facing={facing} moving={moving} pixelScale={scale} />
           </div>
         </div>
+
+        {pathSteps.length > 0 && <LibraryPath from={pos} steps={pathSteps} T={T} w={ROOM_W * T} h={ROOM_H * T} />}
+        {guideAtShelf && !reader && !dialog && !leaving && !(tutOn && tutStep === 'book' && guideIndex === 0) && (() => {
+          const s = STACKS[guideIndex];
+          return <TargetMarker left={s.x * T} top={(s.row + 1 - PIECE_H.stack) * T} width={s.w * T} height={PIECE_H.stack * T} label="Read this book" />;
+        })()}
+        {guiding && !guideAtShelf && !reader && !dialog && !leaving && (() => {
+          const d = DESKS[Math.floor(guideIndex / 2)];
+          return <TargetMarker left={(d.x + (guideIndex % 2) * 2) * T} top={(d.row + 1 - PIECE_H.pcdesk) * T} width={2 * T} height={PIECE_H.pcdesk * T} label="Flashcards + video" />;
+        })()}
 
         {/* Walkthrough marker over the thing to use next */}
         {tutOn && !reader && !dialog && !leaving && tutStep === 'book' && (() => {
@@ -764,6 +786,12 @@ export default function LibraryInterior({ onExit }: { onExit: () => void }) {
             setSkipped(true);
           }}
         />
+      )}
+
+      {guiding && !tutOn && !dialog && !reader && !leaving && (
+        <p className="keep-white pointer-events-none absolute left-1/2 top-2 z-[75] -translate-x-1/2 border-2 border-[#241C18] bg-[#2A1C15]/95 px-3 py-1.5 text-center text-xs font-bold text-[#FBF1DE]">
+          Follow the path to {guideAtShelf ? 'read' : 'finish the flashcards and video for'} {MODULES[guideIndex].title}
+        </p>
       )}
 
       {/* HUD, along the bottom wall either side of the door */}

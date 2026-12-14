@@ -2,6 +2,7 @@ import { SPRITES, hasSprite } from '../sprites/manifest';
 import { SPRITES_ON } from '../sprites/flag';
 import { SpriteFit } from '../sprites/Sprite';
 import { SPECIES_BY_ID } from '../data/pets';
+import type { Dir } from '../world/map';
 
 type Props = {
   speciesId: string;
@@ -12,6 +13,7 @@ type Props = {
   /** Draws an undiscovered-pet silhouette instead of the pet. */
   silhouette?: boolean;
   className?: string;
+  anim?: 'idle' | 'walk' | 'attack' | 'hurt';
 };
 
 function Eyes({ x1, x2, y, r = 3.2 }: { x1: number; x2: number; y: number; r?: number }) {
@@ -159,9 +161,9 @@ function PetSvg({ speciesId, stage = 0, size = 120, shiny = false, silhouette = 
   );
 }
 
-type ArtProps = Props & { variant?: 'world' | 'battle'; flip?: boolean; pixelScale?: number };
+type ArtProps = Props & { variant?: 'world' | 'battle'; flip?: boolean; pixelScale?: number; facing?: Dir; moving?: boolean };
 
-export default function PetArt({ variant = 'battle', flip, pixelScale, ...props }: ArtProps) {
+export default function PetArt({ variant = 'battle', flip, pixelScale, anim = 'idle', facing = 'down', moving = false, ...props }: ArtProps) {
   const svg = <PetSvg {...props} />;
   const { speciesId, stage = 0, size = 120, shiny, silhouette } = props;
   const id = `pet-${speciesId}-${stage}-${variant}`;
@@ -171,9 +173,11 @@ export default function PetArt({ variant = 'battle', flip, pixelScale, ...props 
   return (
     <SpriteFit
       id={id}
+      anim={variant === 'world' ? facing : anim}
+      frame={variant === 'world' && !moving ? 0 : undefined}
       width={size}
-      pixelScale={pixelScale && variant === 'world' ? (pixelScale * 24) / SPRITES[id].frameW : pixelScale}   // map pets are 48 px frames now: half-size pixels keep them the same height
-      flip={flip}
+      pixelScale={pixelScale && variant === 'world' ? (pixelScale * 24) / SPRITES[id].frameW : pixelScale}
+      flip={variant === 'world' ? false : flip}
       fallback={svg}
       style={{ filter }}
       label={silhouette ? 'Undiscovered pet' : `${name}${shiny ? ' (shiny)' : ''}`}

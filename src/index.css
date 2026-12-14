@@ -778,6 +778,25 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
   75% { transform: translateY(-4px) rotate(3deg); }
 }
 .arena-walk { transform-origin: 50% 100%; animation: arena-walk 0.46s ease-in-out infinite; }
+.enemy-roam { transition: left 0.82s linear, top 0.82s linear; }
+@media (prefers-reduced-motion: reduce) { .enemy-roam { transition: none; } }
+@keyframes tree-canopy-fall {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  12% { opacity: 1; }
+  85% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(var(--tree-drift), var(--tree-travel), 0) rotate(220deg); }
+}
+@keyframes tree-spore-drift {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  20% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate3d(var(--tree-drift), var(--tree-travel), 0); }
+}
+.tree-fall-leaf, .tree-fall-petal { animation: tree-canopy-fall 3.8s linear infinite; }
+.tree-fall-spore { animation: tree-spore-drift 4s ease-out infinite; box-shadow: 0 0 3px currentColor; }
+@media (prefers-reduced-motion: reduce) { .tree-fall-leaf, .tree-fall-petal, .tree-fall-spore { display: none; } }
+@keyframes quest-pointer-beat { 0%, 100% { box-shadow: 0 0 0 3px #FFF0B5, 0 0 0 6px #2E222F; } 50% { box-shadow: 0 0 0 5px #FFF0B5, 0 0 0 8px #2E222F; } }
+.quest-pointer-frame { clip-path: polygon(18% 0, 82% 0, 100% 18%, 100% 82%, 82% 100%, 18% 100%, 0 82%, 0 18%); animation: quest-pointer-beat 1.4s steps(2, end) infinite; }
+@media (prefers-reduced-motion: reduce) { .quest-pointer-frame { animation: none; } }
 
 @keyframes arena-hop {
   0%, 100% { transform: translateY(0); }
@@ -790,6 +809,10 @@ input[class*='bg-transparent']:focus, textarea[class*='bg-transparent']:focus {
   to { transform: translateX(130vw); }
 }
 .arena-cloud { animation: arena-cloud linear infinite; }
+@keyframes arena-mote-up { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 0.85; } 100% { transform: translate(40px, -260px); opacity: 0; } }
+@keyframes arena-mote-down { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translate(-60px, 420px); opacity: 0; } }
+.arena-mote-up { animation: arena-mote-up linear infinite; }
+.arena-mote-down { animation: arena-mote-down linear infinite; }
 
 @keyframes arena-cloudshadow {
   from { transform: translateX(-40%); }
@@ -2191,10 +2214,14 @@ html.pro-mode { --focus-ink: #84F1AE; }
 .lib-bob { animation: lib-bob 1.8s ease-in-out infinite; }
 @keyframes lib-mote { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translate(40px, 120px); opacity: 0; } }
 .lib-mote { animation: lib-mote 7s linear infinite; }
+@keyframes lib-path { to { stroke-dashoffset: -1000; } }
+.lib-path { animation: lib-path 60s linear infinite; }
+@keyframes lib-path-end { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.lib-path-end { animation: lib-path-end 1.4s ease-in-out infinite; }
 @keyframes lib-crt { from { transform: scale(0.6, 0.02); filter: brightness(3); } 60% { transform: scale(1, 0.04); filter: brightness(2); } to { transform: scale(1, 1); filter: brightness(1); } }
 .lib-crt { animation: lib-crt 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) {
-  .lib-flicker, .lib-fly-a, .lib-fly-b, .lib-bob, .lib-mote, .lib-crt { animation: none; }
+  .lib-flicker, .lib-fly-a, .lib-fly-b, .lib-bob, .lib-mote, .lib-crt, .lib-path, .lib-path-end { animation: none; }
 }
 
 /* Sprite animation frames: each layer is visible for 1/N of the loop (see Sprite.tsx) */

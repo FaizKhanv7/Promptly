@@ -4,7 +4,7 @@
 // every book, not just the one you know best. A drifter asks only about its
 // region's book, and won't fight until that book is read. The Sanctum, the
 // last region, asks about all seven books and wants every one of them read.
-// Frostspire has no drifters yet, so it is bound to the same full review.
+// Frostspire asks about The Future of AI; the Sanctum is the full review.
 
 import { MODULES } from '../../data/modules.ts';
 import type { ArenaRegion } from '../world/region';
@@ -18,7 +18,7 @@ export const REGION_BOOKS: Record<ArenaRegion, string[]> = {
   ember_reach: ['real-world'],
   the_breach: ['creativity'],
   the_undercity: ['sustainability'],
-  frostspire: ALL_BOOKS,
+  frostspire: ['future'],
   the_sanctum: ALL_BOOKS,
 };
 
@@ -53,6 +53,9 @@ export const ENEMY_REGION: Record<string, ArenaRegion> = {
   'fracture-wraith': 'the_breach',
   'sentry-drone': 'the_breach',
   'void-maw': 'the_breach',
+  'frostling': 'frostspire',
+  'rime-hound': 'frostspire',
+  'whiteout-owl': 'frostspire',
   'gloom-moth': 'the_undercity',
   'crate-mimic': 'the_undercity',
   'iron-golem': 'the_undercity',

@@ -36,13 +36,15 @@ import { pickQuestion } from '../../arena/lib/pick';
 import { playSfx } from '../../arena/lib/sfx';
 import { toggleFullscreen } from '../../arena/lib/fullscreen';
 import { canElite, unlockHint } from '../../arena/lib/unlock';
+import { missingBooks, regionLock } from '../../arena/lib/knowledge';
 import { useLearned } from '../../arena/useLearned';
-import BattleBackdrop, { BattleForeground, useCustomArena, type Mood } from '../../arena/art/BattleBackdrop';
-import { ActorRing, Pips, PetOrders, SpellFan, UnitPlate, type Ability, type PetCard } from './BattleHud';
+import BattleBackdrop, { BattleForeground, useCustomArena, useHdArena, type Mood } from '../../arena/art/BattleBackdrop';
+import { ActorRing, ItemsBar, Pips, PetOrders, SpellFan, UnitPlate, type Ability, type PetCard } from './BattleHud';
 import { ELEMENT_STYLE, STAGE_LEVEL, petKit, type Element, type PetMoveId } from '../../arena/data/petMoves';
 import { savedRegion } from '../../arena/world/region';
 import { POTION } from '../../arena/data/trader';
-import { booksForEnemy } from '../../arena/data/regionBooks';
+import { type ItemId } from '../../arena/data/items';
+import { booksForEnemy, ENEMY_REGION } from '../../arena/data/regionBooks';
 import { hasMobSheet, isFloater } from '../../arena/art/MonsterArt';
 import FxCanvas, { type FxApi, type Pt } from '../../arena/fx/FxCanvas';
 import MonsterArt from '../../arena/art/MonsterArt';
@@ -60,11 +62,10 @@ export default function ArenaBattle() {
   const [params] = useSearchParams();
   const { save } = useArena();
   const [attempt, setAttempt] = useState(0);
-  const learned = useLearned();
   const enemy = enemyId ? ENEMY_BY_ID[enemyId] : undefined;
   const elite = params.get('elite') === '1';
 
-  if (!enemy || save.pets.length === 0 || unlockHint(enemy, save.cleared, learned)) return <Navigate to="/arena" replace />;
+  if (!enemy || save.pets.length === 0 || unlockHint(enemy, save.cleared)) return <Navigate to="/arena" replace />;
   if (elite && !canElite(enemy, save.cleared)) return <Navigate to="/arena" replace />;
   return <Battle key={`${enemy.id}-${elite ? 'elite' : 'normal'}-${attempt}`} enemy={enemy} elite={elite} onRestart={() => setAttempt((a) => a + 1)} />;
 }
@@ -127,10 +128,13 @@ function attackDuration(turn: TurnResult, element: Element | null): number {
 }
 
 function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onRestart: () => void }) {
-  const { save, activePet, trainer, finishBattle, keepHp, toggleSound, toggleMusic } = useArena();
+  const { save, activePet, trainer, finishBattle, keepHp, spendItem, toggleSound, toggleMusic } = useArena();
   const learned = useLearned();
   const navigate = useNavigate();
   const reduce = !!useReducedMotion();
+  // An unread region book locks the spellbook: you can stand in the fight, but nothing can be cast.
+  const bookLock = regionLock(enemy.id, learned);
+  const [lockNudge, setLockNudge] = useState(0);
 
   const [petSnap] = useState(activePet);
   const [cfg] = useState<BattleConfig>(() => {
@@ -150,18 +154,23 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       frost: (save.buffs?.frost ?? 0) > Date.now(),
       // The partner fights too, with health and moves for its stage.
       pet: activePet ? petKit(activePet.speciesId, activePet.level) : null,
+      bag: { potion: save.potions ?? 0, ...save.items },
     };
   });
   const kit = cfg.pet ?? null;
   const [state, dispatch] = useReducer(battleReducer, cfg, initBattle);
   const [reward, setReward] = useState<BattleReward | null>(null);
+  const [itemsOpen, setItemsOpen] = useState(false);
 
   // Visual state (nothing here affects the rules)
   const [scene, setScene] = useState({ w: 1200, h: 720 });
-  // The arena comes from where the fight started on the map, not from the drifter.
-  const [region] = useState(savedRegion);
+  // The arena is the biome the drifter lives in (so a Shardwood drifter always fights among the purple trees), falling back to
+  // where the fight started on the map for a drifter with no home region.
+  const [region] = useState(() => ENEMY_REGION[enemy.id] ?? savedRegion());
   // A drifter's own painted arena, when one has been dropped into battle_bgs/.
   const customArena = useCustomArena(enemy.id);
+  // The region's full-resolution painting, once loaded (the pixel scene covers the moment before it and any missing file).
+  const hdArena = useHdArena(region);
   // What the stage shows, which trails the rules until each hit lands (the lock's barrier included).
   const [shown, setShown] = useState({ enemyHp: state.enemyHp, playerHp: state.playerHp, petHp: state.petHp, lock: false });
   // The order the player gave the pet; when it can't be carried out (resting, or none given) the pet picks its best ready move.
@@ -248,7 +257,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
 
   // ── Layout ──
   // A slightly raised camera: the fighters stand on the clearing in the middle of the screen, small enough that the arena reads
-  // around them, in a staggered left-vs-right formation. The wizard stands back on the left, the pet a step in front of it, and
+  // around them, in a staggered left-vs-right formation. The wizard stands out front, the pet a step behind and to the left, and
   // the drifter on the right. Each one has its status plate on the ground just under its feet, and the bottom-left corner is
   // left free for the spell book.
   const boss = enemy.kind === 'boss';
@@ -267,8 +276,8 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   const arena = SPRITES_ON && (hasScene(region) || `arena-${region}` in SPRITES);
   // Feet (bottom-centre of each sprite), as shares of the screen.
   const enemyFeet: Pt = { x: scene.w * (tall ? 0.74 : 0.73), y: scene.h * (tall ? 0.56 : 0.62) };
-  const trainerFeet: Pt = { x: scene.w * (tall ? 0.2 : 0.23), y: scene.h * (tall ? 0.58 : 0.6) };
-  const petFeet: Pt = { x: scene.w * (tall ? 0.45 : 0.35), y: scene.h * (tall ? 0.67 : 0.69) };
+  const trainerFeet: Pt = { x: scene.w * (tall ? 0.45 : 0.35), y: scene.h * (tall ? 0.67 : 0.69) };
+  const petFeet: Pt = { x: scene.w * (tall ? 0.2 : 0.2), y: scene.h * (tall ? 0.58 : 0.6) };
   // Floating and flying drifters hover above the ground; their shadow stays on it.
   const hover = isFloater(enemy.id) ? 12 * k : 0;
   // A dropped-in mob sheet stands on the bottom of its box; the built-in art says where its feet sit in its frame.
@@ -772,6 +781,29 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.turn?.id]);
 
+  // An item was used: show what it did, and spend the real potion from the save.
+  useEffect(() => {
+    const use = state.itemUse;
+    if (!use) return;
+    const fx = fxRef.current;
+    playSfx(use.id === 'charm' ? 'shield' : 'levelup', save.sound);
+    const onPet = false;
+    const at = onPet ? petCenter : trainerCenter;
+    const h = onPet ? pw : th;
+    const heals = use.id === 'potion' || use.id === 'mega';
+    const text = heals ? `+${use.amount}` : use.id === 'cell' ? `+${use.amount} charge` : use.id === 'scroll' ? '+1 hint' : 'Shield up';
+    fx?.rise(at, heals ? '#84F1AE' : use.id === 'cell' ? '#F2C94C' : '#B9D6F2', 22);
+    fx?.ring(at, heals ? '#BBF7D2' : '#B9D6F2', 110, 0.6);
+    addFloater({ x: at.x, y: at.y - h * 0.4 }, text, heals ? '#84F1AE' : use.id === 'cell' ? '#F2C94C' : '#B9D6F2', true);
+    setShown((sh) => ({ ...sh, playerHp: state.playerHp, petHp: state.petHp }));
+    spendItem(use.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.itemUse?.n]);
+  const useItem = (id: ItemId) => {
+    if (state.phase !== 'menu' || state.lock === 'up') return;
+    dispatch({ type: 'item', id });
+  };
+
   // The lock run is quick: after a right answer the next question opens on its own, with no explanation card in between.
   const chainLock = useRef(false);
   useEffect(() => {
@@ -848,7 +880,13 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   // ── Actions ──
   const act = (intent: Intent) => {
     if (state.phase !== 'menu') return;
+    if (bookLock) {
+      playSfx('clank', save.sound);
+      setLockNudge((n) => n + 1);
+      return;
+    }
     if (intent.kind === 'spell' && !canCast(state, intent.spell)) return;
+    window.dispatchEvent(new CustomEvent('arena-guide-action', { detail: 'cast' }));
     const served = pickQuestion({
       enemy,
       difficulty: difficultyFor(intent, state),
@@ -862,11 +900,15 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   };
   const orderPet = (id: PetMoveId) => {
     if (state.phase !== 'menu' || !petReady(state, id)) return;
+    window.dispatchEvent(new CustomEvent('arena-guide-action', { detail: 'pet-order' }));
     playSfx('page', save.sound);
     setPetPick(id);
   };
   const answer = (index: number) => {
-    if (state.phase === 'question') dispatch({ type: 'answer', index });
+    if (state.phase === 'question') {
+      window.dispatchEvent(new CustomEvent('arena-guide-action', { detail: 'answer' }));
+      dispatch({ type: 'answer', index });
+    }
   };
 
   // Low health: a reminder about potions at 30%, and an urgent prompt to retreat below 15%.
@@ -877,6 +919,11 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   const retreat = () => {
     if (fighting) keepHp(state.playerHp);
     navigate('/arena');
+  };
+  const goToLibrary = () => {
+    const missing = missingBooks(enemy.id, learned)[0];
+    if (fighting) keepHp(state.playerHp);
+    navigate(`/arena?library=1${missing ? `&book=${encodeURIComponent(missing)}` : ''}`);
   };
 
   keyHandler.current = (e: KeyboardEvent) => {
@@ -896,6 +943,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
       else if (key === 'w') orderPet('skill');
       else if (key === 'e') orderPet('signature');
       else if (key === 'r' && hpBand === 'critical') retreat();
+      else if (key === 'i') setItemsOpen((o) => !o);
     } else if (state.phase === 'question') {
       if (['1', '2', '3', '4'].includes(key)) answer(Number(key) - 1);
       else if (key === 'h') dispatch({ type: 'hint' });
@@ -1076,7 +1124,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
   return (
     <div ref={sceneRef} className="fixed inset-0 z-40 overflow-hidden bg-[#1A1320] text-ink">
       <motion.div className="absolute inset-0" animate={shakeCtl}>
-        <BattleBackdrop mood={mood} region={region} scene={scene} custom={customArena} />
+        <BattleBackdrop mood={mood} region={region} scene={scene} custom={customArena} hd={hdArena} />
 
         {/* Contact shadows: a soft dark-purple oval right under each fighter's feet, on the ground, even when one hovers. */}
         {[
@@ -1154,7 +1202,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
         </AnimatePresence>
 
         {/* Trainer */}
-        <div className="absolute" style={{ left: trainerFeet.x, top: trainerFeet.y, width: tw, height: th, transform: arena && hero ? 'translate(-50%, -97.4%)' : 'translate(-50%, -96%)' }}>
+        <div className="absolute" style={{ zIndex: 2, left: trainerFeet.x, top: trainerFeet.y, width: tw, height: th, transform: arena && hero ? 'translate(-50%, -97.4%)' : 'translate(-50%, -96%)' }}>
           <motion.div
             className="h-full w-full"
             animate={casting && !reduce ? { x: [0, tw * 0.18, 0], opacity: 1 } : state.phase === 'lost' && !reduce ? { x: 0, rotate: -12, y: 10, opacity: 1 } : hurtPlayer && !reduce ? { x: [0, -tw * 0.16, -tw * 0.06, -tw * 0.1, 0], y: [0, -tw * 0.03, 0, 0, 0], opacity: 1 } : { x: 0, rotate: 0, y: 0, opacity: 1 }}
@@ -1171,7 +1219,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
 
         {/* Pet */}
         {petSnap && species && (
-          <div className="absolute" style={{ left: petFeet.x, top: petFeet.y, width: pw, transform: 'translate(-50%, -94%)' }}>
+          <div className="absolute" style={{ zIndex: 1, left: petFeet.x, top: petFeet.y, width: pw, transform: 'translate(-50%, -94%)' }}>
             <motion.div key={`pet-${petHop}-${petDash}`} animate={petDash > 0 && !reduce ? { x: [0, enemyFeet.x - petFeet.x - es * 0.5, enemyFeet.x - petFeet.x - es * 0.5, 0], y: [0, -pw * 0.5, -pw * 0.15, 0], opacity: 1 } : petHop > 0 && !reduce ? { x: 0, y: [0, -pw * 0.35, 0, -pw * 0.18, 0], opacity: 1 } : { x: 0, y: 0, opacity: 1 }} transition={petDash > 0 ? { duration: 0.75, times: [0, 0.34, 0.55, 1], ease: 'easeInOut' } : { duration: 0.6 }} initial={reduce ? false : { x: -scene.w * 0.3, opacity: 0 }}>
               <motion.div
                 className={state.phase === 'lost' || petFainted ? 'grayscale' : 'arena-hop'}
@@ -1180,7 +1228,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
                 style={{ transformOrigin: '50% 90%' }}
               >
                 <div className={hurtPet ? 'brightness-150 saturate-50' : ''} style={impactOn === 'pet' ? { filter: 'brightness(0) invert(1)' } : undefined}>
-                  <PetArt speciesId={petSnap.speciesId} stage={stageOf(petSnap.level)} shiny={petSnap.shiny} size={pw} pixelScale={SPRITES_ON ? k : undefined} />
+                  <PetArt speciesId={petSnap.speciesId} stage={stageOf(petSnap.level)} shiny={petSnap.shiny} size={pw} pixelScale={SPRITES_ON ? k : undefined} anim={hurtPet ? 'hurt' : petActing ? 'attack' : 'idle'} />
                 </div>
               </motion.div>
             </motion.div>
@@ -1188,7 +1236,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
         )}
 
         {/* Foliage and rocks along the edges, in front of the fighters (a painted arena brings its own). */}
-        {arena && !customArena && <BattleForeground region={region} mobId={enemy.id} scene={scene} />}
+        {arena && !customArena && !hdArena && <BattleForeground region={region} mobId={enemy.id} scene={scene} />}
 
         {/* Status plates on the ground under each fighter */}
         {state.phase !== 'won' && state.phase !== 'lost' && (
@@ -1200,7 +1248,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
               <span className="hud-note" title={`${HINT_STREAK} right answers in a row earn a hint (up to ${MAX_HINTS})`} style={{ color: state.hints ? '#2F6B4A' : undefined }}>Hints {state.hints}</span>
             </UnitPlate>
             {petSnap && kit && (
-              <UnitPlate at={{ x: petFeet.x, y: petFeet.y + 8 }} width={plateW * 0.9} name={kit.name} level={petSnap.level} hp={shown.petHp} maxHp={state.petMaxHp} tone="ally"
+              <UnitPlate at={{ x: petFeet.x, y: petFeet.y + 8 }} width={plateW * 0.9} name={kit.name} level={petSnap.level} tone="ally"
                 tag={petFainted ? <span className="hud-note" style={{ color: '#8E2A2A' }}>Fainted</span> : undefined}>
                 <span className="hud-elem" style={{ background: ELEMENT_STYLE[kit.element].core }}>{ELEMENT_STYLE[kit.element].label}</span>
                 {!petFainted && petOrder && state.phase === 'menu' && <span className="hud-note min-w-0 truncate">{kit.moves.find((m) => m.id === petOrder)?.name}</span>}
@@ -1313,7 +1361,7 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
               ? `${shown.playerHp} health left. One more hit could end this fight.`
               : `${shown.playerHp}/${state.playerMaxHp} health.`}{' '}
             {(save.potions ?? 0) > 0
-              ? `Potions work on the map: you have ${save.potions}, each restores ${POTION.heal}.`
+              ? `Open Items (I) to drink a potion: you have ${state.bag.potion}, each restores ${POTION.heal}.`
               : `You have no potions. The Trader on Waystation Deck sells them for ${POTION.price} credits.`}
           </p>
           {hpBand === 'critical' && (
@@ -1364,7 +1412,24 @@ function Battle({ enemy, elite, onRestart }: { enemy: Enemy; elite: boolean; onR
           </div>
         )}
         {spread === 'menu' && !showResult && state.lock !== 'up' && (
-          <SpellFan abilities={abilities} onCast={(id) => act(id === 'guard' ? { kind: 'guard' } : { kind: 'spell', spell: id })} compact={scene.w < 940} charge={state.tokens} maxCharge={MAX_TOKENS} />
+          <ItemsBar
+            bag={state.bag}
+            usable={{
+              potion: state.playerHp < state.playerMaxHp,
+              mega: state.playerHp < state.playerMaxHp,
+              cell: state.tokens < MAX_TOKENS,
+              scroll: state.hints < MAX_HINTS,
+              charm: !state.shield,
+            }}
+            open={itemsOpen}
+            onToggle={() => setItemsOpen((o) => !o)}
+            onUse={useItem}
+            buffs={save.buffs}
+            high={scene.w < 1100}
+          />
+        )}
+        {spread === 'menu' && !showResult && state.lock !== 'up' && (
+          <SpellFan abilities={abilities} onCast={(id) => act(id === 'guard' ? { kind: 'guard' } : { kind: 'spell', spell: id })} compact={scene.w < 940} charge={state.tokens} maxCharge={MAX_TOKENS} locked={bookLock ?? undefined} nudge={lockNudge} onLibrary={goToLibrary} />
         )}
         {spread === 'menu' && !showResult && kit && !petFainted && state.lock !== 'up' && (
           <PetOrders petName={kit.name} element={kit.element} cards={petCards} order={petOrder} onOrder={orderPet} compact={scene.w < 940} stacked={scene.w < 640} />

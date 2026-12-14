@@ -9,7 +9,7 @@ import { useReducedMotion } from 'framer-motion';
 import { SPRITES_ON } from '../sprites/flag';
 import { BACKDROPS, SPRITES } from '../sprites/manifest';
 import type { ArenaRegion } from '../world/region';
-import { battleBgUrl, useOptionalImage } from '../lib/assets';
+import { battleBgUrl, hdArenaUrl, useOptionalImage } from '../lib/assets';
 import ArenaScene, { hasScene } from './ArenaScene';
 import ArenaFraming from './ArenaFraming';
 
@@ -80,6 +80,57 @@ function SceneArena({ region, scene, mood }: { region: ArenaRegion; scene: { w: 
   );
 }
 
+/** Soft glowing motes that drift over each region's painting: pollen, embers, snow, crystal dust. */
+const AMBIENT: Record<ArenaRegion, { color: string; rise: boolean }> = {
+  waystation_deck: { color: '#FFF6C8', rise: true },
+  shardwood: { color: '#E7B8FF', rise: true },
+  lumen_flats: { color: '#FFD98A', rise: true },
+  ember_reach: { color: '#FF9A4A', rise: true },
+  the_breach: { color: '#8FD9FF', rise: true },
+  frostspire: { color: '#FFFFFF', rise: false },
+  the_undercity: { color: '#FFB35C', rise: true },
+  the_sanctum: { color: '#D9C6FF', rise: true },
+};
+
+/**
+ * A region's arena at full resolution: the painting drawn smooth (not blocky), cropped to cover the screen with the clearing
+ * kept in view, then a soft vignette, a few drifting motes in the region's colours and the mood tint.
+ */
+function HdArena({ img, region, mood }: { img: HTMLImageElement; region: ArenaRegion; mood: Mood }) {
+  const reduce = !!useReducedMotion();
+  const amb = AMBIENT[region];
+  return (
+    <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+      <img src={img.src} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: '50% 60%' }} />
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 62%, rgba(0,0,0,0) 55%, rgba(12,6,24,0.38) 100%)' }} />
+      {!reduce &&
+        Array.from({ length: 14 }, (_, i) => (
+          <span
+            key={i}
+            className={`${amb.rise ? 'arena-mote-up' : 'arena-mote-down'} absolute block rounded-full`}
+            style={{
+              left: `${(i * 37 + 11) % 100}%`,
+              top: amb.rise ? `${55 + ((i * 13) % 40)}%` : `${-5 + ((i * 7) % 20)}%`,
+              width: 3 + (i % 3) * 2,
+              height: 3 + (i % 3) * 2,
+              background: amb.color,
+              boxShadow: `0 0 8px 2px ${amb.color}`,
+              animationDuration: `${9 + (i % 5) * 2}s`,
+              animationDelay: `${-i * 1.3}s`,
+            }}
+          />
+        ))}
+      {mood === 'boss' && <div className="absolute inset-0" style={{ background: 'linear-gradient(rgba(60,8,24,0.4), rgba(30,4,16,0.25))' }} />}
+      {mood === 'dusk' && <div className="absolute inset-0" style={{ background: 'rgba(255,170,90,0.12)' }} />}
+    </div>
+  );
+}
+
+/** The region's full-resolution painting once it has loaded, or null (the pixel scene is drawn meanwhile and if it is missing). */
+export function useHdArena(region: ArenaRegion | undefined): HTMLImageElement | null {
+  return useOptionalImage(SPRITES_ON && region ? hdArenaUrl(region) : null);
+}
+
 /**
  * True when a drifter has its own painted arena on disk. The battle uses this to skip the generated foreground framing, since
  * a painted arena brings its own.
@@ -94,9 +145,10 @@ export function BattleForeground({ region, mobId, scene }: { region: ArenaRegion
   return <ArenaFraming region={region} seed={mobId} scene={scene} scale={arenaScale(scene)} />;
 }
 
-export default function BattleBackdrop({ mood, region, scene, custom }: { mood: Mood; region?: ArenaRegion; scene?: { w: number; h: number }; custom?: HTMLImageElement | null }) {
+export default function BattleBackdrop({ mood, region, scene, custom, hd }: { mood: Mood; region?: ArenaRegion; scene?: { w: number; h: number }; custom?: HTMLImageElement | null; hd?: HTMLImageElement | null }) {
   const [broken, setBroken] = useState(false);
   if (custom) return <CustomArena img={custom} mood={mood} />;
+  if (hd && region) return <HdArena img={hd} region={region} mood={mood} />;
   if (SPRITES_ON && region && scene && hasScene(region)) return <SceneArena region={region} scene={scene} mood={mood} />;
   if (SPRITES_ON && !broken && region && scene && SPRITES[`arena-${region}`]) {
     return <RegionArena region={region} scene={scene} mood={mood} onError={() => setBroken(true)} />;

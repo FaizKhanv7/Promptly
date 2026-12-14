@@ -6,6 +6,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { PUZZLES, type PuzzleId } from './lib/puzzles';
 import { ELITE, ENEMY_BY_ID } from './data/enemies';
 import { QUESTS } from './data/quests';
+import { POS_KEY } from './world/region';
+import { ITEM_BY_ID as BAG_ITEM, ITEMS, type ExtraItemId, type ItemId } from './data/items';
 import { BUFFS, BUFF_BY_ID, BUFF_MS, LOSS_FLOOR, POTION, baseMaxHp, type BuffId } from './data/trader';
 import { DEFAULT_EQUIPPED, DEFAULT_OWNED, ELITE_CROWN_ID, ITEM_BY_ID } from './data/shop';
 import { SPECIES_BY_ID, addPetXp, petDisplayName, trainerLevel } from './data/pets';
@@ -59,6 +61,7 @@ function load(): ArenaSave {
       wizard: normalizeLook(p.wizard),
       hp: typeof p.hp === 'number' && p.hp > 0 ? Math.round(p.hp) : undefined,
       potions: typeof p.potions === 'number' && p.potions > 0 ? Math.floor(p.potions) : 0,
+      items: Object.fromEntries(ITEMS.filter((i) => i.id !== 'potion' && typeof p.items?.[i.id] === 'number' && p.items[i.id] > 0).map((i) => [i.id, Math.floor(p.items[i.id])])),
       buffs: p.buffs && typeof p.buffs === 'object' ? Object.fromEntries(BUFFS.filter((b) => typeof p.buffs[b.id] === 'number').map((b) => [b.id, p.buffs[b.id]])) : {},
       defeatedAt: p.defeatedAt && typeof p.defeatedAt === 'object' ? Object.fromEntries(Object.entries(p.defeatedAt).filter(([id, t]) => ENEMY_BY_ID[id] && typeof t === 'number')) : {},
       elitesCleared: Array.isArray(p.elitesCleared) ? p.elitesCleared.filter((id: unknown) => typeof id === 'string' && ENEMY_BY_ID[id]) : [],
@@ -97,9 +100,11 @@ type ArenaContextValue = {
   setActivePet: (uid: string) => void;
   buy: (itemId: string) => boolean;
   /** Buys from the Trader: a Health Potion or a timed spell. */
-  buyGood: (id: 'potion' | BuffId) => boolean;
+  buyGood: (id: ItemId | BuffId) => boolean;
   /** Drinks a Health Potion on the map. */
   drinkPotion: () => boolean;
+  /** Uses up one battle item during a fight (the fight applies the effect). */
+  spendItem: (id: ItemId) => void;
   /** Retreating from a fight: keep the health it left you with (it only goes down; potions bring it back). */
   keepHp: (hp: number) => void;
   equip: (itemId: string) => void;
@@ -166,15 +171,17 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
   );
 
   const buyGood = useCallback(
-    (id: 'potion' | BuffId) => {
-      const price = id === 'potion' ? POTION.price : BUFF_BY_ID[id]?.price;
+    (id: ItemId | BuffId) => {
+      const price = id in BAG_ITEM ? BAG_ITEM[id as ItemId].price : BUFF_BY_ID[id as BuffId]?.price;
       if (price === undefined || save.credits < price) return false;
       setSave((s) => {
         const now = Date.now();
         if (id === 'potion') return { ...s, credits: s.credits - price, potions: (s.potions ?? 0) + 1 };
+        if (id in BAG_ITEM) return { ...s, credits: s.credits - price, items: { ...s.items, [id]: (s.items?.[id as ExtraItemId] ?? 0) + 1 } };
         // A spell you already have running gets another five minutes on the end.
-        const from = Math.max(now, s.buffs?.[id] ?? 0);
-        return { ...s, credits: s.credits - price, buffs: { ...s.buffs, [id]: from + BUFF_MS } };
+        const buff = id as BuffId;
+        const from = Math.max(now, s.buffs?.[buff] ?? 0);
+        return { ...s, credits: s.credits - price, buffs: { ...s.buffs, [buff]: from + BUFF_MS } };
       });
       return true;
     },
@@ -187,6 +194,16 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     setSave((s) => ({ ...s, potions: Math.max(0, (s.potions ?? 0) - 1), hp: Math.min(max, (s.hp ?? max) + POTION.heal) }));
     return true;
   }, [save.potions, save.hp, trainer.level]);
+
+  const spendItem = useCallback(
+    (id: ItemId) =>
+      setSave((s) => {
+        if (id === 'potion') return (s.potions ?? 0) > 0 ? { ...s, potions: (s.potions ?? 0) - 1 } : s;
+        const n = s.items?.[id as ExtraItemId] ?? 0;
+        return n > 0 ? { ...s, items: { ...s.items, [id]: n - 1 } } : s;
+      }),
+    [],
+  );
 
   const keepHp = useCallback(
     (hp: number) => {
@@ -393,8 +410,12 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
   const toggleMusic = useCallback(() => setSave((s) => ({ ...s, music: !s.music })), []);
 
   const resetArena = useCallback(() => {
+    // A fresh start: forget where the player last stood (so the map begins at the Waystation again), their last level, the
+    // Library visit and tutorial, and how far the guide got.
     try {
-      window.localStorage.removeItem(accountStorageKey('promptly-arena-pos-v1'));
+      for (const key of [POS_KEY, 'promptly-arena-pos-v1', 'promptly-arena-lastlevel-v1', 'promptly-library-visited-v1', 'promptly-library-tutorial-v1', 'arena-playthrough-step-v1', 'arena-field-guide-seen-v1']) {
+        window.localStorage.removeItem(accountStorageKey(key));
+      }
     } catch {
       // ignore
     }
@@ -410,6 +431,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     buy,
     buyGood,
     drinkPotion,
+    spendItem,
     keepHp,
     equip,
     setWizard,

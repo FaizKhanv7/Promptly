@@ -6,6 +6,7 @@ import { memo, useEffect, useRef } from 'react';
 import { GRID } from './map';
 import { TILE } from '../sprites/scale';
 import type { ArenaRegion } from './region';
+import type { TreeFall as TreeFallRecipe } from './treeFall';
 
 type Range = { x0: number; x1: number; y0: number; y1: number };
 
@@ -135,6 +136,29 @@ export const WaterGlints = memo(function WaterGlints({ T, x0, x1, y0, y1 }: { T:
     }
   }
   return <>{out}</>;
+});
+
+/** Leaves and petals fall from their actual canopy; mushrooms release rising spores. */
+export const TreeFall = memo(function TreeFall({ T, x, y, recipe }: { T: number; x: number; y: number; recipe: TreeFallRecipe }) {
+  const u = Math.max(1, Math.round(T / TILE));
+  const spore = recipe.kind === 'spore';
+  return (
+    <div className="pointer-events-none absolute bottom-0 left-[-25%] h-[125%] w-[110%] overflow-visible" aria-hidden="true">
+      {Array.from({ length: recipe.count }, (_, i) => {
+        const seed = hash(x, y, i + 81);
+        return <span key={i} className={`tree-fall-${recipe.kind} absolute block`} style={{
+          left: `${15 + seed * 65}%`, top: `${spore ? 25 : 6 + hash(x, y, i + 97) * 35}%`,
+          width: u * (spore ? 1 : i % 4 === 0 ? 2 : 1), height: u,
+          background: recipe.colors[i % recipe.colors.length],
+          color: recipe.colors[i % recipe.colors.length],
+          animationDelay: `${-hash(x, y, i + 113) * 5}s`,
+          animationDuration: `${spore ? 3.2 + hash(x, y, i + 129) * 2.2 : 2.8 + hash(x, y, i + 129) * 2}s`,
+          ['--tree-drift' as string]: `${(hash(x, y, i + 145) - 0.5) * T * (spore ? 1.8 : 1.3)}px`,
+          ['--tree-travel' as string]: `${T * (spore ? -0.5 - hash(x, y, i + 161) * 0.5 : 0.8 + hash(x, y, i + 161) * 0.4)}px`,
+        }} />;
+      })}
+    </div>
+  );
 });
 
 /** Little tufts of grass and flowers scattered over the meadows; they lean in the wind, a beat apart. */

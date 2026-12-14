@@ -18,7 +18,7 @@ Pipeline, per sheet (art-src/mobs/<sheet>):
      very dark boundary pixels are snapped to it, which removes JPG halos.
   5. Scale: Image.NEAREST only. Integer scale where it fits; feet aligned to a shared bottom-centre baseline in a 128 px
      (144 px for bosses) battle frame, and a 48 px (80 px) world frame.
-Then it writes public/assets/arena/enemy-<id>-battle.png and -world.png and src/arena/sprites/manifest.mobs.json.
+Then it writes 4x4 idle/walk/attack/hurt sheets at public/assets/arena/enemy-<id>-battle.png and -world.png and src/arena/sprites/manifest.mobs.json.
 """
 from __future__ import annotations
 
@@ -30,6 +30,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sprite_motion import sheet as motion_sheet
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art-src" / "mobs"
@@ -47,9 +49,10 @@ SHEETS = [
     ("lumen.png", ["static_wisp", "surge_bot", "hiss_serpent"]),
     ("sanctum-boss.webp", ["mirror_hydra"]),
     ("deck.png", ["scrap_crab", "rust_gremlin"]),
-    # Not supplied yet. Drop a frostspire.png in art-src/mobs and it is picked up automatically.
-    ("frostspire.png", ["frostling", "rime_hound", "whiteout_owl", "glacier_tortoise", "frost_vortex"]),
 ]
+FROSTSPIRE_ART = ("frostling", "rime_hound", "whiteout_owl")
+FLYING = {"gloom-moth", "echo-sprite", "whiteout-owl", "static-sprite", "sentry-drone"}
+CRAWLING = {"void-maw", "mirror-hydra", "noise-sprite", "slag-crawler", "mossbound-sloth", "crate-mimic"}
 # art name -> game enemy id. Existing drifters keep their ids so saves, quests and gates keep working.
 GAME_ID = {
     "scrap_crab": "data-gremlin", "static_wisp": "static-sprite", "rust_gremlin": "cache-gremlin", "hiss_serpent": "noise-sprite",
@@ -322,6 +325,47 @@ def process(args) -> tuple[dict, list[tuple[str, Image.Image, Image.Image, dict]
             manifest["sprites"][f"enemy-{gid}-world"] = {"src": f"/assets/arena/enemy-{gid}-world.png", "frameW": wf // 2, "frameH": wf // 2, "sheetW": wf // 2, "sheetH": wf // 2, "anims": one, "ink": ink(world)}
             done.append((name, battle, world, {"id": gid, "native": spr.size, "scale": nb, "mode": mode}))
             print(f"  {name:16s} -> {gid:18s} native {spr.size[0]}x{spr.size[1]}  x{nb or 'shrunk'}  {mode}")
+    # Frostspire art is supplied as individual transparent PNGs. Sample it to a
+    # small native grid before scaling, preserving the game's hard pixel edges.
+    for name in FROSTSPIRE_ART:
+        path = SRC / "frostspire" / f"{name}.png"
+        if not path.exists():
+            print(f"  skip {name}: not supplied")
+            continue
+        source = Image.open(path).convert("RGBA")
+        alpha = source.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+        source.putalpha(alpha)
+        source = source.crop(source.getbbox())
+        width, height = source.size
+        factor = 48 / max(width, height)
+        native = nearest(source, round(width * factor), round(height * factor))
+        native = Image.fromarray(reduce_palette(np.asarray(native).copy(), 48), "RGBA")
+        battle, nb = place(native, 128, 6, 1, 2)
+        world, nw = place(native, 48, 2, 1, 1)
+        gid = game_id(name)
+        battle.save(OUT / f"enemy-{gid}-battle.png")
+        world.save(OUT / f"enemy-{gid}-world.png")
+        one = {state: {"row": 0, "frames": 1, "fps": 0} for state in ("idle", "attack", "hurt")}
+        for view, frame, image in (("battle", 128, battle), ("world", 24, world)):
+            box = image.getbbox()
+            manifest["sprites"][f"enemy-{gid}-{view}"] = {
+                "src": f"/assets/arena/enemy-{gid}-{view}.png",
+                "frameW": frame, "frameH": frame, "sheetW": frame, "sheetH": frame,
+                "anims": one, "ink": [round(box[1] / image.height, 4), round(box[3] / image.height, 4)],
+            }
+        done.append((name, battle, world, {"id": gid, "native": native.size, "scale": nb, "mode": "transparent source"}))
+        print(f"  {name:16s} -> {gid:18s} native {native.width}x{native.height}  x{nb or 'shrunk'}  transparent source")
+    # Give every enemy, including bosses, actual idle, attack and hurt frames.
+    for key, meta in manifest["sprites"].items():
+        path = OUT / Path(meta["src"]).name
+        base = Image.open(path).convert("RGBA")
+        gid = key.removeprefix("enemy-").removesuffix("-battle").removesuffix("-world")
+        motion = "fly" if gid in FLYING else "crawl" if gid in CRAWLING else "walk"
+        animated, anims = motion_sheet(base, step=2, fps=4, motion=motion, creature=gid)
+        animated.save(path)
+        meta["sheetW"] = meta["frameW"] * 4
+        meta["sheetH"] = meta["frameH"] * 4
+        meta["anims"] = anims
     return manifest, done
 
 

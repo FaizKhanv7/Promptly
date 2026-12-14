@@ -36,6 +36,7 @@
 
 import { CHARGE_PER_RIGHT, ELITE, HINT_STREAK, MAX_HINTS, MAX_TOKENS, START_TOKENS, SPELLS } from '../data/enemies.ts';
 import { FROST_TURNS, SURGE_MULT, VIGOR_HP, baseMaxHp } from '../data/trader.ts';
+import { HEAL_AMOUNT, type ItemId } from '../data/items.ts';
 import type { PetKit, PetMove, PetMoveId, PetMoveKind } from '../data/petMoves.ts';
 import type { ArenaQuestion, Difficulty, Enemy, EnemyMove, PetRole, SpellId, TopicId } from '../types';
 
@@ -61,6 +62,8 @@ export type BattleConfig = {
   frost?: boolean;
   /** The partner pet's fighting kit (health and moves for its stage). Missing means no pet fights. */
   pet?: PetKit | null;
+  /** Items in the bag (Health Potions from the save, plus any spawned in). */
+  bag?: Partial<Record<ItemId, number>>;
 };
 
 /** What the pet did this turn. */
@@ -149,6 +152,9 @@ export type BattleState = {
   petCooldowns: Record<PetMoveId, number>;
   /** The order given to the pet for the question being answered. */
   petOrder: PetMoveId | null;
+  /** Items left, and the latest one used (n counts uses, so the screen can react to each). */
+  bag: Record<ItemId, number>;
+  itemUse: { id: ItemId; n: number; amount: number } | null;
   shield: boolean;
   /** Hints in hand: earned one per HINT_STREAK right answers in a row (or from a hint pet's Insight). */
   hints: number;
@@ -176,6 +182,7 @@ type BattleAction =
   | { type: 'ask'; intent: Intent; served: Served; petMove?: PetMoveId }
   | { type: 'answer'; index: number }
   | { type: 'hint' }
+  | { type: 'item'; id: ItemId }
   | { type: 'next' };
 
 const NO_COOLDOWNS: Record<PetMoveId, number> = { basic: 0, skill: 0, signature: 0 };
@@ -231,6 +238,8 @@ export function initBattle(cfg: BattleConfig): BattleState {
     petMaxHp: cfg.pet?.maxHp ?? 0,
     petCooldowns: NO_COOLDOWNS,
     petOrder: null,
+    bag: { potion: 0, mega: 0, cell: 0, scroll: 0, charm: 0, ...cfg.bag },
+    itemUse: null,
     shield: false,
     hints: 0,
     lock: cfg.enemy.kind === 'regular' ? 'none' : 'ready',
@@ -295,7 +304,8 @@ export function difficultyFor(intent: Intent, state: BattleState): Difficulty {
 }
 
 /** The pet is in the fight and still standing. */
-export const petUp = (state: Pick<BattleState, 'cfg' | 'petHp'>) => !!state.cfg.pet && state.petHp > 0;
+/** The pet is in the fight. It has no health of its own: it never gets hit and never faints. */
+export const petUp = (state: Pick<BattleState, 'cfg'>) => !!state.cfg.pet;
 
 /** A move the pet knows, can use now, and is not resting. */
 export function petReady(state: Pick<BattleState, 'cfg' | 'petHp' | 'petCooldowns'>, id: PetMoveId): PetMove | null {
@@ -310,14 +320,9 @@ export function autoPetMove(state: Pick<BattleState, 'cfg' | 'petHp' | 'petCoold
   return (['signature', 'skill', 'basic'] as const).find((id) => petReady(state, id)) ?? null;
 }
 
-/**
- * Who the enemy aims at this turn, shown with its move. A tank pet draws every other hit; any other pet is the target one
- * turn in three. A Drain always goes for the wizard, since it steals charge.
- */
-export function targetFor(state: Pick<BattleState, 'cfg' | 'petHp' | 'turnCount'> & { held?: number }): Target {
-  if (!petUp(state) || moveFor(state) === 'drain') return 'wizard';
-  const n = state.turnCount - (state.held ?? 0);
-  return state.cfg.pet!.role === 'tank' ? (n % 2 === 1 ? 'pet' : 'wizard') : n % 3 === 2 ? 'pet' : 'wizard';
+/** Who the enemy aims at: always the wizard, since the pet has no health to lose. */
+export function targetFor(_state?: unknown): Target {
+  return 'wizard';
 }
 
 export function canCast(state: Pick<BattleState, 'tokens' | 'streak'>, spell: SpellId): boolean {
@@ -352,6 +357,29 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
         turn: null,
         asked: [...state.asked, served.q.id],
       };
+    }
+
+    // Using an item is a free action: it takes no question and does not use up the turn.
+    case 'item': {
+      if (state.phase !== 'menu' || state.lock === 'up' || (state.bag[action.id] ?? 0) < 1) return state;
+      let { playerHp, petHp, tokens, hints, shield } = state;
+      let amount = 0;
+      if (action.id === 'potion' || action.id === 'mega') {
+        amount = Math.min(HEAL_AMOUNT[action.id], state.playerMaxHp - playerHp);
+        playerHp += amount;
+      } else if (action.id === 'cell') {
+        amount = Math.min(MAX_TOKENS, tokens + 2) - tokens;
+        tokens += amount;
+      } else if (action.id === 'scroll') {
+        amount = Math.min(MAX_HINTS, hints + 1) - hints;
+        hints += amount;
+      } else {
+        if (shield) return state;
+        shield = true;
+        amount = 1;
+      }
+      if (amount <= 0) return state;
+      return { ...state, playerHp, petHp, tokens, hints, shield, bag: { ...state.bag, [action.id]: state.bag[action.id] - 1 }, itemUse: { id: action.id, n: (state.itemUse?.n ?? 0) + 1, amount } };
     }
 
     case 'hint': {

@@ -117,6 +117,15 @@ export function facingFor(v: Vec, current: Dir): Dir {
 /** Recent player positions, newest first, for the pet to walk along. */
 export type Trail = Vec[];
 
+/** Enough room for the pet's head and tail to clear the wizard while following. */
+export const PET_TRAIL_GAP = 1.45;
+
+/** Give the pet a real starting place so it does not slide onto the wizard while idle. */
+export function seedPetTrail(p: Vec, behind: Dir = 'up'): Trail {
+  const step = UNIT[behind];
+  return [{ ...p }, { x: p.x + step.x * PET_TRAIL_GAP, y: p.y + step.y * PET_TRAIL_GAP }];
+}
+
 /** Adds the player's position to the trail when it has moved, and drops points far behind the pet. */
 export function pushTrail(trail: Trail, p: Vec, keep = 4): Trail {
   const last = trail[0];
