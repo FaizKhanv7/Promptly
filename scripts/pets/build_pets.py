@@ -165,6 +165,15 @@ def main():
                     prev.append(sh[:64, :64])
                 else:
                     prev.append(np.pad(sh[:48, :48], ((0, 16), (0, 16), (0, 0))))
+        if supplied_world is not None:
+            # One reviewable 4-column × 12-row sheet per pet, at the exact
+            # pixel size used by the world renderer (three stages stacked).
+            game_sheets = SRC / 'game-sheets'
+            game_sheets.mkdir(parents=True, exist_ok=True)
+            combined = Image.new('RGBA', (48 * 4, 48 * 4 * 3))
+            for st, stage_sheet in enumerate(supplied_world):
+                combined.alpha_composite(stage_sheet, (0, st * 48 * 4))
+            combined.save(game_sheets / f'{sid}.png')
         prev_rows.append(np.concatenate(prev, axis=1))
     MANIFEST.write_text(json.dumps(manifest, indent=1), encoding="utf8")
     print("wrote", len(manifest["sprites"]), "sheets")
