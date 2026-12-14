@@ -131,7 +131,7 @@ export const JUDGE_STOPS: JudgeStop[] = [
     target: '[data-tour="bibliography"]',
     title: 'Sources and project credits',
     criterion: 'Documentation',
-    body: 'Browse the bibliography by module and source type. This page also lists media and technology credits and shows the publication status of team forms.',
+    body: 'Browse the bibliography by module and source type. Find media and technology credits and read or download the team’s TSA documents on the same page.',
   },
 ];
 

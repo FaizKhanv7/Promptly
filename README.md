@@ -78,9 +78,9 @@ browser bundle.
 
 The Reference page lists every source, library and media credit. The team's
 **Student Copyright Checklist** (one page) and **Resources and AI Reflection**
-(up to four pages) PDFs go in `public/docs/`, with their links set in
-`DOCUMENTS` in `src/pages/Reference.tsx`. Don't fill those in with invented
-signatures or claims.
+(up to four pages) PDFs live in `public/docs/`. Keep the PDFs in sync with
+their readable versions in `src/data/competitionDocuments.json`. The drafts
+identify items awaiting team or advisor verification.
 
 Videos load on demand with posters and WebVTT captions. Blasts are clips of the
 lesson videos; `public/videos/clip-provenance.json` records where each comes

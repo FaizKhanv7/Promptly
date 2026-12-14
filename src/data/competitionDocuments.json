@@ -1,0 +1,88 @@
+[
+  {
+    "id": "ai-reflection",
+    "title": "Resources and AI Reflection",
+    "filename": "resources-and-ai-reflection.pdf",
+    "description": "How AI helped with the AI Tour’s particle animation and debugging.",
+    "status": "Draft for team review",
+    "sections": [
+      {
+        "heading": "1. Program resources used",
+        "text": "We built Promptly with React, TypeScript, Vite and Tailwind CSS. We used Three.js and React Three Fiber to create the AI Tour’s 3D scenes and gpt-tokenizer for its text-tokenization example. We recorded changes in Git and tracked them on GitHub."
+      },
+      {
+        "heading": "4. Format of AI use",
+        "text": "We used AI during development to help write and revise animation code and investigate possible causes of visual bugs."
+      },
+      {
+        "heading": "5. AI tools used",
+        "text": "Codex (OpenAI) helped organize and debug the AI Tour and prepare this reflection. ElevenLabs provided narration for the lesson videos. Promptly’s optional live help generally uses Groq first, while the AI Tour prefers Gemini when it is configured."
+      },
+      {
+        "heading": "6. AI use explanation",
+        "text": "We wanted the tour to show high school students how AI handles text. The particles gather into a brain and rearrange as the tour moves through tokens, meaning and model layers. AI helped us develop those animations and debug the transition into the brain. The fixes hide the outer brain once the viewer enters. On portrait screens, the camera moves back and the fog thins."
+      },
+      {
+        "heading": "7. Effectiveness",
+        "text": "AI helped turn problems we could see into specific code changes. Moving the camera farther back gave the scene more room on narrow screens. Dimming the particles behind the tokens and the answer made the text easier to read. We would replay these moments at desktop and phone widths to check the labels, then capture matching frames before and after each future change for comparison."
+      },
+      {
+        "heading": "8. Ethical reflection",
+        "text": "The particles visualize concepts such as tokenization and prediction. We describe them as a visualization so viewers can understand what they’re seeing. Our team decides which changes to keep, checks that the scenes explain the ideas clearly and discloses where AI helped."
+      }
+    ],
+    "sources": [
+      {
+        "label": "TSA advisor guide and sample reflection form",
+        "href": "https://tsaweb.org/docs/default-source/state-user/new-hs-guide-2027-2028-state-advisor-meeting.pdf#page=11"
+      },
+      {
+        "label": "2027–2028 Webmaster rules",
+        "href": "https://www.pca-tsa.org/HS/HS%20-%20Webmaster.pdf#page=2"
+      }
+    ]
+  },
+  {
+    "id": "copyright-checklist",
+    "title": "Student Copyright Checklist",
+    "filename": "student-copyright-checklist.pdf",
+    "description": "What the site uses, what is credited and where permission still needs to be documented.",
+    "status": "Draft pending permissions and advisor verification",
+    "sections": [
+      {
+        "heading": "1. Music and sound",
+        "text": "The AI Tour uses sound effects and can synthesize a fallback score in the browser. ElevenLabs narrates the lesson videos. The sources and reuse terms for aitour.mp3 (AI Tour) and driftfall.wav (Driftfall) are still unverified. Before signing, confirm the applicable ElevenLabs terms and document the music sources and permissions."
+      },
+      {
+        "heading": "2. Graphics and video",
+        "text": "The site includes custom visuals and procedural graphics, and the lesson videos were rendered with Remotion. The media credits list Kerrie Lake’s Resurrect 64 palette. We still need to verify the creators and reuse terms for six homepage photos: classroom.jpg, laptop-lap.jpg, student-laptop.jpg, students-reading.jpg, study-floor.jpg and teacher-whiteboard.jpg. Document permission for each photo or replace it with a cleared image."
+      },
+      {
+        "heading": "3. Outside ideas and research",
+        "text": "Promptly’s Reference page lists research papers, official publications and teaching materials by course module. The video records identify the sources of lesson clips, and the news strip links to original reporting. These citations show where the material came from. Reproduced material also requires permission where applicable."
+      },
+      {
+        "heading": "Fonts, code and permissions",
+        "text": "Figtree, Lexend, Plus Jakarta Sans, Pixelify Sans, Silkscreen and Lilita One come from Google Fonts under the SIL Open Font License 1.1. The Reference page credits Lucide for icons and React Bits for adapted components. Keep license notices with reused code and save written permissions where required."
+      },
+      {
+        "heading": "Copyright reflection",
+        "text": "A credit tells readers who created an asset and where to find it. Its license or written permission shows what uses are allowed. Keeping both records with each asset makes it easier to review new or replacement media before adding it to the entry."
+      }
+    ],
+    "sources": [
+      {
+        "label": "TSA student copyright checklist example",
+        "href": "https://www.oktsa.org/_files/ugd/061425_30c00624211b479f973d7ea84ca0d47b.pdf"
+      },
+      {
+        "label": "Google Fonts license files",
+        "href": "https://github.com/google/fonts/tree/main/ofl"
+      },
+      {
+        "label": "React Bits license",
+        "href": "https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md"
+      }
+    ]
+  }
+]

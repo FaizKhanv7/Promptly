@@ -37,7 +37,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|favicon.svg|icons.svg|robots.txt|sitemap.xml|llms.txt|theme-init.js).*)",
+      "source": "/((?!api/|assets/|docs/|favicon.svg|icons.svg|robots.txt|sitemap.xml|llms.txt|theme-init.js).*)",
       "destination": "/index.html"
     }
   ]

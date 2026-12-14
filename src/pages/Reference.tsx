@@ -1,6 +1,7 @@
 import { conceptMatches } from '../lib/conceptSearch';
 import { useState } from 'react';
-import { FileText, AlertTriangle } from 'lucide-react';
+import { FileText } from 'lucide-react';
+import DOCUMENTS from '../data/competitionDocuments.json';
 import { SOURCE_GROUPS } from '../data/sources';
 
 type Credit = { label: string; detail: string; url: string };
@@ -89,12 +90,6 @@ const MEDIA_AND_CODE: Credit[] = [
   },
 ];
 
-// Add links here once the completed team PDFs are present in public/.
-const DOCUMENTS: { label: string; limit: string; href: string | null }[] = [
-  { label: 'Student Copyright Checklist', limit: '1 page', href: null },
-  { label: 'Resources and AI Reflection', limit: 'up to 4 pages', href: null },
-];
-
 function CreditList({ items }: { items: Credit[] }) {
   return (
     <ul className="flex flex-col gap-4">
@@ -130,6 +125,55 @@ export default function Reference() {
           to individual sources, and alternate question banks also draw on excerpts from the lesson videos.
           Check live AI explanations against the reviewed lesson and its references.
         </p>
+
+        <section data-tour="forms" aria-labelledby="competition-documents" className="mt-10 pt-8 border-t border-foreground/20 text-foreground [font-family:Georgia,serif]">
+          <h2 id="competition-documents" className="text-base font-normal mb-4">TSA competition documents</h2>
+          <div className="flex flex-col gap-4">
+            {DOCUMENTS.map((doc) => (
+              <article id={doc.id} key={doc.id} className="rounded-xl border border-foreground/20 px-4 py-4 sm:px-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-medium">{doc.title}</h3>
+                    <p className="text-sm mt-1">{doc.description}</p>
+                    <p className="text-xs mt-2">{doc.status}</p>
+                  </div>
+                  <a
+                    href={`/docs/${doc.filename}`}
+                    download
+                    aria-label={`Download ${doc.title} PDF`}
+                    className="inline-flex items-center gap-2 rounded-lg border border-foreground/20 px-3 py-2 text-sm hover:underline"
+                  >
+                    <FileText aria-hidden="true" className="w-4 h-4" />
+                    Download PDF
+                  </a>
+                </div>
+                <details className="mt-4 border-t border-foreground/20 pt-3">
+                  <summary
+                    aria-label={`Read ${doc.title} on this page`}
+                    className="cursor-pointer text-sm underline underline-offset-2"
+                  >
+                    Read on this page
+                  </summary>
+                  <div className="mt-4 flex flex-col gap-4">
+                    {doc.sections.map(({ heading, text }) => (
+                      <div key={heading}>
+                        <h4 className="text-sm font-medium mb-1">{heading}</h4>
+                        <p className="text-sm leading-relaxed">{text}</p>
+                      </div>
+                    ))}
+                    <ul aria-label="Document sources" className="flex flex-wrap gap-x-4 gap-y-2">
+                      {doc.sources.map(({ href, label }) => (
+                        <li key={href}>
+                          <a href={href} className="text-sm underline underline-offset-2">{label}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              </article>
+            ))}
+          </div>
+        </section>
 
         <div className="mt-10 pt-8 border-t border-white/10">
           <h2 className="text-white text-base font-normal mb-1" data-tour="bibliography">Course content bibliography</h2>
@@ -176,23 +220,6 @@ export default function Reference() {
         </div>
 
         <div className="mt-10 pt-8 border-t border-white/10">
-          <h2 className="text-white text-base font-normal mb-3">Copyright & permissions</h2>
-          <div className="flex flex-col gap-4 text-white/60 text-sm font-light leading-relaxed">
-            <p>
-              This project includes custom course materials, illustrations and game assets, alongside
-              third-party code, fonts, tools and media. The credits on this page identify known contributors
-              and tools. For third-party material, consult the linked project or publisher for applicable terms.
-            </p>
-            <p>
-              Creator, origin and reuse terms are unverified for the six homepage images in
-              <code> public/images/</code>. The files are <code>classroom.jpg</code>, <code>laptop-lap.jpg</code>,
-              <code> student-laptop.jpg</code>, <code>students-reading.jpg</code>, <code>study-floor.jpg</code>
-              and <code>teacher-whiteboard.jpg</code>.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-10 pt-8 border-t border-white/10">
           <h2 className="text-white text-base font-normal mb-3">How we built this</h2>
           <div className="flex flex-col gap-4 text-white/60 text-sm font-light leading-relaxed">
             <p>
@@ -221,7 +248,7 @@ export default function Reference() {
               <code> /api/learning</code> endpoint. Depending on the feature, a request can include a question,
               recent chat turns or selected profile details. The endpoint uses configured model providers to
               generate replies. The AI tour uses GPT-family tokenization and illustrates how models process text.
-              Its optional ambient score is synthesized in the browser.
+              The tour plays an optional soundtrack and can synthesize its ambient score in the browser as a fallback.
             </p>
           </div>
         </div>
@@ -240,41 +267,6 @@ export default function Reference() {
                 <CreditList items={items} />
               </div>
             ))}
-          </div>
-        </div>
-
-        <div data-tour="forms" className="mt-10 pt-8 border-t border-amber-400/20">
-          <div className="flex items-start gap-3 mb-4">
-            <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-            <h2 className="text-white text-base font-normal">Required forms</h2>
-          </div>
-          <p className="text-white/50 text-xs font-light leading-relaxed mb-5">
-            Status of the team’s competition documents. A download appears when its completed PDF is published.
-          </p>
-          <div className="flex flex-col gap-3">
-            {DOCUMENTS.map((doc) =>
-              doc.href ? (
-                <a
-                  key={doc.label}
-                  href={doc.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 rounded-xl border border-white/20 px-4 py-3 text-white/70 text-sm hover:border-sky-300/50 hover:text-sky-200 transition-colors"
-                >
-                  <FileText className="w-4 h-4 shrink-0" />
-                  {doc.label} · PDF, {doc.limit}
-                </a>
-              ) : (
-                <div
-                  key={doc.label}
-                  role="note"
-                  className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 px-4 py-3 text-white/50 text-sm"
-                >
-                  <FileText className="w-4 h-4 shrink-0" />
-                  {doc.label} · {doc.limit} · Pending publication
-                </div>
-              ),
-            )}
           </div>
         </div>
       </div>

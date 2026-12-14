@@ -1,23 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { matchPath } from 'react-router-dom';
 import { getSource, SOURCE_GROUPS } from '../src/data/sources.ts';
 import { MODULES } from '../src/data/modules.ts';
+import competitionDocuments from '../src/data/competitionDocuments.json' with { type: 'json' };
 import { JUDGE_STOPS, stopHref } from '../src/lib/judgeGuide.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const reference = read('src/pages/Reference.tsx');
 const manual = read('docs/teachers-manual/manual.html');
-
-function publicFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = join(dir, entry.name);
-    return entry.isDirectory() ? publicFiles(file) : [file];
-  });
-}
 
 function applicationRoutes() {
   const app = ts.createSourceFile('App.tsx', read('src/App.tsx'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -42,22 +35,20 @@ function applicationRoutes() {
   return routes;
 }
 
-test('each team form either links to a real PDF or has an explicit pending state', () => {
-  const forms = [...reference.matchAll(/\{ label: '([^']+)', limit: '[^']+', href: (null|'[^']+') \}/g)];
-  assert.deepEqual(forms.map(([, label]) => label), ['Student Copyright Checklist', 'Resources and AI Reflection']);
-  const pdfs = publicFiles('public').filter((file) => /\.pdf$/i.test(file));
-  for (const [, label, href] of forms) {
-    if (href === 'null') {
-      const relevant = label.includes('Copyright') ? /copyright.*checklist|checklist.*copyright/i : /reflection/i;
-      assert.ok(!pdfs.some((path) => relevant.test(path)), `Publish the existing PDF for ${label}`);
-      continue;
-    }
-    const path = href.slice(1, -1);
-    assert.match(path, /^\/[^?#]+\.pdf$/i);
-    assert.ok(existsSync(`public${path}`), path);
+test('the reference page offers both team documents as PDFs with visible status', () => {
+  assert.deepEqual(competitionDocuments.map(({ title }) => title), [
+    'Resources and AI Reflection',
+    'Student Copyright Checklist',
+  ]);
+  for (const { filename, status, sections } of competitionDocuments) {
+    assert.match(filename, /^[a-z-]+\.pdf$/);
+    assert.ok(status.trim());
+    assert.ok(sections.length);
+    const pdf = readFileSync(`public/docs/${filename}`);
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
   }
-  assert.match(reference, /Pending publication/);
-  assert.doesNotMatch(reference, /completed Student Copyright Checklist is linked|page links to the team’s completed|the Resources and AI Reflection describes/i);
+  assert.match(reference, /\/docs\/\$\{doc\.filename\}/);
+  assert.match(reference, /\{doc\.status\}/);
 });
 
 test('local documentation links resolve to files or declared application routes', () => {
