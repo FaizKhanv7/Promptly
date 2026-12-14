@@ -156,6 +156,8 @@ export type ArenaSave = {
   /** Terminal id -> day its Signal Mission reward was last paid. */
   missions: Record<string, string>;
   music: boolean;
+  /** Set once a save has met the soundtrack, so its Music choice is the player's own. */
+  soundtrack: boolean;
   /** Regular drifters beaten as Elites (after the Breach Warden falls). */
   elitesCleared: string[];
   /** The wizard the player designed (hair, colours, outfit, name); undefined until they have made one. */

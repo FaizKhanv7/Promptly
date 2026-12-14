@@ -1,16 +1,23 @@
 // The film's sound: a score, voiceover and effects, all slaved to the film
 // clock so pausing and seeking stay in sync.
 //
-// With no audio files, the score and every effect are synthesized. Recorded
-// music and voiceover are optional: list them in /audio/tour/manifest.json
-// and they replace the generated pad and add narration (see
-// docs/tour-voiceover-script.md).
+// Every effect is synthesized. Recorded music and voiceover are listed in
+// /audio/tour/manifest.json: the score replaces the generated pad, and the
+// voiceover adds narration. The score is background music, so unlike the rest
+// it isn't tied to the film clock: it starts with the sound and loops until
+// the viewer mutes it or leaves, dipping while the film is paused.
 
 import { CHAPTERS, CINEMA_DURATION, NARRATION, cinemaChapter, type Cue } from "../timeline";
+import { loadLoop, playLoop } from "../../../../lib/loopTrack";
 import { CHORDS, PAD, STEP, makeReverb, noteFrequency, playCue, playStep, type Out } from "./synth";
 
 const BASE = "/audio/tour/";
 const LOOKAHEAD = 0.18;
+/** The score's level while the film plays, and while it's paused or not started. */
+const SCORE_LEVEL = 0.7;
+const SCORE_RESTING = 0.45;
+/** The recording stops mid-note, so its last moment blends into the start. */
+const SCORE_BLEND = 0.25;
 
 type Manifest = { score?: string | null; vo?: Record<string, string> };
 
@@ -31,6 +38,8 @@ export function createFilmAudio(): FilmAudio {
   let master: GainNode;
   let music: GainNode;
   let voice: GainNode;
+  let scoreLevel: GainNode;
+  let scoreDuck: GainNode;
   let out: Out;
   let padLevel: GainNode;
   let padFilter: BiquadFilterNode;
@@ -62,6 +71,12 @@ export function createFilmAudio(): FilmAudio {
     master = ctx.createGain();
     master.gain.value = 0;
     master.connect(compressor).connect(ctx.destination);
+
+    // The score skips the master, which goes silent whenever the film stops.
+    scoreLevel = ctx.createGain();
+    scoreLevel.gain.value = 0;
+    scoreDuck = ctx.createGain();
+    scoreDuck.connect(scoreLevel).connect(compressor);
 
     const reverb = makeReverb(ctx);
     const reverbLevel = ctx.createGain();
@@ -143,8 +158,13 @@ export function createFilmAudio(): FilmAudio {
       if (!response.ok) return;
       const manifest = (await response.json()) as Manifest;
       if (manifest.score) {
-        scoreBuffer = await decode(manifest.score).catch(() => null);
-        if (scoreBuffer && playing && !disposed) startScore(cursor);
+        scoreBuffer = await loadLoop(ctx, BASE + manifest.score, SCORE_BLEND).catch(() => null);
+        if (scoreBuffer && ctx && !disposed) {
+          scoreSource = playLoop(ctx, scoreBuffer, scoreDuck);
+          // The generated pad steps aside.
+          padLevel.gain.setTargetAtTime(0, now(), 0.4);
+          levelScore(0.8);
+        }
       }
       await Promise.all(
         Object.entries(manifest.vo ?? {}).map(async ([id, file]) => {
@@ -167,14 +187,10 @@ export function createFilmAudio(): FilmAudio {
     source.disconnect();
   }
 
-  function startScore(time: number) {
-    stop(scoreSource);
-    scoreSource = null;
-    if (!ctx || !scoreBuffer || time >= scoreBuffer.duration) return;
-    scoreSource = ctx.createBufferSource();
-    scoreSource.buffer = scoreBuffer;
-    scoreSource.connect(music);
-    scoreSource.start(now() + 0.02, Math.max(0, time));
+  function levelScore(ease = 0.25) {
+    if (!ctx) return;
+    const level = document.hidden ? 0 : volume * (playing ? SCORE_LEVEL : SCORE_RESTING);
+    scoreLevel.gain.setTargetAtTime(level, now(), ease);
   }
 
   /** Starts a narration line, part-way through if the film was sought into it. */
@@ -188,9 +204,11 @@ export function createFilmAudio(): FilmAudio {
     lineSource.start(at, offset);
     // Duck the music under the voice.
     const end = at + buffer.duration - offset;
-    music.gain.cancelScheduledValues(at);
-    music.gain.setTargetAtTime(0.42, at, 0.12);
-    music.gain.setTargetAtTime(1, end, 0.4);
+    for (const { gain } of [music, scoreDuck]) {
+      gain.cancelScheduledValues(at);
+      gain.setTargetAtTime(0.42, at, 0.12);
+      gain.setTargetAtTime(1, end, 0.4);
+    }
   }
 
   function setPad(chapter: number, glide: number) {
@@ -213,16 +231,14 @@ export function createFilmAudio(): FilmAudio {
 
   // The film stops while its tab is hidden, so the sound does too.
   const onVisibility = () => {
-    if (!ctx || !playing) return;
+    if (!ctx) return;
+    levelScore(document.hidden ? 0.08 : 0.4);
+    if (!playing) return;
     if (document.hidden) {
       setMaster(0, 0.08);
-      stop(scoreSource);
       stop(lineSource);
-      scoreSource = lineSource = null;
-    } else {
-      setMaster(volume);
-      startScore(cursor);
-    }
+      lineSource = null;
+    } else setMaster(volume);
   };
   document.addEventListener("visibilitychange", onVisibility);
 
@@ -233,6 +249,7 @@ export function createFilmAudio(): FilmAudio {
       if (!ctx) return;
       void ctx.resume();
       void load();
+      levelScore();
       if (playing) setMaster(volume);
     },
     setCues(next) {
@@ -267,19 +284,18 @@ export function createFilmAudio(): FilmAudio {
     setPlaying(next, time) {
       playing = next;
       if (!ctx) return;
+      levelScore(0.5);
       if (next) {
         void ctx.resume();
         cursor = time;
         setMaster(volume);
         setPad(cinemaChapter(time), 0.4);
-        startScore(time);
         const line = NARRATION.find((n) => time > n.start && time < n.end);
         if (line) speak(line.id, now() + 0.02, time - line.start);
       } else {
         setMaster(0, 0.08);
-        stop(scoreSource);
         stop(lineSource);
-        scoreSource = lineSource = null;
+        lineSource = null;
       }
     },
     seek(time) {
@@ -287,16 +303,16 @@ export function createFilmAudio(): FilmAudio {
       if (!ctx) return;
       stop(lineSource);
       lineSource = null;
-      music.gain.cancelScheduledValues(now());
-      music.gain.setTargetAtTime(1, now(), 0.1);
-      padChapter = -1;
-      if (playing) {
-        setPad(cinemaChapter(time), 0.3);
-        startScore(time);
+      for (const { gain } of [music, scoreDuck]) {
+        gain.cancelScheduledValues(now());
+        gain.setTargetAtTime(1, now(), 0.1);
       }
+      padChapter = -1;
+      if (playing) setPad(cinemaChapter(time), 0.3);
     },
     setVolume(next) {
       volume = next;
+      levelScore(0.1);
       if (playing) setMaster(volume, 0.1);
     },
     dispose() {
@@ -309,10 +325,13 @@ export function createFilmAudio(): FilmAudio {
       playing = false;
       const closing = ctx;
       setMaster(0, 0.06);
-      stop(scoreSource);
+      scoreLevel.gain.setTargetAtTime(0, now(), 0.2);
       stop(lineSource);
       ctx = null;
-      window.setTimeout(() => void closing.close().catch(() => undefined), 400);
+      window.setTimeout(() => {
+        stop(scoreSource);
+        void closing.close().catch(() => undefined);
+      }, 900);
     },
   };
 }

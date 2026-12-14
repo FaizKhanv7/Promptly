@@ -209,7 +209,7 @@ export default function AgentFactory() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-24 pt-28 text-[#241C18]">
-      <Link to="/modules#labs" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#615448] hover:text-[#241C18]">
+      <Link to="/pro/lab" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#615448] hover:text-[#241C18]">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Lab library
       </Link>
       <p className="mt-6 text-sm font-semibold text-[#1FB85A]">Lab · Agents</p>

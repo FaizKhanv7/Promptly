@@ -73,7 +73,7 @@ export default function CnnExplainer() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-24 pt-28">
-      <Link to="/modules#labs" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#615448] hover:text-[#241C18]">
+      <Link to="/pro/lab" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#615448] hover:text-[#241C18]">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Lab library
       </Link>
 

@@ -323,7 +323,7 @@ const FEATURES: Record<string, Feature> = {
     eyebrow: 'AI Tour',
     title: 'Fly your own question through an AI model',
     text: 'Type any question, dive through the surface of a glowing brain, and follow your words from stop to stop: tokens, meaning, attention, the layers, and finally the answer.',
-    points: ['Fly between stops yourself with WASD, or let autopilot steer', 'Uses your real question and real tokenization, with captions and generated sound', 'Ends with the model’s answer and a reminder to fact-check it'],
+    points: ['Fly between stops yourself with WASD, or let autopilot steer', 'Uses your real question and real tokenization, with captions, music and sound', 'Ends with the model’s answer and a reminder to fact-check it'],
     icon: Route,
     Preview: TourDemo,
   },

@@ -8,6 +8,7 @@ import { useLearner } from "./lib/useLearner";
 import Nav from "./components/Nav";
 import ScrollIndicator from "./components/ScrollIndicator";
 import ArenaTransition from "./components/ArenaTransition";
+import TourTransition from "./components/TourTransition";
 import { startGuide, useJudgeGuide } from "./lib/judgeGuide";
 import { useSpawnAnimations } from "./lib/spawn";
 import XpCelebration from "./components/XpCelebration";
@@ -121,6 +122,7 @@ function App() {
     >
       <ScrollIndicator />
       <ArenaTransition />
+      <TourTransition />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

@@ -1007,7 +1007,7 @@ export default function AiTour() {
                 answer is written by a hosted model (Google Gemini, with Groq as a backup) and
                 replayed for the scene. It still needs fact-checking.
               </p>
-              <p>Music and sound effects are generated in your browser. Space plays and pauses, the arrow keys move between stops, and M mutes.</p>
+              <p>The music loops while sound is on, and the sound effects are generated in your browser. Space plays and pauses, the arrow keys move between stops, and M mutes.</p>
               <p>Between places you fly yourself: W A S D move, E and Q rise and sink, holding Shift goes faster, and F flies there for you. Tap Shift any time for shift lock: the mouse locks to the middle and turns the view; tap Shift again or press Esc to let go.</p>
               {error && <p>{error}</p>}
               <Link to="/reference">Sources & credits ↗</Link>

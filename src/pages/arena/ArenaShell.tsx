@@ -3,8 +3,7 @@ import { NavLink, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ArrowLeft, CircleHelp, Coins, KeyRound, Maximize2, Minimize2, Music, Volume2, VolumeX } from 'lucide-react';
 import { ArenaProvider, useArena } from '../../arena/ArenaContext';
 import { enterFullscreen, exitFullscreen, isFullscreen, setWantsFullscreen, toggleFullscreen, wantsFullscreen } from '../../arena/lib/fullscreen';
-import { setMusicMood, startMusic, stopMusic, type MusicMood } from '../../arena/lib/music';
-import { ENEMY_BY_ID } from '../../arena/data/enemies';
+import { startMusic, stopMusic } from '../../arena/lib/music';
 import { accountStorageKey } from '../../lib/accountStorage';
 import ArenaGuide from './ArenaGuide';
 
@@ -22,7 +21,7 @@ const iconBtn = 'px-btn flex h-9 w-9 items-center justify-center text-ink';
 
 function Frame() {
   const { save, trainer, toggleSound, toggleMusic } = useArena();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const inBattle = pathname.startsWith('/arena/battle');
 
   // Looking at another tab: freeze every CSS animation (lanterns, sway, glints) and let them go again a moment after you're back, so they pick up
@@ -55,18 +54,12 @@ function Frame() {
   const [fs, setFs] = useState(isFullscreen());
   const needsWizard = !save.wizard && isMap;   // first visit: design your wizard before entering the world
 
-  // Soundtrack: follows the Music toggle, calmer on the map, livelier in battle,
-  // and with drums against a boss, a mini-boss or an Elite.
-  const foe = inBattle ? ENEMY_BY_ID[pathname.split('/')[3] ?? ''] : undefined;
-  const elite = new URLSearchParams(search).get('elite') === '1';
-  const mood: MusicMood = !inBattle ? 'explore' : foe && (foe.kind !== 'regular' || elite) ? 'boss' : 'battle';
+  // Soundtrack: follows the Music toggle and loops until you leave the game.
   useEffect(() => {
-    if (save.music) {
-      startMusic(mood);
-      setMusicMood(mood);
-    } else stopMusic();
-  }, [save.music, mood]);
-  useEffect(() => () => stopMusic(), []);
+    if (!save.music) return;
+    startMusic();
+    return stopMusic;
+  }, [save.music]);
 
   // A full-screen game shouldn't scroll the page behind it.
   useEffect(() => {
@@ -129,7 +122,7 @@ function Frame() {
           {/* Every tab shows the same partner picker until one is chosen, so
               the tabs only appear once there's something different behind them. */}
           {save.pets.length === 0 ? (
-            <p className="mx-auto text-sm text-[#615448]">Pick a partner to begin</p>
+            <p className="px-header-note mx-auto text-sm">Pick a partner to begin</p>
           ) : (
           <nav aria-label="Arena sections" className="mx-auto flex min-w-0 gap-1.5 overflow-x-auto">
             {TABS.map((tab) => (
@@ -148,7 +141,7 @@ function Frame() {
           )}
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button type="button" onClick={() => (guideOpen ? closeGuide() : setGuideOpen(true))} aria-expanded={guideOpen} className={`px-btn inline-flex h-9 items-center gap-1.5 px-3 text-sm text-ink ${guideOpen ? 'bg-[#F2EE9C]' : ''}`}>
+            <button type="button" onClick={() => (guideOpen ? closeGuide() : setGuideOpen(true))} aria-expanded={guideOpen} className="px-btn inline-flex h-9 items-center gap-1.5 px-3 text-sm text-ink">
               <CircleHelp className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">Guide</span>
             </button>
             <span className="px-chip hidden bg-[#DDFBE8] px-2.5 py-1 text-sm text-brand-deep sm:inline" aria-label={`Explorer level ${trainer.level}`}>

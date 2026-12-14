@@ -81,8 +81,8 @@
   <h2>1. What Promptly is</h2>
   <p>Promptly is a free, browser-based AI literacy course for high school students. It teaches what AI is, how to use it well, where it goes wrong, and what it costs, through short readings, games, and hands-on labs.</p>
   <ul>
-    <li><strong>Standard mode</strong> is the core course: seven modules, a lab library, challenges and a game world (the Arena). This is where most classes live.</li>
-    <li><strong>Pro mode</strong> is an optional technical track for students ready to go further: how large language models work, how they're trained and evaluated, and how to build with them.</li>
+    <li><strong>Standard mode</strong> is the core course: seven modules, challenges and a game world (the Arena). This is where most classes live.</li>
+    <li><strong>Pro mode</strong> is an optional technical track for students ready to go further: how large language models work, how they're trained and evaluated, and how to build with them. It also holds the lab library.</li>
     <li><strong>No accounts.</strong> A learner profile and core course progress are saved in the browser. Students can move progress using a backup file. Optional Pip and lesson-help requests go to the site’s <code>/api/learning</code> endpoint and can include a prompt, recent chat turns and selected profile details such as nickname, grade or interests. Ask students to keep private information out of prompts.</li>
   </ul>
 
@@ -119,7 +119,7 @@
   <h2 style="margin-top:12pt">4. Teaching with each part of the site</h2>
   <div class="grid">
     <div class="card"><div class="where">Modules page</div><h3>The module map</h3><p>Shows all seven modules as a small neural network. Lines darken as modules are finished. Project it on day one to preview the course.</p></div>
-    <div class="card"><div class="where">Modules page → Lab library</div><h3>Labs</h3><p>Hands-on activities, shelved like books. Use one as the "do" part of a lesson after the reading. See section 5.</p></div>
+    <div class="card"><div class="where">Pro mode → Lab</div><h3>Labs</h3><p>Hands-on activities, shelved like books. Use one as the "do" part of a lesson after the reading. See section 5.</p></div>
     <div class="card"><div class="where">Challenges</div><h3>Scenario challenges</h3><p>Hallucination Hunt, Ethics Courtroom, Bias Detective and more. Great for pairs or small groups; ask groups to defend their answer.</p></div>
     <div class="card"><div class="where">AI Tour</div><h3>The guided tour</h3><p>An animated, 3D walk through how a model turns a prompt into an answer. A strong hook before Module 1.</p></div>
     <div class="card"><div class="where">Arena</div><h3>Review game</h3><p>A role-playing world where battles are won by answering curriculum questions. Use it for review days or as an earned reward.</p></div>
@@ -132,14 +132,14 @@
 <!-- 5 + 6 -->
 <section class="page">
   <h2>5. The lab library</h2>
-  <p>Labs are where students try the ideas themselves. Each takes about 5–10 minutes. Pick one per lesson.</p>
+  <p>Students try the ideas themselves in these labs, found in Pro mode under Lab. Each takes 5–10 minutes. Pick one per lesson.</p>
   <table>
     <thead><tr><th style="width:26%">Lab</th><th>What students do</th><th style="width:22%">Pair with</th></tr></thead>
     <tbody>
       <tr><td><strong>CNN Explainer</strong></td><td>Draw a shape and watch a small image network, trained right in the browser, light up layer by layer. Click any square to see the filter sliding and the math behind it.</td><td>Module 1 (neural networks), Module 5 (image generators)</td></tr>
       <tr><td><strong>Teach the Machine</strong></td><td>Train a classifier on their own webcam images or sounds, then try to fool it. Shows how training data shapes what a model can do, and where bias comes from.</td><td>Module 1 (machine learning), Module 3 (bias)</td></tr>
       <tr><td><strong>Agent Factory</strong></td><td>Run an AI agent on a task as a 3D factory line: goal, planner, tools, writer, checker. Watch the checker catch a made-up fact, then turn the checker off and see what ships.</td><td>Module 2 (verifying output), Module 6 (future of AI)</td></tr>
-      <tr><td><strong>Neural Playground</strong></td><td>Build and train a tiny neural network and watch the loss drop.</td><td>Module 1</td></tr>
+      <tr><td><strong>Neural Network Lab</strong></td><td>Build and train a tiny neural network and watch the loss drop.</td><td>Module 1</td></tr>
       <tr><td><strong>Hallucination Hunt</strong></td><td>Find the invented claims hidden in a confident AI answer.</td><td>Module 2</td></tr>
       <tr><td><strong>Red Team Sandbox</strong></td><td>Try to talk an AI past its rules; see which defenses held.</td><td>Module 3, Module 6</td></tr>
       <tr><td><strong>Bias Detective · Ethics Courtroom · The Deadline</strong></td><td>Trace a biased output to its cause, judge real-feeling cases, and play through a choose-your-own-adventure about AI under pressure.</td><td>Module 3</td></tr>

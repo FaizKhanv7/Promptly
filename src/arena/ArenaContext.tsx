@@ -42,7 +42,8 @@ const EMPTY_SAVE: ArenaSave = {
   lastDaily: '',
   dailyStreak: 0,
   missions: {},
-  music: false,
+  music: true,
+  soundtrack: true,
   elitesCleared: [],
 };
 
@@ -55,6 +56,9 @@ function load(): ArenaSave {
     return {
       ...EMPTY_SAVE,
       ...p,
+      // Music was off by default before the game had a soundtrack, so older saves start with it on once.
+      music: p.soundtrack ? p.music !== false : true,
+      soundtrack: true,
       owned: Array.from(new Set([...DEFAULT_OWNED, ...(Array.isArray(p.owned) ? p.owned : [])])),
       equipped: { ...DEFAULT_EQUIPPED, ...(p.equipped ?? {}) },
       pets: Array.isArray(p.pets) ? p.pets.filter((x: OwnedPet) => SPECIES_BY_ID[x?.speciesId]) : [],
